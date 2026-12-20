@@ -60,15 +60,30 @@ export const expanded = () => expandedWidth;
 export const PANEL_GAP = 8;
 let panelExtent = $state.raw(0);
 
+/** Work and a tool page put the column on its rail. The component that
+ *  knows the destination reports it here, so the width native is told and
+ *  the width the DOM draws come from the one definition below. */
+let railed = $state.raw(false);
+export function setRailed(value: boolean) {
+  if (value === railed) return;
+  railed = value;
+  publish(true);
+}
+
+/** The one width definition, in precedence order: a held full column wins,
+ *  then the Work/tool-page rail, then a tool panel beside the rail, then
+ *  the chosen compact shape, then the expanded width. Hidden keeps its
+ *  expanded width: it comes back over the page at that width. */
 export const effectiveWidth = () =>
   fullColumnShown()
     ? expandedWidth
-    : panelExtent > 0
-      ? COMPACT_WIDTH + PANEL_GAP + panelExtent
-      : mode === "compact"
-        ? COMPACT_WIDTH
-        : // Hidden keeps its width: it comes back over the page at that width.
-          expandedWidth;
+    : railed
+      ? COMPACT_WIDTH
+      : panelExtent > 0
+        ? COMPACT_WIDTH + PANEL_GAP + panelExtent
+        : mode === "compact"
+          ? COMPACT_WIDTH
+          : expandedWidth;
 
 export const hasPanel = () => panelExtent > 0;
 
@@ -133,6 +148,16 @@ function publish(travel = false) {
   const width = effectiveWidth();
   void commands.sidebarSetWidth(width, travel, resizeRevision);
   void commands.sidebarSetHidden(isHidden());
+}
+
+/** Re-publishes the current layout unconditionally. Bootstrap settles the
+ *  shape from several owners — the stored mode and width here, the
+ *  preference projection adopting the mode, the destination reporting the
+ *  rail — in no guaranteed order, and some of those paths publish nothing
+ *  when nothing changed. Once they have all landed, this makes the last
+ *  word native hears the current effective width. */
+export function publishSidebarLayout() {
+  publish();
 }
 
 export function applyDragWidth(value: number) {

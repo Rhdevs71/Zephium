@@ -197,6 +197,12 @@
           sidebarReady,
         ]);
         if (disposed) return;
+        // Sidebar shape settles from the stored preference, the preference
+        // projection and the first destination in no guaranteed order, and
+        // a path that changed nothing publishes nothing. With sidebar and
+        // preferences both ready, re-publish once so native layout matches
+        // the column before the window is admitted.
+        sidebar.publishSidebarLayout();
         await applyLanguage(preferences.value("ui.language"));
         if (disposed) return;
 
