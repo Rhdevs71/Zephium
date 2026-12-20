@@ -127,10 +127,16 @@ extension admission budget is a QA limit, not a WebView2 limit.
 
 Eight enabled extensions process-wide remains
 provisional. Dark Reader's per-site popup controls are not qualified. On-click
-access, native messaging/desktop companions and MV2 are unavailable or
-unqualified. WebView2 cannot present Chromium's optional-permission prompt,
-so a runtime `chrome.permissions.request` for ungranted optional access is
-refused without a dialog; grant or revoke that access from the extension's
-menu in the extension manager, which rebuilds and reloads the package.
-Work remains separate. Fixture passes do not establish compatibility with
-every store extension.
+access and MV2 are unavailable or unqualified. WebView2 cannot present
+Chromium's optional-permission prompt, so a runtime
+`chrome.permissions.request` for ungranted optional access is refused
+without a dialog; grant or revoke that access from the extension's menu in
+the extension manager, which rebuilds and reloads the package. Native
+messaging is relayed by the browser to hosts registered for Chromium
+browsers, gated on the reviewed grant; qualify it end to end with IDM
+Integration Module and Mister Download Manager installed: store install and
+review, context-menu download, automatic download capture with browser-copy
+cancellation only after the companion accepts, cookies/referrer handoff, and
+refusal for an unpacked package. Until that passes, the install review keeps
+naming native messaging as a limitation. Work remains separate. Fixture
+passes do not establish compatibility with every store extension.
