@@ -4,6 +4,8 @@ use super::{construction::NativeViewPurpose, permits::EventPermit, EngineHost};
 use crate::navigation_epoch::NavigationActivity;
 #[cfg(target_os = "macos")]
 use objc2::DefinedClass as _;
+#[cfg(target_os = "macos")]
+use objc2_foundation::NSObjectProtocol;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
@@ -412,7 +414,10 @@ fn append_block_element_item(
                 COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR,
             )?
         };
-        unsafe { items.Append(&separator)? };
+        // The collection has no append: inserting at the current count is
+        // the end, keeping separator-then-item order.
+        unsafe { items.InsertValueAtIndex(count, &separator)? };
+        count += 1;
     }
     let item = unsafe {
         environment.CreateContextMenuItem(
@@ -436,7 +441,7 @@ fn append_block_element_item(
     }));
     let mut token = Default::default();
     unsafe { item.add_CustomItemSelected(&handler, &mut token)? };
-    unsafe { items.Append(&item) }
+    unsafe { items.InsertValueAtIndex(count, &item) }
 }
 
 #[cfg(target_os = "macos")]
@@ -471,7 +476,7 @@ objc2::define_class!(
         }
     }
 
-    unsafe impl objc2_foundation::NSObjectProtocol for BlockElementMenuTarget {}
+    unsafe impl NSObjectProtocol for BlockElementMenuTarget {}
 );
 
 /// Appends "Block element…" to WebKit's own menu for a presented page. The
