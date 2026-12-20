@@ -297,6 +297,15 @@ pub const REGISTRY: &[CommandSpec] = &[
         other_only("F12"),
         "page.devtools",
     ),
+    // Starts the element picker on the page in front. The frame owns the
+    // picking session and refuses where no site context applies, so the key
+    // is safe to offer everywhere.
+    command(
+        "protection.hide",
+        "Block Element…",
+        Keys::same("CmdOrCtrl+Shift+X"),
+        Group::View,
+    ),
     // macOS has its own full screen key, and F11 there shows the desktop.
     command(
         "window.fullscreen",
@@ -1075,6 +1084,39 @@ mod tests {
         let command = get("sidebar.toggleCompact").expect("sidebar toggle command");
         assert_eq!(command.title, "Toggle Sidebar");
         assert_eq!(command.group, Group::View);
+    }
+
+    #[test]
+    fn block_element_is_a_registered_view_command_with_a_rebindable_key() {
+        let command = get("protection.hide").expect("block element command");
+        assert_eq!(command.title, "Block Element…");
+        assert_eq!(command.group, Group::View);
+        assert_eq!(command.keys, Keys::same("CmdOrCtrl+Shift+X"));
+        assert!(command.customizable());
+        assert_eq!(feature_of("protection.hide"), None);
+        // The default resolves on both platforms and a person may move or
+        // remove it like any other View key.
+        for (platform, default) in [
+            (Platform::Mac, "Cmd+Shift+X"),
+            (Platform::Other, "Ctrl+Shift+X"),
+        ] {
+            let resolved = resolve_on(&HashMap::new(), platform);
+            let entry = resolved
+                .iter()
+                .find(|c| c.id == "protection.hide")
+                .expect("resolved block element command");
+            assert_eq!(entry.accelerator.as_deref(), Some(default));
+            assert_eq!(entry.group, Group::View);
+            assert_eq!(
+                validate_binding_on(&resolved, "protection.hide", None, platform),
+                Ok(None)
+            );
+        }
+        let resolved = resolve_on(&HashMap::new(), Platform::Other);
+        assert_eq!(
+            validate_binding_on(&resolved, "tab.new", Some("Ctrl+Shift+X"), Platform::Other),
+            Err(KeymapError::Conflict("protection.hide"))
+        );
     }
 
     #[test]

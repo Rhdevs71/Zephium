@@ -1641,6 +1641,22 @@ impl EngineHost {
                 let menu_navigation = navigation.clone();
                 let menu_presentation = presentation_permit.clone();
                 let menu_save = resource_save.clone();
+                let block_permit = event_permit.clone();
+                let block_navigation = navigation.clone();
+                let block_item = id.clone();
+                let block_sink = self.sink.clone();
+                let block_element: super::page_open::BlockElementMenuAction =
+                    Rc::new(move |activity| {
+                        if block_navigation.activity_is_committed_web_page(activity) {
+                            block_permit.emit(
+                                &block_sink,
+                                EngineEvent::ShortcutPressed {
+                                    item: block_item.get(),
+                                    command: "protection.hide".to_owned(),
+                                },
+                            );
+                        }
+                    });
                 builder = builder.with_native_context_menu_handler(move |controller, args| {
                     let admitted = super::page_open::filter_windows_context_menu(
                         &menu_permit,
@@ -1648,6 +1664,7 @@ impl EngineHost {
                         &menu_presentation,
                         controller,
                         args,
+                        &block_element,
                     );
                     menu_save.menu(&menu_navigation, args, admitted);
                     admitted
@@ -1750,6 +1767,25 @@ impl EngineHost {
             let media_item = id.clone();
             let media_permit = event_permit.clone();
             let media_sink = self.sink.clone();
+            let menu_permit = event_permit.clone();
+            let menu_navigation = navigation.clone();
+            let menu_presentation = presentation_permit.clone();
+            let block_permit = event_permit.clone();
+            let block_navigation = navigation.clone();
+            let block_item = id.clone();
+            let block_sink = self.sink.clone();
+            let block_element: super::page_open::BlockElementMenuAction =
+                Rc::new(move |activity| {
+                    if block_navigation.activity_is_committed_web_page(activity) {
+                        block_permit.emit(
+                            &block_sink,
+                            EngineEvent::ShortcutPressed {
+                                item: block_item.get(),
+                                command: "protection.hide".to_owned(),
+                            },
+                        );
+                    }
+                });
             let profile = partition.profile();
             builder = builder
                 // Link preview is a native WebKit UI/network surface outside
@@ -1835,6 +1871,30 @@ impl EngineHost {
                             id: media_item.get(),
                         },
                     )
+                })
+                // WebKit's own menu, plus the browser's entry on a presented
+                // page. A suppressed menu stays suppressed.
+                .with_context_menu_handler(move |_event, menu| {
+                    let menu = menu?;
+                    if menu_permit.active_token().is_some()
+                        && menu_presentation.load(Ordering::Acquire)
+                    {
+                        if let Some(activity) =
+                            menu_navigation.activity_snapshot().filter(|activity| {
+                                menu_navigation.activity_is_committed_web_page(*activity)
+                            })
+                        {
+                            super::page_open::append_macos_block_element_item(
+                                &menu,
+                                &menu_permit,
+                                &menu_navigation,
+                                &menu_presentation,
+                                activity,
+                                &block_element,
+                            );
+                        }
+                    }
+                    Some(menu)
                 })
                 .with_on_web_content_process_terminate_handler(move || {
                     if let Some(broker) = crash_upload_broker.upgrade() {

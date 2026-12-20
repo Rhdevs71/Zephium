@@ -73,6 +73,9 @@ pub(crate) fn labels(app: &tauri::AppHandle) -> Vec<String> {
 enum Routed {
     Act(MiniAction),
     EditAddress,
+    /// Belongs to the main window's page; a mini window refuses it rather
+    /// than letting it act on a tab the person is not looking at.
+    Refuse,
 }
 
 fn routed(id: &str) -> Option<Routed> {
@@ -84,6 +87,7 @@ fn routed(id: &str) -> Option<Routed> {
         "mini.openInMain" => Routed::Act(MiniAction::OpenInMain),
         "mini.keepOnTop" => Routed::Act(MiniAction::KeepOnTop(None)),
         "url.focus" => Routed::EditAddress,
+        "protection.hide" => Routed::Refuse,
         _ => return None,
     })
 }
@@ -116,6 +120,7 @@ fn carry_out(app: &tauri::AppHandle, window: u64, route: Routed) -> OperationAdm
     match route {
         Routed::EditAddress => crate::ui_admission(edit_address(app, window)),
         Routed::Act(action) => act(app, window, action),
+        Routed::Refuse => crate::ui_admission(false),
     }
 }
 
@@ -752,6 +757,9 @@ mod tests {
         assert_eq!(act("mini.openInMain"), Some(MiniAction::OpenInMain));
         assert_eq!(act("mini.keepOnTop"), Some(MiniAction::KeepOnTop(None)));
         assert_eq!(routed("url.focus"), Some(Routed::EditAddress));
+        // The picker acts on the main window's page, so a mini window
+        // refuses it instead of starting it on a tab behind it.
+        assert_eq!(routed("protection.hide"), Some(Routed::Refuse));
         // The main window's own commands still reach it.
         for id in [
             "tab.new",

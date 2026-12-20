@@ -2,6 +2,12 @@
 //! request/configuration; shell owns the logical tab and never replays its URL.
 use super::{construction::NativeViewPurpose, permits::EventPermit, EngineHost};
 use crate::navigation_epoch::NavigationActivity;
+#[cfg(target_os = "macos")]
+use objc2::DefinedClass as _;
+#[cfg(target_os = "macos")]
+use objc2::MainThreadOnly as _;
+#[cfg(target_os = "macos")]
+use objc2_foundation::NSObjectProtocol;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
@@ -297,6 +303,11 @@ pub(super) fn windows_context_foreground(
         && unsafe { GetAncestor(parent, GA_ROOT) == GetForegroundWindow() }
 }
 
+/// What choosing the browser's own context-menu entry runs, bound to the
+/// document activity the menu was admitted for.
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub(super) type BlockElementMenuAction = Rc<dyn Fn(NavigationActivity)>;
+
 #[cfg(target_os = "windows")]
 pub(super) fn filter_windows_context_menu(
     permit: &EventPermit,
@@ -304,6 +315,7 @@ pub(super) fn filter_windows_context_menu(
     presented: &std::sync::Arc<std::sync::atomic::AtomicBool>,
     controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
     args:&webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2ContextMenuRequestedEventArgs,
+    block_element: &BlockElementMenuAction,
 ) -> bool {
     use windows::{core::PWSTR, Win32::System::Com::CoTaskMemFree};
     let Some(activity) = navigation.activity_snapshot() else {
@@ -344,9 +356,177 @@ pub(super) fn filter_windows_context_menu(
             return false;
         }
     }
+    if !navigation.matches_activity(activity)
+        || !windows_context_foreground(permit, presented, controller)
+    {
+        return false;
+    }
+    // The browser's own entry joins only a menu already admitted for this
+    // exact document in the foreground. Failing to add it never widens the
+    // menu: the filtered native items still show without it.
+    if navigation.activity_is_committed_web_page(activity) {
+        let _ = append_block_element_item(
+            permit,
+            navigation,
+            presented,
+            controller,
+            args,
+            activity,
+            block_element,
+        );
+    }
     navigation.matches_activity(activity)
         && windows_context_foreground(permit, presented, controller)
 }
+
+/// Appends "Block element…" to an admitted menu. The page gains no handler,
+/// message or metadata: choosing the entry rechecks the same foreground and
+/// document activity before the host callback runs.
+#[cfg(target_os = "windows")]
+fn append_block_element_item(
+    permit: &EventPermit,
+    navigation: &crate::navigation_epoch::NavigationEpochTracker,
+    presented: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
+    args: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2ContextMenuRequestedEventArgs,
+    activity: NavigationActivity,
+    block_element: &BlockElementMenuAction,
+) -> windows::core::Result<()> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2Environment9, ICoreWebView2_2, COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND,
+        COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR,
+    };
+    use windows::core::{Interface, HSTRING};
+
+    let environment = unsafe {
+        controller
+            .CoreWebView2()?
+            .cast::<ICoreWebView2_2>()?
+            .Environment()?
+    }
+    .cast::<ICoreWebView2Environment9>()?;
+    let items = unsafe { args.MenuItems()? };
+    let mut count = 0;
+    unsafe { items.Count(&mut count)? };
+    if count > 0 {
+        let separator = unsafe {
+            environment.CreateContextMenuItem(
+                &HSTRING::new(),
+                None,
+                COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR,
+            )?
+        };
+        // The collection has no append: inserting at the current count is
+        // the end, keeping separator-then-item order.
+        unsafe { items.InsertValueAtIndex(count, &separator)? };
+        count += 1;
+    }
+    let item = unsafe {
+        environment.CreateContextMenuItem(
+            &HSTRING::from("Block element…"),
+            None,
+            COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND,
+        )?
+    };
+    let chosen_permit = permit.clone();
+    let chosen_navigation = navigation.clone();
+    let chosen_presented = presented.clone();
+    let chosen_controller = controller.clone();
+    let chosen = block_element.clone();
+    let handler = webview2_com::CustomItemSelectedEventHandler::create(Box::new(move |_, _| {
+        if chosen_navigation.activity_is_committed_web_page(activity)
+            && windows_context_foreground(&chosen_permit, &chosen_presented, &chosen_controller)
+        {
+            chosen(activity);
+        }
+        Ok(())
+    }));
+    let mut token = Default::default();
+    unsafe { item.add_CustomItemSelected(&handler, &mut token)? };
+    unsafe { items.InsertValueAtIndex(count, &item) }
+}
+
+#[cfg(target_os = "macos")]
+struct BlockElementMenuIvars {
+    chosen: BlockElementMenuAction,
+    activity: NavigationActivity,
+    permit: EventPermit,
+    navigation: crate::navigation_epoch::NavigationEpochTracker,
+    presented: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+#[cfg(target_os = "macos")]
+objc2::define_class!(
+    #[unsafe(super(objc2::runtime::NSObject))]
+    #[thread_kind = objc2::MainThreadOnly]
+    #[name = "ZephiumBlockElementMenuTarget"]
+    #[ivars = BlockElementMenuIvars]
+    struct BlockElementMenuTarget;
+
+    impl BlockElementMenuTarget {
+        #[unsafe(method(chooseBlockElement:))]
+        fn choose(&self, _item: &objc2_app_kit::NSMenuItem) {
+            let ivars = self.ivars();
+            if ivars.permit.active_token().is_some()
+                && ivars.presented.load(Ordering::Acquire)
+                && ivars
+                    .navigation
+                    .activity_is_committed_web_page(ivars.activity)
+            {
+                (ivars.chosen)(ivars.activity);
+            }
+        }
+    }
+
+    unsafe impl NSObjectProtocol for BlockElementMenuTarget {}
+);
+
+/// Appends "Block element…" to WebKit's own menu for a presented page. The
+/// page gains no handler, message or metadata; choosing the entry rechecks
+/// the document activity the menu was admitted for.
+#[cfg(target_os = "macos")]
+pub(super) fn append_macos_block_element_item(
+    menu: &objc2_app_kit::NSMenu,
+    permit: &EventPermit,
+    navigation: &crate::navigation_epoch::NavigationEpochTracker,
+    presented: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    activity: NavigationActivity,
+    block_element: &BlockElementMenuAction,
+) {
+    use objc2::rc::Retained;
+    use objc2_foundation::{MainThreadMarker, NSString};
+
+    let Some(mtm) = MainThreadMarker::new() else {
+        return;
+    };
+    if menu.numberOfItems() > 0 {
+        menu.addItem(&objc2_app_kit::NSMenuItem::separatorItem(mtm));
+    }
+    let target = BlockElementMenuTarget::alloc(mtm).set_ivars(BlockElementMenuIvars {
+        chosen: block_element.clone(),
+        activity,
+        permit: permit.clone(),
+        navigation: navigation.clone(),
+        presented: presented.clone(),
+    });
+    // SAFETY: allocated on the main thread with ivars set before init.
+    let target: Retained<BlockElementMenuTarget> = unsafe { objc2::msg_send![super(target), init] };
+    // SAFETY: the selector takes the NSMenuItem sender. The item retains the
+    // target as its represented object, so it lives while the menu tracks.
+    let item = unsafe {
+        let item = objc2_app_kit::NSMenuItem::initWithTitle_action_keyEquivalent(
+            objc2_app_kit::NSMenuItem::alloc(mtm),
+            &NSString::from_str("Block element…"),
+            Some(objc2::sel!(chooseBlockElement:)),
+            objc2_foundation::ns_string!(""),
+        );
+        item.setTarget(Some(&target));
+        let _: () = objc2::msg_send![&*item, setRepresentedObject: &*target];
+        item
+    };
+    menu.addItem(&item);
+}
+
 #[cfg(any(target_os = "windows", test))]
 pub(super) fn windows_menu_item_allowed(name: &str) -> bool {
     matches!(
@@ -401,9 +581,42 @@ mod tests {
             "savePageAs",
             "share",
             "unknownFutureCommand",
+            // A custom item the runtime or an extension planted is denied;
+            // the browser's own entry is appended by the host after this
+            // filter, never admitted through it.
             "custom",
         ] {
             assert!(!windows_menu_item_allowed(name));
+        }
+    }
+
+    #[test]
+    fn block_element_menu_entry_is_host_appended_and_rechecked() {
+        let source = include_str!("page_open.rs");
+        let windows = source
+            .split("fn append_block_element_item(")
+            .nth(1)
+            .expect("windows block element entry")
+            .split("struct BlockElementMenuIvars")
+            .next()
+            .expect("bounded windows entry");
+        assert!(windows.contains("\"Block element…\""));
+        assert!(windows.contains("activity_is_committed_web_page(activity)"));
+        assert!(windows.contains("windows_context_foreground"));
+        let macos = source
+            .split("fn append_macos_block_element_item(")
+            .nth(1)
+            .expect("macos block element entry")
+            .split("fn windows_menu_item_allowed")
+            .next()
+            .expect("bounded macos entry");
+        assert!(macos.contains("\"Block element…\""));
+        assert!(source.contains("activity_is_committed_web_page(ivars.activity)"));
+        // Neither entry hands the page a handler or a message channel.
+        for entry in [windows, macos] {
+            assert!(!entry.contains("ExecuteScript"));
+            assert!(!entry.contains("postMessage"));
+            assert!(!entry.contains("with_ipc_handler"));
         }
     }
 }
