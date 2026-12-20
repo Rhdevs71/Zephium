@@ -1110,6 +1110,9 @@ pub fn install_key_monitor(
             })
             .map(|(_, id)| *id);
         match hit {
+            // Cmd+Z reopens the closed tab only where no field or editor
+            // owns the undo; where one does, the key passes through to it.
+            Some("tab.reopen.undo") if text_undo_owns_key(event_ref, mtm) => event.as_ptr(),
             Some(id) => {
                 if !event_ref.isARepeat() {
                     on(id);
@@ -1128,6 +1131,41 @@ pub fn install_key_monitor(
         NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::KeyDown, &handler)
     };
     KEY_MONITOR.with(|slot| *slot.borrow_mut() = monitor);
+}
+
+/// Whether the focused responder owns Cmd+Z as text undo: an editable
+/// element gives its web view an input context, a text view is its own,
+/// and anything with an undo manager that can undo keeps the key. A page
+/// editor built on canvas with neither is not visible here.
+fn text_undo_owns_key(event: &objc2_app_kit::NSEvent, mtm: MainThreadMarker) -> bool {
+    let Some(responder) = event.window(mtm).and_then(|window| window.firstResponder()) else {
+        return false;
+    };
+    // SAFETY: main-thread AppKit calls on the live first responder, each
+    // guarded by respondsToSelector: on the object it is sent to.
+    unsafe {
+        let context: bool = msg_send![&*responder, respondsToSelector: objc2::sel!(inputContext)];
+        if context {
+            let input: Option<Retained<objc2::runtime::AnyObject>> =
+                msg_send![&*responder, inputContext];
+            if input.is_some() {
+                return true;
+            }
+        }
+        let manages: bool = msg_send![&*responder, respondsToSelector: objc2::sel!(undoManager)];
+        if manages {
+            let manager: Option<Retained<objc2::runtime::AnyObject>> =
+                msg_send![&*responder, undoManager];
+            if let Some(manager) = manager {
+                let can: bool = msg_send![&*manager, respondsToSelector: objc2::sel!(canUndo)];
+                if can {
+                    let can_undo: bool = msg_send![&*manager, canUndo];
+                    return can_undo;
+                }
+            }
+        }
+    }
+    false
 }
 
 /// Printable keys compare by the character they type unmodified, so the

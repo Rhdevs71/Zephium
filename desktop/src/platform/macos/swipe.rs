@@ -3,12 +3,20 @@
 //! only what a swipe needs: when the fingers land, where they travel and when
 //! they lift. Momentum belongs to the gesture that made it and is not sent, so
 //! fingers landing mid-momentum begin a new gesture at once.
+//!
+//! The same monitor reads whole swipes, the back and forward a mouse's side
+//! buttons send through software like Logi Options+. Over the column they
+//! step to the neighbouring space instead of reaching the chrome, which has
+//! no history of its own to walk; over a page they are left alone and go
+//! back or forward there. Fingers and whole swipes count as over the column
+//! only where the pointer reaches the chrome itself, so a hidden sidebar's
+//! card that has slid away leaves its place to the page.
 use std::cell::RefCell;
 use std::ptr::NonNull;
 
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::AnyObject;
-use objc2_app_kit::{NSEvent, NSEventMask, NSEventPhase};
+use objc2_app_kit::{NSEvent, NSEventMask, NSEventPhase, NSEventType};
 use objc2_foundation::{MainThreadMarker, NSString};
 use objc2_web_kit::WKWebView;
 
@@ -100,6 +108,38 @@ fn step(stance: Stance, touch: Touch) -> (Stance, Option<SwipePhase>) {
     (stance, forward)
 }
 
+/// The step a whole swipe asks for: back (-1) or forward (1). AppKit gives
+/// a back swipe a positive `deltaX`; one that is mostly vertical asks for
+/// none.
+fn nudge_step(dx: f64, dy: f64) -> Option<i8> {
+    if !dx.is_finite() || !dy.is_finite() || dx == 0.0 || dx.abs() <= dy.abs() {
+        return None;
+    }
+    Some(if dx > 0.0 { -1 } else { 1 })
+}
+
+/// Whether a swipe is the column's: the pointer within its region and the
+/// view it reaches part of the chrome. The region can outlast a column that
+/// slid away, as a hidden sidebar's card does, and the page then under the
+/// pointer keeps its swipes and its back and forward.
+fn claims(inside: bool, hits_chrome: bool) -> bool {
+    inside && hits_chrome
+}
+
+/// Whether the pointer reaches the chrome itself rather than a page laid
+/// over or beside it.
+fn hits_chrome(chrome: &WKWebView, event: &NSEvent) -> bool {
+    let Some(window) = chrome.window() else {
+        return false;
+    };
+    let Some(content) = window.contentView() else {
+        return false;
+    };
+    content
+        .hitTest(event.locationInWindow())
+        .is_some_and(|hit| hit.isDescendantOf(chrome))
+}
+
 struct Live {
     monitor: Retained<AnyObject>,
     chrome: Weak<WKWebView>,
@@ -112,12 +152,15 @@ thread_local! {
     static LIVE: RefCell<Option<Live>> = const { RefCell::new(None) };
 }
 
-fn observe(event: &NSEvent) {
-    if !event.hasPreciseScrollingDeltas() || !event.momentumPhase().is_empty() {
-        return;
+/// Reads one event; true when a whole swipe over the column was taken for
+/// the neighbouring space and must not also walk a history.
+fn observe(event: &NSEvent) -> bool {
+    let whole = event.r#type() == NSEventType::Swipe;
+    if !whole && (!event.hasPreciseScrollingDeltas() || !event.momentumPhase().is_empty()) {
+        return false;
     }
     let Some(mtm) = MainThreadMarker::new() else {
-        return;
+        return false;
     };
     let phase = event.phase();
     let script = LIVE.with(|live| {
@@ -125,10 +168,13 @@ fn observe(event: &NSEvent) {
         let live = live.as_mut()?;
         let chrome = live.chrome.load()?;
         let window = chrome.window()?;
-        if !event
-            .window(mtm)
-            .is_some_and(|w| std::ptr::eq(&*w, &*window))
-        {
+        // A whole swipe a mouse posts may name no window; then the key
+        // window is the one it was meant for.
+        let aimed = match event.window(mtm) {
+            Some(named) => std::ptr::eq(&*named, &*window),
+            None => whole && window.isKeyWindow(),
+        };
+        if !aimed {
             return None;
         }
         let at = chrome.convertPoint_fromView(event.locationInWindow(), None);
@@ -137,17 +183,33 @@ fn observe(event: &NSEvent) {
         } else {
             chrome.bounds().size.height - at.y
         };
+        let inside = live.region.contains(at.x, y);
+        if whole {
+            let step = nudge_step(event.deltaX(), event.deltaY())?;
+            if !claims(inside, hits_chrome(&chrome, event)) {
+                return None;
+            }
+            return Some((
+                chrome,
+                format!(
+                    "window.dispatchEvent(new CustomEvent('zephium:swipe-nudge',{{detail:{{step:{step}}}}}}))"
+                ),
+            ));
+        }
         let fingers = if event.isDirectionInvertedFromDevice() {
             1.0
         } else {
             -1.0
         };
+        let began = phase.intersects(NSEventPhase::Began | NSEventPhase::MayBegin);
+        // Where the fingers land decides the gesture, so only a landing
+        // pays for the hit test.
         let touch = Touch {
-            began: phase.intersects(NSEventPhase::Began | NSEventPhase::MayBegin),
+            began,
             ended: phase.intersects(NSEventPhase::Ended | NSEventPhase::Cancelled),
             dx: event.scrollingDeltaX() * fingers,
             dy: event.scrollingDeltaY(),
-            inside: live.region.contains(at.x, y),
+            inside: began && claims(inside, hits_chrome(&chrome, event)),
         };
         let (stance, forward) = step(live.stance, touch);
         live.stance = stance;
@@ -164,9 +226,15 @@ fn observe(event: &NSEvent) {
             format!("window.dispatchEvent(new CustomEvent('zephium:swipe',{{detail:{detail}}}))"),
         ))
     });
-    if let Some((chrome, script)) = script {
-        // SAFETY: main-thread evaluation in the chrome view that owns the region.
-        unsafe { chrome.evaluateJavaScript_completionHandler(&NSString::from_str(&script), None) };
+    match script {
+        Some((chrome, script)) => {
+            // SAFETY: main-thread evaluation in the chrome view that owns the region.
+            unsafe {
+                chrome.evaluateJavaScript_completionHandler(&NSString::from_str(&script), None)
+            };
+            whole
+        }
+        None => false,
     }
 }
 
@@ -200,14 +268,24 @@ pub(super) fn configure(
     dispose(None);
     let handler = block2::RcBlock::new(move |event: NonNull<NSEvent>| -> *mut NSEvent {
         // SAFETY: the local monitor lends its event throughout this callback.
-        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        let taken = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             observe(unsafe { event.as_ref() })
-        }));
-        event.as_ptr()
+        }))
+        .unwrap_or(false);
+        // A whole swipe taken for the neighbouring space goes no further;
+        // every other event, fingers included, is only ever read.
+        if taken {
+            std::ptr::null_mut()
+        } else {
+            event.as_ptr()
+        }
     });
-    // SAFETY: an app-local main-thread monitor; it never consumes an event.
+    // SAFETY: an app-local main-thread monitor.
     let Some(monitor) = (unsafe {
-        NSEvent::addLocalMonitorForEventsMatchingMask_handler(NSEventMask::ScrollWheel, &handler)
+        NSEvent::addLocalMonitorForEventsMatchingMask_handler(
+            NSEventMask::ScrollWheel | NSEventMask::Swipe,
+            &handler,
+        )
     }) else {
         return false;
     };
@@ -325,6 +403,22 @@ mod tests {
         let (stance, sent) = step(Stance::Idle, outside);
         assert_eq!((stance, sent), (Stance::Declined, None));
         assert_eq!(step(stance, drag(30.0, 0.0)), (Stance::Declined, None));
+    }
+
+    #[test]
+    fn a_whole_swipe_steps_back_or_forward_and_vertical_asks_for_none() {
+        assert_eq!(nudge_step(1.0, 0.0), Some(-1));
+        assert_eq!(nudge_step(-1.0, 0.0), Some(1));
+        assert_eq!(nudge_step(0.0, 1.0), None);
+        assert_eq!(nudge_step(1.0, 1.0), None);
+        assert_eq!(nudge_step(f64::NAN, 0.0), None);
+    }
+
+    #[test]
+    fn a_slid_away_column_does_not_claim_the_page_in_its_place() {
+        assert!(claims(true, true));
+        assert!(!claims(true, false));
+        assert!(!claims(false, true));
     }
 
     #[test]

@@ -4029,5 +4029,17 @@
   "mini_open_in_main_hint": "Déplacer cette page dans Zephium en onglet",
   "mini_choose_space": "Choisir un espace",
   "command_mini_open_in_main": "Ouvrir la mini-fenêtre dans Zephium",
-  "command_mini_keep_on_top": "Garder la mini-fenêtre au premier plan"
+  "command_mini_keep_on_top": "Garder la mini-fenêtre au premier plan",
+  "native_change_icon_more": "Changer d’icône…",
+  "native_reset_icon": "Réinitialiser l’icône",
+  "essential_icon_title": "Icône pour {title}",
+  "essential_icon_failed": "Impossible de changer l’icône. Réessaie.",
+  "focus_task_choose": "Je travaille sur",
+  "focus_task_none": "Aucune tâche",
+  "focus_task_search": "Rechercher des tâches ouvertes",
+  "focus_task_empty": "Aucune tâche ouverte",
+  "focus_task_done": "Marquer comme terminée",
+  "focus_task_keep": "Garder pour le prochain tour",
+  "focus_task_clear": "Retirer la tâche",
+  "focus_task_finished": "Tour terminé : {title}"
 }

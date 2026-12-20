@@ -4029,5 +4029,17 @@
   "mini_open_in_main_hint": "Перенести эту страницу в Zephium как вкладку",
   "mini_choose_space": "Выбрать пространство",
   "command_mini_open_in_main": "Открыть мини-окно в Zephium",
-  "command_mini_keep_on_top": "Мини-окно поверх других окон"
+  "command_mini_keep_on_top": "Мини-окно поверх других окон",
+  "native_change_icon_more": "Изменить значок…",
+  "native_reset_icon": "Сбросить значок",
+  "essential_icon_title": "Значок для {title}",
+  "essential_icon_failed": "Не удалось изменить значок. Попробуйте ещё раз.",
+  "focus_task_choose": "Работаю над",
+  "focus_task_none": "Без задачи",
+  "focus_task_search": "Поиск открытых задач",
+  "focus_task_empty": "Нет открытых задач",
+  "focus_task_done": "Отметить выполненной",
+  "focus_task_keep": "Оставить на следующий раунд",
+  "focus_task_clear": "Убрать задачу",
+  "focus_task_finished": "Раунд завершён: {title}"
 }

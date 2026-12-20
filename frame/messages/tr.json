@@ -4029,5 +4029,17 @@
   "mini_open_in_main_hint": "Bu sayfayı sekme olarak Zephium'a taşı",
   "mini_choose_space": "Alan seç",
   "command_mini_open_in_main": "Mini pencereyi Zephium'da aç",
-  "command_mini_keep_on_top": "Mini pencereyi üstte tut"
+  "command_mini_keep_on_top": "Mini pencereyi üstte tut",
+  "native_change_icon_more": "Simgeyi değiştir…",
+  "native_reset_icon": "Simgeyi sıfırla",
+  "essential_icon_title": "{title} için simge",
+  "essential_icon_failed": "Simge değiştirilemedi. Tekrar dene.",
+  "focus_task_choose": "Üzerinde çalışıyorum",
+  "focus_task_none": "Görev yok",
+  "focus_task_search": "Açık görevleri ara",
+  "focus_task_empty": "Açık görev yok",
+  "focus_task_done": "Tamamlandı işaretle",
+  "focus_task_keep": "Sonraki tur için sakla",
+  "focus_task_clear": "Görevi kaldır",
+  "focus_task_finished": "Tur bitti: {title}"
 }

@@ -197,6 +197,24 @@ export class BookmarksSession {
     return "failed";
   }
 
+  /** Every folder, for choosing a destination; empty when native refuses. */
+  async folders(): Promise<BookmarkView[]> {
+    const response = await this.call({ kind: "folders" });
+    return response.kind === "results" ? response.items : [];
+  }
+
+  /** Bookmarks the window's regular web tabs into one new folder. Native
+   *  names the tabs; this names only the folder and where it goes. The new
+   *  folder's id, or false with the reason in `error`. */
+  async addAllTabs(parent: string | null, title: string) {
+    const id = await this.write({ kind: "add_all_tabs", parent, title });
+    if (typeof id === "string") {
+      this.highlighted = id;
+      await this.reveal(id);
+    }
+    return id;
+  }
+
   /** Puts a deleted link back in its folder, at its old place when known. */
   async restore(item: { title: string; url: string; parent: string | null }, index: number | null) {
     const id = await this.write({

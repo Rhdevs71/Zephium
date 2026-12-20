@@ -4029,5 +4029,17 @@
   "mini_open_in_main_hint": "Sposta questa pagina in Zephium come scheda",
   "mini_choose_space": "Scegli uno spazio",
   "command_mini_open_in_main": "Apri la mini finestra in Zephium",
-  "command_mini_keep_on_top": "Mantieni la mini finestra in primo piano"
+  "command_mini_keep_on_top": "Mantieni la mini finestra in primo piano",
+  "native_change_icon_more": "Cambia icona…",
+  "native_reset_icon": "Reimposta icona",
+  "essential_icon_title": "Icona per {title}",
+  "essential_icon_failed": "Impossibile cambiare l’icona. Riprova.",
+  "focus_task_choose": "Sto lavorando a",
+  "focus_task_none": "Nessuna attività",
+  "focus_task_search": "Cerca attività aperte",
+  "focus_task_empty": "Nessuna attività aperta",
+  "focus_task_done": "Segna come completata",
+  "focus_task_keep": "Mantieni per il prossimo giro",
+  "focus_task_clear": "Rimuovi attività",
+  "focus_task_finished": "Giro terminato: {title}"
 }

@@ -1,6 +1,7 @@
-/** What the panel's header asked it to start: a link by address, or a folder.
- *  Consumed once, by the panel that is showing. */
-type Kind = "link" | "folder";
+/** What the panel was asked to start: a link by address, a folder, or
+ *  Bookmark All Tabs naming its folder. Consumed once, by the panel that
+ *  is showing. */
+type Kind = "link" | "folder" | "all";
 
 let pending = $state<Kind | null>(null);
 

@@ -197,6 +197,7 @@ pub(super) fn schedule(
                         .app_setting("search.engine")
                         .unwrap_or_else(|| "duckduckgo".into()),
                     store.app_setting("search.suggestions").as_deref() != Some("false"),
+                    store.app_setting("search.kagi-token").as_deref() == Some("stored"),
                     store
                         .app_setting("search.shortcuts")
                         .as_deref()
@@ -207,7 +208,7 @@ pub(super) fn schedule(
             .await
             .ok()
             .flatten();
-            let Some((engine, true, shortcuts)) = settings else {
+            let Some((engine, true, kagi_saved, shortcuts)) = settings else {
                 return;
             };
             // Suggestions come from the engine the user searches with, and from
@@ -259,7 +260,13 @@ pub(super) fn schedule(
                     _ => return,
                 }
             }
-            let mut results = parse_suggestions(engine, &bytes, parsed.query.trim());
+            // A saved Kagi token rides only into Kagi suggestion URLs.
+            let kagi_token = if kagi_saved && engine == SearchEngine::Kagi {
+                zephium_app::kagi_token::load().unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let mut results = parse_suggestions(engine, &bytes, parsed.query.trim(), &kagi_token);
             if let Some(shortcut) = shortcut {
                 for result in &mut results {
                     let Some(url) = shortcut.resolve(&result.title) else {
@@ -301,7 +308,12 @@ fn suggestion_query<'registry, 'input>(
     Some((engine, parsed))
 }
 
-fn parse_suggestions(engine: SearchEngine, bytes: &[u8], query: &str) -> Vec<SearchResult> {
+fn parse_suggestions(
+    engine: SearchEngine,
+    bytes: &[u8],
+    query: &str,
+    kagi_token: &str,
+) -> Vec<SearchResult> {
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(bytes) else {
         return Vec::new();
     };
@@ -330,7 +342,7 @@ fn parse_suggestions(engine: SearchEngine, bytes: &[u8], query: &str) -> Vec<Sea
             {
                 return None;
             }
-            let url = engine.search(phrase)?;
+            let url = engine.search_with_kagi_token(phrase, kagi_token)?;
             Some(SearchResult {
                 kind: "suggestion".into(),
                 title: phrase.into(),
@@ -393,20 +405,27 @@ mod tests {
             SearchEngine::DuckDuckGo,
             br#"["rust",["rust guide","rust guide","file:///secret",42,"rust book"]]"#,
             "rust",
+            "",
         );
         assert_eq!(rows.len(), 2);
         assert!(rows.iter().all(|row| matches!(&row.action, SearchAction::OpenUrl { url } if url.starts_with("https://duckduckgo.com/?q="))));
         assert!(parse_suggestions(
             SearchEngine::DuckDuckGo,
             br#"["old",["rust guide"]]"#,
-            "rust"
+            "rust",
+            ""
         )
         .is_empty());
     }
 
     #[test]
     fn suggestions_search_with_the_engine_they_came_from() {
-        let rows = parse_suggestions(SearchEngine::Google, br#"["Rust",["rust book"]]"#, "rust");
+        let rows = parse_suggestions(
+            SearchEngine::Google,
+            br#"["Rust",["rust book"]]"#,
+            "rust",
+            "",
+        );
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0].detail, "Google");
         assert!(
