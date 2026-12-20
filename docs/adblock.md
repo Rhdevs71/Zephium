@@ -505,6 +505,15 @@ content still arrived about the ad's length after it began. uBlock Origin's
 rule that rewrites YouTube's page script did not shorten the stall. Windows was
 not measured with the marker.
 
+Cinema mode is kept across restarts by `zephium-youtube-wide`, a Zephium
+scriptlet only the built-in rules call, on `www.youtube.com` alone. YouTube
+stores that choice in the `wide` session cookie, which dies with the browser
+process; the scriptlet backs the choice up in the site's local storage,
+restores the cookie at document start, and reloads a wide watch page once
+per session so the player lays out wide. Toggling cinema off writes
+`wide=0`, which replaces the backup. A private profile's local storage is
+erased with its partition, so no choice survives a private session.
+
 ## Rules WebKit never needed
 
 WebKit turns a content rule list into automata and runs every one of them on
