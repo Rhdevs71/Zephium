@@ -72,3 +72,24 @@ fn protected_schema_refuses_injected_objects_before_writable_reopen() {
         .purge_windows_work_artifacts(1_u128.into())
         .is_err());
 }
+
+#[test]
+#[cfg(all(debug_assertions, feature = "windows-namespace-validation"))]
+fn quarantined_work_database_reopens_under_the_same_anchor() {
+    let (_profile, _ordinary, mut hub) = fixture();
+    let database = hub.windows_work_database().unwrap();
+    database.quarantined = true;
+    let value = database
+        .with_connection(|connection| {
+            connection.query_row("SELECT 1", [], |row| row.get::<_, i64>(0))
+        })
+        .unwrap();
+    assert_eq!(value, 1);
+    assert!(!database.quarantined);
+}
+
+#[test]
+fn work_storage_stage_is_a_closed_name() {
+    crate::mark_windows_work_storage_stage("anchor_prepare");
+    assert_eq!(crate::last_windows_work_storage_stage(), "anchor_prepare");
+}

@@ -171,9 +171,10 @@ impl ReadFailureTrace {
                 "work: phase=page event=browser_failure cause={failure:?}{} state={:?} calls={} actions={} snapshots={} inspection_refusals={} navigation_refusals={} action_refusals={} last_action_refusal={:?} last_tool={:?} content=redacted",
                 if matches!(format!("{failure:?}").as_str(), "Contract" | "Browser(Continuation)") {
                     format!(
-                        " site={} persistence={:?}",
+                        " site={} persistence={:?} persistence_stage={}",
                         zephium_agent_controller::last_contract_site(),
-                        snapshot.persistence_failure
+                        snapshot.persistence_failure,
+                        zephium_store::last_windows_work_storage_stage()
                     )
                 } else if format!("{failure:?}") == "Native(TimedOut)" {
                     format!(" timeout_stage={}", zephium_engine::last_action_timeout_stage())

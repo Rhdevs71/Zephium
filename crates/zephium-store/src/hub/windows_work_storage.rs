@@ -91,6 +91,19 @@ fn unavailable() -> rusqlite::Error {
     super::invalid_data("protected Windows Work storage admission failed")
 }
 
+/// Records the closed stage that refused admission, then reports the same
+/// opaque unavailable error. Diagnostics name the check, never its data.
+fn stage<T>(name: &'static str, result: rusqlite::Result<T>) -> rusqlite::Result<T> {
+    if result.is_err() {
+        crate::mark_windows_work_storage_stage(name);
+    }
+    result
+}
+
+fn stage_private<T>(name: &'static str, result: Result<T, PrivateFsError>) -> rusqlite::Result<T> {
+    stage(name, result.map_err(|_| unavailable()))
+}
+
 fn sidecars(anchor: &NativeWorkStorageAnchor) -> rusqlite::Result<Vec<NativeWorkStorageFile>> {
     [anchor.hold_wal(), anchor.hold_shm()]
         .into_iter()
@@ -111,29 +124,44 @@ impl WindowsWorkDatabase {
     }
 
     fn open(selector: &WindowsWorkStorage) -> rusqlite::Result<Self> {
-        let anchor = Arc::new(selector.prepare().map_err(|_| unavailable())?);
-        let database = anchor
-            .create_or_hold_database()
-            .map_err(|_| unavailable())?;
+        let anchor = Arc::new(stage_private("anchor_prepare", selector.prepare())?);
+        Self::open_under(anchor)
+    }
+
+    fn open_under(anchor: Arc<NativeWorkStorageAnchor>) -> rusqlite::Result<Self> {
+        let database = stage_private("database_hold", anchor.create_or_hold_database())?;
         let path = anchor.database_path();
         let flags = OpenFlags::SQLITE_OPEN_NO_MUTEX | OpenFlags::SQLITE_OPEN_NOFOLLOW;
-        let held = sidecars(&anchor)?;
+        let held = stage("sidecar_hold", sidecars(&anchor))?;
         {
-            let validation =
-                Connection::open_with_flags(&path, flags | OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-            filesystem::configure_validation(&validation)?;
-            migrations::validate_current(&validation, migrations::WORK)?;
-            database.verify(&anchor).map_err(|_| unavailable())?;
+            let validation = stage(
+                "validation_open",
+                Connection::open_with_flags(&path, flags | OpenFlags::SQLITE_OPEN_READ_ONLY),
+            )?;
+            stage(
+                "validation_configure",
+                filesystem::configure_validation(&validation),
+            )?;
+            stage(
+                "validation_schema",
+                migrations::validate_current(&validation, migrations::WORK),
+            )?;
+            stage_private("validation_verify", database.verify(&anchor))?;
             for file in &held {
-                file.verify(&anchor).map_err(|_| unavailable())?;
+                stage_private("validation_verify", file.verify(&anchor))?;
             }
         }
-        let mut connection =
-            Connection::open_with_flags(&path, flags | OpenFlags::SQLITE_OPEN_READ_WRITE)?;
-        filesystem::configure(&connection)?;
-        migrations::apply(&mut connection, migrations::WORK)?;
+        let mut connection = stage(
+            "writable_open",
+            Connection::open_with_flags(&path, flags | OpenFlags::SQLITE_OPEN_READ_WRITE),
+        )?;
+        stage("configure", filesystem::configure(&connection))?;
+        stage(
+            "migration",
+            migrations::apply(&mut connection, migrations::WORK),
+        )?;
         for file in &held {
-            file.verify(&anchor).map_err(|_| unavailable())?;
+            stage_private("sidecar_verify", file.verify(&anchor))?;
         }
         let mut result = Self {
             connection,
@@ -142,8 +170,19 @@ impl WindowsWorkDatabase {
             quarantined: false,
         };
         result.with_connection(|_| Ok(()))?;
-        result.anchor.sync().map_err(|_| unavailable())?;
+        stage_private("directory_sync", result.anchor.sync())?;
         Ok(result)
+    }
+
+    /// A quarantined capability is never reused, but one transient refusal
+    /// must not refuse every later task until restart. Reopen under the same
+    /// held anchor and repeat every admission check; persistent disagreement
+    /// fails again at the same closed stage.
+    fn reopen(&mut self) -> rusqlite::Result<()> {
+        let anchor = self.anchor.clone();
+        self.connection = stage("quarantine_reopen", Connection::open_in_memory())?;
+        *self = Self::open_under(anchor)?;
+        Ok(())
     }
 
     pub(super) fn with_connection<T>(
@@ -151,13 +190,10 @@ impl WindowsWorkDatabase {
         operation: impl FnOnce(&mut Connection) -> rusqlite::Result<T>,
     ) -> rusqlite::Result<T> {
         if self.quarantined {
-            return Err(unavailable());
+            self.reopen()?;
         }
-        let admission = self
-            .database
-            .verify(&self.anchor)
-            .map_err(|_| unavailable())
-            .and_then(|()| sidecars(&self.anchor));
+        let admission = stage_private("admission_verify", self.database.verify(&self.anchor))
+            .and_then(|()| stage("sidecar_hold", sidecars(&self.anchor)));
         let held = match admission {
             Ok(held) => held,
             Err(error) => {
@@ -167,21 +203,20 @@ impl WindowsWorkDatabase {
         };
         let result = operation(&mut self.connection);
         let settlement = (|| {
-            self.database
-                .verify(&self.anchor)
-                .map_err(|_| unavailable())?;
+            stage_private("settlement_verify", self.database.verify(&self.anchor))?;
             for file in &held {
-                file.verify(&self.anchor).map_err(|_| unavailable())?;
+                stage_private("settlement_verify", file.verify(&self.anchor))?;
             }
-            let after = sidecars(&self.anchor)?;
+            let after = stage("sidecar_hold", sidecars(&self.anchor))?;
             // Every old fixed slot is still held without delete sharing and
             // verified above. An increased inventory therefore proves a newly
             // published namespace entry that needs a native directory barrier.
             if after.len() < held.len() {
+                crate::mark_windows_work_storage_stage("sidecar_inventory");
                 return Err(unavailable());
             }
             if after.len() > held.len() {
-                self.anchor.sync().map_err(|_| unavailable())?;
+                stage_private("directory_sync", self.anchor.sync())?;
             }
             Ok(())
         })();
