@@ -7,7 +7,7 @@ use std::{collections::HashMap, sync::Mutex};
 #[cfg(target_os = "macos")]
 use objc2::runtime::ProtocolObject;
 #[cfg(target_os = "macos")]
-use objc2::ClassType;
+use objc2::AnyThread;
 use objc2::{define_class, rc::Retained, runtime::Bool, DeclaredClass, Message};
 #[cfg(target_os = "macos")]
 use objc2_app_kit::{
@@ -343,7 +343,11 @@ impl WryWebView {
     // SAFETY: a respondsToSelector: probe, then the WKFullscreenState read.
     let element_fullscreen = unsafe {
       let answers: bool = objc2::msg_send![self, respondsToSelector: objc2::sel!(fullscreenState)];
-      answers && objc2::msg_send![self, fullscreenState] != 0isize
+      // WKFullscreenState is an NSInteger; naming it pins the msg_send return.
+      answers && {
+        let state: isize = objc2::msg_send![self, fullscreenState];
+        state != 0
+      }
     };
     escape_swallowed(key_code, window_fullscreen, element_fullscreen)
   }
@@ -372,12 +376,11 @@ impl WryWebView {
         // SAFETY: WebKit lends the result object for this callback; only an
         // NSString is read, and only after its class is checked.
         let word = unsafe {
-          let object = &*result;
-          object
-            .isKindOfClass(NSString::class())
-            .then(|| (*(result as *const NSString)).to_string())
+          (&*result)
+            .downcast_ref::<NSString>()
+            .map(|string| string.to_string())
         };
-        let Some(word) = word.filter(|word| lookup_word_admits(word)) else {
+        let Some(word) = word.filter(|word| lookup_word_admits(word.as_str())) else {
           return;
         };
         // SAFETY: main-thread AppKit calls on the retained live view; the
