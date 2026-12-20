@@ -110,6 +110,15 @@ describe("keymap model", () => {
     expect(mac).toEqual([]);
   });
 
+  it("lists block element with the view keys under its own title", () => {
+    const sections = keymapSections([
+      { ...entry("protection.hide", "view"), accelerator: "Ctrl+Shift+X" },
+    ]);
+    expect(sections.map((section) => section.id)).toEqual(["view"]);
+    expect(sections[0]!.entries.map((e) => e.id)).toEqual(["protection.hide"]);
+    expect(commandTitle(sections[0]!.entries[0]!)).toBe("Block element");
+  });
+
   it("offers the mini window commands with the browser keys", () => {
     const sections = keymapSections([
       entry("mini.openInMain", "keys"),

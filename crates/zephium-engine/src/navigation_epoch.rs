@@ -636,6 +636,27 @@ impl NavigationEpochTracker {
         self.activity_snapshot() == Some(activity)
     }
 
+    /// Whether `activity` is the committed web document itself, not a newer
+    /// provisional navigation or an internal/blank page. Browser-owned page
+    /// actions that need a site context use this narrower admission.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+    pub(crate) fn activity_is_committed_web_page(&self, activity: NavigationActivity) -> bool {
+        let state = self
+            .state
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if state.revoked || state.activity != Some(activity) {
+            return false;
+        }
+        state.current.as_ref().is_some_and(|current| {
+            current.phase == TrackedNavigationPhase::Committed
+                && current.epoch.0 == activity.0
+                && url::Url::parse(&current.target).is_ok_and(|url| {
+                    matches!(url.scheme(), "http" | "https") && url.host().is_some()
+                })
+        })
+    }
+
     pub(crate) fn is_current(&self, epoch: NavigationEpoch) -> bool {
         self.current() == Some(epoch)
     }
@@ -1313,6 +1334,28 @@ mod tests {
         assert_eq!(tracker.current_committed(), Some(visible));
         assert!(!tracker.matches_activity(visible_activity));
         assert!(tracker.matches_activity(provisional_activity));
+    }
+
+    #[test]
+    fn committed_web_page_activity_refuses_blank_and_provisional_documents() {
+        let tracker = NavigationEpochTracker::new();
+        commit(&tracker, 1, "about:blank", "about:blank");
+        let blank_activity = tracker.activity_snapshot().unwrap();
+        assert!(!tracker.activity_is_committed_web_page(blank_activity));
+
+        commit(
+            &tracker,
+            2,
+            "https://example.test/",
+            "https://example.test/",
+        );
+        let web_activity = tracker.activity_snapshot().unwrap();
+        assert!(tracker.activity_is_committed_web_page(web_activity));
+
+        tracker.begin("https://example.test/next").unwrap();
+        let provisional_activity = tracker.activity_snapshot().unwrap();
+        assert!(!tracker.activity_is_committed_web_page(web_activity));
+        assert!(!tracker.activity_is_committed_web_page(provisional_activity));
     }
 
     #[test]

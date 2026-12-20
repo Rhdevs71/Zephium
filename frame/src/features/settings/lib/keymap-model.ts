@@ -21,6 +21,7 @@ const TITLES: Record<string, () => string> = {
   "page.print": m.command_page_print,
   "page.viewSource": m.command_page_view_source,
   "page.devtools": m.command_page_devtools,
+  "protection.hide": m.command_protection_hide,
   "tab.close": m.command_tab_close,
   "page.copyLink": m.command_page_copy_link,
   "page.autofillPassword": m.command_page_autofill_password,
