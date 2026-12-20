@@ -457,11 +457,12 @@ pub enum SitePermissionKindView {
     AppLinks,
 }
 
+/// A saved site decision. `always_allow` is downloads only: even a
+/// download nobody clicked goes through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum SitePermissionDecisionView {
     Allow,
-    /// Downloads only: even a download nobody clicked goes through.
     AlwaysAllow,
     Block,
 }

@@ -1,8 +1,7 @@
 use super::*;
 
 use zephium_core::permissions::{
-    DownloadSiteDecision, PageOrigin, RememberedPagePermission, SitePermissionDecision,
-    SitePermissionKind,
+    DownloadSiteDecision, PageOrigin, SitePermissionDecision, SitePermissionKind,
 };
 
 fn origin(value: &str) -> PageOrigin {
@@ -280,6 +279,7 @@ mod catalog {
     use zephium_core::permissions::{
         PagePermissionCatalog, PagePermissionCatalogRevision, PagePermissionChange,
         PagePermissionGrant, PagePermissionGrantRevision, PagePermissionKind,
+        RememberedPagePermission,
     };
     use zephium_ipc::{SitePermissionDecisionView, SitePermissionKindView};
 

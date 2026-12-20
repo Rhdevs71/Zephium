@@ -418,7 +418,7 @@ export const commands = {
 	 *  Changes one saved decision of the focused profile; no decision forgets it,
 	 *  so the site is asked again.
 	 */
-	sitePermissionSet: (origin: string, kind: SitePermissionKindView, decision: "allow" | "block" | null, scheme: string | null) => __TAURI_INVOKE<OperationAdmission>("site_permission_set", { origin, kind, decision, scheme }),
+	sitePermissionSet: (origin: string, kind: SitePermissionKindView, decision: "allow" | "always_allow" | "block" | null, scheme: string | null) => __TAURI_INVOKE<OperationAdmission>("site_permission_set", { origin, kind, decision, scheme }),
 	blockerStatus: () => typedError<BlockerStatusView, null>(__TAURI_INVOKE("blocker_status")),
 	blockerStats: (profile: string) => typedError<BlockerStatsView, null>(__TAURI_INVOKE("blocker_stats", { profile })),
 	blockerSetEnabled: (enabled: boolean) => __TAURI_INVOKE<OperationAdmission>("blocker_set_enabled", { enabled }),
@@ -2589,9 +2589,11 @@ insecure: boolean; proxy: boolean;
 retry: boolean } |
 /**
  *  The site wants to save a file. `allowed` says the site may already
- *  download and only this unclicked download is asked about.
+ *  download clicked files and only this unclicked download is asked
+ *  about. `always` says the profile can keep an always-allow for the
+ *  site; a private profile cannot, so it is never offered there.
  */
-{ kind: "download"; request: number; site: string; filename: string; allowed: boolean; unclicked: boolean } |
+{ kind: "download"; request: number; site: string; filename: string; allowed: boolean; unclicked: boolean; always: boolean } |
 /**
  *  AutoFill was asked for on a page that is not encrypted; `host` is the
  *  page's host.
@@ -3203,7 +3205,11 @@ export type SiteDataView = {
 	storage: boolean,
 };
 
-export type SitePermissionDecisionView = "allow" | "block";
+/**
+ *  A saved site decision. `always_allow` is downloads only: even a
+ *  download nobody clicked goes through.
+ */
+export type SitePermissionDecisionView = "allow" | "always_allow" | "block";
 
 /**
  *  A kind of decision Site settings lists. Which kinds a platform keeps is
