@@ -35,7 +35,9 @@ const {
   resolveDragWidth,
   adoptMode,
   holdShown,
+  publishSidebarLayout,
   setPanelExtent,
+  setRailed,
   setMode,
   sidebarMode,
   toggleMode,
@@ -297,5 +299,38 @@ describe("the stored preference catching up with a toggle", () => {
       false,
     );
     vi.useRealTimers();
+  });
+});
+
+describe("the Work/tool-page rail", () => {
+  const last = () => native.width.mock.calls.at(-1)?.slice(0, 2) as unknown as [number, boolean];
+
+  it("publishes the rail width over a stale panel, yields to a full column, and republishes on leaving", () => {
+    setMode("default");
+    setPanelExtent(336);
+    expect(effectiveWidth()).toBe(COMPACT_WIDTH + PANEL_GAP + 336);
+    setRailed(true);
+    expect(effectiveWidth()).toBe(COMPACT_WIDTH);
+    expect(last()).toEqual([COMPACT_WIDTH, true]);
+    const release = expandBriefly({ fullColumn: true });
+    try {
+      expect(effectiveWidth()).toBe(expanded());
+      expect(last()).toEqual([expanded(), true]);
+    } finally {
+      release();
+    }
+    expect(effectiveWidth()).toBe(COMPACT_WIDTH);
+    expect(last()).toEqual([COMPACT_WIDTH, true]);
+    setRailed(false);
+    expect(effectiveWidth()).toBe(COMPACT_WIDTH + PANEL_GAP + 336);
+    expect(last()).toEqual([COMPACT_WIDTH + PANEL_GAP + 336, true]);
+    setPanelExtent(0);
+  });
+
+  it("republishes the current layout on demand even when nothing changed", () => {
+    const before = native.width.mock.calls.length;
+    publishSidebarLayout();
+    expect(native.width.mock.calls.length).toBe(before + 1);
+    expect(last()).toEqual([effectiveWidth(), false]);
   });
 });
