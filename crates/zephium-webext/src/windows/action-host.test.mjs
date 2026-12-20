@@ -9,12 +9,13 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 function fixture({defaultIcon} = {}) {
   const queries = [], messages = [], window = {};
   const cost = {fetches: 0, decodes: 0, canvases: 0, closes: 0};
-  const state = {icon: null, perTabIcons: false, failFetch: false, snapshots: 0, listener: null, report: null, title: 'Fixture'};
+  const state = {icon: null, perTabIcons: false, failFetch: false, snapshots: 0, listeners: [], report: null, title: 'Fixture'};
   const chrome = {
     runtime: {id: 'fixture', getURL: path => `chrome-extension://fixture${path}`,
       getManifest: () => ({name: 'Fixture', action: {default_icon: defaultIcon}}),
       sendMessage: async () => { state.snapshots++; return state.report ? await state.report() : {icon: state.icon, perTabIcons: state.perTabIcons}; },
-      onMessage: {addListener: listener => { state.listener = listener; }}},
+      onMessage: {addListener: listener => { state.listeners.push(listener); }},
+      onConnect: {addListener: listener => { state.connectListener = listener; }}},
     tabs: {query: query => new Promise((resolve, reject) => queries.push({query, resolve, reject}))},
     action: {getTitle: async () => state.title, getBadgeText: async () => '',
       getPopup: async () => '', isEnabled: async () => true},
@@ -47,7 +48,7 @@ function fixture({defaultIcon} = {}) {
     await settle();
     return messages.at(-1);
   };
-  const changed = () => state.listener({__zephiumActionChanged: true}, {id: 'fixture'});
+  const changed = () => state.listeners.forEach(listener => listener({__zephiumActionChanged: true}, {id: 'fixture'}));
   const readChange = async () => {
     changed();
     queries.at(-1).resolve([{id: 100}]);
@@ -163,7 +164,7 @@ test('a failed worker snapshot retries and another extension cannot invalidate t
   await refresh();
   assert.equal(state.snapshots, 2);
   const count = queries.length;
-  state.listener({__zephiumActionChanged: true}, {id: 'other'});
+  state.listeners.forEach(listener => listener({__zephiumActionChanged: true}, {id: 'other'}));
   assert.equal(queries.length, count);
   await refresh();
   assert.equal(state.snapshots, 2);
@@ -183,4 +184,32 @@ test('missing and broken package icons stay quiet across tab switches after boun
     for (let i = 0; i < 50; i++) await refresh(10 + i % 2);
     assert.equal(state.snapshots, defaultIcon ? 2 : 1);
   }
+});
+
+test('native relay forwards only same-extension worker ports and browser replies', async () => {
+  const {messages, window, state} = fixture();
+  assert.equal(typeof window.__zephiumNativeReply, 'function');
+  const portFixture = sender => {
+    const port = {name: '__zephiumNative', sender, received: [], disconnected: false,
+      listeners: [], disconnectListeners: [],
+      onMessage: {addListener: listener => port.listeners.push(listener)},
+      onDisconnect: {addListener: listener => port.disconnectListeners.push(listener)},
+      postMessage: message => port.received.push(message),
+      disconnect: () => { port.disconnected = true; }};
+    state.connectListener(port);
+    return port;
+  };
+  const worker = portFixture({id: 'fixture', url: 'chrome-extension://fixture/worker.js'});
+  worker.listeners.forEach(listener => listener(
+    {op: 'send', id: 7, host: 'com.example.host', message: {}}));
+  assert.deepEqual(messages.at(-1), {kind: 'native', op: 'send', id: 7,
+    host: 'com.example.host', message: {}});
+  const foreign = portFixture({id: 'other', url: 'chrome-extension://other/worker.js'});
+  assert.equal(foreign.disconnected, true);
+  const own = portFixture({id: 'fixture',
+    url: 'chrome-extension://fixturezephium-windows-host/host.html'});
+  assert.equal(own.disconnected, true);
+  window.__zephiumNativeReply({id: 7, message: {accepted: true}, closed: true});
+  assert.deepEqual(worker.received, [{id: 7, message: {accepted: true}, closed: true}]);
+  assert.deepEqual(foreign.received, []);
 });

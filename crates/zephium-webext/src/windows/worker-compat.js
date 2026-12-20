@@ -96,3 +96,180 @@
     return true;
   });
 })();
+
+// Native messaging: WebView2's extension runtime does not reach desktop
+// companion apps, so the browser relays for extensions that declared
+// nativeMessaging. Requests go worker -> owned host page -> browser IPC;
+// the browser checks the reviewed grant, finds the registered host the way
+// Chrome does, and owns the process. Nothing here grants access by itself:
+// an extension without the permission declared never sees these functions,
+// and one whose grant was not reviewed is refused by the browser.
+(() => {
+  const runtime = chrome.runtime;
+  if (!runtime?.getManifest || !runtime.connect) return;
+  let declared = false;
+  try {
+    declared = (runtime.getManifest().permissions || []).includes('nativeMessaging');
+  } catch { return; }
+  if (!declared) return;
+  const sessions = new Map();
+  let nextId = 1;
+  const MAX_MESSAGE = 1024 * 1024;
+  // A dedicated port, not runtime.sendMessage: requests carry cookies and
+  // must reach only the owned host page, never every extension page.
+  let relayPort = null;
+  let relayQueue = [];
+  let relayAttempts = 0;
+  const settle = (session, reply) => {
+    if (!sessions.delete(session.id)) return;
+    if (session.kind === 'send') {
+      if (reply.error) session.reject(new Error(reply.error));
+      else session.resolve(reply.message);
+    } else {
+      session.disconnect(reply.error);
+    }
+  };
+  const onReply = reply => {
+    if (!reply || !Number.isInteger(reply.id)) return;
+    relayAttempts = 0;
+    const session = sessions.get(reply.id);
+    if (!session) return;
+    if (session.kind === 'port' && reply.message !== undefined && !reply.error && !reply.closed) {
+      for (const listener of [...session.listeners]) {
+        try { listener(reply.message, session.port); } catch { /* Listener errors stay theirs. */ }
+      }
+      return;
+    }
+    settle(session, reply);
+  };
+  const ensureRelay = () => {
+    if (relayPort) return;
+    let port;
+    try { port = runtime.connect({name: '__zephiumNative'}); } catch { port = null; }
+    if (!port) return relayFailed();
+    relayPort = port;
+    port.onMessage.addListener(onReply);
+    port.onDisconnect.addListener(() => {
+      if (relayPort === port) relayPort = null;
+      if (relayQueue.length) relayFailed();
+    });
+    const queued = relayQueue;
+    relayQueue = [];
+    for (const payload of queued) {
+      try { port.postMessage(payload); } catch { relayQueue.push(payload); }
+    }
+  };
+  const relayFailed = () => {
+    // The host page may still be loading when the worker first asks.
+    if (++relayAttempts > 40) {
+      const queued = relayQueue;
+      relayQueue = [];
+      relayAttempts = 0;
+      for (const payload of queued) {
+        const session = sessions.get(payload.id);
+        if (session) settle(session, {error: 'Native host has exited.'});
+      }
+      return;
+    }
+    setTimeout(ensureRelay, 250);
+  };
+  const relay = payload => {
+    relayQueue.push(payload);
+    ensureRelay();
+    if (relayPort && relayQueue.length) {
+      const queued = relayQueue;
+      relayQueue = [];
+      for (const entry of queued) {
+        try { relayPort.postMessage(entry); } catch { relayQueue.push(entry); }
+      }
+    }
+  };
+  const oversized = message => {
+    try { return JSON.stringify(message).length > MAX_MESSAGE; } catch { return true; }
+  };
+  runtime.sendNativeMessage = function (host, message, callback) {
+    const promise = new Promise((resolve, reject) => {
+      if (typeof host !== 'string' || !host) {
+        reject(new Error('Invalid native messaging host name specified.'));
+        return;
+      }
+      if (oversized(message)) {
+        reject(new Error('Message exceeded maximum allowed size.'));
+        return;
+      }
+      const id = nextId++;
+      sessions.set(id, {id, kind: 'send', resolve, reject});
+      relay({op: 'send', id, host, message});
+    });
+    if (typeof callback !== 'function') return promise;
+    promise.then(callback, error => {
+      const descriptor = Object.getOwnPropertyDescriptor(runtime, 'lastError');
+      try {
+        Object.defineProperty(runtime, 'lastError', {configurable: true, value: {message: error.message}});
+        callback();
+      } finally {
+        if (descriptor) Object.defineProperty(runtime, 'lastError', descriptor);
+        else delete runtime.lastError;
+      }
+    });
+  };
+  runtime.connectNative = function (host) {
+    const id = nextId++;
+    const listeners = new Set();
+    const disconnectListeners = new Set();
+    const session = {id, kind: 'port', listeners, port: null, disconnect: () => {}};
+    const port = {
+      name: typeof host === 'string' ? host : '',
+      sender: undefined,
+      onMessage: {
+        addListener: listener => listeners.add(listener),
+        removeListener: listener => listeners.delete(listener),
+        hasListener: listener => listeners.has(listener)
+      },
+      onDisconnect: {
+        addListener: listener => disconnectListeners.add(listener),
+        removeListener: listener => disconnectListeners.delete(listener),
+        hasListener: listener => disconnectListeners.has(listener)
+      },
+      postMessage: message => {
+        if (!sessions.has(id)) return;
+        if (oversized(message)) {
+          relay({op: 'disconnect', id});
+          settle(session, {error: 'Message exceeded maximum allowed size.'});
+          return;
+        }
+        relay({op: 'post', id, message});
+      },
+      disconnect: () => {
+        if (!sessions.delete(id)) return;
+        relay({op: 'disconnect', id});
+      }
+    };
+    session.port = port;
+    session.disconnect = error => {
+      if (error) {
+        const descriptor = Object.getOwnPropertyDescriptor(runtime, 'lastError');
+        try {
+          Object.defineProperty(runtime, 'lastError', {configurable: true, value: {message: error}});
+          for (const listener of [...disconnectListeners]) {
+            try { listener(port); } catch { /* Listener errors stay theirs. */ }
+          }
+        } finally {
+          if (descriptor) Object.defineProperty(runtime, 'lastError', descriptor);
+          else delete runtime.lastError;
+        }
+      } else {
+        for (const listener of [...disconnectListeners]) {
+          try { listener(port); } catch { /* Listener errors stay theirs. */ }
+        }
+      }
+    };
+    if (typeof host !== 'string' || !host) {
+      queueMicrotask(() => session.disconnect('Invalid native messaging host name specified.'));
+      return port;
+    }
+    sessions.set(id, session);
+    relay({op: 'connect', id, host});
+    return port;
+  };
+})();

@@ -8,6 +8,7 @@ pub mod crx;
 pub mod id;
 pub mod limits;
 pub mod manifest;
+pub mod native_host;
 pub mod package;
 pub mod permissions;
 pub mod prepare;
