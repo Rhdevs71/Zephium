@@ -6,8 +6,8 @@ use super::*;
 
 use zephium_core::bookmarks::{
     clean_title, BookmarkChange, BookmarkEntry, BookmarkFailure, BookmarkNode, BookmarkReply,
-    BookmarkRequest, ImportNode, MAX_BOOKMARKS, MAX_DEPTH, MAX_ENTRIES, MAX_LISTING,
-    MAX_QUERY_BYTES, MAX_SEARCH_RESULTS, MAX_SUBTREE, MAX_URL_BYTES,
+    BookmarkRequest, ImportNode, MAX_BOOKMARKS, MAX_DEPTH, MAX_ENTRIES, MAX_FOLDER_LINKS,
+    MAX_LISTING, MAX_QUERY_BYTES, MAX_SEARCH_RESULTS, MAX_SUBTREE, MAX_URL_BYTES,
 };
 
 /// Words of a search that count; the rest are ignored.
@@ -306,6 +306,57 @@ fn apply(conn: &mut Connection, request: BookmarkRequest) -> Outcome<BookmarkRep
                 tx.commit()?;
             }
             Ok(added.map(BookmarkReply::Added))
+        }
+        BookmarkRequest::Folders => {
+            let mut rows = conn.prepare_cached(&format!(
+                "SELECT {NODE_COLUMNS} FROM bookmarks b WHERE b.url IS NULL
+                 ORDER BY b.parent_id, b.position, b.id LIMIT ?1"
+            ))?;
+            let nodes = rows
+                .query_map([MAX_BOOKMARKS], node)?
+                .collect::<rusqlite::Result<_>>()?;
+            Ok(Ok(BookmarkReply::Nodes(nodes)))
+        }
+        BookmarkRequest::AddFolderWithLinks {
+            parent,
+            title,
+            links,
+        } => {
+            let title = clean_title(&title);
+            if title.is_empty() || links.is_empty() || links.len() > MAX_FOLDER_LINKS {
+                return Ok(Err(Refused(BookmarkFailure::Invalid)));
+            }
+            // Every link is checked before anything is written, and the
+            // folder and its links commit together or not at all.
+            let mut cleaned = Vec::with_capacity(links.len());
+            for (link_title, url) in &links {
+                if !storable_url(url) {
+                    return Ok(Err(Refused(BookmarkFailure::Invalid)));
+                }
+                let link_title = match clean_title(link_title) {
+                    empty if empty.is_empty() => clean_title(url),
+                    title => title,
+                };
+                cleaned.push((link_title, url.clone()));
+            }
+            let tx = conn.transaction()?;
+            let count: i64 =
+                tx.query_row("SELECT count(*) FROM bookmarks", [], |row| row.get(0))?;
+            if count + 1 + cleaned.len() as i64 > i64::from(MAX_BOOKMARKS) {
+                return Ok(Err(Refused(BookmarkFailure::Full)));
+            }
+            let folder = match insert(&tx, parent, &title, None)? {
+                Ok(folder) => folder,
+                Err(refused) => return Ok(Err(refused)),
+            };
+            for (link_title, url) in &cleaned {
+                if let Err(refused) = insert(&tx, Some(folder), link_title, Some(url))? {
+                    // Dropping the transaction takes the folder with it.
+                    return Ok(Err(refused));
+                }
+            }
+            tx.commit()?;
+            Ok(Ok(BookmarkReply::Added(folder)))
         }
         BookmarkRequest::Rename { id, title } => {
             let title = clean_title(&title);
@@ -978,6 +1029,72 @@ mod tests {
             title: title.into(),
             url: url.map(str::to_owned),
         }
+    }
+
+    #[test]
+    fn bookmark_all_tabs_writes_one_folder_in_tab_order_or_nothing() {
+        let (mut hub, profile) = hub();
+        let destination = added(hub.bookmarks(
+            profile,
+            BookmarkRequest::AddFolder {
+                parent: None,
+                title: "Reading".into(),
+            },
+        ));
+        let folder = added(hub.bookmarks(
+            profile,
+            BookmarkRequest::AddFolderWithLinks {
+                parent: Some(destination),
+                title: "Window".into(),
+                links: vec![
+                    ("First".into(), "https://example.com/a".into()),
+                    ("Second".into(), "https://example.com/b".into()),
+                    // The same page open twice stays twice.
+                    ("First again".into(), "https://example.com/a".into()),
+                ],
+            },
+        ));
+        assert_eq!(
+            titles(hub.bookmarks(
+                profile,
+                BookmarkRequest::Children {
+                    parent: Some(folder)
+                }
+            )),
+            ["First", "Second", "First again"]
+        );
+        assert_eq!(
+            titles(hub.bookmarks(profile, BookmarkRequest::Folders)),
+            ["Reading", "Window"]
+        );
+        // A refused write leaves no empty folder behind: an unstorable link,
+        // a missing destination and an empty set all change nothing.
+        for request in [
+            BookmarkRequest::AddFolderWithLinks {
+                parent: Some(destination),
+                title: "Bad link".into(),
+                links: vec![("Nope".into(), "javascript:alert(1)".into())],
+            },
+            BookmarkRequest::AddFolderWithLinks {
+                parent: Some(999_999),
+                title: "Nowhere".into(),
+                links: vec![("One".into(), "https://example.com/c".into())],
+            },
+            BookmarkRequest::AddFolderWithLinks {
+                parent: None,
+                title: "Empty".into(),
+                links: Vec::new(),
+            },
+        ] {
+            assert!(matches!(
+                hub.bookmarks(profile, request),
+                BookmarkReply::Failed(_)
+            ));
+        }
+        assert_eq!(
+            titles(hub.bookmarks(profile, BookmarkRequest::Folders)),
+            ["Reading", "Window"]
+        );
     }
 
     #[test]

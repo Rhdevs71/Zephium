@@ -15,6 +15,9 @@ pub const MAX_QUERY_BYTES: usize = 512;
 pub const MAX_URL_BYTES: usize = 8 * 1024;
 /// Nodes one subtree read returns, for extensions reading the whole tree.
 pub const MAX_SUBTREE: u32 = 10_000;
+/// Links one Bookmark All Tabs folder may hold: a window's regular tabs are
+/// bounded by the session item limit, so this never truncates a real window.
+pub const MAX_FOLDER_LINKS: usize = 1_024;
 /// Bookmarks one extension lookup or search names or returns.
 pub const MAX_ENTRIES: u32 = 1_000;
 
@@ -65,6 +68,17 @@ pub enum BookmarkRequest {
     AddFolder {
         parent: Option<i64>,
         title: String,
+    },
+    /// Every folder, parents before contents, for choosing a destination.
+    Folders,
+    /// One new folder under `parent` holding `links` in order, written in a
+    /// single transaction: a refused destination, a full profile or an
+    /// unstorable link leaves bookmarks exactly as they were. Duplicate
+    /// addresses are kept, as separate tabs may show the same page.
+    AddFolderWithLinks {
+        parent: Option<i64>,
+        title: String,
+        links: Vec<(String, String)>,
     },
     Rename {
         id: i64,

@@ -133,6 +133,9 @@ pub struct TabState {
     pub page_request_serial: u32,
     pub can_go_back: bool,
     pub can_go_forward: bool,
+    /// A mark the person chose for this Essential, replacing its favicon on
+    /// the tile. Only an Essential carries one; leaving Essentials clears it.
+    pub custom_icon: Option<crate::spaces::SpaceIcon>,
     pub zoom: f64,
     pub lifecycle: Lifecycle,
     /// When the person last had this tab in front, in Unix milliseconds.
@@ -203,6 +206,7 @@ impl TabState {
             page_request_serial: 0,
             can_go_back: false,
             can_go_forward: false,
+            custom_icon: None,
             zoom: 1.0,
             lifecycle: Lifecycle::Inactive,
             last_active_ms: None,

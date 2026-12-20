@@ -73,7 +73,9 @@ impl CommandSpec {
     /// Whether Keyboard settings may rebind it. The launcher owns its own
     /// recorder, and Work bindings are fixed to the pane.
     pub fn customizable(&self) -> bool {
-        self.id != "launcher.toggle" && self.group != Group::Work
+        // The undo key is contextual, not a binding a person moves: it only
+        // reopens a tab where no text undo owns it, so it stays fixed.
+        self.id != "launcher.toggle" && self.id != "tab.reopen.undo" && self.group != Group::Work
     }
 }
 
@@ -375,6 +377,16 @@ pub const REGISTRY: &[CommandSpec] = &[
         Keys::same("CmdOrCtrl+Shift+T"),
         Group::History,
     ),
+    // Undo reopens the last closed tab only where no field or editor owns
+    // the key. Every dispatch surface checks that first; the key itself is
+    // reserved for text, so this alternate is never a menu equivalent and
+    // never enters a page key table as an ordinary shortcut.
+    alternate(
+        "tab.reopen.undo",
+        "Reopen Closed Tab (Undo)",
+        Keys::same("CmdOrCtrl+Z"),
+        "tab.reopen",
+    ),
     command(
         "browser.history",
         "Show All History",
@@ -385,6 +397,12 @@ pub const REGISTRY: &[CommandSpec] = &[
         "bookmark.add",
         "Bookmark This Page",
         Keys::same("CmdOrCtrl+D"),
+        Group::Bookmarks,
+    ),
+    command(
+        "bookmark.addAll",
+        "Bookmark All Tabs…",
+        Keys::same("CmdOrCtrl+Shift+D"),
         Group::Bookmarks,
     ),
     command(
@@ -644,10 +662,12 @@ pub const REGISTRY: &[CommandSpec] = &[
         Group::Work,
     ),
     // Starts and stops dictation in the Work bar; elsewhere it does nothing.
+    // Shift+D belongs to Bookmark All Tabs, as in other browsers, so
+    // dictation takes Shift+V for voice.
     command(
         "work.dictate",
         "Dictate",
-        Keys::same("CmdOrCtrl+Shift+D"),
+        Keys::same("CmdOrCtrl+Shift+V"),
         Group::Keys,
     ),
     command(
@@ -824,8 +844,10 @@ mod tests {
                 let parsed = Accelerator::parse(text, platform)
                     .unwrap_or_else(|| panic!("{} default {text} parses", c.id));
                 // Work pane keys are bare on purpose and enabled only while
-                // the pane is shown; every other default meets the user rule.
-                if c.group != Group::Work {
+                // the pane is shown; the undo alternate is reserved for text
+                // and dispatched only where no editor owns it. Every other
+                // default meets the user rule.
+                if c.group != Group::Work && c.id != "tab.reopen.undo" {
                     assert_eq!(
                         parsed.bindable(platform),
                         Ok(()),
@@ -1041,7 +1063,13 @@ mod tests {
             let target = get(of).unwrap_or_else(|| panic!("{} names {of}", command.id));
             assert_eq!(target.alternate_of, None, "{} chains", command.id);
             assert_eq!(command.group, Group::Keys, "{}", command.id);
-            assert!(command.customizable(), "{}", command.id);
+            // The undo alternate is fixed: its key belongs to text first.
+            assert_eq!(
+                command.customizable(),
+                command.id != "tab.reopen.undo",
+                "{}",
+                command.id
+            );
             assert_eq!(runs_as(command.id), of);
         }
         assert_eq!(runs_as("tab.new"), "tab.new");
@@ -1125,6 +1153,42 @@ mod tests {
         assert_eq!(command.title, "Split View…");
         assert_eq!(command.keys, Keys::NONE);
         assert_eq!(command.group, Group::File);
+    }
+
+    #[test]
+    fn undo_reopens_a_closed_tab_and_shift_d_bookmarks_all_tabs() {
+        let undo = get("tab.reopen.undo").expect("undo alternate");
+        assert_eq!(undo.keys, Keys::same("CmdOrCtrl+Z"));
+        assert_eq!(runs_as("tab.reopen.undo"), "tab.reopen");
+        assert!(!undo.customizable());
+        // A person still cannot bind the undo key to anything else.
+        let resolved = resolve_on(&HashMap::new(), Platform::Other);
+        assert_eq!(
+            validate_binding_on(&resolved, "tab.new", Some("Ctrl+Z"), Platform::Other),
+            Err(KeymapError::Accelerator(AcceleratorError::Reserved))
+        );
+        assert_eq!(
+            validate_binding_on(&resolved, "tab.reopen.undo", None, Platform::Other),
+            Err(KeymapError::Fixed)
+        );
+        // Shift+D is Bookmark All Tabs on both platforms (Shift+Cmd+D on
+        // macOS); dictation moved to Shift+V rather than sharing it.
+        let all = get("bookmark.addAll").expect("bookmark all command");
+        assert_eq!(all.title, "Bookmark All Tabs…");
+        assert_eq!(all.group, Group::Bookmarks);
+        assert_eq!(all.keys, Keys::same("CmdOrCtrl+Shift+D"));
+        assert!(all.customizable());
+        assert_eq!(
+            get("work.dictate").expect("dictate").keys,
+            Keys::same("CmdOrCtrl+Shift+V")
+        );
+        for (platform, key) in [
+            (Platform::Mac, "Cmd+Shift+D"),
+            (Platform::Other, "Ctrl+Shift+D"),
+        ] {
+            let keys = bound_to(platform);
+            assert_eq!(keys.get(key).copied(), Some("bookmark.addAll"), "{key}");
+        }
     }
 
     #[test]

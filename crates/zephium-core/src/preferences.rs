@@ -4,6 +4,7 @@ pub const KEYS: &[&str] = &[
     "search.engine",
     "search.shortcuts",
     "search.custom-url",
+    "search.kagi-token",
     "search.suggestions",
     "sidebar.mode",
     "sidebar.width",
@@ -36,6 +37,9 @@ pub const KEYS: &[&str] = &[
     "tabs.switch-to-open",
     "tabs.automatic-pip",
     "tabs.startup",
+    "tabs.restore-session",
+    "ui.sign-in-prompts",
+    "ui.mode-switch",
     "tabs.startup-pages",
     "tabs.home",
     "tabs.new-page",
@@ -205,6 +209,11 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
     match key {
         "search.shortcuts" => crate::search::ShortcutRegistry::from_setting(value).is_some(),
         "search.custom-url" => value.is_empty() || crate::search::valid_template(value),
+        // A credential, admitted only to be moved into the OS vault by the
+        // shell; the store keeps a presence flag, never the token itself.
+        "search.kagi-token" => {
+            value.is_empty() || crate::search::normalize_kagi_token(value).is_some()
+        }
         "search.engine" => crate::search::SearchEngine::from_id(value).is_some(),
         "appearance" => matches!(value, "system" | "light" | "dark"),
         "sidebar.mode" => matches!(value, "default" | "compact" | "hidden"),
@@ -257,6 +266,9 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         "tabs.after-close" => matches!(value, "next" | "previous" | "recent"),
         // A new tab in front at launch; everything restored stays in the sidebar.
         "tabs.startup" => matches!(value, "continue" | "new-tab" | "pages"),
+        // Only an explicit "false" stops the previous session's Today tabs
+        // from reopening; favourites and pinned tabs are kept either way.
+        "tabs.restore-session" => matches!(value, "true" | "false"),
         // One web address per line, at most ten, none repeated.
         "tabs.startup-pages" => {
             let lines: Vec<&str> = value.lines().collect();
@@ -345,6 +357,8 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         | "performance.sleep"
         | "updates.auto-check"
         | "privacy.smartscreen"
+        | "ui.sign-in-prompts"
+        | "ui.mode-switch"
         | "focus.breaks" => {
             matches!(value, "true" | "false")
         }
@@ -355,6 +369,36 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn quick_win_preferences_are_closed_choices() {
+        for key in [
+            "tabs.restore-session",
+            "ui.sign-in-prompts",
+            "ui.mode-switch",
+        ] {
+            assert!(KEYS.contains(&key), "{key}");
+            assert!(value_allowed(key, "true"), "{key}");
+            assert!(value_allowed(key, "false"), "{key}");
+            assert!(!value_allowed(key, "off"), "{key}");
+            assert!(!value_allowed(key, ""), "{key}");
+        }
+        assert!(KEYS.contains(&"search.kagi-token"));
+        assert!(value_allowed("search.kagi-token", ""));
+        assert!(value_allowed("search.kagi-token", "tok-123_ABC"));
+        assert!(value_allowed(
+            "search.kagi-token",
+            "https://kagi.com/search?token=tok-123&q=%s"
+        ));
+        for value in [
+            "two words",
+            "https://evil.example/?token=tok-123",
+            "http://kagi.com/search?token=tok-123",
+        ] {
+            assert!(!value_allowed("search.kagi-token", value), "{value}");
+        }
+        assert!(value_allowed("search.engine", "kagi"));
+    }
+
     #[test]
     fn newtab_customization_accepts_only_local_images_and_closed_choices() {
         for key in [

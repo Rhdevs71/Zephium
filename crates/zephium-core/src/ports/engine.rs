@@ -1965,9 +1965,12 @@ pub enum EngineEvent {
     LinkedDownloadStarted {
         id: ItemId,
     },
+    /// The person asked to open `url` in a new tab from `id`'s page, in the
+    /// background when they chose that entry. The shell names the tab.
     NewWindowRequested {
         id: ItemId,
         url: String,
+        background: bool,
     },
     PermissionRequested {
         id: ItemId,

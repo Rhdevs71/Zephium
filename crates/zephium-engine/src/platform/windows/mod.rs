@@ -2240,6 +2240,42 @@ pub fn install_accelerators(
         {
             return Ok(());
         }
+        // Ctrl+Z reopens the closed tab only where no field or editor owns
+        // the undo. The page is asked which it is: an editable focus undoes
+        // its text in place, anything else answers true and the tab reopens.
+        // A canvas editor that never takes editable focus is not visible
+        // here and loses the key, as it would to any browser-level undo.
+        if key == 0x5A && ctrl && !shift && !alt {
+            if let Some(core) = controller
+                .as_ref()
+                .and_then(|controller| unsafe { controller.CoreWebView2() }.ok())
+            {
+                unsafe { args.SetHandled(true)? };
+                let answered = sink.clone();
+                let id = item();
+                let handler =
+                    ExecuteScriptCompletedHandler::create(Box::new(move |result, value| {
+                        if result.is_ok() && value == "true" {
+                            answered(EngineEvent::ShortcutPressed {
+                                item: id,
+                                command: "tab.reopen.undo".to_owned(),
+                            });
+                        }
+                        Ok(())
+                    }));
+                // SAFETY: the live core on its UI thread; a constant script
+                // that reads focus and, for an editable, runs its own undo.
+                let _ = unsafe {
+                    core.ExecuteScript(
+                        windows_core::w!(
+                            "(()=>{const e=document.activeElement;const ed=e&&(e.isContentEditable||/^(INPUT|TEXTAREA|SELECT|IFRAME|FRAME|CANVAS)$/.test(e.tagName)||document.designMode==='on');if(ed){document.execCommand('undo');return false;}return true;})()"
+                        ),
+                        &handler,
+                    )
+                };
+                return Ok(());
+            }
+        }
         let hit = {
             let shortcuts = shortcuts
                 .read()

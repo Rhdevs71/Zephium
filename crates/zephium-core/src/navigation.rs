@@ -78,7 +78,15 @@ fn classify_input(s: &str) -> InputKind {
         return InputKind::Rejected;
     }
     if looks_like_host(s) || bare_host_with_port(s) {
-        return Url::parse(&format!("https://{s}"))
+        // A bare loopback address names a server on this computer, which
+        // ordinarily speaks plain HTTP; an explicit scheme above all else
+        // still wins, and every other bare host keeps the HTTPS default.
+        let scheme = if bare_loopback_host(s) {
+            "http"
+        } else {
+            "https"
+        };
+        return Url::parse(&format!("{scheme}://{s}"))
             .ok()
             .filter(is_allowed)
             .map_or(InputKind::Rejected, InputKind::Direct);
@@ -152,6 +160,40 @@ fn opaque_search_phrase(value: &str, parsed: &Url) -> bool {
     value.contains(char::is_whitespace)
         && parsed.cannot_be_a_base()
         && PROSE_SEARCH_PREFIXES.contains(&parsed.scheme())
+}
+
+/// Whether bare host-shaped input names this computer itself: `localhost`,
+/// a subdomain of it, a loopback IPv4 literal (127.0.0.0/8) or `::1`.
+/// Lookalikes such as `localhost.example.com` or `127.0.0.1.example.com`
+/// are ordinary public names and stay on HTTPS. Reserved application
+/// hosts under `.localhost` are still refused by `is_allowed`.
+fn bare_loopback_host(value: &str) -> bool {
+    let authority = value.split(['/', '?', '#']).next().unwrap_or(value);
+    if authority.contains('@') {
+        return false;
+    }
+    if let Some(rest) = authority.strip_prefix('[') {
+        let Some((host, _)) = rest.split_once(']') else {
+            return false;
+        };
+        return host.parse::<std::net::Ipv6Addr>().is_ok_and(|address| {
+            address.is_loopback()
+                || address
+                    .to_ipv4_mapped()
+                    .is_some_and(|mapped| mapped.is_loopback())
+        });
+    }
+    let host = authority
+        .split(':')
+        .next()
+        .unwrap_or(authority)
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
+    if host == "localhost" || host.ends_with(".localhost") {
+        return true;
+    }
+    host.parse::<std::net::Ipv4Addr>()
+        .is_ok_and(|address| address.is_loopback())
 }
 
 fn bare_host_with_port(value: &str) -> bool {
@@ -739,7 +781,7 @@ mod tests {
     #[test]
     fn bracketed_ipv6_input_is_a_web_address_not_a_search() {
         for (input, expected) in [
-            ("[::1]:7474/path", "https://[::1]:7474/path"),
+            ("[::1]:7474/path", "http://[::1]:7474/path"),
             ("[2001:db8::1]", "https://[2001:db8::1]/"),
         ] {
             assert!(!super::is_query(input));
@@ -843,6 +885,48 @@ mod tests {
 
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn bare_loopback_gets_http_and_lookalikes_keep_https() {
+        for (input, expected) in [
+            ("localhost", "http://localhost/"),
+            (
+                "localhost:8080/app?x=1#top",
+                "http://localhost:8080/app?x=1#top",
+            ),
+            ("dev.localhost:3000", "http://dev.localhost:3000/"),
+            ("LOCALHOST.", "http://localhost./"),
+            ("127.0.0.1", "http://127.0.0.1/"),
+            ("127.5.0.9:9000/a", "http://127.5.0.9:9000/a"),
+            ("[::1]", "http://[::1]/"),
+            ("[::ffff:127.0.0.1]:8080", "http://[::ffff:7f00:1]:8080/"),
+            // Explicit schemes are never rewritten either way.
+            ("https://localhost:8080/", "https://localhost:8080/"),
+            ("http://example.com/", "http://example.com/"),
+            // Lookalikes and other local names keep the HTTPS default.
+            ("localhost.example.com", "https://localhost.example.com/"),
+            ("evillocalhost.com", "https://evillocalhost.com/"),
+            ("127.0.0.1.example.com", "https://127.0.0.1.example.com/"),
+            ("192.168.1.1:8080", "https://192.168.1.1:8080/"),
+            ("printer.local", "https://printer.local/"),
+            ("[2001:db8::1]:8080", "https://[2001:db8::1]:8080/"),
+        ] {
+            assert_eq!(classify(input).unwrap().as_str(), expected, "{input}");
+            assert!(!is_query(input), "{input}");
+        }
+        // Reserved application hosts stay denied, credentials stay refused,
+        // and neither is sent to search.
+        for input in [
+            "tauri.localhost:8080/index.html",
+            "https://user:secret@localhost/",
+            "http://user:secret@127.0.0.1/",
+        ] {
+            assert!(classify(input).is_none(), "{input}");
+            assert!(!is_query(input), "{input}");
+        }
+        // Userinfo-shaped bare input remains a search, never navigation.
+        assert!(is_query("user@localhost:8080"));
+    }
 
     #[test]
     fn bare_host_gets_https() {
@@ -1025,6 +1109,10 @@ mod tests {
         assert_eq!(
             classify("192.168.1.1").unwrap().as_str(),
             "https://192.168.1.1/"
+        );
+        assert_eq!(
+            classify("127.0.0.1:8080/admin").unwrap().as_str(),
+            "http://127.0.0.1:8080/admin"
         );
         assert_eq!(
             classify("192.168.1.1:8080/admin").unwrap().as_str(),

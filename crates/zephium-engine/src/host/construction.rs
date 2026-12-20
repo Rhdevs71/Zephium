@@ -1660,6 +1660,23 @@ impl EngineHost {
                             );
                         }
                     });
+                let open_permit = event_permit.clone();
+                let open_navigation = navigation.clone();
+                let open_item = id.clone();
+                let open_sink = self.sink.clone();
+                let open_link: super::page_open::OpenLinkMenuAction =
+                    Rc::new(move |activity, url, background| {
+                        if open_navigation.activity_is_committed_web_page(activity) {
+                            open_permit.emit(
+                                &open_sink,
+                                EngineEvent::NewWindowRequested {
+                                    id: open_item.get(),
+                                    url,
+                                    background,
+                                },
+                            );
+                        }
+                    });
                 builder = builder.with_native_context_menu_handler(move |controller, args| {
                     let admitted = super::page_open::filter_windows_context_menu(
                         &menu_permit,
@@ -1668,6 +1685,7 @@ impl EngineHost {
                         controller,
                         args,
                         &block_element,
+                        &open_link,
                     );
                     menu_save.menu(&menu_navigation, args, admitted);
                     admitted

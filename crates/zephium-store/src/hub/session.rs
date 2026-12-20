@@ -113,6 +113,8 @@ enum BoundedKind {
         zoom: f64,
         #[serde(default)]
         last_active_ms: Option<u64>,
+        #[serde(default)]
+        custom_icon: Option<zephium_core::spaces::SpaceIcon>,
     },
     BrowserTab {
         page: zephium_core::item::BrowserOwnedTab,
@@ -145,12 +147,23 @@ where
         match &item.kind {
             BoundedKind::Folder { name } => name.len() <= MAX_NAME_BYTES,
             BoundedKind::Tab {
-                url, title, zoom, ..
+                url,
+                title,
+                zoom,
+                custom_icon,
+                ..
             } => {
                 url.len() <= MAX_SESSION_URL_BYTES
                     && title.len() <= MAX_TITLE_BYTES
                     && zoom.is_finite()
                     && (0.3..=3.0).contains(zoom)
+                    && custom_icon.as_ref().is_none_or(|icon| {
+                        use zephium_core::spaces::{SpaceIcon, MAX_SPACE_EMOJI_BYTES};
+                        match icon {
+                            SpaceIcon::Emoji(text) => text.len() <= MAX_SPACE_EMOJI_BYTES,
+                            SpaceIcon::Symbol(_) => true,
+                        }
+                    })
             }
             BoundedKind::BrowserTab { .. } => true,
         }
@@ -231,11 +244,13 @@ impl BoundedSessionState {
                         title,
                         zoom,
                         last_active_ms,
+                        custom_icon,
                     } => PersistedKind::Tab {
                         url,
                         title,
                         zoom,
                         last_active_ms,
+                        custom_icon,
                     },
                     BoundedKind::BrowserTab { page } => PersistedKind::BrowserTab { page },
                 },
@@ -535,6 +550,7 @@ mod qa_settings_recovery_tests {
                         title: "Example".into(),
                         zoom: 1.0,
                         last_active_ms: None,
+                        custom_icon: None,
                     },
                 },
                 PersistedItem {
@@ -2725,6 +2741,7 @@ mod essentials_per_space_tests {
                 title: url.into(),
                 zoom: 1.0,
                 last_active_ms: None,
+                custom_icon: None,
             },
         }
     }
