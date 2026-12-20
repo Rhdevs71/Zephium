@@ -127,11 +127,7 @@ extension admission budget is a QA limit, not a WebView2 limit.
 
 Eight enabled extensions process-wide remains
 provisional. Dark Reader's per-site popup controls are not qualified. On-click
-access and MV2 are unavailable or unqualified. WebView2 cannot present
-Chromium's optional-permission prompt, so a runtime
-`chrome.permissions.request` for ungranted optional access is refused
-without a dialog; grant or revoke that access from the extension's menu in
-the extension manager, which rebuilds and reloads the package. Native
+access, runtime permission UI and MV2 are unavailable or unqualified. Native
 messaging is relayed by the browser to hosts registered for Chromium
 browsers, gated on the reviewed grant; qualify it end to end with IDM
 Integration Module and Mister Download Manager installed: store install and
