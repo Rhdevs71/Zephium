@@ -207,3 +207,87 @@ fn the_player_follows_its_tab_across_spaces_and_goes_to_it() {
     assert_eq!((window.space, window.active), (home, Some(item)));
     assert_eq!(player(&shell), None);
 }
+
+#[test]
+fn leaving_picture_in_picture_still_playing_is_the_windows_return_button() {
+    let mut in_pip = media("1", true);
+    in_pip.in_pip = true;
+    let back = media("1", true);
+    // Back to tab: same item, out of picture in picture, still playing, and
+    // the person is looking at another tab or another application.
+    assert!(super::super::media::pip_return_inferred(
+        Some(&in_pip),
+        Some(&back),
+        false
+    ));
+    // Already looking at the tab: nothing to bring forward.
+    assert!(!super::super::media::pip_return_inferred(
+        Some(&in_pip),
+        Some(&back),
+        true
+    ));
+    // The close button pauses; a finished video and a new item are not a
+    // return either.
+    assert!(!super::super::media::pip_return_inferred(
+        Some(&in_pip),
+        Some(&media("1", false)),
+        false
+    ));
+    let mut ended = media("1", false);
+    ended.ended = true;
+    assert!(!super::super::media::pip_return_inferred(
+        Some(&in_pip),
+        Some(&ended),
+        false
+    ));
+    assert!(!super::super::media::pip_return_inferred(
+        Some(&in_pip),
+        Some(&media("2", true)),
+        false
+    ));
+    // Entering or staying in picture in picture, and media going away.
+    assert!(!super::super::media::pip_return_inferred(
+        Some(&back),
+        Some(&in_pip),
+        false
+    ));
+    assert!(!super::super::media::pip_return_inferred(
+        Some(&in_pip),
+        Some(&in_pip),
+        false
+    ));
+    assert!(!super::super::media::pip_return_inferred(
+        Some(&in_pip),
+        None,
+        false
+    ));
+    assert!(!super::super::media::pip_return_inferred(
+        None,
+        Some(&back),
+        false
+    ));
+}
+
+#[cfg(target_os = "windows")]
+#[test]
+fn windows_picture_in_picture_return_brings_its_tab_forward() {
+    let (mut shell, _engine, screen, item) = ready();
+    let front = behind(&mut shell, &screen);
+    let mut in_pip = media("1", true);
+    in_pip.in_pip = true;
+    report(&mut shell, item, Some(in_pip.clone()));
+    // The close button pauses: the person stays where they are.
+    report(&mut shell, item, Some(media("1", false)));
+    assert_eq!(active_id(&screen), front);
+    // Back to tab keeps playing: its tab comes forward.
+    report(&mut shell, item, Some(in_pip.clone()));
+    report(&mut shell, item, Some(media("1", true)));
+    assert_eq!(active_id(&screen), item);
+    // Ending picture in picture from the sidebar player is not a return.
+    shell.handle(Command::Activate(front));
+    report(&mut shell, item, Some(in_pip));
+    let done = shell.operation_media_player(item, MediaPlayerAction::PictureInPicture);
+    assert_eq!(done.outcome, OperationOutcome::Applied);
+    report(&mut shell, item, Some(media("1", true)));
+    assert_eq!(active_id(&screen), front);
+}
