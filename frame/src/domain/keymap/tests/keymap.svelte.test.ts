@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { KeymapEntry } from "$shared/ipc/bindings";
+import { acceleratorFrom } from "$shared/lib/accelerator";
 
 const native = vi.hoisted(() => ({
   entries: vi.fn(),
@@ -159,6 +160,18 @@ describe("keymap", () => {
     expect(keymap.commandFor(press({}), false, "Ctrl+Shift+Space")).toBeNull();
     expect(keymap.commandFor(press({ repeat: true }), false, "Ctrl+KeyT")).toBeNull();
     expect(keymap.commandFor(press({ isComposing: true }), false, "Ctrl+KeyT")).toBeNull();
+  });
+
+  it("matches AZERTY letters by keycap while chrome has focus", async () => {
+    native.entries.mockResolvedValue([entry("tab.close", "Ctrl+W")]);
+    const keymap = await import("../keymap.svelte");
+    await keymap.init();
+    // On AZERTY the W keycap sits on the physical KeyZ position, and the
+    // Z keycap on KeyW; only the W keycap may close the tab.
+    const w = press({ code: "KeyZ", key: "w", ctrlKey: true });
+    expect(keymap.commandFor(w, false, acceleratorFrom(w, false)!)).toBe("tab.close");
+    const z = press({ code: "KeyW", key: "z", ctrlKey: true });
+    expect(keymap.commandFor(z, false, acceleratorFrom(z, false)!)).toBeNull();
   });
 
   it("reads the keymap again when native says it changed", async () => {

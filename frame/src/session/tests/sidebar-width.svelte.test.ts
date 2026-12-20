@@ -256,3 +256,42 @@ test("a settled hidden resize schedules no idle work", async () => {
   expect(frame).not.toHaveBeenCalled();
   expect(host.width).toHaveBeenCalledTimes(calls);
 });
+
+test("bootstrap order does not matter: the re-publish lands the restored layout last", async () => {
+  host.stored.set("sidebar.mode", "hidden");
+  host.stored.set("sidebar.width", "320");
+  const sidebar = await import("../sidebar-mode.svelte");
+  // The preference projection adopts before init reads the store.
+  sidebar.adoptMode("hidden");
+  await sidebar.init();
+  sidebar.publishSidebarLayout();
+  expect(sidebar.sidebarMode()).toBe("hidden");
+  expect(host.width).toHaveBeenLastCalledWith(320, false, expect.any(Number));
+  const revisions = host.width.mock.calls.map((call) => call[2] as number);
+  expect(revisions).toEqual([...revisions].sort((a, b) => a - b));
+});
+
+test("adopting the mode init already restored publishes nothing until the re-publish", async () => {
+  host.stored.set("sidebar.mode", "hidden");
+  host.stored.set("sidebar.width", "320");
+  const sidebar = await import("../sidebar-mode.svelte");
+  await sidebar.init();
+  const settled = host.width.mock.calls.length;
+  sidebar.adoptMode("hidden");
+  expect(host.width.mock.calls.length).toBe(settled);
+  sidebar.publishSidebarLayout();
+  expect(host.width.mock.calls.length).toBe(settled + 1);
+  expect(host.width).toHaveBeenLastCalledWith(320, false, expect.any(Number));
+});
+
+test("a rail reported before init still owns the width after bootstrap", async () => {
+  host.stored.set("sidebar.width", "320");
+  const sidebar = await import("../sidebar-mode.svelte");
+  sidebar.setRailed(true);
+  await sidebar.init();
+  sidebar.publishSidebarLayout();
+  expect(sidebar.effectiveWidth()).toBe(sidebar.COMPACT_WIDTH);
+  expect(host.width).toHaveBeenLastCalledWith(sidebar.COMPACT_WIDTH, false, expect.any(Number));
+  sidebar.setRailed(false);
+  expect(host.width).toHaveBeenLastCalledWith(320, true, expect.any(Number));
+});

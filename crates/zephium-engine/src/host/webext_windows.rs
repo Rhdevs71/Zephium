@@ -1,7 +1,11 @@
 //! Windows owns native extension profiles and their bounded presentation views.
 use crate::platform::imp::extensions as native;
+#[path = "webext_windows_native.rs"]
+mod native_messaging;
 #[path = "webext_windows_popup.rs"]
 mod popup;
+
+use native_messaging::{NativeSession, NativeSessions, SessionKind};
 
 use super::resources::{NativeResourceClass, NativeResourceLease};
 use serde_json::{json, Value};
@@ -32,6 +36,7 @@ struct ExtensionView {
     view: wry::WebView,
     resource: NativeResourceLease,
     alive: Rc<Cell<bool>>,
+    native_sessions: Rc<RefCell<NativeSessions>>,
 }
 
 #[derive(Default)]
@@ -483,8 +488,13 @@ impl super::EngineHost {
         let action = Rc::new(RefCell::new(Action::default()));
         // Profile objects are tied to their originating controller. Keep the
         // management controller alive for the entire native install lifetime.
-        let bridge = match self.extension_view(profile, &load.extension_id, action.clone(), runtime)
-        {
+        let bridge = match self.extension_view(
+            profile,
+            &load.extension_id,
+            action.clone(),
+            runtime,
+            load.external_native_messaging,
+        ) {
             Ok(bridge) => bridge,
             Err(error) => {
                 if self
@@ -653,6 +663,7 @@ impl super::EngineHost {
                 &load.extension_id,
                 Rc::new(RefCell::new(Action::default())),
                 runtime,
+                false,
             )?;
             drop(environment_bootstrap);
             let result = (|| {
@@ -686,8 +697,11 @@ impl super::EngineHost {
             mut view,
             resource,
             alive,
+            native_sessions,
         } = owned;
         alive.set(false);
+        // Desktop companions belong to this install's lifetime.
+        native_sessions.borrow_mut().close_all();
         drop(crash_observer);
         if let Err(debt) = view.close() {
             self.retain_windows_cleanup_debt(
@@ -704,6 +718,7 @@ impl super::EngineHost {
         extension: &str,
         action: Rc<RefCell<Action>>,
         runtime: ExtensionRuntimeInstance,
+        native_allowed: bool,
     ) -> Result<ExtensionView, String> {
         let resource = self
             .native_resources
@@ -732,6 +747,10 @@ impl super::EngineHost {
         let navigation_policy = Rc::new(RefCell::new(None));
         let installed_policy = navigation_policy.clone();
         let frame_extension = extension.to_owned();
+        let native_sessions = Rc::new(RefCell::new(NativeSessions::new(native_allowed)));
+        let ipc_sessions = native_sessions.clone();
+        let ipc_extension = extension.to_owned();
+        let ipc_dispatch = self.main_dispatch.clone();
         let builder = wry::WebViewBuilder::new()
             .with_environment(environment)
             .with_controller_initialization_hook(move |_, core| {
@@ -769,15 +788,30 @@ impl super::EngineHost {
                 size: wry::dpi::LogicalSize::new(1, 1).into(),
             })
             .with_ipc_handler(move |message| {
+                // Native relay payloads carry cookies and URLs; action
+                // snapshots stay on their original tight bound below.
                 if !callback_alive.get()
                     || message.uri().to_string() != expected
-                    || message.body().len() > 32768
+                    || message.body().len() > zephium_webext::native_host::MAX_TO_HOST + 65536
                 {
                     return;
                 }
                 let Ok(value) = serde_json::from_str::<Value>(message.body()) else {
                     return;
                 };
+                if value["kind"] == "native" {
+                    handle_native_ipc(
+                        &ipc_sessions,
+                        &ipc_extension,
+                        runtime,
+                        &ipc_dispatch,
+                        &value,
+                    );
+                    return;
+                }
+                if message.body().len() > 32768 {
+                    return;
+                }
                 if value["kind"] == "ready" {
                     sink.emit(EngineEvent::ExtensionActionsInvalidated { profile });
                     return;
@@ -856,6 +890,7 @@ impl super::EngineHost {
                     view,
                     resource,
                     alive,
+                    native_sessions,
                 };
                 match self.observe_extension_crashes(
                     &owned.view,
@@ -958,8 +993,10 @@ impl super::EngineHost {
             mut view,
             resource,
             alive,
+            native_sessions,
         } = popup.view;
         alive.set(false);
+        native_sessions.borrow_mut().close_all();
         drop(crash_observer);
         if let Err(debt) = view.close() {
             let window = Rc::new(popup.window);
@@ -1442,6 +1479,8 @@ impl super::EngineHost {
                 view,
                 resource,
                 alive,
+                // Popups never relay native messaging; the bridge view owns it.
+                native_sessions: Rc::new(RefCell::new(NativeSessions::new(false))),
             },
         });
         if escape_failed || crash_failed {
@@ -1516,4 +1555,202 @@ fn extension_window(view: &super::ObservedView) -> Result<i64, String> {
     let window = native::window_id(&view.webview())?;
     view.extension_window.set(Some(window));
     Ok(window)
+}
+
+/// One native-messaging request from the owned host page. Identity is the
+/// bridge view itself: it exists for exactly one install, its URL was
+/// checked by the IPC handler, and `allowed` is the reviewed grant the
+/// desktop computed for that install. The extension cannot widen either.
+fn handle_native_ipc(
+    sessions: &Rc<RefCell<NativeSessions>>,
+    extension: &str,
+    runtime: ExtensionRuntimeInstance,
+    main_dispatch: &crate::MainThreadDispatch,
+    value: &Value,
+) {
+    let Some(id) = value["id"].as_u64() else {
+        return;
+    };
+    let reply = native_reply(main_dispatch.clone(), runtime);
+    let refuse = |error: String| {
+        reply(json!({"id": id, "error": error, "closed": true}));
+    };
+    match value["op"].as_str() {
+        Some(op @ ("send" | "connect")) => {
+            let kind = if op == "send" {
+                SessionKind::Send
+            } else {
+                SessionKind::Port
+            };
+            {
+                let state = sessions.borrow();
+                if !state.allowed {
+                    return refuse(
+                        "Access to native messaging requires nativeMessaging permission.".into(),
+                    );
+                }
+                if state.sessions.contains_key(&id) {
+                    return refuse("Native host has exited.".into());
+                }
+                if state.sessions.len() >= native_messaging::MAX_NATIVE_SESSIONS {
+                    return refuse("Too many native messaging hosts are running.".into());
+                }
+            }
+            let Some(host) = value["host"].as_str() else {
+                return refuse("Invalid native messaging host name specified.".into());
+            };
+            let event_dispatch = main_dispatch.clone();
+            let opened = native_messaging::open_host(host, extension, move |event| {
+                let dispatch = event_dispatch.clone();
+                let _ = dispatch(Box::new(move || {
+                    super::dispatch::best_effort_with(move |host| {
+                        host.native_host_event(runtime, id, event);
+                    });
+                }));
+            });
+            let host = match opened {
+                Ok(host) => host,
+                Err(error) => return refuse(error.to_string()),
+            };
+            if kind == SessionKind::Send {
+                if let Err(error) = host.send(&value["message"]) {
+                    host.close();
+                    return refuse(error.to_string());
+                }
+                let timeout_dispatch = main_dispatch.clone();
+                std::thread::Builder::new()
+                    .name("zephium-native-host-timeout".into())
+                    .spawn(move || {
+                        std::thread::sleep(native_messaging::SEND_TIMEOUT);
+                        let dispatch = timeout_dispatch.clone();
+                        let _ = dispatch(Box::new(move || {
+                            super::dispatch::best_effort_with(move |host| {
+                                host.native_send_timed_out(runtime, id);
+                            });
+                        }));
+                    })
+                    .ok();
+            }
+            sessions
+                .borrow_mut()
+                .sessions
+                .insert(id, NativeSession { host, kind });
+        }
+        Some("post") => {
+            let sent = sessions
+                .borrow()
+                .sessions
+                .get(&id)
+                .map(|session| session.host.send(&value["message"]));
+            match sent {
+                Some(Ok(())) => {}
+                Some(Err(error)) => {
+                    if let Some(session) = sessions.borrow_mut().sessions.remove(&id) {
+                        session.host.close();
+                    }
+                    refuse(error.to_string());
+                }
+                None => refuse("Native host has exited.".into()),
+            }
+        }
+        Some("disconnect") => {
+            if let Some(session) = sessions.borrow_mut().sessions.remove(&id) {
+                session.host.close();
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Delivers one reply payload to the install's host page on the main
+/// thread, whichever thread the host process answered on.
+fn native_reply(
+    main_dispatch: crate::MainThreadDispatch,
+    runtime: ExtensionRuntimeInstance,
+) -> impl Fn(Value) + Send + Sync {
+    move |payload| {
+        let dispatch = main_dispatch.clone();
+        let _ = dispatch(Box::new(move || {
+            super::dispatch::best_effort_with(move |host| {
+                host.deliver_native_reply(runtime, &payload);
+            });
+        }));
+    }
+}
+
+impl super::EngineHost {
+    fn deliver_native_reply(&mut self, runtime: ExtensionRuntimeInstance, payload: &Value) {
+        let Some(install) = self
+            .windows_extensions
+            .installs
+            .values()
+            .find(|install| install.runtime == runtime)
+        else {
+            return;
+        };
+        let _ = install
+            .bridge
+            .view
+            .evaluate_script(&format!("window.__zephiumNativeReply?.({payload})"));
+    }
+
+    fn native_host_event(
+        &mut self,
+        runtime: ExtensionRuntimeInstance,
+        id: u64,
+        event: zephium_webext::native_host::HostEvent,
+    ) {
+        let Some(install) = self
+            .windows_extensions
+            .installs
+            .values()
+            .find(|install| install.runtime == runtime)
+        else {
+            return;
+        };
+        let (kind, terminal) = {
+            let mut state = install.bridge.native_sessions.borrow_mut();
+            let Some(session) = state.sessions.get(&id) else {
+                return;
+            };
+            let kind = session.kind;
+            let terminal = kind == SessionKind::Send
+                || matches!(event, zephium_webext::native_host::HostEvent::Closed(_));
+            if terminal {
+                if let Some(session) = state.sessions.remove(&id) {
+                    session.host.close();
+                }
+            }
+            (kind, terminal)
+        };
+        let _ = terminal;
+        if let Some(payload) = native_messaging::reply_for(id, kind, &event) {
+            self.deliver_native_reply(runtime, &payload);
+        }
+    }
+
+    fn native_send_timed_out(&mut self, runtime: ExtensionRuntimeInstance, id: u64) {
+        let Some(install) = self
+            .windows_extensions
+            .installs
+            .values()
+            .find(|install| install.runtime == runtime)
+        else {
+            return;
+        };
+        let removed = {
+            let mut state = install.bridge.native_sessions.borrow_mut();
+            match state.sessions.get(&id) {
+                Some(session) if session.kind == SessionKind::Send => state.sessions.remove(&id),
+                _ => None,
+            }
+        };
+        if let Some(session) = removed {
+            session.host.close();
+            self.deliver_native_reply(
+                runtime,
+                &json!({"id": id, "error": "Native host has exited.", "closed": true}),
+            );
+        }
+    }
 }

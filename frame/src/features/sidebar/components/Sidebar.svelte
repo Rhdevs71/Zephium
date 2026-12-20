@@ -8,14 +8,14 @@
   import { surface as browserPage } from "$domain/surface";
   import { tabs } from "$domain/tabs";
   import * as tools from "$session/tools.svelte";
-  import { tick, untrack } from "svelte";
+  import { onDestroy, tick, untrack } from "svelte";
   import {
-    COMPACT_WIDTH,
     effectiveWidth,
     fullColumnShown,
     holdShown,
     isCompact,
     isHidden,
+    setRailed,
     sidebarMode,
     sidebarResizeActive,
     sidebarResizeSettlement,
@@ -101,6 +101,13 @@
   // A tool in full keeps the column as Work does, as the rail beside it;
   // put away, the column stays put away.
   let railed = $derived(!fullColumnShown() && (inWork || (browserPage.toolPage() && !isHidden())));
+  // The rail is a width native must hear about, not just a DOM shape:
+  // reporting it keeps effectiveWidth() the one width definition.
+  $effect(() => {
+    const next = railed;
+    untrack(() => setRailed(next));
+  });
+  onDestroy(() => setRailed(false));
   let compact = $derived(!fullColumnShown() && (railed || tool !== null || isCompact()));
   // Work's rail and Settings' sections want the column in view; a tool opened
   // while the column is put away comes out on the card instead.
@@ -509,7 +516,7 @@
       shown = next;
     });
   });
-  let width = $derived(railed ? COMPACT_WIDTH : effectiveWidth());
+  let width = $derived(effectiveWidth());
 
   // Dispatch runs untracked and behind a sequence guard. Handlers read the
   // state they mutate (the sidebar shape, the tab projection), so a tracked

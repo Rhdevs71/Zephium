@@ -98,3 +98,33 @@
   });
   chrome.webview.postMessage(JSON.stringify({kind: 'ready'}));
 })();
+
+// Native messaging relay: the worker cannot reach browser IPC, so requests
+// cross this owned page on a dedicated port. Only same-extension senders
+// other than this page are forwarded; the browser re-checks identity and
+// grant on its side.
+(() => {
+  const runtime = chrome.runtime;
+  if (!runtime?.onConnect) return;
+  const ownUrl = runtime.getURL('zephium-windows-host/host.html');
+  const ports = new Set();
+  runtime.onConnect.addListener(port => {
+    if (port.name !== '__zephiumNative' || port.sender?.id !== runtime.id ||
+        port.sender?.url === ownUrl) {
+      port.disconnect();
+      return;
+    }
+    ports.add(port);
+    port.onDisconnect.addListener(() => ports.delete(port));
+    port.onMessage.addListener(payload => {
+      if (!payload || !Number.isInteger(payload.id) || typeof payload.op !== 'string') return;
+      chrome.webview.postMessage(JSON.stringify({kind: 'native', ...payload}));
+    });
+  });
+  window.__zephiumNativeReply = reply => {
+    if (!reply || !Number.isInteger(reply.id)) return;
+    for (const port of [...ports]) {
+      try { port.postMessage(reply); } catch { ports.delete(port); }
+    }
+  };
+})();

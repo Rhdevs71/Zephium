@@ -136,3 +136,66 @@ test('action relay checks host identity and honors listener removal and popup ch
   assert.match((await dispatch()).error, /Action changed/);
   assert.deepEqual(seen, [23]);
 });
+
+function nativeFixture(permissions = ['nativeMessaging', 'downloads']) {
+  const sent = [];
+  const replyListeners = [];
+  const chrome = {
+    runtime: {id: 'a'.repeat(32), onMessage: event(),
+      getURL: path => `chrome-extension://${'a'.repeat(32)}/${path.replace(/^\/+/, '')}`,
+      getManifest: () => ({permissions}),
+      connect: () => ({
+        onMessage: {addListener: listener => replyListeners.push(listener)},
+        onDisconnect: {addListener: () => {}},
+        postMessage: payload => sent.push(payload)
+      })},
+    tabs: {onCreated: event(), create: () => {}, get: async id => ({id})},
+    action: {onClicked: event(), isEnabled: async () => true, getPopup: async () => ''}
+  };
+  vm.runInContext(source, vm.createContext({chrome, URL, queueMicrotask,
+    setTimeout: fn => fn, clearTimeout: () => {}}));
+  const reply = payload => replyListeners.forEach(listener => listener(payload));
+  return {chrome, sent, reply};
+}
+
+test('native messaging is only defined for extensions that declared it', () => {
+  const {chrome} = nativeFixture(['downloads']);
+  assert.equal(chrome.runtime.sendNativeMessage, undefined);
+  assert.equal(chrome.runtime.connectNative, undefined);
+});
+
+test('sendNativeMessage relays through the host page and settles both forms', async () => {
+  const {chrome, sent, reply} = nativeFixture();
+  const promise = chrome.runtime.sendNativeMessage('com.misterdownloadmanager.host',
+    {url: 'https://example.com/f.zip', cookies: 'a=b'});
+  assert.equal(JSON.stringify(sent), JSON.stringify([{op: 'send', id: 1,
+    host: 'com.misterdownloadmanager.host',
+    message: {url: 'https://example.com/f.zip', cookies: 'a=b'}}]));
+  reply({id: 1, message: {accepted: true}});
+  assert.equal(JSON.stringify(await promise), JSON.stringify({accepted: true}));
+
+  let callbackError;
+  chrome.runtime.sendNativeMessage('com.example.host', {}, () => {
+    callbackError = chrome.runtime.lastError?.message;
+  });
+  reply({id: 2, error: 'Specified native messaging host not found.'});
+  await Promise.resolve();
+  assert.equal(callbackError, 'Specified native messaging host not found.');
+  assert.equal(chrome.runtime.lastError, undefined);
+});
+
+test('connectNative port relays messages, disconnect and browser refusal', async () => {
+  const {chrome, sent, reply} = nativeFixture();
+  const port = chrome.runtime.connectNative('com.example.host');
+  const seen = [], gone = [];
+  port.onMessage.addListener(message => seen.push(message));
+  port.onDisconnect.addListener(() => gone.push(chrome.runtime.lastError?.message));
+  port.postMessage({hello: 1});
+  assert.deepEqual(sent.map(entry => entry.op), ['connect', 'post']);
+  reply({id: 1, message: {ready: true}});
+  assert.equal(JSON.stringify(seen), JSON.stringify([{ready: true}]));
+  reply({id: 1, error: 'Access to the specified native messaging host is forbidden.', closed: true});
+  assert.deepEqual(gone, ['Access to the specified native messaging host is forbidden.']);
+  port.postMessage({late: true});
+  assert.equal(sent.length, 2);
+});

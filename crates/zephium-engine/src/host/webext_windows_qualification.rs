@@ -712,6 +712,7 @@ fn native_windows_runtime_recovery() {
                     alive,
                     crash_observer: Some(observer),
                     navigation_policy: None,
+                    native_sessions: Rc::new(RefCell::new(super::NativeSessions::new(false))),
                     resource: h
                         .native_resources
                         .try_acquire(NativeResourceClass::Extension)

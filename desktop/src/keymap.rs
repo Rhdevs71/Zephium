@@ -683,6 +683,17 @@ mod tests {
     }
 
     #[test]
+    fn letter_shortcuts_use_the_layout_virtual_key() {
+        // Canonical letters name the keycap: on AZERTY the W keycap reports
+        // VK_W from the physical KeyZ position, so the engine table must
+        // carry VK_W, never the physical position's letter.
+        let close = shortcut("tab.close", "Ctrl+W").expect("close key");
+        assert_eq!(close.key, 0x57);
+        let select_all = shortcut("edit.selectAll", "Ctrl+A").expect("select all key");
+        assert_eq!(select_all.key, 0x41);
+    }
+
+    #[test]
     fn bare_function_keys_and_alt_arrows_match_as_written() {
         let f5 = shortcut("nav.reload.alt", "F5").expect("F5 key");
         assert!(!f5.ctrl && !f5.shift && !f5.alt);

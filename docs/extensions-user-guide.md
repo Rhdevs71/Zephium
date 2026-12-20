@@ -32,15 +32,20 @@ resources reserved, and limits differ between platforms.
 
 ## Native applications and limitations
 
-On macOS, connecting an extension to a native application requires its
-reviewed access and the application's own browser-trust setup. Native messaging
-is unavailable on Windows. A separately named development or QA browser has a
+Connecting an extension to a native application requires its reviewed
+access and the application's own browser-trust setup. On Windows the browser
+relays native messaging to hosts the application registered for Chrome or
+another Chromium browser; download-manager companions such as IDM and Mister
+Download Manager are the target of that relay, and their end-to-end
+qualification on Windows is still pending, so the install review keeps
+reporting the limitation until it passes. A separately named development or
+QA browser has a
 distinct identity; trusting it does not
 necessarily trust another build. On macOS, unsigned local development builds
 do not provide the same identity as a properly signed application.
 
-On macOS, external native-app access requires authenticated package provenance
-and reviewed native-messaging authority. Installing an extension or offering a
+External native-app access requires authenticated package provenance
+and reviewed native-messaging authority on both platforms. Installing an extension or offering a
 compatibility transport does not grant that authority. Use the extension's
 reported limitations rather than assuming every native API is available.
 
