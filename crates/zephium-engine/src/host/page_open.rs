@@ -5,6 +5,8 @@ use crate::navigation_epoch::NavigationActivity;
 #[cfg(target_os = "macos")]
 use objc2::DefinedClass as _;
 #[cfg(target_os = "macos")]
+use objc2::MainThreadOnly as _;
+#[cfg(target_os = "macos")]
 use objc2_foundation::NSObjectProtocol;
 use std::cell::Cell;
 use std::rc::Rc;
