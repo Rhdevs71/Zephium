@@ -111,7 +111,9 @@
       return;
     }
     if (applying) return;
-    const accelerator = acceleratorFrom(event, IS_MAC);
+    // The macOS global hotkey is a physical Carbon key code; on Windows it
+    // is a layout virtual key, so only macOS records the physical letter.
+    const accelerator = acceleratorFrom(event, IS_MAC, { physicalLetters: IS_MAC });
     if (accelerator) {
       rejection = null;
       void apply(accelerator);

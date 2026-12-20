@@ -47,6 +47,14 @@ describe("heldParts", () => {
     expect(heldParts("Shift+Ctrl+L", held, false)).toEqual([false, false, true]);
   });
 
+  it("lights AZERTY letters by keycap, and the macOS launcher by physical key", () => {
+    // The A keycap sits on the physical KeyQ position on AZERTY.
+    const held = press({ code: "KeyQ", key: "a", ctrlKey: true });
+    expect(heldParts("Ctrl+A", held, false)).toEqual([true, true]);
+    expect(heldParts("Ctrl+Q", held, false)).toEqual([true, false]);
+    expect(heldParts("Cmd+KeyQ", held, true, { physicalLetters: true })).toEqual([false, true]);
+  });
+
   it("reads Alt and Option as one key", () => {
     const held = press({ code: "AltLeft", altKey: true });
     expect(heldParts("Option+KeyK", held, true)).toEqual([true, false]);

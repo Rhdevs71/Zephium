@@ -145,9 +145,23 @@ const MODIFIER_CODES = new Set([
   "Fn",
 ]);
 
-/** The accelerator a key press spells, by physical key so it does not change
- *  with the keyboard layout, or null while only modifiers are held. */
-export function acceleratorFrom(event: KeyboardEvent, mac: boolean): string | null {
+/** The accelerator a key press spells, or null while only modifiers are
+ *  held. Letters are read from `key`, not the physical `code`: canonical
+ *  accelerators name the letter on the keycap, which is what the Windows
+ *  virtual-key table, the macOS menu and key monitor, and the chrome handler
+ *  all match. On AZERTY the A key reports code KeyQ, so recording the code
+ *  would bind Q instead. Other keys keep their physical code, and a letter
+ *  key whose `key` is not an ASCII letter (another script, or Option/AltGr
+ *  composing a different character) falls back to its code.
+ *
+ *  `physicalLetters` is for the macOS launcher shortcut alone: the global
+ *  hotkey plugin registers a Carbon key code, which names a physical
+ *  position, so there the code is the key that will actually fire. */
+export function acceleratorFrom(
+  event: KeyboardEvent,
+  mac: boolean,
+  options?: { physicalLetters?: boolean },
+): string | null {
   if (event.isComposing || event.keyCode === 229 || !event.code || MODIFIER_CODES.has(event.code))
     return null;
   const parts: string[] = [];
@@ -155,6 +169,7 @@ export function acceleratorFrom(event: KeyboardEvent, mac: boolean): string | nu
   if (event.altKey) parts.push("Alt");
   if (event.shiftKey) parts.push("Shift");
   if (event.metaKey) parts.push(mac ? "Cmd" : "Super");
-  parts.push(event.code);
+  const letter = /^[A-Za-z]$/u.test(event.key) ? event.key.toUpperCase() : null;
+  parts.push(!options?.physicalLetters && letter !== null ? letter : event.code);
   return parts.join("+");
 }

@@ -13,7 +13,7 @@ describe("accelerators", () => {
     expect(acceleratorKeys("", true)).toEqual([]);
   });
 
-  it("spells a key press by physical key, and nothing for modifiers alone", () => {
+  it("spells letters by keycap, other keys by physical key, modifiers alone as nothing", () => {
     const press = (init: Partial<KeyboardEvent>) =>
       ({
         ctrlKey: false,
@@ -25,9 +25,40 @@ describe("accelerators", () => {
     expect(acceleratorFrom(press({ code: "Space", altKey: true, metaKey: true }), true)).toBe(
       "Alt+Cmd+Space",
     );
-    expect(acceleratorFrom(press({ code: "KeyK", ctrlKey: true, shiftKey: true }), false)).toBe(
-      "Ctrl+Shift+KeyK",
+    expect(
+      acceleratorFrom(press({ code: "KeyK", key: "K", ctrlKey: true, shiftKey: true }), false),
+    ).toBe("Ctrl+Shift+K");
+    // AZERTY swaps A/Q and Z/W against the physical codes; the recorded
+    // letter must be the one on the keycap, as native matching reads it.
+    for (const [code, key, expected] of [
+      ["KeyQ", "a", "Ctrl+A"],
+      ["KeyA", "q", "Ctrl+Q"],
+      ["KeyW", "z", "Ctrl+Z"],
+      ["KeyZ", "w", "Ctrl+W"],
+      ["KeyQ", "A", "Ctrl+Shift+A"],
+    ] as const) {
+      expect(
+        acceleratorFrom(
+          press({ code, key, ctrlKey: true, shiftKey: key === key.toUpperCase() }),
+          false,
+        ),
+      ).toBe(expected);
+    }
+    // A letter key in another script, or one Option turned into another
+    // character, keeps its physical code instead of inventing a letter.
+    expect(acceleratorFrom(press({ code: "KeyA", key: "ф", ctrlKey: true }), false)).toBe(
+      "Ctrl+KeyA",
     );
+    expect(
+      acceleratorFrom(press({ code: "KeyQ", key: "æ", metaKey: true, altKey: true }), true),
+    ).toBe("Alt+Cmd+KeyQ");
+    // The macOS launcher hotkey registers a physical Carbon key code, so
+    // its recorder keeps the code even on AZERTY.
+    expect(
+      acceleratorFrom(press({ code: "KeyQ", key: "a", metaKey: true, shiftKey: true }), true, {
+        physicalLetters: true,
+      }),
+    ).toBe("Shift+Cmd+KeyQ");
     expect(acceleratorFrom(press({ code: "MetaLeft", metaKey: true }), true)).toBeNull();
     expect(acceleratorFrom(press({ code: "KeyK", ctrlKey: true, keyCode: 229 }), false)).toBeNull();
     expect(
