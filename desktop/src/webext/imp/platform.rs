@@ -14,7 +14,11 @@ const ADDED_PERMISSIONS: &[&str] = &["nativeMessaging", "activeTab"];
 const DIAGNOSTICS: bool = cfg!(any(debug_assertions, feature = "webext-qa"));
 
 #[cfg(target_os = "macos")]
-pub(super) fn compat_revision(_access: &super::Access) -> String {
+pub(super) fn compat_revision(
+    _access: &super::Access,
+    _granted_permissions: &[String],
+    _granted_hosts: &[String],
+) -> String {
     // FNV-1a over the layer and the Chrome identity it presents; changing
     // either rebuilds every package from its original.
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -38,21 +42,31 @@ fn compat_layer() -> prepare::CompatLayer {
 }
 
 #[cfg(target_os = "windows")]
-pub(super) fn compat_revision(access: &super::Access) -> String {
-    zephium_webext::windows::access_revision(match access {
-        super::Access::All => None,
-        super::Access::Sites { sites } => Some(sites),
-        super::Access::Click => Some(&[]),
-    })
+pub(super) fn compat_revision(
+    access: &super::Access,
+    granted_permissions: &[String],
+    granted_hosts: &[String],
+) -> String {
+    zephium_webext::windows::access_revision_with_optional_grants(
+        match access {
+            super::Access::All => None,
+            super::Access::Sites { sites } => Some(sites),
+            super::Access::Click => Some(&[]),
+        },
+        granted_permissions,
+        granted_hosts,
+    )
 }
 
 pub(super) fn prepare_package(
     dir: &Path,
     access: &super::Access,
+    granted_permissions: &[String],
+    granted_hosts: &[String],
 ) -> Result<prepare::PrepareReport, String> {
     #[cfg(target_os = "macos")]
     {
-        let _ = access;
+        let _ = (access, granted_permissions, granted_hosts);
         prepare::prepare(dir, &compat_layer()).map_err(|error| error.to_string())
     }
     #[cfg(target_os = "windows")]
@@ -64,7 +78,12 @@ pub(super) fn prepare_package(
                 return Err("On click site access is not available on Windows yet.".into())
             }
         };
-        zephium_webext::windows::prepare(dir, sites)?;
+        zephium_webext::windows::prepare_with_optional_grants(
+            dir,
+            sites,
+            granted_permissions,
+            granted_hosts,
+        )?;
         Ok(prepare::PrepareReport::default())
     }
 }

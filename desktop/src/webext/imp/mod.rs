@@ -21,7 +21,10 @@ use zephium_webext::limits::{self, Platform};
 use zephium_webext::manifest::Manifest;
 use zephium_webext::{archive, crx, permissions, ExtensionId};
 
-use super::{Access, Entry, Original, Registry, WebExtensionView, WebExtensions};
+use super::{
+    Access, Entry, Original, Registry, WebExtensionOptionalAccessView, WebExtensionView,
+    WebExtensions,
+};
 
 // Publication, registry joins and pruning share one process-wide lease,
 // including the background update coordinator's WebExtensions instance.
@@ -334,7 +337,11 @@ impl WebExtensions {
             if !entry.enabled {
                 continue;
             }
-            let revision = compat_revision(&entry.access);
+            let revision = compat_revision(
+                &entry.access,
+                &entry.granted_optional_permissions,
+                &entry.granted_optional_hosts,
+            );
             let too_deep = match self.too_deep(entry) {
                 Ok(too_deep) => too_deep,
                 Err(error) => {
@@ -456,7 +463,26 @@ impl WebExtensions {
                     .filter(|permission| entry.permissions.contains(permission))
                     .collect::<Vec<_>>()
             });
-            prepare_package(&staged, &entry.access)?;
+            let optional_permissions = manifest.optional_permissions();
+            let optional_hosts = manifest.optional_host_permissions();
+            let granted_optional_permissions: Vec<String> = entry
+                .granted_optional_permissions
+                .iter()
+                .filter(|name| optional_permissions.contains(name))
+                .cloned()
+                .collect();
+            let granted_optional_hosts: Vec<String> = entry
+                .granted_optional_hosts
+                .iter()
+                .filter(|name| optional_hosts.contains(name))
+                .cloned()
+                .collect();
+            prepare_package(
+                &staged,
+                &entry.access,
+                &granted_optional_permissions,
+                &granted_optional_hosts,
+            )?;
             let prepared_digest = tree_digest(&staged).map_err(|e| e.to_string())?;
             let package =
                 zephium_webext::package::publication_identity(&source, revision, &prepared_digest);
@@ -466,6 +492,10 @@ impl WebExtensions {
             entry.source = source;
             entry.prepared_digest = prepared_digest;
             entry.compat = revision.to_owned();
+            entry.optional_permissions = optional_permissions;
+            entry.optional_hosts = optional_hosts;
+            entry.granted_optional_permissions = granted_optional_permissions;
+            entry.granted_optional_hosts = granted_optional_hosts;
             if let Some(reviewed_permissions) = reviewed_permissions {
                 entry.reviewed_permissions = reviewed_permissions;
                 entry.publisher_verified = true;
@@ -718,6 +748,30 @@ pub(in crate::webext) async fn list(
                         .and_then(|ui| ui.get("page"))
                         .is_some()
             });
+            let optional_access = entry
+                .optional_permissions
+                .iter()
+                .map(|name| WebExtensionOptionalAccessView {
+                    name: name.clone(),
+                    kind: "permission".into(),
+                    warning: permissions::access_warnings(std::slice::from_ref(name), &[])
+                        .into_iter()
+                        .next()
+                        .unwrap_or_else(|| name.clone()),
+                    granted: entry.granted_optional_permissions.contains(name),
+                })
+                .chain(entry.optional_hosts.iter().map(|name| {
+                    WebExtensionOptionalAccessView {
+                        name: name.clone(),
+                        kind: "host".into(),
+                        warning: permissions::access_warnings(&[], std::slice::from_ref(name))
+                            .into_iter()
+                            .next()
+                            .unwrap_or_else(|| name.clone()),
+                        granted: entry.granted_optional_hosts.contains(name),
+                    }
+                }))
+                .collect();
             let (access, sites) = match &entry.access {
                 Access::All => ("all", Vec::new()),
                 Access::Click => ("click", Vec::new()),
@@ -743,6 +797,7 @@ pub(in crate::webext) async fn list(
                 held_update: entry.held_update,
                 sideloaded: entry.sideloaded,
                 pinned: entry.pinned,
+                optional_access,
             }
         })
         .collect())
@@ -774,10 +829,27 @@ fn extension_state(
 }
 
 enum RegistryMutation {
-    Enabled { id: String, enabled: bool },
-    Pinned { id: String, pinned: bool },
-    Access { id: String, access: Access },
-    Uninstall { id: String },
+    Enabled {
+        id: String,
+        enabled: bool,
+    },
+    Pinned {
+        id: String,
+        pinned: bool,
+    },
+    Access {
+        id: String,
+        access: Access,
+    },
+    OptionalAccess {
+        id: String,
+        kind: String,
+        name: String,
+        granted: bool,
+    },
+    Uninstall {
+        id: String,
+    },
 }
 
 async fn publish_mutation(
@@ -813,6 +885,7 @@ fn execute_mutation(
         RegistryMutation::Enabled { id, .. }
         | RegistryMutation::Pinned { id, .. }
         | RegistryMutation::Access { id, .. }
+        | RegistryMutation::OptionalAccess { id, .. }
         | RegistryMutation::Uninstall { id } => id,
     };
     let position = registry
@@ -827,6 +900,15 @@ fn execute_mutation(
         }
         RegistryMutation::Access { access, .. } => {
             registry.extensions[position].access = access;
+            None
+        }
+        RegistryMutation::OptionalAccess {
+            kind,
+            name,
+            granted,
+            ..
+        } => {
+            set_optional_grant(&mut registry.extensions[position], &kind, &name, granted)?;
             None
         }
         RegistryMutation::Pinned { pinned, .. } => {
@@ -986,6 +1068,65 @@ pub(in crate::webext) async fn set_access(
     .await
 }
 
+/// Records one manager grant or revocation. Only access the package
+/// declares optional can change, and only after this explicit choice is it
+/// promoted into the prepared Windows manifest on the next rebuild.
+fn set_optional_grant(
+    entry: &mut Entry,
+    kind: &str,
+    name: &str,
+    granted: bool,
+) -> Result<(), String> {
+    let (declared, grants) = match kind {
+        "permission" => (
+            &entry.optional_permissions,
+            &mut entry.granted_optional_permissions,
+        ),
+        "host" => (&entry.optional_hosts, &mut entry.granted_optional_hosts),
+        _ => return Err("Unknown optional access.".into()),
+    };
+    if !declared.iter().any(|declared| declared == name) {
+        return Err("That extension doesn't declare that optional access.".into());
+    }
+    if granted && name == "nativeMessaging" && !entry.publisher_verified {
+        return Err("Native-app access needs a verified publisher.".into());
+    }
+    if granted {
+        if !grants.iter().any(|grant| grant == name) {
+            grants.push(name.to_owned());
+        }
+    } else {
+        grants.retain(|grant| grant != name);
+    }
+    if name == "nativeMessaging" {
+        entry.native_messaging_granted = granted && entry.publisher_verified;
+    }
+    Ok(())
+}
+
+pub(in crate::webext) async fn set_optional_access(
+    shell: &Handle,
+    extensions: &WebExtensions,
+    id: &str,
+    kind: &str,
+    name: &str,
+    granted: bool,
+) -> Result<(), String> {
+    let profile = target(shell, None).await?.profile;
+    mutate_profile(
+        shell,
+        extensions,
+        profile,
+        RegistryMutation::OptionalAccess {
+            id: id.to_owned(),
+            kind: kind.to_owned(),
+            name: name.to_owned(),
+            granted,
+        },
+    )
+    .await
+}
+
 pub(in crate::webext) async fn open_options(shell: &Handle, id: &str) -> Result<(), String> {
     let profile = target(shell, None).await?.profile;
     shell.dispatch(zephium_app::Command::OpenWebExtensionOptions {
@@ -1017,11 +1158,21 @@ pub(in crate::webext) fn answer_access(
                 entry.native_messaging_granted = entry.publisher_verified;
             }
             for permission in request.permissions {
+                if entry.optional_permissions.contains(&permission)
+                    && !entry.granted_optional_permissions.contains(&permission)
+                {
+                    entry.granted_optional_permissions.push(permission.clone());
+                }
                 if !entry.permissions.contains(&permission) {
                     entry.permissions.push(permission);
                 }
             }
             for pattern in request.patterns {
+                if entry.optional_hosts.contains(&pattern)
+                    && !entry.granted_optional_hosts.contains(&pattern)
+                {
+                    entry.granted_optional_hosts.push(pattern.clone());
+                }
                 if !entry.hosts.contains(&pattern) {
                     entry.hosts.push(pattern);
                 }
@@ -1068,12 +1219,31 @@ pub(in crate::webext) fn access_removed(
     let reviewed = |permission: &String| {
         entry.reviewed_permissions.contains(permission) || permission == "nativeMessaging"
     };
-    let before = (entry.permissions.len(), entry.hosts.len());
+    let before = (
+        entry.permissions.len(),
+        entry.hosts.len(),
+        entry.granted_optional_permissions.len(),
+        entry.granted_optional_hosts.len(),
+    );
     entry
         .permissions
         .retain(|permission| reviewed(permission) || !removal.permissions.contains(permission));
     entry.hosts.retain(|host| !removal.patterns.contains(host));
-    if !native && before == (entry.permissions.len(), entry.hosts.len()) {
+    entry
+        .granted_optional_permissions
+        .retain(|permission| !removal.permissions.contains(permission));
+    entry
+        .granted_optional_hosts
+        .retain(|host| !removal.patterns.contains(host));
+    if !native
+        && before
+            == (
+                entry.permissions.len(),
+                entry.hosts.len(),
+                entry.granted_optional_permissions.len(),
+                entry.granted_optional_hosts.len(),
+            )
+    {
         return Ok(());
     }
     extensions.save_existing(profile, &registry)
@@ -1149,4 +1319,38 @@ async fn registry_mutations_leave_the_async_executor_responsive() {
             "a profile mutation blocked the async executor on PUBLICATION"
         );
     }
+}
+
+#[cfg(test)]
+#[test]
+fn manager_grants_only_declared_optional_access() {
+    let mut entry: Entry = serde_json::from_value(serde_json::json!({
+        "install": "install",
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "name": "Bitwarden",
+        "version": "1.0",
+        "description": "",
+        "enabled": true,
+        "package": "package",
+        "compat": "compat",
+        "permissions": ["storage"],
+        "hosts": [],
+        "optional_permissions": ["privacy", "nativeMessaging"],
+        "optional_hosts": ["https://*.example.org/*"]
+    }))
+    .unwrap();
+
+    set_optional_grant(&mut entry, "permission", "privacy", true).unwrap();
+    set_optional_grant(&mut entry, "permission", "privacy", true).unwrap();
+    assert_eq!(entry.granted_optional_permissions, ["privacy"]);
+    // Undeclared access cannot be invented from the manager, and native-app
+    // access still needs a verified publisher.
+    assert!(set_optional_grant(&mut entry, "permission", "history", true).is_err());
+    assert!(set_optional_grant(&mut entry, "permission", "nativeMessaging", true).is_err());
+    assert!(set_optional_grant(&mut entry, "host", "privacy", true).is_err());
+
+    set_optional_grant(&mut entry, "host", "https://*.example.org/*", true).unwrap();
+    assert_eq!(entry.granted_optional_hosts, ["https://*.example.org/*"]);
+    set_optional_grant(&mut entry, "permission", "privacy", false).unwrap();
+    assert!(entry.granted_optional_permissions.is_empty());
 }

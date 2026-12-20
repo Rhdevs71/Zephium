@@ -33,6 +33,7 @@ const extension: WebExtensionView = {
   held_update: null,
   sideloaded: false,
   pinned: false,
+  optional_access: [],
 };
 
 test("startup preparation failure becomes visible and retry retains the displayed installation", async () => {

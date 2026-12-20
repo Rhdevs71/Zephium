@@ -1570,6 +1570,16 @@ impl EngineHost {
                 !script.all_frames,
             );
         }
+        // Extension pages in tabs (options/settings) get the same controlled
+        // optional-permission refusal as popups and workers. The script is
+        // inert outside `chrome-extension:` documents.
+        #[cfg(target_os = "windows")]
+        {
+            builder = builder.with_initialization_script_for_main_only(
+                zephium_webext::windows::PERMISSIONS_SCRIPT,
+                true,
+            );
+        }
         #[cfg(all(
             feature = "blocker-bench",
             any(target_os = "macos", target_os = "windows")
