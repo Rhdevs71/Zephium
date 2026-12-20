@@ -1936,3 +1936,54 @@ fn minimized_work_pane_keeps_the_presented_native_page_awake() {
         "the covered Browse selection is a background page"
     );
 }
+
+#[test]
+fn unloading_a_background_tab_by_hand_waives_policy_but_not_safety() {
+    let (mut shell, _engine, screen) = setup();
+    shell.handle(Command::Bootstrap);
+    let candidate = active_id(&screen);
+    navigate_and_commit(&mut shell, candidate, "unload.example");
+    shell.handle(Command::Open);
+    let active = active_id(&screen);
+    navigate_and_commit(&mut shell, active, "active.example");
+    // Sleeping off and no idle grace met: automatic policy would keep the
+    // page, an explicit unload still probes it.
+    shell.handle(Command::SetAppSetting {
+        key: "performance.sleep".into(),
+        value: "false".into(),
+    });
+    assert!(shell.residency.discard_probes.is_empty());
+
+    // The active tab cannot be unloaded.
+    let refused = shell.operation_tab_action(active, TabAction::Unload);
+    assert_eq!(refused.outcome, OperationOutcome::NoOp);
+    assert!(shell.residency.discard_probes.is_empty());
+
+    let applied = shell.operation_tab_action(candidate, TabAction::Unload);
+    assert_eq!(applied.outcome, OperationOutcome::Applied);
+    let (id, probe) = first_probing_discard(&shell);
+    assert_eq!(id, candidate);
+
+    // The safety probe still vetoes: an unsafe page stays loaded.
+    shell.handle(Command::Engine(EngineEvent::DiscardSafety {
+        id: candidate,
+        probe,
+        can_discard: false,
+    }));
+    assert!(shell.items.tab(candidate).unwrap().has_view());
+    assert!(shell.residency.manual_unloads.is_empty());
+
+    // Asked again and found safe, the view is discarded and the tab sleeps.
+    let applied = shell.operation_tab_action(candidate, TabAction::Unload);
+    assert_eq!(applied.outcome, OperationOutcome::Applied);
+    let (_, probe) = first_probing_discard(&shell);
+    acknowledge_safe_discard(&mut shell, candidate, probe);
+    assert!(!shell.items.tab(candidate).unwrap().has_view());
+    assert!(shell.residency.manual_unloads.is_empty());
+    assert_eq!(active_id(&screen), active);
+
+    // Already unloaded: a no-op, not another probe.
+    let again = shell.operation_tab_action(candidate, TabAction::Unload);
+    assert_eq!(again.outcome, OperationOutcome::NoOp);
+    assert!(shell.residency.discard_probes.is_empty());
+}

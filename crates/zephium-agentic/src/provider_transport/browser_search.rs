@@ -121,12 +121,14 @@ impl BrowserSearch {
                     SearchEngine::DuckDuckGo => 1,
                     SearchEngine::Bing => 2,
                     SearchEngine::Brave => 3,
-                    SearchEngine::Custom => return Some((base, None)),
+                    // Kagi's token is the person's credential and never
+                    // reaches Work; its freshness spelling is unknown here.
+                    SearchEngine::Kagi | SearchEngine::Custom => return Some((base, None)),
                 };
                 Some((base, params[slot]))
             })
             .unwrap_or((query, None));
-        let mut url = self.engine.configured_search(query, &self.template)?;
+        let mut url = self.engine.configured_search(query, &self.template, "")?;
         if let Some((key, value)) = fresh {
             url.query_pairs_mut().append_pair(key, value);
         }

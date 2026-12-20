@@ -57,6 +57,50 @@ fn default_startup_opens_a_new_tab_without_losing_or_loading_restored_pages() {
 }
 
 #[test]
+fn startup_without_restore_opens_only_a_fresh_tab() {
+    let store = Arc::new(FakeStore::default());
+    store.settings.lock().unwrap().extend([
+        ("tabs.startup".to_owned(), "new-tab".to_owned()),
+        ("tabs.restore-session".to_owned(), "false".to_owned()),
+    ]);
+    let (mut shell, _, screen) = setup_with(store.clone());
+    shell.handle(Command::Bootstrap);
+    let previous = active_id(&screen);
+    navigate_and_commit(&mut shell, previous, "example.com");
+    shell.handle(Command::Open);
+    let second = active_id(&screen);
+    navigate_and_commit(&mut shell, second, "github.com");
+    shell.persist();
+
+    // "Continue where you left off" restores even with the opt-out set.
+    store
+        .settings
+        .lock()
+        .unwrap()
+        .insert("tabs.startup".to_owned(), "continue".to_owned());
+    let (mut continued, _, screen) = setup_with(store.clone());
+    continued.handle(Command::Bootstrap);
+    assert_eq!(last(&screen).tabs.len(), 2);
+    continued.persist();
+    store
+        .settings
+        .lock()
+        .unwrap()
+        .insert("tabs.startup".to_owned(), "new-tab".to_owned());
+
+    let (mut restarted, engine, screen) = setup_with(store.clone());
+    restarted.handle(Command::Bootstrap);
+    let fresh = active_id(&screen);
+    assert!(![previous, second].contains(&fresh));
+    assert_eq!(last(&screen).tabs.len(), 1);
+    assert_eq!(restarted.items.tab(fresh).unwrap().url, None);
+    assert!(engine
+        .calls()
+        .iter()
+        .all(|call| !call.contains(&previous.to_string()) && !call.contains(&second.to_string())));
+}
+
+#[test]
 fn new_tab_startup_restores_split_views_when_a_member_is_selected() {
     let store = Arc::new(FakeStore::default());
     let (mut shell, _, screen) = setup_with(store.clone());
@@ -413,6 +457,7 @@ fn bootstrap_never_creates_views_for_foreign_focus_or_split_references() {
             title: host.into(),
             zoom: 1.0,
             last_active_ms: None,
+            custom_icon: None,
         },
     };
     let store = Arc::new(FakeStore {

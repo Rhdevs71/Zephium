@@ -236,6 +236,7 @@ fn forged_runtime_ids_cannot_cross_the_focused_space_or_profile() {
         shell.handle(Command::Engine(EngineEvent::NewWindowRequested {
             id: attacker,
             url: "https://popup.example/".into(),
+            background: false,
         }));
         shell.handle(Command::Close(attacker));
 
@@ -287,6 +288,7 @@ fn linked_tab_shows_alone_and_split_group_survives() {
     shell.handle(Command::Engine(EngineEvent::NewWindowRequested {
         id: second,
         url: "https://wikipedia.org/".into(),
+        background: false,
     }));
     assert_eq!(engine.last_layout().len(), 1);
 
@@ -1368,4 +1370,58 @@ fn closing_a_split_pane_passes_its_successor_as_active_layout_target() {
         engine.layout_actives.lock().unwrap().last().copied(),
         Some(Some(third))
     );
+}
+
+#[test]
+fn a_background_linked_tab_leaves_the_active_tab_alone() {
+    let (mut shell, engine, screen) = setup();
+    shell.handle(Command::Bootstrap);
+    let source = active_id(&screen);
+    navigate_and_commit(&mut shell, source, "source.example");
+    shell.handle(Command::Engine(EngineEvent::NewWindowRequested {
+        id: source,
+        url: "https://behind.example/".into(),
+        background: true,
+    }));
+    assert_eq!(active_id(&screen), source);
+    let tabs = last(&screen).tabs.clone();
+    assert_eq!(tabs.len(), 2);
+    assert!(
+        engine
+            .calls()
+            .iter()
+            .any(|call| call.contains("https://behind.example/")),
+        "the background tab carries the link: {:?}",
+        engine.calls()
+    );
+    // A non-web address opens nothing, foreground or background.
+    shell.handle(Command::Engine(EngineEvent::NewWindowRequested {
+        id: source,
+        url: "javascript:alert(1)".into(),
+        background: true,
+    }));
+    assert_eq!(last(&screen).tabs.len(), 2);
+}
+
+#[test]
+fn bookmark_all_tabs_names_only_regular_web_tabs_in_order() {
+    let (mut shell, _engine, screen) = setup();
+    shell.handle(Command::Bootstrap);
+    let first = active_id(&screen);
+    navigate_and_commit(&mut shell, first, "first.example");
+    shell.handle(Command::Open);
+    let second = active_id(&screen);
+    navigate_and_commit(&mut shell, second, "second.example");
+    shell.handle(Command::Open);
+    // The blank new tab has no page and is left out.
+    let links = shell.bookmarkable_window_tabs();
+    assert_eq!(
+        links
+            .iter()
+            .map(|(_, url)| url.as_str())
+            .collect::<Vec<_>>(),
+        ["https://first.example/", "https://second.example/"]
+    );
+    let applied = shell.operation_run_command("bookmark.addAll");
+    assert_eq!(applied.outcome, OperationOutcome::Applied);
 }

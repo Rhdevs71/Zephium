@@ -23,6 +23,9 @@ pub(super) struct SearchState {
     pub(super) supplementary_pending: bool,
     pub(super) query: String,
     pub(super) custom_url: String,
+    /// The Kagi session token from the OS vault; empty when none is saved.
+    /// Never projected to the frame or logged.
+    pub(super) kagi_token: String,
     pub(super) engine: zephium_core::search::SearchEngine,
     pub(super) shortcuts: zephium_core::search::ShortcutRegistry,
     /// Pages visited before are offered as places to go. An explicit
@@ -45,6 +48,13 @@ impl SearchState {
                 .and_then(zephium_core::search::ShortcutRegistry::from_setting)
                 .unwrap_or_default(),
             custom_url: store.app_setting("search.custom-url").unwrap_or_default(),
+            // The store holds only the presence flag; the token lives in
+            // the OS vault and is read only when one was saved.
+            kagi_token: if store.app_setting("search.kagi-token").as_deref() == Some("stored") {
+                crate::kagi_token::load().unwrap_or_default()
+            } else {
+                String::new()
+            },
             engine: store
                 .app_setting("search.engine")
                 .as_deref()
@@ -483,6 +493,7 @@ impl Shell {
                         query,
                         self.search.engine,
                         &self.search.custom_url,
+                        &self.search.kagi_token,
                     )
                 })
                 .flatten()

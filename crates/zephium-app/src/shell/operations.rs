@@ -21,6 +21,7 @@ impl Shell {
                 essential,
                 before,
             } => self.operation_set_tab_essential(id, essential, before),
+            Command::SetTabIcon { id, icon } => self.operation_set_tab_icon(id, icon),
             Command::KeepSite(id) => self.operation_keep_site(&id),
             Command::ReleaseSite(id) => self.operation_release_site(&id),
             Command::RenameFocusedProfile(name) => self.operation_rename_focused_profile(&name),
@@ -163,6 +164,20 @@ impl Shell {
         mutation_result(self.commit(Vec::new()))
     }
 
+    pub(super) fn operation_set_tab_icon(
+        &mut self,
+        id: ItemId,
+        icon: Option<zephium_core::spaces::SpaceIcon>,
+    ) -> OperationDisposition {
+        if !self.item_in_focused_scope(id) {
+            return operation_result(OperationOutcome::Rejected, OperationReason::InvalidScope);
+        }
+        if !self.items.set_custom_icon(id, icon) {
+            return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);
+        }
+        mutation_result(self.commit(Vec::new()))
+    }
+
     pub(super) fn operation_tab_action(
         &mut self,
         id: ItemId,
@@ -176,6 +191,7 @@ impl Shell {
             TabAction::Bookmark => self.operation_bookmark_page(Some(id)),
             TabAction::CloseOthers => self.operation_close_around(id, false),
             TabAction::CloseBelow => self.operation_close_around(id, true),
+            TabAction::Unload => self.operation_unload_tab(id),
         }
     }
 
@@ -349,10 +365,15 @@ impl Shell {
     /// addresses first, then — only here, where the input is the person's
     /// own typing — an explicit local HTML document. `classify` itself
     /// keeps refusing local paths for every other caller.
-    fn resolve_address_input(&self, input: &str) -> Option<String> {
+    pub(super) fn resolve_address_input(&self, input: &str) -> Option<String> {
         self.search
             .shortcuts
-            .resolve(input, self.search.engine, &self.search.custom_url)
+            .resolve(
+                input,
+                self.search.engine,
+                &self.search.custom_url,
+                &self.search.kagi_token,
+            )
             .map(|url| url.to_string())
             .or_else(|| {
                 zephium_core::navigation::typed_local_document(input).map(|url| url.to_string())
@@ -556,7 +577,12 @@ impl Shell {
         let Some(input) = self
             .search
             .shortcuts
-            .resolve(&input, self.search.engine, &self.search.custom_url)
+            .resolve(
+                &input,
+                self.search.engine,
+                &self.search.custom_url,
+                &self.search.kagi_token,
+            )
             .map(|url| url.to_string())
         else {
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);
@@ -955,7 +981,38 @@ impl Shell {
             };
             return self.operation_set_work_screenshots(change);
         }
-        let value = if key == "search.shortcuts" && !value.is_empty() {
+        // The Kagi token is a credential: it goes to the OS vault, and the
+        // store — and the preference broadcast below — only ever see the
+        // presence flag. A vault refusal rejects the write outright; there
+        // is no plain-text fallback.
+        let mut kagi_token: Option<String> = None;
+        let value = if key == "search.kagi-token" {
+            if value.is_empty() {
+                if !crate::kagi_token::clear() {
+                    return operation_result(
+                        OperationOutcome::Rejected,
+                        OperationReason::StoreAdmissionRejected,
+                    );
+                }
+                kagi_token = Some(String::new());
+                String::new()
+            } else {
+                let Some(token) = zephium_core::search::normalize_kagi_token(&value) else {
+                    return operation_result(
+                        OperationOutcome::Rejected,
+                        OperationReason::InvalidInput,
+                    );
+                };
+                if !crate::kagi_token::store(&token) {
+                    return operation_result(
+                        OperationOutcome::Rejected,
+                        OperationReason::StoreAdmissionRejected,
+                    );
+                }
+                kagi_token = Some(token);
+                "stored".to_owned()
+            }
+        } else if key == "search.shortcuts" && !value.is_empty() {
             let Some(filtered) = zephium_core::search::ShortcutRegistry::from_setting(&value)
                 .and_then(|registry| registry.to_setting())
             else {
@@ -980,6 +1037,9 @@ impl Shell {
         }
         if key == "search.custom-url" {
             self.search.custom_url = value.clone();
+        }
+        if let Some(token) = kagi_token {
+            self.search.kagi_token = token;
         }
         if key == "search.engine" {
             self.search.engine =
@@ -1167,6 +1227,7 @@ impl Shell {
                     |position| self.operation_select_tab(Some(position)),
                 ),
             "bookmark.add" => self.operation_bookmark_page(None),
+            "bookmark.addAll" => self.operation_bookmark_all_tabs(),
             "page.print" => active.map_or_else(
                 || operation_result(OperationOutcome::NoOp, OperationReason::NoFocusedWindow),
                 |id| {

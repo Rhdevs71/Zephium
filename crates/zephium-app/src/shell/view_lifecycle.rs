@@ -221,6 +221,11 @@ pub(super) struct ResidencyState {
     pub(super) live_view_pressure_limit: usize,
     pub(super) next_discard_probe: u64,
     pub(super) discard_probes: std::collections::HashMap<ItemId, PendingDiscardProbe>,
+    /// Tabs the person asked to unload by hand. The ask waives the automatic
+    /// policy — idle grace, warm keeping, kept-awake sites, sleeping off —
+    /// never the safety probe or a protected leaf. Cleared when the unload
+    /// lands, is refused, or is called off.
+    pub(super) manual_unloads: std::collections::HashSet<ItemId>,
     pub(super) discard_protected_until: std::collections::HashMap<ItemId, std::time::Instant>,
     /// While a warm spare may be waiting, the last browsing activity.
     pub(super) spare_activity: Option<std::time::Instant>,
@@ -262,6 +267,7 @@ impl Default for ResidencyState {
             live_view_pressure_limit: LIVE_VIEW_PRESSURE_LIMIT,
             next_discard_probe: 0,
             discard_probes: std::collections::HashMap::new(),
+            manual_unloads: std::collections::HashSet::new(),
             discard_protected_until: std::collections::HashMap::new(),
             spare_activity: None,
         }
@@ -798,6 +804,7 @@ impl Shell {
             })
             .collect();
         for id in expired {
+            self.residency.manual_unloads.remove(&id);
             self.residency.discard_probes.remove(&id);
             if let Some(queue) = &self.self_queue {
                 queue.cancel_discard_probe(id);
@@ -837,6 +844,7 @@ impl Shell {
             .collect();
         for id in invalid_probes {
             if self.items.tab(id).is_none() {
+                self.residency.manual_unloads.remove(&id);
                 self.residency.discard_probes.remove(&id);
                 if let Some(queue) = &self.self_queue {
                     queue.cancel_discard_probe(id);
@@ -926,6 +934,7 @@ impl Shell {
                     && !self.residency.discard_probes.contains_key(id)
                     // A waiting foreground page may find a page safe now.
                     && (capacity
+                        || self.residency.manual_unloads.contains(id)
                         || self
                             .residency
                             .discard_protected_until
@@ -949,52 +958,96 @@ impl Shell {
         } else {
             candidates.sort_by_key(|id| (self.last_view_activity(*id).copied(), *id));
         }
+        // Asked for by hand goes first, ahead of the automatic queue.
+        candidates.sort_by_key(|id| !self.residency.manual_unloads.contains(id));
 
         let available =
             MAX_CONCURRENT_DISCARD_PROBES.saturating_sub(self.residency.discard_probes.len());
         for id in candidates.into_iter().take(available) {
-            let Some(next) = self.residency.next_discard_probe.checked_add(1) else {
-                // Reusing a process-local correlation id could accept a very
-                // late callback. Saturation permanently disables new probes.
+            if !self.start_discard_probe(id) {
                 break;
-            };
-            self.residency.next_discard_probe = next;
-            let probe = DiscardProbeId(next);
-            let deadline = std::time::Instant::now() + self.residency.discard_probe_timeout;
-            let Some(committed_url) = self
-                .items
-                .tab(id)
-                .and_then(|tab| tab.url.as_ref())
-                .map(ToString::to_string)
-            else {
-                continue;
-            };
-            self.residency.discard_probes.insert(
-                id,
-                PendingDiscardProbe::Probing {
-                    probe,
-                    committed_url,
-                    deadline,
-                },
-            );
-            // A suspended WebView2 cannot reliably execute the DOM query.
-            // Replace the desired dormant set first; main-thread FIFO then
-            // guarantees resume is requested before the probe evaluation.
-            if self.residency.dormant_sent.contains(&id) {
-                let mut dormant = self.residency.dormant_sent.clone();
-                dormant.retain(|dormant| *dormant != id);
-                self.send_dormant(dormant);
-            }
-            if !self.engine.probe_discard_safety(id, probe) {
-                self.residency.discard_probes.remove(&id);
-                self.protect_discard_candidate(id);
-                continue;
-            }
-            if let Some(queue) = &self.self_queue {
-                queue.schedule_discard_probe(id, probe, deadline);
             }
         }
         false
+    }
+
+    /// Asks the engine whether `id`'s page may be discarded. False only when
+    /// probe ids are saturated, which stops every later probe too.
+    fn start_discard_probe(&mut self, id: ItemId) -> bool {
+        let Some(next) = self.residency.next_discard_probe.checked_add(1) else {
+            // Reusing a process-local correlation id could accept a very
+            // late callback. Saturation permanently disables new probes.
+            return false;
+        };
+        self.residency.next_discard_probe = next;
+        let probe = DiscardProbeId(next);
+        let deadline = std::time::Instant::now() + self.residency.discard_probe_timeout;
+        let Some(committed_url) = self
+            .items
+            .tab(id)
+            .and_then(|tab| tab.url.as_ref())
+            .map(ToString::to_string)
+        else {
+            return true;
+        };
+        self.residency.discard_probes.insert(
+            id,
+            PendingDiscardProbe::Probing {
+                probe,
+                committed_url,
+                deadline,
+            },
+        );
+        // A suspended WebView2 cannot reliably execute the DOM query.
+        // Replace the desired dormant set first; main-thread FIFO then
+        // guarantees resume is requested before the probe evaluation.
+        if self.residency.dormant_sent.contains(&id) {
+            let mut dormant = self.residency.dormant_sent.clone();
+            dormant.retain(|dormant| *dormant != id);
+            self.send_dormant(dormant);
+        }
+        if !self.engine.probe_discard_safety(id, probe) {
+            self.residency.discard_probes.remove(&id);
+            self.residency.manual_unloads.remove(&id);
+            self.protect_discard_candidate(id);
+            return true;
+        }
+        if let Some(queue) = &self.self_queue {
+            queue.schedule_discard_probe(id, probe, deadline);
+        }
+        true
+    }
+
+    /// Unload Tab: the person frees a background tab's page now, through the
+    /// same probe-and-discard the automatic policy uses. Policy (idle grace,
+    /// warm keeping, kept-awake, sleeping off) does not veto an explicit ask;
+    /// a protected leaf, the safety probe and the native refusal still do.
+    pub(super) fn operation_unload_tab(&mut self, id: ItemId) -> zephium_ipc::OperationDisposition {
+        use zephium_ipc::{OperationOutcome, OperationReason};
+        let no_op = operation_result(OperationOutcome::NoOp, OperationReason::StateUnchanged);
+        let unloadable = self
+            .items
+            .tab(id)
+            .is_some_and(|tab| tab.has_view() && !tab.loading && tab.url.is_some())
+            && !self.discard_protected_leaves().contains(&id)
+            && !self.residency.discard_probes.contains_key(&id);
+        if !unloadable {
+            return no_op;
+        }
+        self.residency.manual_unloads.insert(id);
+        // With every probe slot busy the ask waits in manual_unloads and the
+        // maintenance pass starts it first when a slot frees.
+        if self.residency.discard_probes.len() < MAX_CONCURRENT_DISCARD_PROBES {
+            let _ = self.start_discard_probe(id);
+        }
+        if self.residency.discard_probes.contains_key(&id) {
+            operation_result(OperationOutcome::Applied, OperationReason::MutationApplied)
+        } else if self.residency.manual_unloads.contains(&id) {
+            operation_result(OperationOutcome::Deferred, OperationReason::MutationApplied)
+        } else {
+            // The probe could not even start; the tab stays as it was.
+            no_op
+        }
     }
 
     pub(super) fn discard_protected_leaves(&self) -> std::collections::HashSet<ItemId> {
@@ -1052,6 +1105,11 @@ impl Shell {
     /// OS killing renderers outright, may still discard. A page that keeps
     /// running is not asked: the probe would refuse it, and over and over.
     fn wants_discard(&self, id: ItemId, live_count: usize, warm: &Warmth) -> bool {
+        // Asked for by hand: policy does not veto it. The safety probe,
+        // protected leaves and the native refusal still do.
+        if self.residency.manual_unloads.contains(&id) {
+            return true;
+        }
         if self.site_kept_awake(id, false) || self.keeps_running(id) {
             return false;
         }
@@ -1127,6 +1185,7 @@ impl Shell {
     }
 
     pub(super) fn cancel_discard_probe(&mut self, id: ItemId) {
+        self.residency.manual_unloads.remove(&id);
         match self.residency.discard_probes.get_mut(&id) {
             Some(PendingDiscardProbe::Closing {
                 probe, recreate, ..
@@ -1165,6 +1224,7 @@ impl Shell {
             Some(PendingDiscardProbe::Probing { probe: pending, .. }) if *pending == probe
         );
         if exact {
+            self.residency.manual_unloads.remove(&id);
             self.residency.discard_probes.remove(&id);
             self.protect_discard_candidate(id);
             self.maintain_views();
@@ -1195,6 +1255,7 @@ impl Shell {
             || deadline <= std::time::Instant::now()
             || !self.candidate_is_still_discardable(id, &committed_url)
         {
+            self.residency.manual_unloads.remove(&id);
             self.residency.discard_probes.remove(&id);
             if !can_discard || deadline <= std::time::Instant::now() {
                 self.protect_discard_candidate(id);
@@ -1242,6 +1303,7 @@ impl Shell {
         if pending != probe || self.profile_of_item(id) != Some(profile) {
             return;
         }
+        self.residency.manual_unloads.remove(&id);
         self.residency.discard_probes.remove(&id);
         self.protect_discard_candidate(id);
         let effects = if let Some(input) = deferred_navigation {
@@ -1280,6 +1342,7 @@ impl Shell {
         }
         self.zoom.pending.remove(&id);
         self.cancel_pending_presentation(id);
+        self.residency.manual_unloads.remove(&id);
         self.residency.discard_probes.remove(&id);
         self.record_view_retirement(id);
         if !self.items.mark_view_discarded(id) {

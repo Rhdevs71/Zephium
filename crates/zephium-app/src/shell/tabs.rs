@@ -86,6 +86,9 @@ pub(super) struct TabPreferences {
     pub(super) automatic_pip: bool,
     /// Launch puts a new tab in front instead of the one left there.
     pub(super) start_with_new_tab: bool,
+    /// Whether launch reopens the previous session's Today tabs. Only an
+    /// explicit persisted `false` turns restoration off.
+    pub(super) restore_session: bool,
     /// Launch opens these pages instead, when there are any.
     pub(super) start_with_pages: bool,
     pub(super) startup_pages: Vec<String>,
@@ -106,6 +109,7 @@ impl Default for TabPreferences {
             switch_to_open: true,
             automatic_pip: true,
             start_with_new_tab: true,
+            restore_session: true,
             start_with_pages: false,
             startup_pages: Vec::new(),
             home: None,
@@ -128,6 +132,7 @@ impl TabPreferences {
             "tabs.switch-to-open",
             "tabs.automatic-pip",
             "tabs.startup",
+            "tabs.restore-session",
             "tabs.startup-pages",
             "tabs.home",
             "tabs.new-page",
@@ -157,6 +162,7 @@ impl TabPreferences {
                 self.start_with_new_tab = value == "new-tab";
                 self.start_with_pages = value == "pages";
             }
+            ("tabs.restore-session", value) => self.restore_session = value != "false",
             ("tabs.startup-pages", value) => {
                 self.startup_pages = zephium_core::preferences::startup_pages(value)
             }
@@ -1019,8 +1025,15 @@ impl Shell {
     /// window.open / target=_blank lands as a new Today tab next to its
     /// source, routed through the same navigation policy. The split group
     /// survives: the new tab shows alone, the group stays a tab away.
-    pub(super) fn open_linked_tab(&mut self, source: ItemId, url: &str) {
-        if self.mini_window_of(source).is_some() {
+    pub(super) fn open_linked_tab(&mut self, source: ItemId, url: &str, background: bool) {
+        let Some(url) = url::Url::parse(url.trim())
+            .ok()
+            .filter(|url| matches!(url.scheme(), "http" | "https") && navigation::is_allowed(url))
+        else {
+            return;
+        };
+        let url = url.as_str();
+        if !background && self.mini_window_of(source).is_some() {
             if !self.open_linked_mini(source, url) {
                 self.open_mini_link_as_tab(source, url);
             }
@@ -1033,17 +1046,32 @@ impl Shell {
         if !self.item_in_scope(source, profile, space) {
             return;
         }
+        let today = Placement::Space {
+            space,
+            section: SpaceSection::Today,
+        };
         let id = ItemId::generate();
-        if !self.items.insert_tab(
-            id,
-            Placement::Space {
-                space,
-                section: SpaceSection::Today,
-            },
-        ) {
+        if !self.items.insert_tab(id, today) {
             return;
         }
-        let mut fx = self.focus_tab(id);
+        // Right after its source when the source is a Today root; a
+        // background tab leaves the active tab and split as they are.
+        let next = {
+            let roots = self.items.roots(today);
+            roots
+                .iter()
+                .position(|root| *root == source)
+                .and_then(|at| roots.get(at + 1).copied())
+                .filter(|next| *next != id)
+        };
+        if let Some(next) = next {
+            self.items.move_tab_to_root(id, today, Some(next));
+        }
+        let mut fx = if background {
+            Default::default()
+        } else {
+            self.focus_tab(id)
+        };
         fx.extend(self.items.navigate(id, url));
         self.commit(fx);
     }

@@ -58,6 +58,12 @@ impl Shell {
         let mut splits = None;
         let mut session_absent = false;
         let mut blocker_configs = None;
+        // "Continue where you left off" always restores; with a new tab or
+        // startup pages, an explicit opt-out drops the previous session's
+        // Today tabs instead of leaving them in the sidebar.
+        let discard_previous = !self.tab_preferences.restore_session
+            && (self.tab_preferences.start_with_new_tab || self.tab_preferences.start_with_pages)
+            && self.pending_external.is_empty();
         let mut load = self.store.load_session();
         if let SessionLoad::RecoveryRequired { reason } = &load {
             // A session that cannot be restored must not keep the browser
@@ -82,7 +88,11 @@ impl Shell {
                 state,
                 blocker_configs: loaded_blocker_configs,
             } => {
-                let restored = session::restore(state);
+                let restored = if discard_previous {
+                    session::restore_without_previous_tabs(state)
+                } else {
+                    session::restore(state)
+                };
                 self.recently_closed = restored.recently_closed;
                 self.profiles = restored.profiles;
                 self.spaces = restored.spaces;
@@ -119,7 +129,11 @@ impl Shell {
                 );
                 self.degraded_storage_profiles = degraded;
 
-                let restored = session::restore(state);
+                let restored = if discard_previous {
+                    session::restore_without_previous_tabs(state)
+                } else {
+                    session::restore(state)
+                };
                 self.recently_closed = restored.recently_closed;
                 self.profiles = restored.profiles;
                 self.spaces = restored.spaces;
