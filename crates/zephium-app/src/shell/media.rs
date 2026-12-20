@@ -9,6 +9,37 @@ use zephium_core::media::MediaSnapshot;
 use zephium_core::ports::engine::MediaAction;
 use zephium_ipc::{MediaPlayerAction, MediaPlayerView};
 
+/// WebKit reports the picture-in-picture return button itself, so macOS
+/// hears `MediaReturnRequested` and needs no guess. WebView2 exposes no such
+/// signal: on Windows the button only shows up as picture in picture ending
+/// while playback carries on, where the close button pauses instead.
+const PIP_RETURN_IS_INFERRED: bool = cfg!(target_os = "windows");
+
+/// How long a sidebar-requested picture-in-picture exit can take to be
+/// reported before it stops counting as the person's own exit.
+const PIP_EXIT_GRACE: std::time::Duration = std::time::Duration::from_secs(5);
+
+/// Whether a media report is the Windows back-to-tab button: the same item
+/// left picture in picture still playing, and the person is not already
+/// looking at its tab in the focused window. A paused or finished exit is
+/// the close button, and a new item is a new video, not a return.
+pub(super) fn pip_return_inferred(
+    previous: Option<&MediaSnapshot>,
+    next: Option<&MediaSnapshot>,
+    already_there: bool,
+) -> bool {
+    !already_there
+        && matches!(
+            (previous, next),
+            (Some(previous), Some(next))
+                if previous.in_pip
+                    && !next.in_pip
+                    && next.playing
+                    && !next.ended
+                    && previous.item == next.item
+        )
+}
+
 impl Shell {
     /// A tab began making sound: its media may be worth a player.
     pub(super) fn watch_tab_media(&self, id: ItemId) {
@@ -27,15 +58,33 @@ impl Shell {
             .tab(id)
             .is_some_and(|tab| tab.content == TabContent::Web && tab.has_view());
         let media = media.filter(|_| live);
+        // The first report out of picture in picture spends a sidebar exit
+        // request, whatever it says about playback.
+        let own_exit = media.as_ref().is_some_and(|media| !media.in_pip)
+            && self
+                .media_pip_exits
+                .remove(&id)
+                .is_some_and(|asked| asked.elapsed() < PIP_EXIT_GRACE);
+        let returned = PIP_RETURN_IS_INFERRED
+            && !own_exit
+            && pip_return_inferred(
+                self.media.get(id),
+                media.as_ref(),
+                self.on_screen(id) && self.window_focused,
+            );
         let was_running = self.keeps_running(id);
         if self.media.observe(id, media, std::time::Instant::now()) {
             self.project_media_player();
         }
         self.follow_running(id, was_running);
+        if returned {
+            self.return_to_media(id);
+        }
     }
 
     /// The tab closed, or its page went away with its media.
     pub(super) fn forget_tab_media(&mut self, id: ItemId) {
+        self.media_pip_exits.remove(&id);
         if self.media.forget(id) {
             self.project_media_player();
         }
@@ -188,8 +237,15 @@ impl Shell {
             }
             MediaPlayerAction::PictureInPicture => MediaAction::PictureInPicture,
         };
+        // Ending picture in picture from the player is not a return to the
+        // tab; the report it causes must not be read as one.
+        let ending_pip = action == MediaAction::PictureInPicture
+            && self.media.get(id).is_some_and(|media| media.in_pip);
         // The page's answer comes back through the watch.
         if self.engine.media_action(id, action) == NativeDispatch::Scheduled {
+            if ending_pip {
+                self.media_pip_exits.insert(id, std::time::Instant::now());
+            }
             operation_result(OperationOutcome::Applied, OperationReason::MutationApplied)
         } else {
             operation_result(
