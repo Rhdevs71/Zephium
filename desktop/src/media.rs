@@ -465,35 +465,51 @@ mod thumb {
         std::sync::LazyLock::new(Default::default);
 
     pub(super) fn retire(app: &AppHandle, profile: &str) -> std::io::Result<()> {
+        let cache = app.path().app_cache_dir().map_err(std::io::Error::other)?;
+        retire_in(&cache, profile)
+    }
+
+    /// Removes exactly one profile's thumbnail directory. The live folder is
+    /// renamed aside before removal, so a crash mid-purge leaves only the
+    /// `.erasing-` copy for the journal-authorized retry; links are unlinked,
+    /// never traversed, and other profiles are untouched.
+    fn retire_in(cache: &std::path::Path, profile: &str) -> std::io::Result<()> {
         let mut retired = LIFECYCLE.lock().unwrap_or_else(|p| p.into_inner());
         retired.insert(profile.into());
-        let dir = app
-            .path()
-            .app_cache_dir()
-            .map_err(std::io::Error::other)?
-            .join("media-thumbs")
-            .join(profile);
-        let root = dir
-            .parent()
-            .ok_or_else(|| std::io::Error::from(std::io::ErrorKind::InvalidInput))?;
-        match std::fs::symlink_metadata(root) {
+        let root = cache.join("media-thumbs");
+        match std::fs::symlink_metadata(&root) {
             Ok(meta) if meta.file_type().is_dir() => {}
             Ok(_) => return Err(std::io::Error::from(std::io::ErrorKind::InvalidInput)),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
             Err(error) => return Err(error),
         }
-        match std::fs::symlink_metadata(&dir) {
-            Ok(meta) if meta.file_type().is_dir() => std::fs::remove_dir_all(&dir),
-            Ok(_) => std::fs::remove_file(&dir),
+        let live = root.join(profile);
+        let erasing = root.join(format!(".erasing-{profile}"));
+        let remove = |path: &std::path::Path| match std::fs::symlink_metadata(path) {
+            Ok(meta) if meta.file_type().is_dir() => std::fs::remove_dir_all(path),
+            Ok(_) => std::fs::remove_file(path),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(error) => Err(error),
-        }?;
-        #[cfg(unix)]
-        std::fs::File::open(root)?.sync_all()?;
-        match std::fs::symlink_metadata(dir) {
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            _ => Err(std::io::Error::other("profile thumbnails remain")),
+        };
+        match std::fs::symlink_metadata(&live) {
+            Ok(meta) if meta.file_type().is_dir() => {
+                remove(&erasing)?;
+                std::fs::rename(&live, &erasing)?;
+            }
+            Ok(_) => std::fs::remove_file(&live)?,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
         }
+        remove(&erasing)?;
+        #[cfg(unix)]
+        std::fs::File::open(&root)?.sync_all()?;
+        for path in [&live, &erasing] {
+            match std::fs::symlink_metadata(path) {
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                _ => return Err(std::io::Error::other("profile thumbnails remain")),
+            }
+        }
+        Ok(())
     }
 
     /// The widths a copy is made at, so a few variants exist per picture.
@@ -658,6 +674,47 @@ mod thumb {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        #[test]
+        fn retiring_thumbnails_removes_one_profile_and_resumes_after_a_crash() {
+            let cache = tempfile::tempdir().unwrap();
+            let root = cache.path().join("media-thumbs");
+            let doomed = root.join("profile-doomed");
+            let erasing = root.join(".erasing-profile-doomed");
+            let kept = root.join("profile-kept");
+            for dir in [&doomed, &erasing, &kept] {
+                std::fs::create_dir_all(dir).unwrap();
+                std::fs::write(dir.join("thumb"), b"private").unwrap();
+            }
+
+            retire_in(cache.path(), "profile-doomed").unwrap();
+            assert!(!doomed.exists());
+            assert!(!erasing.exists());
+            assert_eq!(std::fs::read(kept.join("thumb")).unwrap(), b"private");
+
+            // The deletion journal retries after a crash; a second purge of
+            // an already-absent profile succeeds and still spares others.
+            retire_in(cache.path(), "profile-doomed").unwrap();
+            assert!(kept.join("thumb").exists());
+        }
+
+        #[cfg(unix)]
+        #[test]
+        fn retiring_thumbnails_unlinks_a_symlink_without_touching_its_target() {
+            let cache = tempfile::tempdir().unwrap();
+            let outside = tempfile::tempdir().unwrap();
+            std::fs::write(outside.path().join("thumb"), b"must remain").unwrap();
+            let root = cache.path().join("media-thumbs");
+            std::fs::create_dir_all(&root).unwrap();
+            std::os::unix::fs::symlink(outside.path(), root.join("profile-linked")).unwrap();
+
+            retire_in(cache.path(), "profile-linked").unwrap();
+            assert!(!root.join("profile-linked").exists());
+            assert_eq!(
+                std::fs::read(outside.path().join("thumb")).unwrap(),
+                b"must remain"
+            );
+        }
 
         #[test]
         fn a_width_is_asked_in_steps() {

@@ -34,15 +34,34 @@ pub(in crate::webext) fn start_updates(root: &Path, shell: &Handle) {
     });
 }
 
-async fn check_updates(extensions: &WebExtensions, shell: &Handle) -> Result<(), String> {
+/// Extensions an update check may name to the store. A disabled extension
+/// stays off the network entirely: its id and version are not sent until it
+/// is enabled again in at least one profile.
+fn update_candidates<'a>(
+    entries: impl IntoIterator<Item = &'a Entry>,
+) -> std::collections::BTreeMap<String, String> {
     let mut installed: std::collections::BTreeMap<String, String> = Default::default();
-    for profile in extensions.profiles() {
-        for entry in extensions.registry(profile).extensions {
-            if !entry.sideloaded {
-                installed.entry(entry.id).or_insert(entry.version);
-            }
+    for entry in entries {
+        if entry.enabled && !entry.sideloaded {
+            installed
+                .entry(entry.id.clone())
+                .or_insert_with(|| entry.version.clone());
         }
     }
+    installed
+}
+
+async fn check_updates(extensions: &WebExtensions, shell: &Handle) -> Result<(), String> {
+    let registries: Vec<_> = extensions
+        .profiles()
+        .into_iter()
+        .map(|profile| extensions.registry(profile))
+        .collect();
+    let installed = update_candidates(
+        registries
+            .iter()
+            .flat_map(|registry| registry.extensions.iter()),
+    );
     let entries: Vec<(ExtensionId, String)> = installed
         .iter()
         .filter_map(|(id, version)| Some((ExtensionId::parse(id)?, version.clone())))
@@ -290,6 +309,38 @@ fn permission_baseline(root: &Path, profile: ProfileId, old: &Entry) -> Option<V
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn update_check_names_only_enabled_store_extensions() {
+        let root = tempfile::tempdir().unwrap();
+        let signed = include_bytes!("../../../tests/fixtures/webext-native.crx");
+        let verified = crx::verify(signed, None).unwrap();
+        let staged = stage(
+            root.path(),
+            Source::Store(verified.id, signed.to_vec()),
+            ProfileId::from(1),
+            &[],
+        )
+        .unwrap();
+        let enabled = staged.pending.entry.clone();
+        discard(&staged.pending);
+
+        let mut disabled = enabled.clone();
+        disabled.id = "disabled-extension".into();
+        disabled.enabled = false;
+        let mut sideloaded = enabled.clone();
+        sideloaded.id = "sideloaded-extension".into();
+        sideloaded.sideloaded = true;
+        // The same extension disabled in one profile but enabled in another
+        // is still an enabled install, so it may be checked once.
+        let mut disabled_elsewhere = enabled.clone();
+        disabled_elsewhere.enabled = false;
+
+        let candidates = update_candidates([&disabled, &sideloaded, &disabled_elsewhere, &enabled]);
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates.get(&enabled.id), Some(&enabled.version));
+        assert!(update_candidates([&disabled, &sideloaded]).is_empty());
+    }
 
     #[test]
     fn deleted_update_holder_does_not_abort_other_profiles() {

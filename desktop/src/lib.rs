@@ -7955,6 +7955,14 @@ fn finish_browser_setup(
     });
     let cleanup_app = app.clone();
     let profile_cleanup = zephium_app::profile_cleanup::CleanupWorker::start(move |profile| {
+        // Thumbnails live in the cache directory, outside the store's purge,
+        // and exist without Work. Remove them first so a stalled external
+        // owner cannot leave scaled copies of a deleted profile behind; the
+        // journal still retains the deletion until every owner below proves
+        // its own erasure, and a retry repeats this idempotently.
+        if media::retire_profile_thumbnails(&cleanup_app, profile).is_err() {
+            return false;
+        }
         #[cfg(feature = "work-product")]
         {
             let Some(connections) = zephium_app::work_connections::store::shared() else {
@@ -7987,12 +7995,11 @@ fn finish_browser_setup(
             if work.retire_profile(profile).is_err() {
                 return false;
             }
-            media::retire_profile_thumbnails(&cleanup_app, profile).is_ok()
+            true
         }
         #[cfg(not(feature = "work-product"))]
         {
-            let _ = (&cleanup_app, profile);
-            false
+            true
         }
     })?;
     let shell = match zephium_app::spawn_suspended_with_profile_cleanup(
