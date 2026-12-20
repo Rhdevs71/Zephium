@@ -82,6 +82,22 @@ impl Shell {
         }
     }
 
+    /// The whole app left or regained the foreground: switching to another
+    /// app offers the active tab's video the same automatic picture in
+    /// picture a tab switch does, and coming back takes an automatic
+    /// presentation home. A manually started picture in picture is not
+    /// owned by the automatic script, so it is left alone either way.
+    pub(super) fn app_active_changed(&mut self, active: bool) {
+        let Some(id) = self.windows.focused().and_then(|window| window.active) else {
+            return;
+        };
+        if active {
+            let _ = self.engine.automatic_pip(id, false);
+        } else if self.tab_preferences.automatic_pip {
+            let _ = self.engine.automatic_pip(id, true);
+        }
+    }
+
     /// The tab closed, or its page went away with its media.
     pub(super) fn forget_tab_media(&mut self, id: ItemId) {
         self.media_pip_exits.remove(&id);

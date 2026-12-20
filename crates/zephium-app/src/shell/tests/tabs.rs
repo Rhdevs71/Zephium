@@ -40,6 +40,34 @@ fn automatic_pip_follows_tab_selection_and_respects_split_visibility_and_prefere
 }
 
 #[test]
+fn automatic_pip_follows_the_app_leaving_and_returning_to_the_foreground() {
+    let (mut shell, engine, screen) = setup();
+    shell.handle(Command::Bootstrap);
+    let active = active_id(&screen);
+    shell.handle(Command::SetAppActive(true));
+    engine.automatic_pip.lock().unwrap().clear();
+    // Switching to another app offers the active tab's video picture in
+    // picture; repeating the same report does not offer it twice.
+    shell.handle(Command::SetAppActive(false));
+    shell.handle(Command::SetAppActive(false));
+    assert_eq!(
+        *engine.automatic_pip.lock().unwrap(),
+        vec![(Some(active), true)]
+    );
+    // Coming back takes an automatic presentation home.
+    shell.handle(Command::SetAppActive(true));
+    assert_eq!(
+        *engine.automatic_pip.lock().unwrap(),
+        vec![(Some(active), true), (Some(active), false)]
+    );
+    // With the preference off, leaving the app offers nothing.
+    shell.operation_set_app_setting("tabs.automatic-pip".into(), "false".into());
+    engine.automatic_pip.lock().unwrap().clear();
+    shell.handle(Command::SetAppActive(false));
+    assert!(engine.automatic_pip.lock().unwrap().is_empty());
+}
+
+#[test]
 fn switching_tabs_shows_only_active() {
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
