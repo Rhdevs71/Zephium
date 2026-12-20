@@ -9,7 +9,9 @@ const RESERVED_HOSTS: &[&str] = &[
     "asset.localhost",
     "ipc.localhost",
     "tauri.localhost",
+    "zephium-media.localhost",
     "zephium-onboarding.localhost",
+    "zephium-preview.localhost",
 ];
 
 fn is_reserved_host(host: &str) -> bool {
@@ -873,7 +875,11 @@ mod tests {
             "HTTP://TAURI.LOCALHOST./index.html",
             "http://ipc.localhost./",
             "https://asset.localhost./app.js",
+            "http://zephium-media.localhost./avatar/profile",
+            "https://ZEPHIUM-MEDIA.LOCALHOST./avatar/profile",
             "http://zephium-onboarding.localhost./onboarding.html",
+            "http://zephium-preview.localhost./tab-preview",
+            "https://zephium-preview.localhost../tab-preview",
         ] {
             assert!(!is_allowed(&Url::parse(reserved).unwrap()), "{reserved}");
             assert!(!is_allowed_str(reserved), "{reserved}");
@@ -898,8 +904,12 @@ mod tests {
             "tauri.localhost./index.html",
             "ipc.localhost./",
             "asset.localhost./",
+            "zephium-media.localhost/avatar/profile",
+            "zephium-media.localhost./avatar/profile",
             "zephium-onboarding.localhost/onboarding.html",
             "zephium-onboarding.localhost./onboarding.html",
+            "zephium-preview.localhost/tab-preview",
+            "zephium-preview.localhost./tab-preview",
             "compare http://tauri.localhost./index.html with docs",
             "https://user:secret@example.com/",
             "https://",

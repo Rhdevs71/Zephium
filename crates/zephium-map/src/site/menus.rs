@@ -151,9 +151,23 @@ pub(super) fn link_label(n: &Node) -> &str {
         !s.is_empty()
             && n.text[s.len()..].starts_with(char::is_whitespace)
             && s.chars().any(char::is_alphabetic)
-            && !matches!(normal(s).as_str(), "new" | "beta")
+            && (!matches!(normal(s).as_str(), "new" | "beta") || names_destination(n, s))
     });
     choose_link_label(&n.name, &n.text, prefix)
+}
+
+// A leading "New"/"Beta" is a badge, unless the destination's own last
+// segment carries that name, in which case it is the page name.
+fn names_destination(n: &Node, prefix: &str) -> bool {
+    n.destination.as_ref().is_some_and(|url| {
+        url.path()
+            .trim_matches('/')
+            .rsplit('/')
+            .next()
+            .is_some_and(|segment| {
+                normal(segment.trim_end_matches(".html").trim_end_matches(".md")) == normal(prefix)
+            })
+    })
 }
 
 fn choose_link_label<'a>(name: &'a str, text: &'a str, prefix: Option<&'a str>) -> &'a str {
