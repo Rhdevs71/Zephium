@@ -173,6 +173,18 @@ async fn update(
                 pinned: entry.pinned,
                 native_messaging_granted: fresh.publisher_verified
                     && entry.native_messaging_granted,
+                granted_optional_permissions: entry
+                    .granted_optional_permissions
+                    .iter()
+                    .filter(|name| fresh.optional_permissions.contains(name))
+                    .cloned()
+                    .collect(),
+                granted_optional_hosts: entry
+                    .granted_optional_hosts
+                    .iter()
+                    .filter(|name| fresh.optional_hosts.contains(name))
+                    .cloned()
+                    .collect(),
                 ..fresh.clone()
             };
             changed.push((*profile, registry));

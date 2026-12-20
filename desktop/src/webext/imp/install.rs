@@ -262,13 +262,46 @@ pub(super) fn stage(
         let access = existing
             .map(|entry| entry.access.clone())
             .unwrap_or_default();
-        let report = prepare_package(&dir, &access)
-            .map_err(|error| format!("The extension can't be prepared ({error})."))?;
+        let optional_permissions = manifest.optional_permissions();
+        let optional_hosts = manifest.optional_host_permissions();
+        // An update keeps only the optional access the person already
+        // granted and the new package still declares.
+        let granted_optional_permissions: Vec<String> = existing
+            .map(|entry| {
+                entry
+                    .granted_optional_permissions
+                    .iter()
+                    .filter(|name| optional_permissions.contains(name))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        let granted_optional_hosts: Vec<String> = existing
+            .map(|entry| {
+                entry
+                    .granted_optional_hosts
+                    .iter()
+                    .filter(|name| optional_hosts.contains(name))
+                    .cloned()
+                    .collect()
+            })
+            .unwrap_or_default();
+        let report = prepare_package(
+            &dir,
+            &access,
+            &granted_optional_permissions,
+            &granted_optional_hosts,
+        )
+        .map_err(|error| format!("The extension can't be prepared ({error})."))?;
         let reviewed_permissions = manifest.permissions();
         let publisher_verified = matches!(original, Original::Crx(_));
         let mut permissions = reviewed_permissions.clone();
         permissions.extend(report.added_permissions);
-        let revision = compat_revision(&access);
+        let revision = compat_revision(
+            &access,
+            &granted_optional_permissions,
+            &granted_optional_hosts,
+        );
         let prepared_digest =
             zephium_webext::package::tree_digest(&dir).map_err(|e| e.to_string())?;
         let entry = Entry {
@@ -294,6 +327,10 @@ pub(super) fn stage(
             native_messaging_granted: publisher_verified
                 && existing.is_some_and(|entry| entry.native_messaging_granted),
             publisher_verified,
+            optional_permissions,
+            optional_hosts,
+            granted_optional_permissions,
+            granted_optional_hosts,
             hosts,
             icon: icon.clone(),
             held_update: None,

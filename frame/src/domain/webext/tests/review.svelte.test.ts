@@ -52,6 +52,7 @@ function extension(id: string, pinned: boolean): WebExtensionView {
     held_update: null,
     sideloaded: false,
     pinned,
+    optional_access: [],
   };
 }
 

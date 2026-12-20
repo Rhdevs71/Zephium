@@ -197,6 +197,17 @@ export async function setAccess(id: string, mode: string, sites: string[] = []):
   await refresh();
 }
 
+export async function setOptionalAccess(
+  id: string,
+  kind: string,
+  name: string,
+  granted: boolean,
+): Promise<void> {
+  const result = await commands.webExtensionSetOptionalAccess(id, kind, name, granted);
+  failure = result.status === "ok" ? null : result.error;
+  await refresh();
+}
+
 export async function openOptions(id: string): Promise<void> {
   const result = await commands.webExtensionOpenOptions(id);
   if (result.status !== "ok") failure = result.error;

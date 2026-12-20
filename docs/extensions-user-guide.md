@@ -18,7 +18,9 @@ or catalog entry is not a permission grant or a permanent compatibility guarante
 ## Manage and update
 
 Use the extension manager to enable, disable or remove an extension and change
-its site access. Zephium checks Store-installed extensions for updates in the
+its site access. On Windows, optional access an extension declares is also
+granted or revoked from its menu in the manager; an extension asking for it
+at run time is refused until you allow it there. Zephium checks Store-installed extensions for updates in the
 background. Updates that need additional access wait for review. Extensions
 installed from local files or folders are not updated automatically.
 

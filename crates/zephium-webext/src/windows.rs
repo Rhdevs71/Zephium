@@ -9,15 +9,33 @@ const READY_FILE: &str = "zephium-windows-prepared.txt";
 const OBSERVER: &str = include_str!("windows/action-observer.js");
 const WORKER_COMPAT: &str = include_str!("windows/worker-compat.js");
 const HOST_SCRIPT: &str = include_str!("windows/action-host.js");
+pub const PERMISSIONS_SCRIPT: &str = include_str!("windows/permissions-compat.js");
 pub const POPUP_TARGET_SCRIPT: &str = include_str!("windows/popup-target.js");
 pub const POPUP_SIZE_SCRIPT: &str = include_str!("windows/popup-size.js");
 
 pub fn prepare(dir: &Path, sites: Option<&[String]>) -> Result<(), String> {
+    prepare_with_optional_grants(dir, sites, &[], &[])
+}
+
+/// Prepares a package with the optional access the person granted in
+/// Zephium's extension manager. Ungranted optional declarations are removed:
+/// WebView2 cannot present Chromium's runtime permission prompt, and leaving
+/// them in place lets `chrome.permissions.request` create a hidden modal
+/// frame that disables the browser window. Granted declarations become
+/// required access in the prepared manifest, so Chromium enforces exactly
+/// what was approved and a later request settles without a prompt.
+pub fn prepare_with_optional_grants(
+    dir: &Path,
+    sites: Option<&[String]>,
+    granted_permissions: &[String],
+    granted_hosts: &[String],
+) -> Result<(), String> {
     let manifest = crate::manifest::Manifest::load(dir).map_err(|e| e.to_string())?;
     if manifest.manifest_version() != 3 {
         return Err("Windows currently supports Manifest V3 extensions.".into());
     }
     let mut raw = manifest.raw().clone();
+    settle_optional_access(&mut raw, granted_permissions, granted_hosts)?;
     if let Some(sites) = sites {
         narrow_hosts(&mut raw, sites)?;
     }
@@ -25,7 +43,7 @@ pub fn prepare(dir: &Path, sites: Option<&[String]>) -> Result<(), String> {
     fs::create_dir(&owned).map_err(|e| e.to_string())?;
     fs::write(
         owned.join("observer.js"),
-        format!("{WORKER_COMPAT}\n{OBSERVER}"),
+        format!("{PERMISSIONS_SCRIPT}\n{WORKER_COMPAT}\n{OBSERVER}"),
     )
     .map_err(|e| e.to_string())?;
     fs::write(owned.join("host.js"), HOST_SCRIPT).map_err(|e| e.to_string())?;
@@ -53,7 +71,11 @@ pub fn prepare(dir: &Path, sites: Option<&[String]>) -> Result<(), String> {
         serde_json::to_vec_pretty(&raw).map_err(|e| e.to_string())?,
     )
     .map_err(|e| e.to_string())?;
-    fs::write(dir.join(READY_FILE), access_revision(sites)).map_err(|e| e.to_string())
+    fs::write(
+        dir.join(READY_FILE),
+        access_revision_with_optional_grants(sites, granted_permissions, granted_hosts),
+    )
+    .map_err(|e| e.to_string())
 }
 
 /// WebView2 reads an unpacked extension without long-path support, so every
@@ -103,13 +125,101 @@ pub fn is_prepared(dir: &Path, revision: &str) -> bool {
 }
 
 pub fn access_revision(sites: Option<&[String]>) -> String {
+    access_revision_with_optional_grants(sites, &[], &[])
+}
+
+pub fn access_revision_with_optional_grants(
+    sites: Option<&[String]>,
+    granted_permissions: &[String],
+    granted_hosts: &[String],
+) -> String {
     let mut hash = Sha256::new();
-    hash.update(b"zephium-windows-manifest-v2");
+    hash.update(b"zephium-windows-manifest-v3");
     hash.update(OBSERVER);
     hash.update(WORKER_COMPAT);
+    hash.update(PERMISSIONS_SCRIPT);
     hash.update(HOST_SCRIPT);
     hash.update(serde_json::to_vec(&sites).expect("string lists serialize"));
+    hash.update(serde_json::to_vec(&granted_permissions).expect("string lists serialize"));
+    hash.update(serde_json::to_vec(&granted_hosts).expect("string lists serialize"));
     format!("windows-{:x}", hash.finalize())[..40].to_owned()
+}
+
+/// Removes every optional declaration from a prepared manifest, promoting
+/// only the exact declarations the person granted. A grant that the package
+/// no longer declares is ignored rather than widening its access.
+pub fn settle_optional_access(
+    manifest: &mut Value,
+    granted_permissions: &[String],
+    granted_hosts: &[String],
+) -> Result<(), String> {
+    let Some(object) = manifest.as_object_mut() else {
+        return Err("Invalid manifest".into());
+    };
+    let optional_permissions = take_strings(object, "optional_permissions")?;
+    let optional_hosts = take_strings(object, "optional_host_permissions")?;
+    // MV2-style host patterns can also sit in `optional_permissions`; Windows
+    // loads MV3 only, but classify them as hosts so they cannot slip through
+    // as API permissions.
+    let (optional_api, mut optional_patterns): (Vec<_>, Vec<_>) = optional_permissions
+        .into_iter()
+        .partition(|name| !crate::manifest::is_match_pattern(name));
+    optional_patterns.extend(optional_hosts);
+    promote(object, "permissions", &optional_api, granted_permissions)?;
+    promote(
+        object,
+        "host_permissions",
+        &optional_patterns,
+        granted_hosts,
+    )?;
+    Ok(())
+}
+
+fn take_strings(
+    object: &mut serde_json::Map<String, Value>,
+    key: &str,
+) -> Result<Vec<String>, String> {
+    let Some(value) = object.remove(key) else {
+        return Ok(Vec::new());
+    };
+    let Some(values) = value.as_array() else {
+        return Err("Invalid permission".into());
+    };
+    values
+        .iter()
+        .map(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| "Invalid permission".to_owned())
+        })
+        .collect()
+}
+
+fn promote(
+    object: &mut serde_json::Map<String, Value>,
+    key: &str,
+    declared: &[String],
+    granted: &[String],
+) -> Result<(), String> {
+    let approved: Vec<&String> = declared
+        .iter()
+        .filter(|name| granted.contains(name))
+        .collect();
+    if approved.is_empty() {
+        return Ok(());
+    }
+    let values = object
+        .entry(key.to_owned())
+        .or_insert_with(|| Value::Array(Vec::new()))
+        .as_array_mut()
+        .ok_or("Invalid permission")?;
+    for name in approved {
+        if !values.iter().any(|value| value.as_str() == Some(name)) {
+            values.push(Value::String(name.clone()));
+        }
+    }
+    Ok(())
 }
 
 /// Sites are canonical host names, including subdomains. Existing path and
@@ -335,6 +445,56 @@ mod tests {
         assert!(fs::read_to_string(dir.join("worker.js"))
             .unwrap()
             .contains("observer.js"));
+    }
+
+    #[test]
+    fn ungranted_optional_access_never_reaches_chromium() {
+        // Bitwarden's `privacy` toggle: leaving this declaration in the
+        // prepared manifest is what let Chromium open its hidden modal.
+        let mut manifest = json!({
+            "manifest_version": 3,
+            "permissions": ["storage"],
+            "optional_permissions": ["privacy", "bookmarks"],
+            "host_permissions": ["https://example.com/*"],
+            "optional_host_permissions": ["https://*.example.org/*"]
+        });
+        settle_optional_access(&mut manifest, &[], &[]).unwrap();
+        assert_eq!(manifest["permissions"], json!(["storage"]));
+        assert_eq!(
+            manifest["host_permissions"],
+            json!(["https://example.com/*"])
+        );
+        assert!(manifest.get("optional_permissions").is_none());
+        assert!(manifest.get("optional_host_permissions").is_none());
+    }
+
+    #[test]
+    fn only_granted_optional_declarations_are_promoted() {
+        let mut manifest = json!({
+            "manifest_version": 3,
+            "permissions": ["storage", "privacy"],
+            "optional_permissions": ["privacy", "bookmarks", "https://*.example.net/*"],
+            "optional_host_permissions": ["https://*.example.org/*", "<all_urls>"]
+        });
+        settle_optional_access(
+            &mut manifest,
+            &["privacy".into(), "history".into()],
+            &["https://*.example.org/*".into()],
+        )
+        .unwrap();
+        // `history` was granted but never declared, so it is not invented;
+        // `bookmarks` and `<all_urls>` were declared but not granted.
+        assert_eq!(manifest["permissions"], json!(["storage", "privacy"]));
+        assert_eq!(
+            manifest["host_permissions"],
+            json!(["https://*.example.org/*"])
+        );
+        assert!(manifest.get("optional_permissions").is_none());
+        assert!(manifest.get("optional_host_permissions").is_none());
+        assert_ne!(
+            access_revision(None),
+            access_revision_with_optional_grants(None, &["privacy".into()], &[])
+        );
     }
 }
 

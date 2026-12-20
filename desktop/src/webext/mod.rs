@@ -95,6 +95,19 @@ struct Entry {
     /// The person allowed native-app access the extension declares optional.
     #[serde(default)]
     native_messaging_granted: bool,
+    /// Optional API permissions the package declares. On Windows these are
+    /// granted only from the extension manager, never by a runtime prompt.
+    #[serde(default)]
+    optional_permissions: Vec<String>,
+    /// Optional host patterns the package declares.
+    #[serde(default)]
+    optional_hosts: Vec<String>,
+    /// Optional API permissions the person granted in the manager.
+    #[serde(default)]
+    granted_optional_permissions: Vec<String>,
+    /// Optional host patterns the person granted in the manager.
+    #[serde(default)]
+    granted_optional_hosts: Vec<String>,
     hosts: Vec<String>,
     #[serde(default)]
     icon: Option<String>,
@@ -153,6 +166,19 @@ pub(crate) struct WebExtensionView {
     held_update: Option<String>,
     sideloaded: bool,
     pinned: bool,
+    /// Optional access the person can grant or revoke in the manager.
+    optional_access: Vec<WebExtensionOptionalAccessView>,
+}
+
+#[derive(Clone, Debug, Serialize, specta::Type)]
+pub(crate) struct WebExtensionOptionalAccessView {
+    /// The permission name or host pattern exactly as declared.
+    name: String,
+    /// `permission` or `host`.
+    kind: String,
+    /// Chrome-style warning wording, or the declared name itself.
+    warning: String,
+    granted: bool,
 }
 
 impl WebExtensions {
@@ -664,6 +690,37 @@ pub(crate) async fn web_extension_set_access(
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
         let _ = (shell, extensions, id, mode, sites);
+        Err(UNAVAILABLE.into())
+    }
+}
+
+/// Grants or revokes one optional permission or host pattern from the
+/// extension manager. This is the only Windows grant path: WebView2 cannot
+/// present Chromium's runtime prompt, so an extension's own request is
+/// refused until the person allows the access here.
+#[tauri::command]
+#[specta::specta]
+pub(crate) async fn web_extension_set_optional_access(
+    caller: WebviewWindow,
+    shell: State<'_, Handle>,
+    extensions: State<'_, WebExtensions>,
+    id: String,
+    kind: String,
+    name: String,
+    granted: bool,
+) -> Result<(), String> {
+    if !authorize(
+        &caller,
+        CallerPolicy::Main,
+        "web_extension_set_optional_access",
+    ) {
+        return Err(UNAVAILABLE.into());
+    }
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    return imp::set_optional_access(&shell, &extensions, &id, &kind, &name, granted).await;
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = (shell, extensions, id, kind, name, granted);
         Err(UNAVAILABLE.into())
     }
 }

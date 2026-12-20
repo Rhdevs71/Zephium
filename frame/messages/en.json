@@ -2928,6 +2928,7 @@
   "webext_more": "More for {name}",
   "webext_options": "Options",
   "webext_site_access": "Site access",
+  "webext_optional_access": "Optional access",
   "webext_access_prompt_extension": "An extension",
   "webext_access_prompt_title": "“{name}” wants more access",
   "webext_access_prompt_abilities": "It would be able to",

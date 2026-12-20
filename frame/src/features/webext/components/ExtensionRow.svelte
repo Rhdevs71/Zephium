@@ -57,6 +57,18 @@
           { kind: "separator" as const },
         ]
       : []),
+    ...(IS_WINDOWS && extension.optional_access.length > 0
+      ? [
+          { kind: "heading" as const, label: m.webext_optional_access() },
+          ...extension.optional_access.map((access, index) => ({
+            kind: "item" as const,
+            id: `optional:${index}`,
+            label: access.warning,
+            checked: access.granted,
+          })),
+          { kind: "separator" as const },
+        ]
+      : []),
     { kind: "item", id: "remove", label: m.webext_remove(), danger: true },
   ]);
 
@@ -71,7 +83,11 @@
     if (id === "options") void webext.openOptions(extension.id);
     else if (id === "all" || id === "click") void webext.setAccess(extension.id, id);
     else if (id === "sites") editingSites = true;
-    else if (id === "remove") removing = true;
+    else if (id.startsWith("optional:")) {
+      const access = extension.optional_access[Number(id.slice("optional:".length))];
+      if (access)
+        void webext.setOptionalAccess(extension.id, access.kind, access.name, !access.granted);
+    } else if (id === "remove") removing = true;
   }
 </script>
 
