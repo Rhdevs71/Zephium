@@ -518,6 +518,22 @@ impl Shell {
                 }
             }
 
+            // A local HTML document the person typed is offered as itself,
+            // never as a search: the path must not reach a search provider.
+            if scope == SearchScope::All {
+                if let Some(url) = navigation::typed_local_document(query) {
+                    results.push(SearchResult {
+                        kind: "url".into(),
+                        title: format!("Open {url}"),
+                        detail: "Local file".into(),
+                        icon: None,
+                        action: SearchAction::OpenUrl {
+                            url: url.to_string(),
+                        },
+                    });
+                }
+            }
+
             results.extend(
                 commands::REGISTRY
                     .iter()

@@ -33,6 +33,11 @@ impl Sink {
 #[derive(Clone)]
 pub(super) struct EventPermit {
     state: Arc<Mutex<EventPermitState>>,
+    /// The one local document the shell explicitly asked this view to
+    /// open, if any. Page-initiated navigation to any other `file:`
+    /// address — and to this one once the shell asks for anything else —
+    /// is refused.
+    local_document: Arc<Mutex<Option<String>>>,
     #[cfg(target_os = "windows")]
     extensions: Option<ExtensionNavigationGrants>,
 }
@@ -54,6 +59,7 @@ impl EventPermit {
     pub(super) fn inactive() -> Self {
         Self {
             state: Arc::new(Mutex::new(EventPermitState::Inactive)),
+            local_document: Arc::default(),
             #[cfg(target_os = "windows")]
             extensions: None,
         }
@@ -62,6 +68,7 @@ impl EventPermit {
     pub(super) fn bound(token: &Arc<AtomicBool>) -> Self {
         Self {
             state: Arc::new(Mutex::new(EventPermitState::Bound(Arc::downgrade(token)))),
+            local_document: Arc::default(),
             #[cfg(target_os = "windows")]
             extensions: None,
         }
@@ -93,8 +100,30 @@ impl EventPermit {
             && self.allows_target(target)
     }
 
+    /// Records the shell's request to open `target`: a local document is
+    /// granted to this view exactly, anything else clears the grant. Only
+    /// shell-requested construction/navigation may call this; a page can
+    /// never mint its own grant.
+    pub(super) fn grant_local_document(&self, target: &str) {
+        let granted = url::Url::parse(target)
+            .is_ok_and(|url| navigation::local_document(&url))
+            .then(|| target.to_owned());
+        *self
+            .local_document
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = granted;
+    }
+
+    fn local_document_granted(&self, target: &str) -> bool {
+        self.local_document
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_deref()
+            == Some(target)
+    }
+
     pub(super) fn allows_target(&self, target: &str) -> bool {
-        if navigation::is_allowed_str(target) {
+        if navigation::is_allowed_str(target) || self.local_document_granted(target) {
             return true;
         }
         #[cfg(target_os = "windows")]
@@ -136,6 +165,10 @@ impl EventPermit {
     }
 
     pub(super) fn revoke(&self) {
+        *self
+            .local_document
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
         *self
             .state
             .lock()

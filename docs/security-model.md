@@ -198,11 +198,19 @@ Any change that breaks one of these invariants must fail review and release:
    without the person's answer.
 3. Application-requested tab navigation is checked in core and again before the native
    load; page-initiated navigation is checked by Wry's navigation handler. Only `http`,
-   `https`, and exact `about:blank` are allowed. URLs are limited to 8 KiB; credentials,
-   reserved application hosts, `file:`, `javascript:`, external app schemes, and other
-   `about:` pages are rejected. Explicit malformed or forbidden URL-like omnibox input
-   (including local path-shaped input) is not converted into a search request, and the
-   final percent-encoded search URL must fit the same native limit. Rust records a tab's
+   `https`, and exact `about:blank` are allowed, with one explicit exception: a local
+   HTML document (`.html`, `.htm`, `.xhtml`, `.shtml`, host-less, no credentials or
+   query) that the person opened themselves — handed over by the operating system or
+   typed into the address field — is granted to that one view for that one exact
+   address, and the grant is replaced by the next shell-requested navigation. A page,
+   an extension, the agent, search, bookmarks and history still cannot reach any
+   `file:` address, and a local document's path is never recorded in history, shown
+   to extensions, or persisted in the session. URLs are limited to 8 KiB; credentials,
+   reserved application hosts, other `file:` addresses, `javascript:`, external app
+   schemes, and other `about:` pages are rejected. Explicit malformed or forbidden
+   URL-like omnibox input (including other local path-shaped input) is not converted
+   into a search request, and the final percent-encoded search URL must fit the same
+   native limit. Rust records a tab's
    URL only from the native committed-source observer, including same-document History
    API changes; a stale explicit-navigation failure cannot cancel a newer request.
 4. Privileged commands authorize the Tauri-injected caller label and validate or clamp

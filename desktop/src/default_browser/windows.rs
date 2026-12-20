@@ -22,6 +22,10 @@ const SCHEMES: [&str; 2] = ["http", "https"];
 struct Registration {
     client: String,
     prog_id: String,
+    /// Handler class for local HTML files. Unlike `prog_id` it carries no
+    /// `URL Protocol` value: Windows reads that as a link scheme, not a
+    /// file type.
+    html_prog_id: String,
 }
 
 static REGISTRATION: std::sync::OnceLock<Registration> = std::sync::OnceLock::new();
@@ -41,20 +45,29 @@ impl Registration {
         // and told apart by a hash of the full name, so "Zephium Dev" and
         // "ZephiumDev" never share a class.
         let plain = client.len() <= 36 && client.chars().all(|c| c.is_ascii_alphanumeric());
+        let stem: String = client
+            .chars()
+            .filter(char::is_ascii_alphanumeric)
+            .take(26)
+            .collect();
+        let hash = client.bytes().fold(0x811c_9dc5_u32, |hash, byte| {
+            (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
+        });
         let prog_id = if plain {
             format!("{client}URL")
         } else {
-            let stem: String = client
-                .chars()
-                .filter(char::is_ascii_alphanumeric)
-                .take(26)
-                .collect();
-            let hash = client.bytes().fold(0x811c_9dc5_u32, |hash, byte| {
-                (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)
-            });
             format!("{stem}.{hash:08x}URL")
         };
-        Self { client, prog_id }
+        let html_prog_id = if plain && client.len() <= 35 {
+            format!("{client}HTML")
+        } else {
+            format!("{stem}.{hash:08x}HTML")
+        };
+        Self {
+            client,
+            prog_id,
+            html_prog_id,
+        }
     }
 
     fn client_key(&self) -> String {
@@ -96,9 +109,13 @@ pub(crate) fn register() -> bool {
     let exe = exe.display().to_string();
     let open = format!("\"{exe}\" \"%1\"");
     let icon = format!("\"{exe}\",0");
-    let Registration { client, prog_id } = registration();
+    let Registration {
+        client,
+        prog_id,
+        html_prog_id,
+    } = registration();
     let (client_key, capabilities) = (registration().client_key(), registration().capabilities());
-    let entries: [(String, &str, String); 14] = [
+    let mut entries: Vec<(String, &str, String)> = vec![
         (
             format!(r"Software\Classes\{prog_id}"),
             "",
@@ -117,7 +134,7 @@ pub(crate) fn register() -> bool {
         (
             format!(r"Software\Classes\{prog_id}\shell\open\command"),
             "",
-            open,
+            open.clone(),
         ),
         (client_key.clone(), "", client.clone()),
         (format!(r"{client_key}\DefaultIcon"), "", icon.clone()),
@@ -132,7 +149,7 @@ pub(crate) fn register() -> bool {
             "ApplicationDescription",
             "A quiet, fast browser built around your work.".into(),
         ),
-        (capabilities.clone(), "ApplicationIcon", icon),
+        (capabilities.clone(), "ApplicationIcon", icon.clone()),
         (
             format!(r"{capabilities}\StartMenu"),
             "StartMenuInternet",
@@ -153,7 +170,35 @@ pub(crate) fn register() -> bool {
             client,
             capabilities.clone(),
         ),
+        (
+            format!(r"Software\Classes\{html_prog_id}"),
+            "",
+            format!("{client} HTML Document"),
+        ),
+        (
+            format!(r"Software\Classes\{html_prog_id}\DefaultIcon"),
+            "",
+            icon.clone(),
+        ),
+        (
+            format!(r"Software\Classes\{html_prog_id}\shell\open\command"),
+            "",
+            open.clone(),
+        ),
     ];
+    // Offered in Default apps / Open With for local HTML files; choosing
+    // Zephium there is the person's, registration alone takes nothing over.
+    entries.extend(
+        [".htm", ".html", ".xhtml", ".shtml"]
+            .into_iter()
+            .map(|extension| {
+                (
+                    format!(r"{capabilities}\FileAssociations"),
+                    extension,
+                    html_prog_id.clone(),
+                )
+            }),
+    );
     let written = entries
         .iter()
         .all(|(key, name, value)| write_string(key, name, value));
@@ -269,6 +314,7 @@ mod tests {
         let stable = Registration::for_product("Zephium");
         assert_eq!(stable.client, "Zephium");
         assert_eq!(stable.prog_id, "ZephiumURL");
+        assert_eq!(stable.html_prog_id, "ZephiumHTML");
         assert_eq!(
             stable.capabilities(),
             r"Software\Clients\StartMenuInternet\Zephium\Capabilities"
@@ -278,6 +324,8 @@ mod tests {
         let joined = Registration::for_product("ZephiumDev");
         assert_eq!(joined.prog_id, "ZephiumDevURL");
         assert_ne!(dev.prog_id, joined.prog_id);
+        assert_ne!(dev.html_prog_id, joined.html_prog_id);
+        assert_ne!(dev.html_prog_id, stable.html_prog_id);
         assert!(dev.prog_id.starts_with("ZephiumDev.") && dev.prog_id.ends_with("URL"));
         let qa = Registration::for_product("Zephium Protection QA");
         assert_ne!(qa.client_key(), stable.client_key());

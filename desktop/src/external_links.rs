@@ -1,11 +1,12 @@
 //! Links other applications hand to Zephium: a clicked link once Zephium is
-//! the default browser, or addresses on the command line of a launch. Core
-//! admits every address before the shell sees it.
+//! the default browser, a double-clicked local HTML file, or addresses on
+//! the command line of a launch. Core admits every address before the
+//! shell sees it; a local document is admitted only as an HTML file.
 
 use super::*;
 use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
-use zephium_core::navigation::{external_target, MAX_EXTERNAL_TARGETS};
+use zephium_core::navigation::{external_document, MAX_EXTERNAL_TARGETS};
 
 /// Hand-offs that arrive before the shell exists. macOS delivers a link that
 /// launched the app through the run loop, which can precede setup.
@@ -25,7 +26,7 @@ pub(crate) fn hand_off(
 ) {
     let urls: Vec<String> = arguments
         .into_iter()
-        .filter_map(|argument| external_target(&argument))
+        .filter_map(|argument| external_document(&argument))
         .map(|url| url.to_string())
         .take(MAX_EXTERNAL_TARGETS)
         .collect();

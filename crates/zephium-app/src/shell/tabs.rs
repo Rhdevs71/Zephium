@@ -680,6 +680,15 @@ impl Shell {
             return None;
         }
         let tab = item.tab()?;
+        // A local document leaves no reopen record: its path is not
+        // persisted anywhere.
+        if tab
+            .url
+            .as_ref()
+            .is_some_and(zephium_core::navigation::local_document)
+        {
+            return None;
+        }
         let position = (section == SpaceSection::Today && item.parent.is_none())
             .then(|| {
                 self.items

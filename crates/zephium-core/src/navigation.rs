@@ -310,6 +310,86 @@ pub fn external_target(argument: &str) -> Option<Url> {
         .filter(|url| matches!(url.scheme(), "http" | "https") && is_allowed(url))
 }
 
+/// Extensions of the local pages a person may open explicitly. Everything
+/// else on disk — credentials, profile data, scripts, directories — stays
+/// unreachable as a tab, however it is asked for.
+const LOCAL_DOCUMENT_EXTENSIONS: &[&str] = &["html", "htm", "xhtml", "shtml"];
+
+/// A local web page on this computer: a host-less `file:` address with no
+/// credentials, port or query, whose final path segment carries an HTML
+/// extension. This is a shape check only, never permission by itself: a page,
+/// an extension and the agent still cannot navigate to one, because
+/// [`is_allowed`] and [`is_browser_target`] refuse every `file:` address.
+/// Only an explicit hand-off from the operating system or an address the
+/// person typed into the omnibox is admitted, and the engine then grants
+/// that one exact address to that one view.
+pub fn local_document(url: &Url) -> bool {
+    url.scheme() == "file"
+        && url.as_str().len() <= MAX_URL_BYTES
+        && url.host_str().is_none_or(|host| host.is_empty())
+        && url.username().is_empty()
+        && url.password().is_none()
+        && url.port().is_none()
+        && url.query().is_none()
+        && url
+            .path_segments()
+            .and_then(|mut segments| segments.next_back())
+            .and_then(|name| name.rsplit_once('.'))
+            .is_some_and(|(stem, extension)| {
+                !stem.is_empty()
+                    && LOCAL_DOCUMENT_EXTENSIONS
+                        .iter()
+                        .any(|allowed| extension.eq_ignore_ascii_case(allowed))
+            })
+}
+
+/// One explicit local-document request: a `file:` address, or a native
+/// absolute path such as `C:\notes\a.html` or `/home/me/a.html`. Relative
+/// paths, UNC shares (`\\server\share\a.html` parses to a `file:` host),
+/// credentials and queries are refused. The result is canonical, so the
+/// engine grant and the committed address name the same document.
+fn local_document_request(argument: &str) -> Option<Url> {
+    if argument.len() > MAX_URL_BYTES {
+        return None;
+    }
+    let argument = argument.trim();
+    let url = match Url::parse(argument) {
+        // A drive letter parses as a one-letter scheme; read it as a path.
+        Ok(url) if url.scheme().len() > 1 => url,
+        _ => Url::from_file_path(argument).ok()?,
+    };
+    local_document(&url).then_some(url)
+}
+
+/// A page or local document another application handed to Zephium: a clicked
+/// web link, a double-clicked HTML file, Open With, or a launch argument.
+pub fn external_document(argument: &str) -> Option<Url> {
+    external_target(argument).or_else(|| local_document_request(argument))
+}
+
+/// A local document the person typed or pasted into the address field.
+/// Deliberately separate from [`classify`]: search, bookmarks, history,
+/// extensions and the agent resolve through `classify` and keep refusing
+/// every local path, so this admission exists only where the shell knows
+/// the input came from the person's own address field.
+pub fn typed_local_document(input: &str) -> Option<Url> {
+    local_document_request(input)
+}
+
+/// What a tab may be observed to have committed: an ordinary browser target,
+/// or the one local document the shell explicitly asked that view to open.
+/// Admission to load stays narrower — the engine permit decides that — this
+/// only keeps chrome truthful about a document already on screen. Extension
+/// surfaces, session restore and search keep using [`is_browser_target`],
+/// so a local path is never shown to an extension or persisted.
+pub fn is_committable_target(url: &Url) -> bool {
+    is_browser_target(url) || local_document(url)
+}
+
+pub fn is_committable_target_str(target: &str) -> bool {
+    Url::parse(target).is_ok_and(|url| is_committable_target(&url))
+}
+
 /// A document a page builds for one of its own frames: an `about:srcdoc` or
 /// `about:blank` frame, or one from `data:` or `blob:`. The engine keeps
 /// these in the page's own origin rules; they are never a top-level page.
@@ -978,6 +1058,64 @@ mod tests {
             )),
             None
         );
+    }
+
+    #[test]
+    fn explicit_local_html_opens_but_nothing_else_on_disk_does() {
+        for admitted in [
+            "file:///Users/me/page.html",
+            "file:///Users/me/My%20Page.HTM#top",
+            "file:///C:/notes/a.xhtml",
+        ] {
+            let url = external_document(admitted).expect(admitted);
+            assert!(local_document(&url), "{admitted}");
+            assert!(is_committable_target(&url), "{admitted}");
+            // Admission is the hand-off's alone: the general gates that
+            // pages, extensions, search and the agent resolve through keep
+            // refusing every local address.
+            assert!(!is_allowed(&url), "{admitted}");
+            assert!(!is_browser_target(&url), "{admitted}");
+            assert!(classify(admitted).is_none(), "{admitted}");
+            assert_eq!(typed_local_document(admitted), Some(url), "{admitted}");
+        }
+        if cfg!(unix) {
+            assert_eq!(
+                external_document("/Users/me/page.html").map(|url| url.to_string()),
+                Some("file:///Users/me/page.html".into())
+            );
+        }
+        if cfg!(windows) {
+            assert_eq!(
+                external_document(r"C:\notes\a.html").map(|url| url.to_string()),
+                Some("file:///C:/notes/a.html".into())
+            );
+        }
+        for refused in [
+            "file:///etc/passwd",
+            "file:///tmp/script.js",
+            "file:///tmp/notes.md",
+            "file:///tmp/.html",
+            "file:///tmp/",
+            "file:///C:/",
+            "file:///tmp/a.html?x=1",
+            "file://server/share/a.html",
+            "file://user@host/a.html",
+            r"\\server\share\a.html",
+            "relative/page.html",
+            "file:///tmp/a.html%2f..%2fsecret",
+            "javascript:alert(1)",
+        ] {
+            assert_eq!(external_document(refused), None, "{refused}");
+            assert_eq!(typed_local_document(refused), None, "{refused}");
+        }
+        // `localhost` is the one file host the URL parser canonicalizes
+        // away, so it lands as the same host-less document.
+        assert_eq!(
+            external_document("file://localhost/tmp/a.html").map(|url| url.to_string()),
+            Some("file:///tmp/a.html".into())
+        );
+        assert!(external_document("https://example.com/").is_some());
+        assert_eq!(typed_local_document("https://example.com/"), None);
     }
 
     #[test]

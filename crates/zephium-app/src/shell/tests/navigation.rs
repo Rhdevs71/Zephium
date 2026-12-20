@@ -1405,3 +1405,64 @@ fn embedded_url_refusal_is_dismiss_only_and_preserves_top_level_https_authority(
         "child refusal did not revoke the independent top-level upgrade attempt"
     );
 }
+
+#[test]
+fn a_typed_or_handed_over_local_html_file_opens_and_other_files_do_not() {
+    let (mut shell, engine, screen) = setup();
+    shell.handle(Command::Bootstrap);
+    let id = active_id(&screen);
+    shell.handle(Command::Navigate {
+        id,
+        input: "file:///Users/me/page.html".into(),
+    });
+    assert!(
+        engine
+            .calls()
+            .iter()
+            .any(|call| call.contains("file:///Users/me/page.html")),
+        "typed local document reaches the engine: {:?}",
+        engine.calls()
+    );
+    let id = active_id(&screen);
+    commit_url(&mut shell, id, "file:///Users/me/page.html");
+    present_committed(&mut shell, id, "file:///Users/me/page.html");
+    let shown = last(&screen)
+        .tabs
+        .into_iter()
+        .find(|tab| tab.id == id.to_string())
+        .unwrap();
+    assert_eq!(shown.url.as_deref(), Some("file:///Users/me/page.html"));
+
+    // A non-document file typed the same way is refused before the engine.
+    let calls = engine.calls().len();
+    shell.handle(Command::Navigate {
+        id,
+        input: "file:///Users/me/notes.md".into(),
+    });
+    shell.handle(Command::Navigate {
+        id,
+        input: "file:///etc/passwd".into(),
+    });
+    assert_eq!(engine.calls().len(), calls);
+
+    // The operating system's hand-off opens a local document in a new tab.
+    shell.handle(Command::OpenExternal(vec![
+        "file:///Users/me/other.html".into(),
+        "file:///Users/me/secret.txt".into(),
+    ]));
+    assert!(
+        engine
+            .calls()
+            .iter()
+            .any(|call| call.contains("file:///Users/me/other.html")),
+        "handed-over local document reaches the engine: {:?}",
+        engine.calls()
+    );
+    assert!(
+        !engine
+            .calls()
+            .iter()
+            .any(|call| call.contains("secret.txt")),
+        "a handed-over non-document never reaches the engine"
+    );
+}
