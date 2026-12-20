@@ -95,6 +95,10 @@ test("seeking asks native and holds its place until the page answers", async () 
   const slider = screen.getByRole("slider", { name: "Playback position" });
   const input = slider.element() as HTMLInputElement;
   input.value = "150";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  // Dragging holds the thumb without seeking on every step.
+  await expect.element(slider).toHaveAttribute("aria-valuetext", "2:30 of 3:20");
+  expect(native.player).not.toHaveBeenCalledWith("tab-1", { kind: "seek", seconds: 150 });
   input.dispatchEvent(new Event("change", { bubbles: true }));
   expect(native.player).toHaveBeenLastCalledWith("tab-1", { kind: "seek", seconds: 150 });
   await expect.element(slider).toHaveAttribute("aria-valuetext", "2:30 of 3:20");

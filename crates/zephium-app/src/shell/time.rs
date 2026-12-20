@@ -228,7 +228,11 @@ impl Shell {
     }
 
     pub(super) fn set_app_active(&mut self, active: bool) {
+        let was_active = self.time.app_active;
         self.time.app_active = active;
+        if was_active != active {
+            self.app_active_changed(active);
+        }
     }
 
     /// Sleep, a locked screen or a dark display stop the clock; waking runs

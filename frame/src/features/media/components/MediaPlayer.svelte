@@ -45,11 +45,18 @@
     else mediaPlayer.play();
   }
 
-  function seek(event: Event) {
+  // Dragging holds the thumb where the person put it; the seek itself is
+  // sent once, when the drag or click settles, not on every step.
+  function scrub(event: Event) {
     const seconds = Number((event.currentTarget as HTMLInputElement).value);
     if (!player || !Number.isFinite(seconds)) return;
     sought = { for: player, seconds };
-    mediaPlayer.seek(seconds);
+  }
+
+  function seek(event: Event) {
+    scrub(event);
+    if (!sought) return;
+    mediaPlayer.seek(sought.seconds);
   }
 </script>
 
@@ -175,6 +182,7 @@
                 position: clock(position),
                 duration: clock(duration),
               })}
+              oninput={scrub}
               onchange={seek}
             />
           {/if}
