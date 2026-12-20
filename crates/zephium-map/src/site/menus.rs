@@ -165,8 +165,7 @@ fn names_destination(n: &Node, prefix: &str) -> bool {
             .rsplit('/')
             .next()
             .is_some_and(|segment| {
-                normal(segment.trim_end_matches(".html").trim_end_matches(".md"))
-                    == normal(prefix)
+                normal(segment.trim_end_matches(".html").trim_end_matches(".md")) == normal(prefix)
             })
     })
 }
