@@ -216,6 +216,10 @@ fn collect(items: &Items, placement: Placement, out: &mut Vec<PersistedItem>) {
                 TabContent::Web => match &tab.url {
                     // A tab without a url (empty New Tab) is not worth persisting.
                     None => return,
+                    // A local document's path is the person's filesystem,
+                    // not session state: it is never written to disk here,
+                    // and restore refuses `file:` addresses besides.
+                    Some(url) if crate::navigation::local_document(url) => return,
                     Some(url) => PersistedKind::Tab {
                         url: url.to_string(),
                         title: tab.title.clone(),

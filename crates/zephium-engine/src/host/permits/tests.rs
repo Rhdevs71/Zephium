@@ -215,3 +215,28 @@ fn extension_frame_requires_granted_extension_document_and_live_view() {
     permit.revoke();
     assert!(!permit.allows_extension_frame(menu));
 }
+
+#[test]
+fn a_local_document_loads_only_after_the_shell_asks_for_that_exact_file() {
+    let token = Arc::new(AtomicBool::new(true));
+    let permit = EventPermit::bound(&token);
+    let page = "file:///Users/me/page.html";
+    // A page navigating itself to a local file is refused without a grant.
+    assert!(!permit.allows_navigation(page));
+    assert!(!permit.allows_target(page));
+    permit.grant_local_document(page);
+    assert!(permit.allows_navigation(page));
+    // The grant names one document, never the folder around it.
+    assert!(!permit.allows_navigation("file:///Users/me/other.html"));
+    assert!(!permit.allows_navigation("file:///etc/passwd"));
+    assert!(!permit.allows_navigation("file:///Users/me/page.html?x=1"));
+    // The next shell request replaces the grant.
+    permit.grant_local_document("https://example.com/");
+    assert!(!permit.allows_navigation(page));
+    // A non-document can never be granted, even if asked for.
+    permit.grant_local_document("file:///etc/passwd");
+    assert!(!permit.allows_navigation("file:///etc/passwd"));
+    permit.grant_local_document(page);
+    permit.revoke();
+    assert!(!permit.allows_navigation(page));
+}

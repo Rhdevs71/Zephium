@@ -741,7 +741,7 @@ impl Shell {
                     return;
                 };
                 self.https_first_settled(id, &committed_url);
-                if !navigation::is_browser_target(&committed_url) {
+                if !navigation::is_committable_target(&committed_url) {
                     crate::diagnostic!("engine: rejected invalid or unknown committed URL event");
                     return;
                 }
@@ -785,10 +785,14 @@ impl Shell {
                 self.maybe_discover_favicon(id);
                 // History is attributed to the profile that owns the item,
                 // not the focused window; incognito profiles never record.
+                // A local document's path never enters history or an
+                // extension's visit stream.
                 let recording = self.profile_of_item(id).filter(|p| {
-                    self.profiles
-                        .get(*p)
-                        .is_some_and(|x| x.kind != ProfileKind::Incognito)
+                    !navigation::local_document(&committed_url)
+                        && self
+                            .profiles
+                            .get(*p)
+                            .is_some_and(|x| x.kind != ProfileKind::Incognito)
                 });
                 if let Some(profile) = recording.filter(|_| self.should_record_visit(id, &url)) {
                     let title = self

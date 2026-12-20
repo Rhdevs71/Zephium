@@ -430,6 +430,21 @@ impl Items {
         let Some(url) = navigation::classify(input) else {
             return Vec::new();
         };
+        self.navigate_to(id, url)
+    }
+
+    /// Opens a local document the person explicitly asked for — an OS
+    /// hand-off or a typed address — which `classify` deliberately never
+    /// admits. The shape is rechecked here so no other caller can smuggle
+    /// a different `file:` address through this door.
+    pub fn navigate_local(&mut self, id: ItemId, url: Url) -> Vec<Effect> {
+        if !navigation::local_document(&url) {
+            return Vec::new();
+        }
+        self.navigate_to(id, url)
+    }
+
+    fn navigate_to(&mut self, id: ItemId, url: Url) -> Vec<Effect> {
         if !self
             .tab(id)
             .is_some_and(|tab| tab.content == TabContent::Web)
@@ -896,7 +911,7 @@ impl Items {
 
     pub fn set_committed_url_str(&mut self, id: ItemId, url: &str) -> bool {
         if let Ok(parsed) = Url::parse(url) {
-            if !navigation::is_browser_target(&parsed) {
+            if !navigation::is_committable_target(&parsed) {
                 return false;
             }
             return self.set_committed_url(id, parsed);

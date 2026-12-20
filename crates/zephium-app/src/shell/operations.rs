@@ -345,6 +345,35 @@ impl Shell {
         mutation_result(self.commit(effects))
     }
 
+    /// Resolves address-field input: search shortcuts and ordinary web
+    /// addresses first, then — only here, where the input is the person's
+    /// own typing — an explicit local HTML document. `classify` itself
+    /// keeps refusing local paths for every other caller.
+    fn resolve_address_input(&self, input: &str) -> Option<String> {
+        self.search
+            .shortcuts
+            .resolve(input, self.search.engine, &self.search.custom_url)
+            .map(|url| url.to_string())
+            .or_else(|| {
+                zephium_core::navigation::typed_local_document(input).map(|url| url.to_string())
+            })
+    }
+
+    /// Navigates one tab to an already-resolved address, routing a local
+    /// document through its explicit door instead of `classify`.
+    pub(super) fn navigate_item(
+        &mut self,
+        id: zephium_core::ids::ItemId,
+        input: &str,
+    ) -> Vec<Effect> {
+        match url::Url::parse(input) {
+            Ok(url) if zephium_core::navigation::local_document(&url) => {
+                self.items.navigate_local(id, url)
+            }
+            _ => self.items.navigate(id, input),
+        }
+    }
+
     /// Opens an address in the focused window without naming a tab, which the
     /// launcher panel and the history surfaces cannot do.
     pub(super) fn operation_open_url(
@@ -352,12 +381,7 @@ impl Shell {
         input: String,
         new_tab: bool,
     ) -> OperationDisposition {
-        let Some(input) = self
-            .search
-            .shortcuts
-            .resolve(&input, self.search.engine, &self.search.custom_url)
-            .map(|url| url.to_string())
-        else {
+        let Some(input) = self.resolve_address_input(&input) else {
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);
         };
         // Work hands an address back to Browse rather than opening it behind itself.
@@ -398,7 +422,7 @@ impl Shell {
                 OperationReason::ItemLimitReached,
             );
         };
-        effects.extend(self.items.navigate(id, &input));
+        effects.extend(self.navigate_item(id, &input));
         mutation_result(self.commit(effects))
     }
 
@@ -460,9 +484,11 @@ impl Shell {
         }
         let mut urls: Vec<String> = urls.into_iter().take(limit).collect();
         if self.external_links_open_mini() {
+            // A local document never opens in a mini window; it stays for
+            // the regular tab path below.
             urls.retain(|url| {
                 zephium_core::navigation::external_target(url)
-                    .is_some_and(|url| !self.open_mini(url.to_string()))
+                    .is_none_or(|url| !self.open_mini(url.to_string()))
             });
             if urls.is_empty() {
                 return;
@@ -485,7 +511,7 @@ impl Shell {
             .unwrap_or(self.tab_preferences.new_position);
         let mut opened = false;
         for url in urls {
-            if let Some(url) = zephium_core::navigation::external_target(&url) {
+            if let Some(url) = zephium_core::navigation::external_document(&url) {
                 let _ = self.open_url_in_new_tab_at(url.to_string(), position);
                 opened = true;
             }
@@ -677,12 +703,7 @@ impl Shell {
             // principal into an ordinary site. Navigate in a fresh web tab.
             return self.operation_open_url(input, true);
         }
-        let Some(input) = self
-            .search
-            .shortcuts
-            .resolve(&input, self.search.engine, &self.search.custom_url)
-            .map(|url| url.to_string())
-        else {
+        let Some(input) = self.resolve_address_input(&input) else {
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);
         };
         if let Some(context) = self
@@ -712,7 +733,7 @@ impl Shell {
             );
         }
         self.cancel_discard_probe(id);
-        let effects = self.items.navigate(id, &input);
+        let effects = self.navigate_item(id, &input);
         if effects.is_empty() {
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);
         }

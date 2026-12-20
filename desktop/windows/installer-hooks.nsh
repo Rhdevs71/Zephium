@@ -15,6 +15,14 @@
       DeleteRegKey HKCU "Software\Classes\$R0"
     ${EndIf}
   ${EndIf}
+  ; The HTML file class likewise, named by this product's capabilities.
+  ReadRegStr $R0 HKCU "Software\Clients\StartMenuInternet\${PRODUCTNAME}\Capabilities\FileAssociations" ".html"
+  ${If} $R0 != ""
+    ReadRegStr $R1 HKCU "Software\Classes\$R0" ""
+    ${If} $R1 == "${PRODUCTNAME} HTML Document"
+      DeleteRegKey HKCU "Software\Classes\$R0"
+    ${EndIf}
+  ${EndIf}
   DeleteRegKey HKCU "Software\Clients\StartMenuInternet\${PRODUCTNAME}"
   DeleteRegValue HKCU "Software\RegisteredApplications" "${PRODUCTNAME}"
   Pop $R1
