@@ -776,6 +776,7 @@ where
     let navigation_events = navigation.clone();
     let renderer_events = navigation.clone();
     let work_policy = work_navigation.clone();
+    let work_popup = work_navigation.clone();
     let work_events = work_navigation.clone();
     let work_failures = work_navigation.clone();
     let work_renderer = work_navigation.clone();
@@ -1016,6 +1017,27 @@ where
                     renderer_callback_panicked.as_ref(),
                 ),
             }
+        })
+        .with_new_window_req_handler(move |url, features| {
+            // No second Work view exists for a popup. During a human sign-in
+            // lease, an admitted user-initiated popup navigates this same
+            // view; every other popup stays denied.
+            if work_popup
+                .as_ref()
+                .is_some_and(|gate| gate.human_popup_admits(&url, features.user_initiated))
+            {
+                if let Some(address) =
+                    objc2_foundation::NSURL::URLWithString(&objc2_foundation::NSString::from_str(
+                        &url,
+                    ))
+                {
+                    features
+                        .opener
+                        .webview
+                        .loadRequest(&objc2_foundation::NSURLRequest::requestWithURL(&address));
+                }
+            }
+            wry::NewWindowResponse::Deny
         })
         .with_permission_handler(|_| wry::PermissionResponse::Deny)
         .with_download_policy(DownloadPolicy::DenyWithoutMetadata)
@@ -1326,12 +1348,15 @@ mod tests {
             concat!("with_ipc_", "handler"),
             concat!("with_initialization_", "script"),
             concat!("evaluate_", "script"),
-            concat!("with_new_window_req_", "handler"),
             concat!("with_web_extension_", "controller"),
         ] {
             assert!(!source.contains(forbidden));
         }
         assert!(source.contains("with_apple_navigation_action_handler(move |target, action|"));
+        assert!(
+            source.contains("gate.human_popup_admits(&url, features.user_initiated)"),
+            "the only popup path is the human sign-in lease navigating its own view"
+        );
         assert!(source.contains("state.bootstrap_available = false"));
         assert!(source.contains("controller.userScripts()"));
     }
