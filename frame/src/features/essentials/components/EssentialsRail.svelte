@@ -12,6 +12,8 @@
   import CaptureControl from "$shared/ui/CaptureControl";
   import AudioControl from "$shared/ui/AudioControl";
   import { favicons } from "$domain/favicons";
+  import { SPACE_SYMBOLS } from "$shared/lib/icon-look";
+  import Icon from "$shared/ui/Icon";
 
   let {
     entries,
@@ -88,15 +90,25 @@
         onpointercancel={(event) => drag.cancel(event)}
         onclick={() => !drag.swallowClick() && onSelect(tab.id)}
       >
-        <FavIcon
-          image={favicons.image(tab.icon)}
-          tone={favicons.tone(tab.icon)}
-          loading={tab.loading}
-          size={16}
-          lit
-          fallback={Globe02Icon}
-          notched={!!tab.audio}
-        />
+        {#if tab.custom_icon?.kind === "emoji"}
+          <span class="custom-emoji" aria-hidden="true">{tab.custom_icon.text}</span>
+        {:else if tab.custom_icon?.kind === "symbol"}
+          <Icon
+            icon={SPACE_SYMBOLS[tab.custom_icon.index] ?? Globe02Icon}
+            size={16}
+            strokeWidth={1.8}
+          />
+        {:else}
+          <FavIcon
+            image={favicons.image(tab.icon)}
+            tone={favicons.tone(tab.icon)}
+            loading={tab.loading}
+            size={16}
+            lit
+            fallback={Globe02Icon}
+            notched={!!tab.audio}
+          />
+        {/if}
         <span data-zephium-tab-label class="sr-only">{tab.title}</span>
       </button>
       {#if tab.audio}<AudioControl
@@ -130,6 +142,11 @@
   />{/if}
 
 <style>
+  .custom-emoji {
+    font-size: 15px;
+    line-height: 1;
+  }
+
   .rail-sites > li {
     position: relative;
   }

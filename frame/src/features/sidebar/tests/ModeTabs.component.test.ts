@@ -83,3 +83,18 @@ test("with Work off the column has no switch at either width, and it comes back 
   await expect.element(wide.getByRole("radio", { name: "Work", exact: true })).toBeVisible();
   await expect.element(rail.getByRole("button", { name: "Work", exact: true })).toBeVisible();
 });
+
+test("hiding the switch removes it at both widths while Work stays on", async () => {
+  native.settings["ui.mode-switch"] = "false";
+  await preferences.init();
+  await surface.init();
+  const wide = await render(ModeTabs);
+  const rail = await render(ModeTabs, { compact: true, standalone: true });
+  await expect.element(wide.getByRole("radio", { name: "Work" })).not.toBeInTheDocument();
+  await expect.element(rail.getByRole("button", { name: "Work" })).not.toBeInTheDocument();
+  expect(preferences.enabled("work")).toBe(true);
+
+  emitNativeEvent("uiCommand", "preference.ui.mode-switch=true");
+  await expect.element(wide.getByRole("radio", { name: "Work", exact: true })).toBeVisible();
+  await expect.element(rail.getByRole("button", { name: "Work", exact: true })).toBeVisible();
+});

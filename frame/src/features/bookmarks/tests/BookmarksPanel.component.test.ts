@@ -537,3 +537,37 @@ test("Escape from the add form consumes the key wherever focus sits in it", asyn
     window.removeEventListener("keydown", listener);
   }
 });
+
+test("bookmark all tabs asks a name and destination, and cancelling writes nothing", async () => {
+  native.call.mockImplementation(async (_profile: string, call: BookmarkCall) => {
+    if (call.kind === "folders")
+      return { kind: "results", items: [view("1", "Reading", null, 2)] };
+    if (call.kind === "add_all_tabs") return { kind: "saved", id: "7" };
+    return answer(call);
+  });
+  const screen = await render(BookmarksPanel, { profile: "p", query: "" });
+  await expect.element(screen.getByRole("button", { name: /Zephium/u })).toBeVisible();
+
+  compose.request("all");
+  const name = screen.getByRole("textbox", { name: "Folder name" });
+  await expect.element(name).toBeVisible();
+  await screen.getByRole("button", { name: "Cancel" }).click();
+  await expect.element(name).not.toBeInTheDocument();
+  expect(
+    native.call.mock.calls.some(([, call]) => (call as BookmarkCall).kind === "add_all_tabs"),
+  ).toBe(false);
+
+  compose.request("all");
+  await expect.element(screen.getByRole("textbox", { name: "Folder name" })).toBeVisible();
+  await userEvent.clear(screen.getByRole("textbox", { name: "Folder name" }));
+  await userEvent.type(screen.getByRole("textbox", { name: "Folder name" }), "Trip");
+  await screen.getByRole("combobox", { name: "Save in" }).selectOptions("1");
+  await screen.getByRole("button", { name: "Save" }).click();
+  await vi.waitFor(() =>
+    expect(native.call).toHaveBeenCalledWith("p", {
+      kind: "add_all_tabs",
+      parent: "1",
+      title: "Trip",
+    }),
+  );
+});

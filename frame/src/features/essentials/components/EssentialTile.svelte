@@ -8,6 +8,7 @@
   import CaptureControl from "$shared/ui/CaptureControl";
   import AudioControl from "$shared/ui/AudioControl";
   import { tabs } from "$domain/tabs";
+  import { SPACE_SYMBOLS } from "$shared/lib/icon-look";
 
   let {
     tab,
@@ -80,15 +81,25 @@
     onpointercancel={onPointerCancel}
     onclick={() => onSelect(tab.id)}
   >
-    <FavIcon
-      image={favicons.image(tab.icon)}
-      tone={favicons.tone(tab.icon)}
-      loading={tab.loading}
-      size={18}
-      lit
-      fallback={Globe02Icon}
-      notched={!!tab.audio}
-    />
+    {#if tab.custom_icon?.kind === "emoji"}
+      <span class="custom-emoji" aria-hidden="true">{tab.custom_icon.text}</span>
+    {:else if tab.custom_icon?.kind === "symbol"}
+      <Icon
+        icon={SPACE_SYMBOLS[tab.custom_icon.index] ?? Globe02Icon}
+        size={18}
+        strokeWidth={1.8}
+      />
+    {:else}
+      <FavIcon
+        image={favicons.image(tab.icon)}
+        tone={favicons.tone(tab.icon)}
+        loading={tab.loading}
+        size={18}
+        lit
+        fallback={Globe02Icon}
+        notched={!!tab.audio}
+      />
+    {/if}
     <span data-zephium-tab-label class="sr-only">{tab.title}</span>
   </button>
   {#if tab.audio}
@@ -124,6 +135,11 @@
   .essential {
     position: relative;
     min-width: 0;
+  }
+
+  .custom-emoji {
+    font-size: 17px;
+    line-height: 1;
   }
 
   .capture-badge {
