@@ -631,6 +631,71 @@ const WINDOWS_PASSKEY_UPGRADE_GUARD_JS: &str = r#"(() => {
   }
 })();"#;
 
+// A tab opened in the background must not start media before it is first
+// shown (#346). WebView2 and WKWebView do not defer audible autoplay in a
+// hidden view the way Chrome defers it in a background tab, and neither
+// engine offers a per-view "hold until shown" switch, so the hold lives at
+// document start: while this document has never been visible, play()
+// attempts and autoplay starts are queued instead of started. The first
+// visibility lifts the hold for the rest of the document's life, so a tab
+// the person has seen keeps playing when they switch away, and queued media
+// starts then, as normal autoplay would have on focus.
+const BACKGROUND_MEDIA_HOLD_JS: &str = r#"(() => {
+  'use strict';
+  const media = globalThis.HTMLMediaElement?.prototype;
+  const doc = globalThis.document;
+  if (!media || !doc || typeof media.play !== 'function') return;
+  if (doc.visibilityState === 'visible') return;
+  const apply = Reflect.apply;
+  const play = media.play;
+  const pause = media.pause;
+  let held = true;
+  const queued = [];
+  const queue = (element, settle) => {
+    if (queued.length < 16 && !queued.some(entry => entry.element === element)) {
+      queued.push({element, settle});
+    } else if (settle) {
+      const entry = queued.find(entry => entry.element === element);
+      if (entry && !entry.settle) entry.settle = settle;
+      else if (!entry) settle.reject(new DOMException('', 'NotAllowedError'));
+    }
+  };
+  Object.defineProperty(media, 'play', {
+    ...Object.getOwnPropertyDescriptor(media, 'play'),
+    value: new Proxy(play, {
+      apply(target, receiver, args) {
+        if (!held || doc.visibilityState === 'visible') {
+          return apply(target, receiver, args);
+        }
+        return new Promise((resolve, reject) => queue(receiver, {resolve, reject}));
+      }
+    })
+  });
+  // Autoplay attributes and load() start playback without a play() call;
+  // the play event is the first sign. Pause it back and queue the element
+  // so first visibility starts it as autoplay would have.
+  doc.addEventListener('play', event => {
+    if (!held || doc.visibilityState === 'visible') return;
+    const element = event.target;
+    if (element instanceof HTMLMediaElement) {
+      try { apply(pause, element, []); } catch (_) {}
+      queue(element, null);
+    }
+  }, true);
+  doc.addEventListener('visibilitychange', () => {
+    if (!held || doc.visibilityState !== 'visible') return;
+    held = false;
+    for (const {element, settle} of queued.splice(0)) {
+      let result;
+      try { result = apply(play, element, []); } catch (error) {
+        if (settle) settle.reject(error);
+        continue;
+      }
+      if (settle) Promise.resolve(result).then(settle.resolve, settle.reject);
+    }
+  }, true);
+})();"#;
+
 fn style_script(style: &UserStyle) -> UserScript {
     // WebView2 runs document-start scripts before <html> exists; WebKit does
     // not. The observer path injects the instant the root appears.
@@ -685,7 +750,12 @@ struct ProtectedScriptSpec {
 }
 
 const PROTECTED_SCRIPT_SPECS: [ProtectedScriptSpec;
-    3 + cfg!(not(target_os = "macos")) as usize + 2 * cfg!(target_os = "windows") as usize] = [
+    4 + cfg!(not(target_os = "macos")) as usize + 2 * cfg!(target_os = "windows") as usize] = [
+    ProtectedScriptSpec {
+        id: 8,
+        source: BACKGROUND_MEDIA_HOLD_JS,
+        all_frames: true,
+    },
     ProtectedScriptSpec {
         id: 6,
         source: CONTENT_STYLE_JS,
@@ -1190,6 +1260,84 @@ function fixture(capabilities = true) {
         } else {
             assert!(guard.is_none());
         }
+    }
+
+    #[test]
+    fn background_media_waits_for_first_visibility() {
+        let scripts =
+            UserContentRegistry::default().scripts_for(Partition::Persistent(ProfileId::from(17)));
+        let hold = scripts
+            .iter()
+            .find(|script| script.source.as_ref() == BACKGROUND_MEDIA_HOLD_JS)
+            .expect("content installs the background media hold");
+        assert_eq!(hold.run_at, RunAt::DocumentStart);
+        assert_eq!(hold.world, World::Page);
+        assert!(hold.all_frames);
+
+        let output = std::process::Command::new("node")
+            .arg("-e")
+            .arg(
+                r#"
+const vm = require('node:vm');
+const assert = require('node:assert');
+const source = process.argv[1];
+function fixture(visibilityState) {
+  const listeners = {};
+  class HTMLMediaElement {
+    constructor() { this.played = 0; this.paused = true; }
+    play() { this.played++; this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+  const document = {
+    visibilityState,
+    addEventListener(type, listener) { listeners[type] = listener; },
+  };
+  const context = {HTMLMediaElement, document, DOMException, Promise, Reflect, Object};
+  context.globalThis = context;
+  vm.runInNewContext(source, context);
+  return {HTMLMediaElement, document, listeners};
+}
+(async () => {
+  // A background document queues play() and pauses autoplay starts.
+  const bg = fixture('hidden');
+  const video = new bg.HTMLMediaElement();
+  let settled = false;
+  const pending = video.play().then(() => { settled = true; });
+  assert.equal(video.played, 0);
+  const auto = new bg.HTMLMediaElement();
+  auto.paused = false;
+  bg.listeners.play({target: auto});
+  assert.equal(auto.paused, true);
+  await Promise.resolve();
+  assert.equal(settled, false);
+  // First visibility starts what was queued, exactly once.
+  bg.document.visibilityState = 'visible';
+  bg.listeners.visibilitychange();
+  await pending;
+  assert.equal(settled, true);
+  assert.equal(video.played, 1);
+  assert.equal(auto.played, 1);
+  // After activation, hiding again does not re-hold playback.
+  bg.document.visibilityState = 'hidden';
+  await video.play();
+  assert.equal(video.played, 2);
+  // A document born visible is never held.
+  const fg = fixture('visible');
+  const front = new fg.HTMLMediaElement();
+  await front.play();
+  assert.equal(front.played, 1);
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"#,
+            )
+            .arg(BACKGROUND_MEDIA_HOLD_JS)
+            .output()
+            .expect("Node runs the background media hold regression");
+        assert!(
+            output.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 
     fn generation(value: u64) -> UserContentGeneration {
