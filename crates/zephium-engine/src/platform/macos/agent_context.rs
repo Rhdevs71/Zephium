@@ -1031,10 +1031,15 @@ where
                         &url,
                     ))
                 {
-                    features
-                        .opener
-                        .webview
-                        .loadRequest(&objc2_foundation::NSURLRequest::requestWithURL(&address));
+                    // SAFETY: wry invokes this handler from the WebKit
+                    // navigation/UI delegate on the main thread, and
+                    // `opener.webview` is a live retained view for the
+                    // duration of the callback.
+                    unsafe {
+                        features.opener.webview.loadRequest(
+                            &objc2_foundation::NSURLRequest::requestWithURL(&address),
+                        );
+                    }
                 }
             }
             wry::NewWindowResponse::Deny
