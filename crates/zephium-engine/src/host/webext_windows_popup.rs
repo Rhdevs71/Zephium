@@ -6,8 +6,8 @@ use std::{cell::Cell, num::NonZeroIsize};
 use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
-    DwmSetWindowAttribute, DWMWA_BORDER_COLOR, DWMWA_USE_IMMERSIVE_DARK_MODE,
-    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+    DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_BORDER_COLOR,
+    DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
 };
 use windows::Win32::Graphics::Gdi::{
     ClientToScreen, GetMonitorInfoW, GetStockObject, MonitorFromPoint, BLACK_BRUSH, HBRUSH,
@@ -19,8 +19,35 @@ use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindow
 use windows::Win32::UI::WindowsAndMessaging::*;
 use zephium_core::geometry::Rect;
 
-pub(super) const BACKGROUND: (u8, u8, u8, u8) = (26, 26, 29, 255);
-pub(super) struct PopupWindow(pub(super) HWND, HWND, RECT, Cell<bool>);
+pub(super) const BACKGROUND_DARK: (u8, u8, u8, u8) = (26, 26, 29, 255);
+pub(super) const BACKGROUND_LIGHT: (u8, u8, u8, u8) = (255, 255, 255, 255);
+
+/// Whether the owner window renders dark; the popup follows it so a light
+/// system/app theme does not get a dark-rimmed extension popup.
+fn owner_is_dark(parent: HWND) -> bool {
+    // SAFETY: plain read of a live window's DWM attribute.
+    unsafe {
+        let mut dark = 0_i32;
+        DwmGetWindowAttribute(
+            parent,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            std::ptr::addr_of_mut!(dark).cast(),
+            std::mem::size_of::<i32>() as u32,
+        )
+        .is_ok()
+            && dark != 0
+    }
+}
+
+fn background_for(dark: bool) -> (u8, u8, u8, u8) {
+    if dark {
+        BACKGROUND_DARK
+    } else {
+        BACKGROUND_LIGHT
+    }
+}
+
+pub(super) struct PopupWindow(pub(super) HWND, HWND, RECT, Cell<bool>, bool);
 
 impl PopupWindow {
     pub(super) fn new(parent: HWND, anchor: Rect) -> Result<Self, String> {
@@ -66,10 +93,16 @@ impl PopupWindow {
                 None,
             )
             .map_err(|e| e.to_string())?;
-            let result = Self(hwnd, parent, anchor, Cell::new(false));
+            let dark_mode = owner_is_dark(parent);
+            let result = Self(hwnd, parent, anchor, Cell::new(false), dark_mode);
             let corner = DWMWCP_ROUND;
-            let dark = 1i32;
-            let border = 0x003b_3838u32; // COLORREF, matching the dark neutral rim.
+            let dark = i32::from(dark_mode);
+            // COLORREF matching the neutral rim of the owner's theme.
+            let border = if dark_mode {
+                0x003b_3838u32
+            } else {
+                0x00e5_e5e5u32
+            };
             let _ = DwmSetWindowAttribute(
                 hwnd,
                 DWMWA_WINDOW_CORNER_PREFERENCE,
@@ -98,6 +131,10 @@ impl PopupWindow {
             result.resize(400.0, 600.0)?;
             Ok(result)
         }
+    }
+
+    pub(super) fn background(&self) -> (u8, u8, u8, u8) {
+        background_for(self.4)
     }
 
     pub(super) fn resize(&self, width: f64, height: f64) -> Result<(i32, i32), String> {
@@ -376,6 +413,11 @@ mod tests {
             right: x + w,
             bottom: y + h,
         }
+    }
+    #[test]
+    fn popup_background_follows_owner_theme() {
+        assert_eq!(background_for(true), BACKGROUND_DARK);
+        assert_eq!(background_for(false), BACKGROUND_LIGHT);
     }
     #[test]
     fn anchors_to_nearest_edge_and_flips_above_at_both_scales() {

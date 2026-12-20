@@ -52,6 +52,12 @@ pub(crate) struct WebextHost {
 
 const UNSUPPORTED: &str = "Extensions need macOS 15.4 or later";
 
+/// A retained toolbar anchor may re-present only its own extension's popup
+/// and only while its window is still visible.
+fn popup_anchor_reusable(stored: Option<&str>, extension: &str, window_visible: bool) -> bool {
+    stored == Some(extension) && window_visible
+}
+
 /// An extension page shown in an extension-owned tab.
 struct Page {
     profile: ProfileId,
@@ -720,7 +726,8 @@ impl WebextHost {
         }
         let click = entry.bridge.popup_click.get().wrapping_add(1);
         entry.bridge.popup_click.set(click);
-        *entry.bridge.popup.borrow_mut() = parent.map(|parent| (parent, request.anchor().rect()));
+        *entry.bridge.popup.borrow_mut() =
+            parent.map(|parent| (extension_id.clone(), parent, request.anchor().rect()));
         // WebKit drops what a popup sends while the worker sleeps, and the
         // popup then waits forever; wake it first (immediate when running).
         let waking = extension_id.clone();
@@ -746,9 +753,9 @@ impl WebextHost {
                     if !same {
                         return release();
                     }
-                    // Only a popup consumes the anchor; left behind, it would
-                    // retain the button and place a later action.openPopup
-                    // on it, perhaps in a window since closed.
+                    // Only a popup keeps the anchor, for a later
+                    // action.openPopup; present_popup revalidates that the
+                    // anchor's window is still visible before reusing it.
                     let tab_object = runtime.tab_object(tab);
                     let popup = runtime
                         .context(&extension_id)
@@ -1219,7 +1226,9 @@ struct Bridge {
     pending: RefCell<HashMap<ExtensionBrowserRequestId, TabRequestDone>>,
     pending_pages: RefCell<HashMap<ExtensionBrowserRequestId, PendingPage>>,
     next_request: Cell<u64>,
-    popup: RefCell<Option<(Retained<NSView>, Rect)>>,
+    popup: RefCell<Option<(String, Retained<NSView>, Rect)>>,
+    /// Last toolbar anchor per click, retained so a programmatic
+    /// action.openPopup (Bitwarden after unlock) can re-present.
     /// The toolbar click that stored `popup`.
     popup_click: Cell<u64>,
     self_weak: RefCell<std::rc::Weak<Bridge>>,
@@ -1995,8 +2004,29 @@ impl Host for Bridge {
         self.open_page(extension.to_owned(), url.to_owned(), None);
     }
 
-    fn present_popup(&self, _extension: &str, action: &WKWebExtensionAction) -> bool {
-        let Some((parent, anchor)) = self.popup.borrow_mut().take() else {
+    fn present_popup(&self, extension: &str, action: &WKWebExtensionAction) -> bool {
+        // Retain the anchor: after unlock Bitwarden re-opens its popup with
+        // action.openPopup and no fresh toolbar click, so consuming the
+        // anchor on first presentation made every re-open fail. A stale
+        // anchor whose window closed is refused and dropped.
+        let anchor = {
+            let mut popup = self.popup.borrow_mut();
+            match popup.as_ref() {
+                Some((id, parent, rect)) => {
+                    let visible = parent.window().is_some_and(|window| window.isVisible());
+                    if popup_anchor_reusable(Some(id), extension, visible) {
+                        Some((parent.clone(), *rect))
+                    } else {
+                        if id == extension {
+                            *popup = None;
+                        }
+                        None
+                    }
+                }
+                _ => None,
+            }
+        };
+        let Some((parent, anchor)) = anchor else {
             return false;
         };
         let Some(popover) = (unsafe { action.popupPopover() }) else {
@@ -2274,6 +2304,26 @@ impl PageDelegate {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn retained_popup_anchor_reopens_only_its_own_visible_window() {
+        assert!(super::popup_anchor_reusable(
+            Some("bitwarden"),
+            "bitwarden",
+            true
+        ));
+        assert!(!super::popup_anchor_reusable(
+            Some("bitwarden"),
+            "other",
+            true
+        ));
+        assert!(!super::popup_anchor_reusable(
+            Some("bitwarden"),
+            "bitwarden",
+            false
+        ));
+        assert!(!super::popup_anchor_reusable(None, "bitwarden", true));
+    }
+
     #[test]
     fn unsupported_load_and_action_settle_without_a_runtime() {
         use zephium_core::extensions::{ExtensionActionRequestId, ExtensionPopupAnchor};

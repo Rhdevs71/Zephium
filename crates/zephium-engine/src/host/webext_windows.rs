@@ -1375,7 +1375,7 @@ impl super::EngineHost {
             .with_initialization_script(zephium_webext::windows::PERMISSIONS_SCRIPT)
             .with_initialization_script(zephium_webext::windows::POPUP_SIZE_SCRIPT)
             .with_url("about:blank")
-            .with_background_color(popup::BACKGROUND)
+            .with_background_color(window.background())
             .with_visible(true)
             .with_focused(false)
             .with_ipc_handler(move |message| {
