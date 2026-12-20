@@ -53,6 +53,9 @@ test("records a shortcut, keeps listening after a refusal, and applies the next"
   await recorder.click();
   expect(native.record).toHaveBeenLastCalledWith(true);
   await userEvent.keyboard("{Meta>}{Shift>}z{/Shift}{/Meta}");
+  // A macOS global hotkey is a physical Carbon key code, so the launcher
+  // recorder keeps the physical letter code unlike Keyboard settings.
+  await vi.waitFor(() => expect(native.set).toHaveBeenLastCalledWith("Shift+Cmd+KeyZ"));
   await expect.element(screen.getByText(/like Redo/u)).toBeVisible();
   // Still listening: the next press is taken without another click.
   await userEvent.keyboard("{Control>}{Alt>}{Space}{/Alt}{/Control}");

@@ -18,7 +18,9 @@
   /** The real launcher is up, answering the real shortcut. */
   let real = $state(false);
   let keys = $derived(trigger ? acceleratorKeys(trigger.shortcut, IS_MAC) : []);
-  let down = $derived(trigger ? heldParts(trigger.shortcut, held, IS_MAC) : []);
+  let down = $derived(
+    trigger ? heldParts(trigger.shortcut, held, IS_MAC, { physicalLetters: IS_MAC }) : [],
+  );
   let locationKeys = $derived(location ? acceleratorKeys(location, IS_MAC) : []);
   let locationDown = $derived(location ? heldParts(location, held, IS_MAC) : []);
   let askKeys = $derived(ask ? acceleratorKeys(ask, IS_MAC) : []);

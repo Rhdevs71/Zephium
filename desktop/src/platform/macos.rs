@@ -967,6 +967,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn letter_keys_match_by_layout_character_not_physical_code() {
+        use zephium_core::accelerator::Key;
+        // On AZERTY the A keycap sits on the physical Q position (key code
+        // 12) and the W keycap on the physical Z position (key code 6);
+        // the unmodified character decides, as the menu equivalents do.
+        assert!(key_matches(Key::Letter(b'A'), Some("a"), 12));
+        assert!(!key_matches(Key::Letter(b'Q'), Some("a"), 12));
+        assert!(key_matches(Key::Letter(b'W'), Some("w"), 6));
+        assert!(!key_matches(Key::Letter(b'Z'), Some("w"), 6));
+    }
+
+    #[test]
     fn chrome_layout_mailbox_applies_one_latest_frame_per_main_loop_turn() {
         type Task = Box<dyn FnOnce() + Send + 'static>;
         let tasks = Arc::new(Mutex::new(Vec::<Task>::new()));
