@@ -94,9 +94,7 @@ test("records a shortcut, names a conflict, and takes the keys when asked", asyn
   await newTab.click();
   expect(native.record).toHaveBeenLastCalledWith(true);
   await userEvent.keyboard("{Meta>}w{/Meta}");
-  await vi.waitFor(() =>
-    expect(native.bind).toHaveBeenLastCalledWith("tab.new", "Cmd+W", false),
-  );
+  await vi.waitFor(() => expect(native.bind).toHaveBeenLastCalledWith("tab.new", "Cmd+W", false));
   expect(native.record).toHaveBeenLastCalledWith(false);
   await expect.element(screen.getByText("Already used by Close tab.")).toBeVisible();
 
