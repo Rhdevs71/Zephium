@@ -127,6 +127,21 @@ proptest! {
 }
 
 #[test]
+fn a_badge_word_that_names_the_destination_is_the_label() {
+    let p=card("<nav><a href='/pages/beta'><span>beta</span><span>A longer explanation</span></a><a href='/pages/alpha'><span>alpha</span><span>A longer explanation</span></a></nav>");
+    assert_eq!(
+        p.sections
+            .iter()
+            .filter(|e| e.tier == Tier::Primary)
+            .map(|e| e.label.as_str())
+            .collect::<Vec<_>>(),
+        ["beta", "alpha"]
+    );
+    let p = card("<nav><a href='/features'><span>Beta</span><span>Features</span></a></nav>");
+    assert_eq!(p.sections[0].label, "Beta Features");
+}
+
+#[test]
 fn the_generated_topics_destination_can_be_the_menu_index() {
     let p = card(
         "<nav><div><button>Topics</button><a href='/pages/aaaa'>aaaa</a>
