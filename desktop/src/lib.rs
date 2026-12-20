@@ -2889,22 +2889,6 @@ fn sidebar_resize_revision(revision: f64) -> Option<u64> {
     .then_some(revision as u64)
 }
 
-/// The newest sidebar width revision Windows has admitted. macOS keeps the
-/// same guard beside its resize control; without it here, a width command
-/// that arrives out of order could put the column back at a stale width.
-#[cfg(target_os = "windows")]
-static SIDEBAR_WIDTH_REVISION: AtomicU64 = AtomicU64::new(0);
-
-#[cfg(any(target_os = "windows", test))]
-fn claim_sidebar_width_revision_in(latest: &AtomicU64, revision: u64) -> bool {
-    revision >= latest.fetch_max(revision, Ordering::AcqRel)
-}
-
-#[cfg(target_os = "windows")]
-fn claim_sidebar_width_revision(revision: u64) -> bool {
-    claim_sidebar_width_revision_in(&SIDEBAR_WIDTH_REVISION, revision)
-}
-
 fn setting_value_allowed(key: &str, value: &str) -> bool {
     zephium_core::preferences::value_allowed(key, value)
 }
@@ -3958,7 +3942,7 @@ fn site_permission_set(
     decision: Option<zephium_ipc::SitePermissionDecisionView>,
     scheme: Option<String>,
 ) -> zephium_ipc::OperationAdmission {
-    use zephium_core::permissions::{RememberedPagePermission, SitePermissionKind as Kind};
+    use zephium_core::permissions::{SitePermissionDecision, SitePermissionKind as Kind};
     use zephium_ipc::SitePermissionKindView as View;
     if !authorize(&caller, CallerPolicy::Main, "site_permission_set")
         || shutdown_started(caller.app_handle())
@@ -3986,8 +3970,9 @@ fn site_permission_set(
         return rejected_operation();
     }
     let decision = decision.map(|decision| match decision {
-        zephium_ipc::SitePermissionDecisionView::Allow => RememberedPagePermission::Allow,
-        zephium_ipc::SitePermissionDecisionView::Block => RememberedPagePermission::Deny,
+        zephium_ipc::SitePermissionDecisionView::Allow => SitePermissionDecision::Allow,
+        zephium_ipc::SitePermissionDecisionView::AlwaysAllow => SitePermissionDecision::AlwaysAllow,
+        zephium_ipc::SitePermissionDecisionView::Block => SitePermissionDecision::Deny,
     });
     dispatch_operation(
         caller.app_handle(),
@@ -6260,13 +6245,9 @@ fn sidebar_set_width(
     if !platform::imp::publish_sidebar_resize_revision(revision) {
         return;
     }
-    #[cfg(target_os = "windows")]
-    if !claim_sidebar_width_revision(revision) {
-        return;
-    }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     platform::imp::sidebar_column_width(&caller, width);
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    #[cfg(not(target_os = "macos"))]
     let _ = revision;
     shell.dispatch(Command::SetSidebarWidth(width, animate));
 }
@@ -11572,18 +11553,6 @@ mod tests {
             super::MIN_SIDEBAR_WIDTH - 1.0
         ));
         assert!(!super::sidebar_width_in_bounds(f64::NAN));
-    }
-
-    #[test]
-    fn a_stale_sidebar_width_revision_is_refused() {
-        let latest = std::sync::atomic::AtomicU64::new(0);
-        assert!(super::claim_sidebar_width_revision_in(&latest, 10));
-        // The same revision may be re-published; an older one may not put
-        // the column back at the width it has already left.
-        assert!(super::claim_sidebar_width_revision_in(&latest, 10));
-        assert!(!super::claim_sidebar_width_revision_in(&latest, 9));
-        assert!(super::claim_sidebar_width_revision_in(&latest, 11));
-        assert!(!super::claim_sidebar_width_revision_in(&latest, 10));
     }
 
     #[test]

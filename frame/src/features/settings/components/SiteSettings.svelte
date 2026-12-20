@@ -59,14 +59,22 @@
     [entry.origin, scheme(entry)].filter(Boolean).join(" · ");
 
   // Pop-ups and links to apps are refused or asked about unless allowed, so
-  // they offer no Block choice.
+  // they offer no Block choice. Downloads alone can be always allowed, so
+  // even a download nobody clicked goes through; Allow still asks about
+  // those.
   const decisions = (kind: SitePermissionKindView) =>
     kind === "popups" || kind === "app_links"
       ? [{ value: "allow", label: m.permission_allow() }]
-      : [
-          { value: "allow", label: m.permission_allow() },
-          { value: "block", label: m.permission_block() },
-        ];
+      : kind === "downloads"
+        ? [
+            { value: "allow", label: m.permission_allow() },
+            { value: "always_allow", label: m.page_request_download_always() },
+            { value: "block", label: m.permission_block() },
+          ]
+        : [
+            { value: "allow", label: m.permission_allow() },
+            { value: "block", label: m.permission_block() },
+          ];
 
   const current = (profile: string, scope: number) =>
     profile === activeProfile && scope === generation;

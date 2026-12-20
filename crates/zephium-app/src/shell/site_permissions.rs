@@ -6,8 +6,9 @@
 
 use zephium_core::ids::PagePermissionGrantId;
 use zephium_core::permissions::{
-    PageOrigin, PagePermissionChange, PagePermissionKind, PagePermissionPatch,
-    RememberedPagePermission, SitePermission, SitePermissionKind,
+    DownloadSiteDecision, PageOrigin, PagePermissionChange, PagePermissionKind,
+    PagePermissionPatch, RememberedPagePermission, SitePermission, SitePermissionDecision,
+    SitePermissionKind,
 };
 use zephium_core::ports::store::{
     PagePermissionCatalogLoadOutcome, PagePermissionCatalogMutationOutcome,
@@ -87,8 +88,9 @@ fn entries(
             origin: entry.origin.to_string(),
             kind: kind_view(entry.kind),
             decision: match entry.decision {
-                RememberedPagePermission::Allow => SitePermissionDecisionView::Allow,
-                RememberedPagePermission::Deny => SitePermissionDecisionView::Block,
+                SitePermissionDecision::Allow => SitePermissionDecisionView::Allow,
+                SitePermissionDecision::AlwaysAllow => SitePermissionDecisionView::AlwaysAllow,
+                SitePermissionDecision::Deny => SitePermissionDecisionView::Block,
             },
             scheme: entry.scheme,
         })
@@ -128,7 +130,7 @@ fn catalog_change(
 }
 
 impl Shell {
-    fn private_profile(&self, profile: ProfileId) -> bool {
+    pub(super) fn private_profile(&self, profile: ProfileId) -> bool {
         self.profiles
             .get(profile)
             .is_none_or(|profile| profile.kind == ProfileKind::Incognito)
@@ -234,22 +236,25 @@ impl Shell {
             .insert(profile, sites.into_iter().collect());
     }
 
-    /// Keeps one site's download decision, or forgets it with None. A private
-    /// profile keeps it in memory only.
+    /// Keeps one site's download decision, or forgets it with None. A
+    /// private profile keeps nothing: its downloads are answered once.
     pub(super) fn set_download_site(
         &mut self,
         profile: ProfileId,
         origin: PageOrigin,
-        allowed: Option<bool>,
+        decision: Option<DownloadSiteDecision>,
     ) -> bool {
+        if self.private_profile(profile) {
+            return decision.is_none();
+        }
         self.ensure_download_sites(profile);
         let Some(current) = self.download_sites.get(&profile) else {
             return false;
         };
-        if current.get(&origin).copied() == allowed {
+        if current.get(&origin).copied() == decision {
             return true;
         }
-        if allowed.is_some()
+        if decision.is_some()
             && !current.contains_key(&origin)
             && current.len() >= zephium_core::permissions::MAX_DOWNLOAD_SITES
         {
@@ -258,16 +263,16 @@ impl Shell {
         if !self.private_profile(profile)
             && !self
                 .store
-                .set_download_site(profile, origin.clone(), allowed)
+                .set_download_site(profile, origin.clone(), decision)
         {
             return false;
         }
         let Some(sites) = self.download_sites.get_mut(&profile) else {
             return false;
         };
-        match allowed {
-            Some(allowed) => {
-                sites.insert(origin, allowed);
+        match decision {
+            Some(decision) => {
+                sites.insert(origin, decision);
             }
             None => {
                 sites.remove(&origin);
@@ -275,7 +280,7 @@ impl Shell {
         }
         let sites = sites
             .iter()
-            .map(|(origin, allowed)| (origin.clone(), *allowed))
+            .map(|(origin, decision)| (origin.clone(), *decision))
             .collect();
         self.engine.set_download_sites(profile, sites);
         true
@@ -358,20 +363,22 @@ impl Shell {
                 scheme: None,
                 origin: origin.clone(),
                 kind: SitePermissionKind::Popups,
-                decision: RememberedPagePermission::Allow,
+                decision: SitePermissionDecision::Allow,
             })
             .chain(
                 downloads
                     .into_iter()
                     .flatten()
-                    .map(|(origin, allowed)| SitePermission {
+                    .map(|(origin, decision)| SitePermission {
                         scheme: None,
                         origin: origin.clone(),
                         kind: SitePermissionKind::Downloads,
-                        decision: if *allowed {
-                            RememberedPagePermission::Allow
-                        } else {
-                            RememberedPagePermission::Deny
+                        decision: match decision {
+                            DownloadSiteDecision::Allow => SitePermissionDecision::Allow,
+                            DownloadSiteDecision::AlwaysAllow => {
+                                SitePermissionDecision::AlwaysAllow
+                            }
+                            DownloadSiteDecision::Block => SitePermissionDecision::Deny,
                         },
                     }),
             )
@@ -383,7 +390,7 @@ impl Shell {
                         scheme: Some(scheme.clone()),
                         origin: origin.clone(),
                         kind: SitePermissionKind::AppLinks,
-                        decision: RememberedPagePermission::Allow,
+                        decision: SitePermissionDecision::Allow,
                     }),
             )
             .collect();
@@ -419,7 +426,7 @@ impl Shell {
                                         scheme: None,
                                         origin: grant.origin.clone(),
                                         kind: SitePermissionKind::from_page(grant.kind)?,
-                                        decision: grant.decision,
+                                        decision: grant.decision.into(),
                                     })
                                 })
                                 .collect(),
@@ -445,7 +452,7 @@ impl Shell {
         operation_id: String,
         origin: PageOrigin,
         kind: SitePermissionKind,
-        decision: Option<RememberedPagePermission>,
+        decision: Option<SitePermissionDecision>,
         scheme: Option<String>,
     ) -> Option<OperationDisposition> {
         let Some(profile) = self.windows.focused().map(|window| window.profile) else {
@@ -465,7 +472,7 @@ impl Shell {
         }
         if kind == SitePermissionKind::AppLinks {
             // Asking is the default, so anything but Allow is a removal.
-            let allowed = decision == Some(RememberedPagePermission::Allow);
+            let allowed = decision == Some(SitePermissionDecision::Allow);
             let applied = scheme
                 .is_some_and(|scheme| self.set_app_link_site(profile, origin, scheme, allowed));
             return Some(if applied {
@@ -478,8 +485,12 @@ impl Shell {
             });
         }
         if kind == SitePermissionKind::Downloads {
-            let allowed = decision.map(|decision| decision == RememberedPagePermission::Allow);
-            return Some(if self.set_download_site(profile, origin, allowed) {
+            let decision = decision.map(|decision| match decision {
+                SitePermissionDecision::Allow => DownloadSiteDecision::Allow,
+                SitePermissionDecision::AlwaysAllow => DownloadSiteDecision::AlwaysAllow,
+                SitePermissionDecision::Deny => DownloadSiteDecision::Block,
+            });
+            return Some(if self.set_download_site(profile, origin, decision) {
                 operation_result(OperationOutcome::Applied, OperationReason::MutationApplied)
             } else {
                 operation_result(
@@ -490,7 +501,7 @@ impl Shell {
         }
         if kind == SitePermissionKind::Popups {
             // Blocking is the default for every site, so a block is a removal.
-            let allowed = decision == Some(RememberedPagePermission::Allow);
+            let allowed = decision == Some(SitePermissionDecision::Allow);
             return Some(if self.set_popup_site(profile, origin, allowed) {
                 operation_result(OperationOutcome::Applied, OperationReason::MutationApplied)
             } else {
@@ -500,6 +511,20 @@ impl Shell {
                 )
             });
         }
+        // Always-allow is downloads-only; no engine or catalog kind may
+        // store it, so it is refused rather than narrowed to Allow.
+        let decision = match decision {
+            Some(decision) => match decision.remembered() {
+                Some(decision) => Some(decision),
+                None => {
+                    return Some(operation_result(
+                        OperationOutcome::Rejected,
+                        OperationReason::InvalidScope,
+                    ));
+                }
+            },
+            None => None,
+        };
         if let Some(page_kind) = kind.page() {
             self.page_permissions
                 .forget_site(profile, &origin, page_kind);
@@ -722,7 +747,7 @@ mod tests {
             scheme: None,
             origin: origin(site),
             kind,
-            decision: RememberedPagePermission::Allow,
+            decision: SitePermissionDecision::Allow,
         };
         let (listed, whole) = entries(
             vec![
@@ -764,7 +789,7 @@ mod tests {
                     scheme: None,
                     origin: origin(&format!("https://site-{index}.example")),
                     kind: SitePermissionKind::Popups,
-                    decision: RememberedPagePermission::Allow,
+                    decision: SitePermissionDecision::Allow,
                 })
                 .collect::<Vec<_>>()
         };

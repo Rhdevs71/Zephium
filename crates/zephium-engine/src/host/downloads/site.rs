@@ -1,15 +1,16 @@
 //! Whether a site may save files. A site the person has not answered for
 //! waits on a card under the address field of the tab that shows it; one
 //! that is allowed still asks about a download nobody clicked; one that is
-//! blocked is refused before anything is recorded. Downloads the person
-//! starts from browser menus and extensions never come here.
+//! always allowed never asks; one that is blocked is refused before
+//! anything is recorded. Downloads the person starts from browser menus
+//! and extensions never come here.
 
 use std::cell::Cell;
 
 use zephium_core::ids::ItemId;
 use zephium_core::permissions::{
     download_answer_allows, download_gate, DownloadGate, DownloadPermissionPrompt,
-    MAX_DOWNLOAD_SITES,
+    DownloadSiteDecision, MAX_DOWNLOAD_SITES,
 };
 use zephium_core::ports::engine::EngineEvent;
 
@@ -46,7 +47,8 @@ pub(super) struct Prompt {
     sink: Sink,
     site: PageOrigin,
     /// Only the site question gathers further downloads; a confirmation of
-    /// one unclicked download stands alone.
+    /// one unclicked download on an allowed site stands alone, so an
+    /// Allow-once answer never releases a second transfer.
     gathers: bool,
     transfers: Vec<DownloadId>,
 }
@@ -60,7 +62,11 @@ pub(super) enum SiteAdmission {
 
 impl Downloads {
     /// Replaces what `profile` keeps per site.
-    pub(in crate::host) fn set_sites(&self, profile: ProfileId, sites: Vec<(PageOrigin, bool)>) {
+    pub(in crate::host) fn set_sites(
+        &self,
+        profile: ProfileId,
+        sites: Vec<(PageOrigin, DownloadSiteDecision)>,
+    ) {
         self.sites.borrow_mut().insert(
             profile,
             sites.into_iter().take(MAX_DOWNLOAD_SITES).collect(),
@@ -91,7 +97,7 @@ impl Downloads {
             DownloadGate::Ask => SiteAdmission::Hold(SiteHold {
                 ask,
                 site,
-                allowed: remembered == Some(true),
+                allowed: remembered == Some(DownloadSiteDecision::Allow),
                 clicked,
                 preferences: None,
                 request: None,
@@ -296,7 +302,7 @@ impl crate::host::EngineHost {
     pub(crate) fn set_download_sites(
         &mut self,
         profile: ProfileId,
-        sites: Vec<(PageOrigin, bool)>,
+        sites: Vec<(PageOrigin, DownloadSiteDecision)>,
     ) {
         if self.erasure_tombstones.contains(&profile) {
             return;

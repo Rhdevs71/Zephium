@@ -2815,6 +2815,27 @@ pub static PROFILE: &[Migration] = &[
             )
         },
     },
+    Migration {
+        version: 42,
+        up: |tx| {
+            // Always-allow joins allow and block: 2 always allows, so a
+            // download nobody clicked goes through; 1 keeps its old meaning
+            // and still asks about those. The check constraint is part of
+            // the table, so the table is rebuilt and rows keep their value.
+            tx.execute_batch(
+                "CREATE TABLE download_sites_v42 (
+                     origin TEXT PRIMARY KEY NOT NULL
+                         CHECK (length(CAST(origin AS BLOB)) BETWEEN 1 AND 512
+                                AND instr(CAST(origin AS BLOB), X'00') = 0),
+                     allowed INTEGER NOT NULL CHECK (allowed IN (0, 1, 2))
+                 ) STRICT, WITHOUT ROWID;
+                 INSERT INTO download_sites_v42(origin, allowed)
+                     SELECT origin, allowed FROM download_sites;
+                 DROP TABLE download_sites;
+                 ALTER TABLE download_sites_v42 RENAME TO download_sites;",
+            )
+        },
+    },
 ];
 
 #[cfg(test)]
@@ -2915,6 +2936,7 @@ mod tests {
         (39, 0xd1ea23938fb85e46),
         (40, 0x7ff9aa66128d00ab),
         (41, 0x98234ca2f9d7e6bb),
+        (42, 0x743d1c7d73c0a471),
     ];
 
     #[test]

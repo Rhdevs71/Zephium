@@ -144,13 +144,16 @@ pub enum PageRequestView {
         retry: bool,
     },
     /// The site wants to save a file. `allowed` says the site may already
-    /// download and only this unclicked download is asked about.
+    /// download clicked files and only this unclicked download is asked
+    /// about. `always` says the profile can keep an always-allow for the
+    /// site; a private profile cannot, so it is never offered there.
     Download {
         request: u32,
         site: String,
         filename: String,
         allowed: bool,
         unclicked: bool,
+        always: bool,
     },
     /// AutoFill was asked for on a page that is not encrypted; `host` is the
     /// page's host.
@@ -458,6 +461,8 @@ pub enum SitePermissionKindView {
 #[serde(rename_all = "snake_case")]
 pub enum SitePermissionDecisionView {
     Allow,
+    /// Downloads only: even a download nobody clicked goes through.
+    AlwaysAllow,
     Block,
 }
 

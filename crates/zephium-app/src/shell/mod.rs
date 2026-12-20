@@ -296,12 +296,15 @@ pub struct Shell {
         ProfileId,
         std::collections::BTreeSet<zephium_core::permissions::PageOrigin>,
     >,
-    /// Whether each site may save files, per profile: true to allow, false to
-    /// block. Saved profiles read theirs from the store; a private profile
-    /// keeps what the person answers only until the session ends.
+    /// What each site may save, per profile. Saved profiles read theirs
+    /// from the store; a private profile keeps nothing, so every download
+    /// there is answered once.
     download_sites: std::collections::HashMap<
         ProfileId,
-        std::collections::BTreeMap<zephium_core::permissions::PageOrigin, bool>,
+        std::collections::BTreeMap<
+            zephium_core::permissions::PageOrigin,
+            zephium_core::permissions::DownloadSiteDecision,
+        >,
     >,
     /// Local https origins whose refused certificate the person continued
     /// past, for this run only; their pages never look secure.

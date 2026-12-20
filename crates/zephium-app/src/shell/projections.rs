@@ -554,6 +554,13 @@ impl Shell {
                 )
             });
         }
+        if let Some(zephium_ipc::PageRequestView::Download { always, .. }) =
+            view.page_request.as_mut()
+        {
+            *always = self
+                .profile_of_item(id)
+                .is_some_and(|profile| !self.private_profile(profile));
+        }
         view.availability = self.capacity_presentation(id).or_else(|| {
             (!tab.has_view()
                 && tab.url.is_some()
@@ -782,6 +789,7 @@ fn tab_view(
                     filename: prompt.filename.clone(),
                     allowed: prompt.allowed,
                     unclicked: prompt.unclicked,
+                    always: false,
                 }
             }
             zephium_core::item::PageRequest::InsecureAutofill => {

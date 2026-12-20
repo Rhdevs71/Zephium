@@ -799,7 +799,7 @@ pub enum Command {
     SetSitePermission {
         origin: zephium_core::permissions::PageOrigin,
         kind: zephium_core::permissions::SitePermissionKind,
-        decision: Option<zephium_core::permissions::RememberedPagePermission>,
+        decision: Option<zephium_core::permissions::SitePermissionDecision>,
         /// The application link scheme, for app link grants.
         scheme: Option<String>,
     },

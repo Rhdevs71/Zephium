@@ -827,12 +827,17 @@ pub trait Store {
     ) -> bool {
         false
     }
-    /// The download decision `profile` keeps per site, true for Allow and
-    /// false for Block, or None when they cannot be read.
+    /// The download decision `profile` keeps per site, or None when they
+    /// cannot be read.
     fn download_sites(
         &self,
         _profile: ProfileId,
-    ) -> Option<Vec<(crate::permissions::PageOrigin, bool)>> {
+    ) -> Option<
+        Vec<(
+            crate::permissions::PageOrigin,
+            crate::permissions::DownloadSiteDecision,
+        )>,
+    > {
         None
     }
     /// Keeps one site's download decision, or forgets it with None. False
@@ -841,7 +846,7 @@ pub trait Store {
         &self,
         _profile: ProfileId,
         _origin: crate::permissions::PageOrigin,
-        _allowed: Option<bool>,
+        _decision: Option<crate::permissions::DownloadSiteDecision>,
     ) -> bool {
         false
     }

@@ -10,7 +10,7 @@ mod site;
 
 pub use downloads::{
     download_answer_allows, download_gate, DownloadGate, DownloadPermissionPrompt,
-    DOWNLOAD_PERMISSION_TIMEOUT, MAX_DOWNLOAD_SITES,
+    DownloadSiteDecision, DOWNLOAD_PERMISSION_TIMEOUT, MAX_DOWNLOAD_SITES,
 };
 pub use page::{
     PageOrigin, PageOriginError, PagePermissionApplyError, PagePermissionCatalog,
@@ -24,6 +24,6 @@ pub use page::{
     MAX_PENDING_PAGE_PERMISSION_REQUESTS,
 };
 pub use site::{
-    SitePermission, SitePermissionKind, SitePermissionSetDone, SitePermissionsDone,
-    MAX_SITE_PERMISSIONS,
+    SitePermission, SitePermissionDecision, SitePermissionKind, SitePermissionSetDone,
+    SitePermissionsDone, MAX_SITE_PERMISSIONS,
 };

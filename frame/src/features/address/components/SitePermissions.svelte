@@ -44,10 +44,17 @@
     downloads: m.permission_downloads,
     app_links: m.permission_app_links,
   };
-  const options = $derived([
-    { value: "allow", label: m.permission_allow() },
-    { value: "block", label: m.permission_block() },
-  ]);
+  const optionsFor = (kind: SitePermissionKindView) =>
+    kind === "downloads"
+      ? [
+          { value: "allow", label: m.permission_allow() },
+          { value: "always_allow", label: m.page_request_download_always() },
+          { value: "block", label: m.permission_block() },
+        ]
+      : [
+          { value: "allow", label: m.permission_allow() },
+          { value: "block", label: m.permission_block() },
+        ];
 
   let view = $state.raw<SitePermissionsView | null>(null);
   let loaded = $state(false);
@@ -162,7 +169,7 @@
               <SegmentedControl
                 label={labels[kind]()}
                 size="compact"
-                {options}
+                options={optionsFor(kind)}
                 value={choosing[kind] ?? choiceOf(kind, decided[kind])}
                 onchange={(value) => void change(kind, value as PermissionChoice)}
               />
