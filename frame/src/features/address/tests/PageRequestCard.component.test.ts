@@ -205,9 +205,7 @@ test("a site's first download offers once or always, naming the file", async () 
 
 test("a private download offers no lasting choice", async () => {
   download({ always: false });
-  await expect
-    .element(page.getByRole("button", { name: "Always allow" }))
-    .not.toBeInTheDocument();
+  await expect.element(page.getByRole("button", { name: "Always allow" })).not.toBeInTheDocument();
   await page.getByRole("button", { name: "Allow once" }).click();
   expect(pageAnswers).toHaveBeenCalledExactlyOnceWith("tab-1", 5, "allow");
 });
