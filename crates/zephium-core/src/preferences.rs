@@ -33,7 +33,6 @@ pub const KEYS: &[&str] = &[
     "ui.contrast",
     "ui.fullscreen-sidebar",
     "ui.private-disguise",
-    "translate.offer",
     "search.history",
     "tabs.new-position",
     "tabs.after-close",
@@ -238,6 +237,8 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
             value,
             "sky"
                 | "image"
+                | "wallpaper-basunanda"
+                | "gradient-basunanda"
                 | "gradient-aurora"
                 | "gradient-dusk"
                 | "gradient-ocean"
@@ -428,6 +429,8 @@ mod tests {
         for value in [
             "sky",
             "image",
+            "wallpaper-basunanda",
+            "gradient-basunanda",
             "gradient-aurora",
             "gradient-dusk",
             "gradient-ocean",
@@ -802,7 +805,7 @@ mod tests {
         let theme = crate::theme::parse_custom(&writes[1].1).expect("a valid custom theme");
         assert_eq!(theme.light.accent, [0x3b, 0x82, 0xe6]);
         assert_eq!(theme.dark.accent, [0x7f, 0xb3, 0xf5]);
-        assert_eq!(theme.from.as_deref(), Some("zephium"));
+        assert_eq!(theme.from.as_deref(), Some("basunanda"));
         assert_eq!(writes[2], ("ui.accent", "graphite".to_owned()));
 
         let writes = carried(&[
