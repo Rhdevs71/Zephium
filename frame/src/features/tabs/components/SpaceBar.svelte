@@ -1,8 +1,9 @@
 <script lang="ts">
   import "$shared/ui/Menu/surface.css";
   import * as m from "$shared/i18n/messages";
-  import { Add01Icon, ArrowDown01Icon } from "@hugeicons/core-free-icons";
+  import { Add01Icon, ArrowDown01Icon, IncognitoIcon } from "@hugeicons/core-free-icons";
   import { tabs } from "$domain/tabs";
+  import { commands } from "$shared/ipc/bindings";
   import { uiCommands as ui } from "$domain/ui-commands";
   import Icon from "$shared/ui/Icon";
   import { untrack, type Snippet } from "svelte";
@@ -100,6 +101,14 @@
   </button>
   <div class="space-end">
     {@render extras?.()}
+    <button
+      type="button"
+      class="space-new-tab"
+      title={m.new_private_tab()}
+      aria-label={m.new_private_tab()}
+      onclick={() => void commands.runCommand("tab.newPrivate").catch(() => {})}
+      ><Icon icon={IncognitoIcon} size={16} /></button
+    >
     <button
       type="button"
       class="space-new-tab"
