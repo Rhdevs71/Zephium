@@ -1143,21 +1143,93 @@ const playerText = () => JSON.stringify({
   }
 }
 
-// zephium-youtube-wide: restores the cinema cookie from its local backup.
+// zephium-youtube-wide: restores the cinema-mode session cookie from its
+// local-storage backup, reloads a wide watch page once, and follows toggles.
 {
-  const backing = new Map([['zephium-wide', '1']]);
-  const context = {
-    console,
-    document: { cookie: '', addEventListener() {} },
-    localStorage: { getItem: (k) => backing.get(k) ?? null, setItem: (k, v) => backing.set(k, v) },
-    sessionStorage: { getItem: () => '1', setItem() {} },
-    location: { pathname: '/watch', reload() { throw new Error('must not reload twice'); } },
-    setInterval: () => 1,
+  const storage = (initial = {}) => {
+    const entries = new Map(Object.entries(initial));
+    return {
+      getItem: (key) => entries.get(key) ?? null,
+      setItem: (key, value) => entries.set(key, value),
+      entries,
+    };
   };
-  vm.createContext(context);
-  vm.runInContext(files.map(source).join('\n'), context);
-  context.zephiumYoutubeWide();
-  assert.equal(context.document.cookie, 'wide=1; path=/');
+  const youtube = ({ cookie = '', local = storage(), session = storage(), pathname = '/watch' } = {}) => {
+    const listeners = {};
+    let jar = cookie;
+    let sampled;
+    const page = { reloads: 0, local, session, listeners };
+    const context = {
+      console,
+      localStorage: local,
+      sessionStorage: session,
+      location: { pathname, reload: () => { page.reloads += 1; } },
+      document: {
+        get cookie() { return jar; },
+        set cookie(value) {
+          const [pair] = value.split(';');
+          const name = pair.split('=')[0];
+          const kept = jar.split('; ').filter((entry) => entry && !entry.startsWith(`${name}=`));
+          jar = [...kept, pair].join('; ');
+        },
+        addEventListener: (type, handler) => { (listeners[type] ??= []).push(handler); },
+      },
+      setInterval: (handler, delay) => { assert.equal(delay, 1000); sampled = handler; return 1; },
+    };
+    vm.createContext(context);
+    vm.runInContext(files.map(source).join('\n'), context);
+    page.run = () => context.zephiumYoutubeWide();
+    page.sample = () => sampled?.();
+    page.cookie = () => jar;
+    page.setCookie = (value) => { jar = value; };
+    return page;
+  };
+
+  // A wide choice backed up before the restart restores the cookie and
+  // reloads the watch page once; the session guard stops a second reload.
+  const restored = youtube({ local: storage({ 'zephium-wide': '1' }) });
+  restored.run();
+  assert.equal(restored.cookie(), 'wide=1');
+  assert.equal(restored.reloads, 1);
+  restored.setCookie('');
+  restored.run();
+  assert.equal(restored.cookie(), 'wide=1');
+  assert.equal(restored.reloads, 1);
+
+  // A backed-up default restores without a reload, on any page.
+  const narrow = youtube({ local: storage({ 'zephium-wide': '0' }), pathname: '/' });
+  narrow.run();
+  assert.equal(narrow.cookie(), 'wide=0');
+  assert.equal(narrow.reloads, 0);
+
+  // A live cookie is backed up, and toggling cinema off replaces the backup
+  // when the sampler or pagehide next runs.
+  const toggled = youtube({ cookie: 'wide=1' });
+  toggled.run();
+  assert.equal(toggled.local.entries.get('zephium-wide'), '1');
+  assert.equal(toggled.reloads, 0);
+  toggled.setCookie('wide=0');
+  toggled.sample();
+  assert.equal(toggled.local.entries.get('zephium-wide'), '0');
+
+  // No cookie and no backup leaves the page alone until a choice appears.
+  const fresh = youtube();
+  fresh.run();
+  assert.equal(fresh.cookie(), '');
+  assert.equal(fresh.local.entries.size, 0);
+  fresh.setCookie('wide=1');
+  fresh.listeners.pagehide.forEach((handler) => handler());
+  assert.equal(fresh.local.entries.get('zephium-wide'), '1');
+
+  // Storage the browser refuses never breaks the page.
+  const refused = {
+    getItem: () => { throw new Error('denied'); },
+    setItem: () => { throw new Error('denied'); },
+  };
+  const denied = youtube({ cookie: 'wide=1', local: refused, session: refused });
+  denied.run();
+  denied.sample();
+  assert.equal(denied.reloads, 0);
 }
 
 console.log('scriptlet library: all checks passed');
