@@ -33,6 +33,8 @@ const defaults = {
   "ui.language": "system",
   "ui.density": "comfortable",
   "ui.contrast": "false",
+  "ui.fullscreen-sidebar": "hide",
+  "ui.private-disguise": "false",
   "search.history": "true",
   "tabs.new-position": "end",
   "tabs.after-close": "next",

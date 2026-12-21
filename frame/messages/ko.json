@@ -4029,5 +4029,10 @@
   "mini_open_in_main_hint": "이 페이지를 Zephium의 탭으로 옮기기",
   "mini_choose_space": "스페이스 선택",
   "command_mini_open_in_main": "미니 창을 Zephium에서 열기",
-  "command_mini_keep_on_top": "미니 창을 항상 위에 표시"
+  "command_mini_keep_on_top": "미니 창을 항상 위에 표시",
+  "settings_fullscreen_sidebar": "Hide sidebar in fullscreen",
+  "settings_fullscreen_sidebar_desc": "The column steps aside and returns from the left edge. Turn off to keep it visible.",
+  "settings_private_disguise": "Disguise private tabs",
+  "settings_private_disguise_desc": "Private tab rows show a neutral label instead of the page title and icon.",
+  "private_tab_disguised": "Private tab"
 }

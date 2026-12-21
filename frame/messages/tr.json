@@ -4029,5 +4029,10 @@
   "mini_open_in_main_hint": "Bu sayfayı sekme olarak Zephium'a taşı",
   "mini_choose_space": "Alan seç",
   "command_mini_open_in_main": "Mini pencereyi Zephium'da aç",
-  "command_mini_keep_on_top": "Mini pencereyi üstte tut"
+  "command_mini_keep_on_top": "Mini pencereyi üstte tut",
+  "settings_fullscreen_sidebar": "Hide sidebar in fullscreen",
+  "settings_fullscreen_sidebar_desc": "The column steps aside and returns from the left edge. Turn off to keep it visible.",
+  "settings_private_disguise": "Disguise private tabs",
+  "settings_private_disguise_desc": "Private tab rows show a neutral label instead of the page title and icon.",
+  "private_tab_disguised": "Private tab"
 }

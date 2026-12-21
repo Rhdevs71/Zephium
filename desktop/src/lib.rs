@@ -4192,8 +4192,11 @@ fn toggle_window_fullscreen(window: &WebviewWindow) {
     let changed = platform::set_window_fullscreen(window, enter).is_ok();
     #[cfg(target_os = "windows")]
     platform::imp::set_caption_window_fullscreen(window, enter == changed);
-    #[cfg(not(target_os = "windows"))]
-    let _ = changed;
+    if changed {
+        let _ = window.eval(format!(
+            "window.dispatchEvent(new CustomEvent('zephium:fullscreen',{{detail:{enter}}}))"
+        ));
+    }
 }
 
 fn shell_command_id(id: &str) -> &str {

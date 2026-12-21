@@ -42,7 +42,17 @@ export const sidebarResizeSettlement = () => resizeSettlement;
 
 export const sidebarMode = () => mode;
 export const isCompact = () => mode === "compact";
-export const isHidden = () => mode === "hidden" && !held && !fullColumnShown();
+let fullscreenHidden = $state.raw(false);
+/** Fullscreen puts the column away without touching the chosen mode: the
+ *  edge peek still brings it back as a card, and leaving fullscreen
+ *  restores exactly the shape the person had. */
+export function setFullscreenHidden(value: boolean) {
+  if (value === fullscreenHidden) return;
+  fullscreenHidden = value;
+  publish(true);
+}
+export const isHidden = () =>
+  (mode === "hidden" || fullscreenHidden) && !held && !fullColumnShown();
 
 let fullColumnHolds = $state(0);
 export const fullColumnShown = () => fullColumnHolds > 0;
