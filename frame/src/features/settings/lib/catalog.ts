@@ -80,12 +80,6 @@ export const fields = {
     description: m.settings_private_disguise_desc,
     initial: false,
   },
-  "appearance.translate-offer": {
-    section: "appearance",
-    label: m.settings_translate_offer,
-    description: m.settings_translate_offer_desc,
-    initial: true,
-  },
   "appearance.material": {
     section: "appearance",
     label: m.settings_material,
@@ -271,8 +265,10 @@ export const fields = {
     section: "newtab",
     label: m.ntp_background,
     description: m.ntp_background_help,
-    initial: "sky",
+    initial: "wallpaper-basunanda",
     options: [
+      { value: "wallpaper-basunanda", label: m.ntp_wallpaper_basunanda },
+      { value: "gradient-basunanda", label: m.ntp_gradient_basunanda },
       { value: "sky", label: m.ntp_sky },
       { value: "gradient-aurora", label: m.ntp_gradient_aurora },
       { value: "gradient-dusk", label: m.ntp_gradient_dusk },
