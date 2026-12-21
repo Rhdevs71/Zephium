@@ -4030,5 +4030,10 @@
   "mini_open_in_main_hint": "Перенести цю сторінку в Zephium як вкладку",
   "mini_choose_space": "Вибрати простір",
   "command_mini_open_in_main": "Відкрити міні-вікно в Zephium",
-  "command_mini_keep_on_top": "Міні-вікно поверх інших вікон"
+  "command_mini_keep_on_top": "Міні-вікно поверх інших вікон",
+  "settings_fullscreen_sidebar": "Hide sidebar in fullscreen",
+  "settings_fullscreen_sidebar_desc": "The column steps aside and returns from the left edge. Turn off to keep it visible.",
+  "settings_private_disguise": "Disguise private tabs",
+  "settings_private_disguise_desc": "Private tab rows show a neutral label instead of the page title and icon.",
+  "private_tab_disguised": "Private tab"
 }

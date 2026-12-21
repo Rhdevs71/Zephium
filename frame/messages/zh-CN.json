@@ -4030,5 +4030,10 @@
   "mini_open_in_main_hint": "将此页面作为标签页移入 Zephium",
   "mini_choose_space": "选择空间",
   "command_mini_open_in_main": "在 Zephium 中打开迷你窗口",
-  "command_mini_keep_on_top": "让迷你窗口保持在最前"
+  "command_mini_keep_on_top": "让迷你窗口保持在最前",
+  "settings_fullscreen_sidebar": "Hide sidebar in fullscreen",
+  "settings_fullscreen_sidebar_desc": "The column steps aside and returns from the left edge. Turn off to keep it visible.",
+  "settings_private_disguise": "Disguise private tabs",
+  "settings_private_disguise_desc": "Private tab rows show a neutral label instead of the page title and icon.",
+  "private_tab_disguised": "Private tab"
 }
