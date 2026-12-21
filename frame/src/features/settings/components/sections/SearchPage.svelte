@@ -1,6 +1,7 @@
 <script lang="ts">
   import * as m from "$shared/i18n/messages";
   import { preferences } from "$domain/preferences";
+  import { commands } from "$shared/ipc/bindings";
   import SettingsGroup from "$shared/ui/SettingsGroup";
   import SettingsRow from "$shared/ui/SettingsRow";
   import Select from "$shared/ui/Select";
@@ -39,6 +40,72 @@
   let saved = $derived(preferences.value("search.custom-url"));
   let engine = $derived(preferences.value("search.engine"));
 
+  // The token itself never comes back to the frame: the preference only
+  // says whether one is saved in the system keychain.
+  let token = $state("");
+  let tokenBusy = $state(false);
+  let tokenFailed = $state(false);
+  let tokenSaved = $derived(preferences.value("search.kagi-token") === "stored");
+  let tokenInvalid = $derived.by(() => {
+    const value = token.trim();
+    if (!value) return false;
+    if (/^[A-Za-z0-9._~-]{1,256}$/u.test(value)) return false;
+    try {
+      const url = new URL(value);
+      return !(
+        url.protocol === "https:" &&
+        url.hostname === "kagi.com" &&
+        !url.username &&
+        !url.password &&
+        /^[A-Za-z0-9._~-]{1,256}$/u.test(url.searchParams.get("token") ?? "")
+      );
+    } catch {
+      return true;
+    }
+  });
+
+  /** Admission is not durable success: wait until the stored flag reads
+   *  back as the value this write should have left. */
+  async function writeToken(value: string, flag: string) {
+    const admission = await commands.settingSet("search.kagi-token", value);
+    if (!admission.accepted) throw new Error("not accepted");
+    const deadline = performance.now() + 1500;
+    while (performance.now() < deadline) {
+      if ((await commands.settingGet("search.kagi-token")) === flag) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error("readback unavailable");
+  }
+
+  async function saveToken(event: SubmitEvent) {
+    event.preventDefault();
+    if (tokenInvalid || tokenBusy || !token.trim()) return;
+    tokenBusy = true;
+    tokenFailed = false;
+    try {
+      await writeToken(token.trim(), "stored");
+      token = "";
+    } catch {
+      tokenFailed = true;
+    } finally {
+      tokenBusy = false;
+    }
+  }
+
+  async function clearToken() {
+    if (tokenBusy) return;
+    tokenBusy = true;
+    tokenFailed = false;
+    try {
+      await writeToken("", "");
+      token = "";
+    } catch {
+      tokenFailed = true;
+    } finally {
+      tokenBusy = false;
+    }
+  }
+
   async function saveCustomUrl(event: SubmitEvent) {
     event.preventDefault();
     if (invalid || preferences.saving()) return;
@@ -64,6 +131,7 @@
         { value: "duckduckgo", label: "DuckDuckGo" },
         { value: "bing", label: "Bing" },
         { value: "brave", label: "Brave Search" },
+        { value: "kagi", label: "Kagi" },
         { value: "custom", label: m.search_custom(), disabled: !saved },
       ]}
       onchange={(value) => void preferences.set("search.engine", value)}
@@ -87,6 +155,46 @@
       onchange={(value) => void preferences.set("search.suggestions", String(value))}
     />
   </SettingsRow>
+
+  {#if engine === "kagi"}
+    <SettingsRow
+      settingId="search.kagi-token"
+      title={m.search_kagi_token_label()}
+      description={m.search_kagi_token_description()}
+    >
+      <form onsubmit={saveToken}>
+        <Field
+          label={m.search_kagi_token_label()}
+          labelHidden
+          type="password"
+          autocomplete="off"
+          spellcheck={false}
+          value={token}
+          maxlength={2048}
+          placeholder={tokenSaved ? "••••••••" : undefined}
+          error={tokenInvalid || tokenFailed ? m.search_kagi_token_invalid() : undefined}
+          hint={tokenInvalid || tokenFailed
+            ? undefined
+            : tokenSaved
+              ? m.search_kagi_token_saved()
+              : m.search_kagi_token_hint()}
+          oninput={(event) => {
+            token = event.currentTarget.value;
+            tokenFailed = false;
+          }}
+        />
+        <Button type="submit" disabled={tokenBusy || tokenInvalid || !token.trim()}
+          >{m.search_save()}</Button
+        >
+        {#if tokenSaved}<Button
+            type="button"
+            variant="secondary"
+            disabled={tokenBusy}
+            onclick={() => void clearToken()}>{m.search_kagi_token_clear()}</Button
+          >{/if}
+      </form>
+    </SettingsRow>
+  {/if}
 
   <PreferenceSwitch id="search.history" preference="search.history" />
   <SettingsRow

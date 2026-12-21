@@ -231,6 +231,8 @@ pub enum TabAction {
     CloseOthers,
     /// Closes the open tabs listed after this one.
     CloseBelow,
+    /// Frees a background tab's page now, through the sleep discard path.
+    Unload,
 }
 
 /// Space mutations from chrome, menus and keys. The shell checks each
@@ -443,6 +445,11 @@ pub enum Command {
         id: ItemId,
         essential: bool,
         before: Option<ItemId>,
+    },
+    /// Sets or clears the mark on an Essential; every other tab is refused.
+    SetTabIcon {
+        id: ItemId,
+        icon: Option<zephium_core::spaces::SpaceIcon>,
     },
     /// Keeps one of onboarding's catalog sites, named by its catalog id.
     KeepSite(String),

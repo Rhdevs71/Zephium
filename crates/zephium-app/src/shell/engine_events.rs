@@ -468,7 +468,11 @@ impl Shell {
                     self.close_owned_native_tab(id);
                 }
             }
-            EngineEvent::NewWindowRequested { id, url } => self.open_linked_tab(id, &url),
+            EngineEvent::NewWindowRequested {
+                id,
+                url,
+                background,
+            } => self.open_linked_tab(id, &url, background),
             EngineEvent::WorkPageFavicon {
                 profile,
                 page_url,

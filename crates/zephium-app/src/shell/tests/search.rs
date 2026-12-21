@@ -870,3 +870,47 @@ fn shortcuts_drive_typed_navigation_and_search_answers_after_settings_reload() {
     shell.operation_set_app_setting("search.shortcuts".into(), "{bad}".into());
     assert_eq!(shell.search.shortcuts.entries(), before);
 }
+
+#[test]
+fn a_kagi_token_lives_in_the_vault_and_only_its_flag_is_stored_or_broadcast() {
+    let store = Arc::new(FakeStore::default());
+    let (mut shell, _, _) = setup_with(store.clone());
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let sink = seen.clone();
+    shell.emit = Box::new(move |projection| {
+        if let Projection::UiCommand(command) = projection {
+            sink.lock().unwrap().push(command);
+        }
+    });
+    shell.operation_set_app_setting("search.engine".into(), "kagi".into());
+    shell.operation_set_app_setting(
+        "search.kagi-token".into(),
+        "https://kagi.com/search?token=tok-secret-1&q=%s".into(),
+    );
+    assert_eq!(shell.search.kagi_token, "tok-secret-1");
+    assert_eq!(
+        store.app_setting("search.kagi-token"),
+        Some("stored".to_owned())
+    );
+    assert_eq!(
+        shell.resolve_address_input("rust book").as_deref(),
+        Some("https://kagi.com/search?token=tok-secret-1&q=rust+book")
+    );
+    // A refused value changes nothing.
+    shell.operation_set_app_setting(
+        "search.kagi-token".into(),
+        "https://evil.example/?token=tok-other".into(),
+    );
+    assert_eq!(shell.search.kagi_token, "tok-secret-1");
+    // Clearing removes it everywhere.
+    shell.operation_set_app_setting("search.kagi-token".into(), "".into());
+    assert_eq!(shell.search.kagi_token, "");
+    assert_eq!(store.app_setting("search.kagi-token"), Some(String::new()));
+    assert_eq!(
+        shell.resolve_address_input("rust book").as_deref(),
+        Some("https://kagi.com/search?q=rust+book")
+    );
+    let broadcast = seen.lock().unwrap().join("\n");
+    assert!(!broadcast.contains("tok-secret-1"), "{broadcast}");
+    assert!(broadcast.contains("preference.search.kagi-token=stored"));
+}

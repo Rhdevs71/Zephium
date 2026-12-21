@@ -215,7 +215,17 @@ pub struct ImportedSite {
 #[derive(Clone, Debug)]
 pub enum BookmarkWork {
     Surface(zephium_ipc::BookmarkCall),
-    AddPage { url: String, title: String },
+    AddPage {
+        url: String,
+        title: String,
+    },
+    /// Bookmark All Tabs, with the tabs the shell named: (title, address)
+    /// in tab order. Chrome supplied only the folder name and destination.
+    AddAll {
+        parent: Option<String>,
+        title: String,
+        links: Vec<(String, String)>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -890,6 +900,21 @@ fn bookmark_work(
             }));
             return (reply, made.take());
         }
+        BookmarkWork::AddAll {
+            parent: at,
+            title,
+            links,
+        } => {
+            let reply = match parent(at) {
+                Ok(parent) => saved(write(BookmarkRequest::AddFolderWithLinks {
+                    parent,
+                    title,
+                    links,
+                })),
+                Err(failure) => BookmarkSurfaceReply::Failed(failure),
+            };
+            return (reply, made.take());
+        }
         BookmarkWork::Surface(call) => call,
     };
     let result = match call {
@@ -923,6 +948,11 @@ fn bookmark_work(
             nodes(store.bookmarks(profile, BookmarkRequest::Search { query }))
                 .map(BookmarkSurfaceReply::Results)
         }
+        BookmarkCall::Folders => nodes(store.bookmarks(profile, BookmarkRequest::Folders))
+            .map(BookmarkSurfaceReply::Results),
+        // The shell turns this into AddAll work with the tabs it names; a
+        // surface call reaching here has no tabs to bookmark.
+        BookmarkCall::AddAllTabs { .. } => Err(BookmarkFailure::Invalid),
         BookmarkCall::AddFolder { parent: at, title } => {
             parent(at).map(|parent| saved(write(BookmarkRequest::AddFolder { parent, title })))
         }

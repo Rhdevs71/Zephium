@@ -257,7 +257,26 @@ export function spaceSwipe(node: HTMLElement, options: Options) {
       clearTimeout(lost);
       if (!held) apply(tracker.lift());
     },
+    nudge(step) {
+      stepOnce(step);
+    },
   };
+
+  /** One whole step, from a mouse's back or forward over the column. The
+   *  page keeps its own history: this only hears what lands on the column
+   *  itself, so a hidden sidebar slid away leaves the page in its place. */
+  function stepOnce(step: SwipeStep) {
+    if (held || !current.canStep(step)) return;
+    tracker.reset();
+    base = mode === "spring" ? motion.x : 0;
+    commit({ kind: "commit", step, offset: 0, velocity: 0 });
+  }
+
+  function onauxclick(event: MouseEvent) {
+    if (event.button !== 3 && event.button !== 4) return;
+    event.preventDefault();
+    stepOnce(event.button === 3 ? -1 : 1);
+  }
 
   function onwheel(event: Wheel) {
     if (nativeSwipeLive() || event.ctrlKey || event.deltaMode !== 0) return;
@@ -301,6 +320,7 @@ export function spaceSwipe(node: HTMLElement, options: Options) {
   });
 
   host.addEventListener("wheel", onwheel, { passive: true });
+  host.addEventListener("auxclick", onauxclick);
   const detach = attachNativeSwipe(host, sink);
   return {
     update(next: Options) {
@@ -316,6 +336,7 @@ export function spaceSwipe(node: HTMLElement, options: Options) {
       tracker.reset();
       controls.delete(node);
       host.removeEventListener("wheel", onwheel);
+      host.removeEventListener("auxclick", onauxclick);
       detach();
     },
   };

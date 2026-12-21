@@ -946,6 +946,72 @@ fn essential_move_preserves_the_active_native_tab_and_can_be_reversed() {
 }
 
 #[test]
+fn an_essential_mark_is_set_reset_and_cleared_on_leaving_but_regular_tabs_refuse() {
+    use zephium_core::spaces::SpaceIcon;
+    let store = Arc::new(FakeStore::default());
+    let (mut shell, _, screen) = setup_with(store.clone());
+    shell.handle(Command::Bootstrap);
+    let id = active_id(&screen);
+    navigate_and_commit(&mut shell, id, "marked.example");
+    // A regular tab refuses a mark; it shows its title.
+    let denied = shell.handle_operation(Command::SetTabIcon {
+        id,
+        icon: Some(SpaceIcon::Symbol(1)),
+    });
+    assert_eq!(denied.outcome, OperationOutcome::Rejected);
+    assert_eq!(shell.items.tab(id).unwrap().custom_icon, None);
+
+    shell.handle_operation(Command::SetTabEssential {
+        id,
+        essential: true,
+        before: None,
+    });
+    // An invalid mark is refused even on an Essential.
+    let denied = shell.handle_operation(Command::SetTabIcon {
+        id,
+        icon: Some(SpaceIcon::Symbol(200)),
+    });
+    assert_eq!(denied.outcome, OperationOutcome::Rejected);
+    let result = shell.handle_operation(Command::SetTabIcon {
+        id,
+        icon: Some(SpaceIcon::Emoji("🚀".into())),
+    });
+    assert!(matches!(
+        result.outcome,
+        OperationOutcome::Applied | OperationOutcome::Deferred
+    ));
+    assert_eq!(
+        shell.items.tab(id).unwrap().custom_icon,
+        Some(SpaceIcon::Emoji("🚀".into()))
+    );
+    // The mark is saved with the Essential and survives a relaunch.
+    shell.persist();
+    let (mut restored, _, _) = setup_with(store);
+    restored.handle(Command::Bootstrap);
+    assert_eq!(
+        restored.items.tab(id).unwrap().custom_icon,
+        Some(SpaceIcon::Emoji("🚀".into()))
+    );
+    // Reset brings the favicon back; leaving Essentials clears a mark too.
+    let result = restored.handle_operation(Command::SetTabIcon { id, icon: None });
+    assert!(matches!(
+        result.outcome,
+        OperationOutcome::Applied | OperationOutcome::Deferred
+    ));
+    assert_eq!(restored.items.tab(id).unwrap().custom_icon, None);
+    restored.handle_operation(Command::SetTabIcon {
+        id,
+        icon: Some(SpaceIcon::Symbol(3)),
+    });
+    restored.handle_operation(Command::SetTabEssential {
+        id,
+        essential: false,
+        before: None,
+    });
+    assert_eq!(restored.items.tab(id).unwrap().custom_icon, None);
+}
+
+#[test]
 fn essential_move_rejects_foreign_and_invalid_drop_targets() {
     let (mut shell, _, screen) = setup();
     shell.handle(Command::Bootstrap);
@@ -1373,6 +1439,7 @@ fn keyboard_selection_walks_the_sidebar_from_favorites_through_pinned_folders() 
         title: host.into(),
         zoom: 1.0,
         last_active_ms: None,
+        custom_icon: None,
     };
     let pinned = Placement::Space {
         space,

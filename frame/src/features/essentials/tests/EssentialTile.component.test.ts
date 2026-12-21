@@ -110,3 +110,22 @@ test("the close adds nothing to what native reads from the row", async () => {
   expect(label.childElementCount).toBe(0);
   expect(row.querySelector(".essential-close [data-zephium-tab-label]")).toBeNull();
 });
+
+test("a chosen mark replaces the favicon, and the title still names the tile", async () => {
+  const emoji = await tile(
+    tabFixture({ id: "mail", title: "Mail", custom_icon: { kind: "emoji", text: "🚀" } }),
+  ).screen;
+  expect(emoji.container.querySelector(".custom-emoji")?.textContent).toBe("🚀");
+  const button = emoji.getByRole("button", { name: "Mail", exact: true });
+  expect(button.element().getAttribute("title")).toBe("Mail");
+  emoji.unmount();
+
+  const symbol = await tile(
+    tabFixture({ id: "mail", title: "Mail", custom_icon: { kind: "symbol", index: 3 } }),
+  ).screen;
+  expect(symbol.container.querySelector(".custom-emoji")).toBeNull();
+  expect(symbol.container.querySelector("button[data-plate] svg")).not.toBeNull();
+  expect(
+    symbol.getByRole("button", { name: "Mail", exact: true }).element().getAttribute("title"),
+  ).toBe("Mail");
+});

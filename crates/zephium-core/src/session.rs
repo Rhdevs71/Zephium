@@ -13,7 +13,7 @@ use crate::item::{
 use crate::items::Items;
 use crate::navigation;
 use crate::profiles::{Profile, ProfileKind, Profiles};
-use crate::spaces::{Space, SpaceLook, Spaces};
+use crate::spaces::{Space, SpaceIcon, SpaceLook, Spaces};
 use crate::split::Pane;
 
 pub const MAX_SESSION_PROFILES: usize = 64;
@@ -76,6 +76,10 @@ pub enum PersistedKind {
         /// Absent on legacy snapshots and for tabs never in front.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         last_active_ms: Option<u64>,
+        /// An Essential's chosen mark. Absent on legacy snapshots and on
+        /// every tab that is not an Essential.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        custom_icon: Option<SpaceIcon>,
     },
     /// Browser-owned pages have no navigable URL or native content view.
     BrowserTab {
@@ -225,6 +229,7 @@ fn collect(items: &Items, placement: Placement, out: &mut Vec<PersistedItem>) {
                         title: tab.title.clone(),
                         zoom: tab.zoom,
                         last_active_ms: tab.last_active_ms,
+                        custom_icon: tab.custom_icon.clone(),
                     },
                 },
             },
@@ -268,6 +273,23 @@ pub fn canonicalize(state: SessionState) -> SessionState {
         restored.splits.as_ref(),
         &restored.recently_closed,
     )
+}
+
+/// Rebuilds a snapshot for a launch that does not reopen the previous
+/// session: its Today tabs (and their folders), focus and split tree are
+/// dropped, while profiles, spaces, favourites, pinned tabs and the
+/// recently closed list stay — those are kept on purpose, not session
+/// leftovers.
+pub fn restore_without_previous_tabs(state: SessionState) -> Restored {
+    let mut state = state;
+    state.items.retain(|item| match item.placement {
+        Placement::Favorites { .. } => true,
+        Placement::Space { section, .. } => section == crate::item::SpaceSection::Pinned,
+        Placement::Mini { .. } => false,
+    });
+    state.active_item = None;
+    state.splits = None;
+    restore(state)
 }
 
 pub fn restore(state: SessionState) -> Restored {
@@ -318,6 +340,7 @@ pub fn restore(state: SessionState) -> Restored {
                 title,
                 zoom,
                 last_active_ms,
+                custom_icon,
             } => {
                 let Ok(url) = Url::parse(&url) else {
                     continue;
@@ -335,7 +358,11 @@ pub fn restore(state: SessionState) -> Restored {
                 };
                 tab.last_active_ms =
                     last_active_ms.filter(|ms| (1_000..=MAX_EXACT_MS).contains(ms));
-                ItemKind::Tab(tab)
+                // Only an Essential keeps a chosen mark, and only a valid one.
+                tab.custom_icon = custom_icon.filter(|icon| {
+                    icon.valid() && matches!(i.placement, Placement::Favorites { .. })
+                });
+                ItemKind::Tab(Box::new(tab))
             }
             PersistedKind::BrowserTab { page } => {
                 let Placement::Space { space, .. } = i.placement else {
@@ -347,7 +374,7 @@ pub fn restore(state: SessionState) -> Restored {
                 {
                     continue;
                 }
-                ItemKind::Tab(TabState::browser_owned(page))
+                ItemKind::Tab(Box::new(TabState::browser_owned(page)))
             }
         };
         // insert() enforces parent existence and placement consistency; DFS
@@ -572,6 +599,44 @@ mod tests {
     }
 
     #[test]
+    fn a_fresh_restore_drops_today_tabs_but_keeps_favourites_and_pinned() {
+        let (profiles, spaces, mut items, _profile, space) = seed();
+        let (today_tab, favourite, pinned) = (ItemId::from(10), ItemId::from(11), ItemId::from(12));
+        for (id, placement, url) in [
+            (today_tab, today(space), "news.example"),
+            (favourite, Placement::Favorites { space }, "mail.example"),
+            (
+                pinned,
+                Placement::Space {
+                    space,
+                    section: SpaceSection::Pinned,
+                },
+                "board.example",
+            ),
+        ] {
+            assert!(items.insert_tab(id, placement));
+            navigate_and_commit(&mut items, id, url);
+        }
+        let mut tree = Pane::leaf(today_tab);
+        tree.split(today_tab, favourite, crate::split::Axis::Row, false);
+        let state = snapshot(
+            &profiles,
+            &spaces,
+            &items,
+            Some(space),
+            Some(today_tab),
+            Some(&tree),
+        );
+        let restored = restore_without_previous_tabs(state);
+        assert!(restored.items.get(today_tab).is_none());
+        assert!(restored.items.get(favourite).is_some());
+        assert!(restored.items.get(pinned).is_some());
+        assert_eq!(restored.active_item, None);
+        assert_eq!(restored.splits, None);
+        assert_eq!(restored.active_space, Some(space));
+    }
+
+    #[test]
     fn each_space_snapshots_and_restores_its_own_essentials_before_its_tabs() {
         let (profiles, mut spaces, mut items, profile, first) = seed();
         let second = SpaceId::from(3);
@@ -643,6 +708,7 @@ mod tests {
                 title: "Mail".into(),
                 zoom: 1.0,
                 last_active_ms: None,
+                custom_icon: None,
             },
         });
 
@@ -935,6 +1001,7 @@ mod tests {
                 title: "E".into(),
                 zoom: 1.0,
                 last_active_ms,
+                custom_icon: None,
             },
         };
         let state = SessionState {
@@ -993,6 +1060,7 @@ mod tests {
                     title: "E".into(),
                     zoom: 1.0,
                     last_active_ms: None,
+                    custom_icon: None,
                 },
             }],
             active_space: Some(SpaceId::from(2)),
@@ -1053,6 +1121,7 @@ mod tests {
                         title: format!("\u{202e}Example\0{}", "y".repeat(600)),
                         zoom: f64::INFINITY,
                         last_active_ms: None,
+                        custom_icon: None,
                     },
                 },
                 PersistedItem {
@@ -1064,6 +1133,7 @@ mod tests {
                         title: "Local file".into(),
                         zoom: 1.0,
                         last_active_ms: None,
+                        custom_icon: None,
                     },
                 },
                 PersistedItem {
@@ -1075,6 +1145,7 @@ mod tests {
                         title: "Private".into(),
                         zoom: 1.0,
                         last_active_ms: None,
+                        custom_icon: None,
                     },
                 },
             ],

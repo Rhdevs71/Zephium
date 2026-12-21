@@ -13,14 +13,18 @@
   import Icon from "$shared/ui/Icon";
   import Menu, { type MenuEntry } from "$shared/ui/Menu";
   import Ring from "$shared/ui/data/Ring";
+  import FocusTask from "./FocusTask.svelte";
   import ShutSites from "./ShutSites.svelte";
 
   let {
     size = "panel",
     suggestions = [],
     onmanage,
+    profile = "unbound",
   }: {
     size?: "panel" | "page";
+    /** Whose tasks the "Working on" picker offers. */
+    profile?: string;
     /** Sites to offer for shutting, from the reader's own time. */
     suggestions?: { site: string; icon: IconRef | null }[];
     /** Where the shut sites are managed; without it they open in place. */
@@ -143,6 +147,7 @@
           aria-expanded={onmanage ? undefined : editing}
           onclick={manage}>{shutLabel}</button
         >
+        <FocusTask {profile} />
         <div class="actions">
           <Button
             variant="primary"
@@ -180,6 +185,7 @@
             onclick={manage}>{shutLabel}</button
           >
         {/if}
+        <FocusTask {profile} />
         <div class="actions">
           {#if resting}
             <Button size="compact" shape="capsule" onclick={() => void focus.skip()}

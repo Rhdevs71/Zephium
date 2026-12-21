@@ -92,6 +92,18 @@ export const fields = {
     description: m.settings_reduce_motion_desc,
     initial: false,
   },
+  "appearance.sign-in-prompts": {
+    section: "appearance",
+    label: m.pref_appearance_sign_in_prompts,
+    description: m.pref_appearance_sign_in_prompts_help,
+    initial: true,
+  },
+  "appearance.mode-switch": {
+    section: "appearance",
+    label: m.pref_appearance_mode_switch,
+    description: m.pref_appearance_mode_switch_help,
+    initial: true,
+  },
   "appearance.palette": {
     section: "appearance",
     label: m.look_theme,
@@ -156,6 +168,12 @@ export const fields = {
       { value: "new-tab", label: m.pref_general_startup_option_1 },
       { value: "pages", label: m.pref_general_startup_option_2 },
     ],
+  },
+  "general.restore-session": {
+    section: "general",
+    label: m.pref_general_restore_session,
+    description: m.pref_general_restore_session_help,
+    initial: true,
   },
   "general.startup-pages": {
     section: "general",
@@ -384,6 +402,12 @@ export const fields = {
     label: m.pref_search_history,
     description: m.pref_search_history_help,
     initial: true,
+  },
+  "search.kagi-token": {
+    section: "search",
+    label: m.search_kagi_token_label,
+    description: m.search_kagi_token_description,
+    initial: "",
   },
   "search.engines": {
     section: "search",

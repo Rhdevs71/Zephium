@@ -1,5 +1,6 @@
 <script lang="ts">
   import PreferenceSelect from "../PreferenceSelect.svelte";
+  import PreferenceSwitch from "../PreferenceSwitch.svelte";
   import ZoomLevels from "../ZoomLevels.svelte";
   import ModePicker from "../appearance/ModePicker.svelte";
   import ThemeGallery from "../appearance/ThemeGallery.svelte";
@@ -216,6 +217,8 @@
 </SettingsGroup>
 
 <SettingsGroup title={m.look_advanced()}>
+  <PreferenceSwitch id="appearance.sign-in-prompts" preference="ui.sign-in-prompts" />
+  <PreferenceSwitch id="appearance.mode-switch" preference="ui.mode-switch" />
   <PreferenceSelect id="appearance.density" preference="ui.density" />
   <SettingsRow
     settingId="appearance.fullscreen-sidebar"

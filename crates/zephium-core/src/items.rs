@@ -182,7 +182,7 @@ impl Items {
             id,
             parent: None,
             placement,
-            kind: ItemKind::Tab(TabState::new()),
+            kind: ItemKind::Tab(Box::new(TabState::new())),
         })
     }
 
@@ -206,7 +206,7 @@ impl Items {
             id,
             parent: None,
             placement,
-            kind: ItemKind::Tab(tab),
+            kind: ItemKind::Tab(Box::new(tab)),
         })
     }
 
@@ -228,7 +228,7 @@ impl Items {
             id,
             parent: None,
             placement,
-            kind: ItemKind::Tab(TabState::browser_owned(page)),
+            kind: ItemKind::Tab(Box::new(TabState::browser_owned(page))),
         })
     }
 
@@ -241,7 +241,7 @@ impl Items {
             id,
             parent: None,
             placement,
-            kind: ItemKind::Tab(tab),
+            kind: ItemKind::Tab(Box::new(tab)),
         })
     }
 
@@ -252,7 +252,7 @@ impl Items {
             id,
             parent: None,
             placement,
-            kind: ItemKind::Tab(TabState::extension_owned()),
+            kind: ItemKind::Tab(Box::new(TabState::extension_owned())),
         })
     }
 
@@ -312,7 +312,32 @@ impl Items {
         if let Some(item) = self.items.get_mut(&id) {
             item.parent = None;
             item.placement = placement;
+            if !matches!(placement, Placement::Favorites { .. }) {
+                if let Some(tab) = item.tab_mut() {
+                    tab.custom_icon = None;
+                }
+            }
         }
+        true
+    }
+
+    /// Sets or clears an Essential's chosen mark. Every other tab refuses:
+    /// a regular tab shows its title, so it needs no mark of its own.
+    pub fn set_custom_icon(&mut self, id: ItemId, icon: Option<crate::spaces::SpaceIcon>) -> bool {
+        if icon.as_ref().is_some_and(|icon| !icon.valid()) {
+            return false;
+        }
+        let Some(item) = self
+            .items
+            .get_mut(&id)
+            .filter(|item| matches!(item.placement, Placement::Favorites { .. }))
+        else {
+            return false;
+        };
+        let Some(tab) = item.tab_mut() else {
+            return false;
+        };
+        tab.custom_icon = icon;
         true
     }
 
@@ -1107,7 +1132,7 @@ mod tests {
             id: id(10_000),
             parent: Some(parent),
             placement: today(),
-            kind: ItemKind::Tab(TabState::new()),
+            kind: ItemKind::Tab(Box::new(TabState::new())),
         }));
         assert_eq!(items.items.len(), crate::session::MAX_ITEM_TREE_DEPTH + 1);
     }
@@ -1366,13 +1391,13 @@ mod tests {
             id: id(2),
             parent: Some(id(1)),
             placement: today(),
-            kind: ItemKind::Tab(TabState::new()),
+            kind: ItemKind::Tab(Box::new(TabState::new())),
         }));
         assert!(!items.insert(Item {
             id: id(3),
             parent: Some(id(99)),
             placement: today(),
-            kind: ItemKind::Tab(TabState::new()),
+            kind: ItemKind::Tab(Box::new(TabState::new())),
         }));
     }
 
@@ -1384,7 +1409,7 @@ mod tests {
             id: id(11),
             parent: Some(f),
             placement: today(),
-            kind: ItemKind::Tab(TabState::new()),
+            kind: ItemKind::Tab(Box::new(TabState::new())),
         }));
         items.navigate(id(11), "example.com");
         assert!(items.insert_tab(id(12), today()));
@@ -1472,7 +1497,7 @@ mod tests {
                                 id: id(n),
                                 parent: Some(parent),
                                 placement: today(),
-                                kind: ItemKind::Tab(TabState::new()),
+                                kind: ItemKind::Tab(Box::new(TabState::new())),
                             };
                             if items.insert(item) {
                                 ids.push(id(n));

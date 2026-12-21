@@ -19,10 +19,12 @@
   import * as m from "$shared/i18n/messages";
   let props: ToolHostProps = $props();
 
-  const keys = $derived.by(() => {
-    const accelerator = keymap.all().find((entry) => entry.id === "bookmark.add")?.accelerator;
+  const keysFor = (id: string) => {
+    const accelerator = keymap.all().find((entry) => entry.id === id)?.accelerator;
     return accelerator ? acceleratorKeys(accelerator, IS_MAC).join(IS_MAC ? "" : "+") : null;
-  });
+  };
+  const keys = $derived(keysFor("bookmark.add"));
+  const allKeys = $derived(keysFor("bookmark.addAll"));
 </script>
 
 <ToolFrame {...props} caption={false} searchLabel={m.bookmarks_search()} scrolls={false}>
@@ -43,6 +45,16 @@
         <span class="ui-menu-icon"><Icon icon={BookmarkAdd02Icon} size={16} /></span>
         <span>{m.bookmarks_add_page()}</span>
         {#if keys}<span class="add-keys">{keys}</span>{/if}
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        class="ui-menu-item add-item"
+        onclick={() => void commands.runCommand("bookmark.addAll").catch(() => {})}
+      >
+        <span class="ui-menu-icon"><Icon icon={BookmarkAdd02Icon} size={16} /></span>
+        <span>{m.bookmarks_all_tabs()}</span>
+        {#if allKeys}<span class="add-keys">{allKeys}</span>{/if}
       </button>
       <button
         type="button"

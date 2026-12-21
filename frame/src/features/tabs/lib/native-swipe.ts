@@ -6,6 +6,8 @@ export type SwipeSink = {
   began: (dx: number, dy: number, time: number) => void;
   moved: (dx: number, dy: number, time: number) => void;
   lifted: () => void;
+  /** A whole swipe, as a mouse's back and forward buttons send over the column. */
+  nudge?: (step: 1 | -1) => void;
 };
 
 type Owner = { sink: SwipeSink };
@@ -15,6 +17,10 @@ let live = false;
 let listening: Promise<() => void> | null = null;
 
 function listen() {
+  window.addEventListener("zephium:swipe-nudge", (event) => {
+    const step = (event as CustomEvent<{ step?: unknown }>).detail?.step;
+    if (step === 1 || step === -1) owner?.sink.nudge?.(step);
+  });
   listening ??= events.swipeScroll.listen(({ payload }) => {
     const sink = owner?.sink;
     if (!sink) return;

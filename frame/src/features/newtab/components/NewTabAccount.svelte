@@ -3,6 +3,7 @@
   import type { accountFoot } from "$domain/account";
   import * as m from "$shared/i18n/messages";
   import AccountSummary from "$shared/ui/AccountSummary";
+  import { preferences } from "$domain/preferences";
   import Disclosure from "$shared/ui/Disclosure";
   import Icon from "$shared/ui/Icon";
 
@@ -29,6 +30,10 @@
   const name = $derived(named ? account.name : null);
   $effect(() => {
     if (!name) nameWidth = 0;
+  });
+  const showSignIn = $derived(preferences.value("ui.sign-in-prompts") !== "false");
+  $effect(() => {
+    if (!showSignIn) signInWidth = 0;
   });
   const fill = $derived(Math.min(100, Math.max(0, account.used ?? 0)));
   let broken = $state<string | null>(null);
@@ -116,7 +121,7 @@
       >
     </div>
   </Disclosure>
-{:else}
+{:else if showSignIn}
   <button
     type="button"
     class="sign-in"

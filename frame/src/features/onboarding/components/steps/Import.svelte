@@ -58,6 +58,7 @@
     ["duckduckgo", "DuckDuckGo"],
     ["bing", "Bing"],
     ["brave", "Brave"],
+    ["kagi", "Kagi"],
   ] as const;
   let engine = $derived(preferences.value("search.engine"));
   let at = $derived(ENGINES.findIndex(([id]) => id === engine));

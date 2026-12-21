@@ -860,6 +860,7 @@ fn tab_view(
         can_go_back: tab.can_go_back,
         can_go_forward: tab.can_go_forward,
         icon,
+        custom_icon: tab.custom_icon.as_ref().map(super::spaces::icon_view),
         capture: tab.capture.filter(|(_, state)| state.is_capturing()).map(
             |(navigation, state)| {
                 let device = |value| match value {

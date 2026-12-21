@@ -52,6 +52,11 @@ pub struct TabView {
     pub can_go_back: bool,
     pub can_go_forward: bool,
     pub icon: Option<IconRef>,
+    /// A mark the person chose for this Essential, shown instead of the
+    /// favicon. The title still names the tile.
+    #[serde(default)]
+    #[specta(optional)]
+    pub custom_icon: Option<SpaceIconView>,
     #[serde(default)]
     #[specta(optional)]
     pub capture: Option<MediaCaptureView>,
@@ -1126,6 +1131,15 @@ pub enum BookmarkCall {
         parent: Option<String>,
         title: String,
     },
+    /// Every folder, for choosing where a new folder goes.
+    Folders,
+    /// The focused window's regular web tabs, in tab order, into one new
+    /// folder named `title` under `parent`. Chrome names only the folder
+    /// and its destination; the shell alone names the tabs.
+    AddAllTabs {
+        parent: Option<String>,
+        title: String,
+    },
     /// A page added by hand; an empty `title` takes the page's site.
     AddLink {
         parent: Option<String>,
@@ -1163,7 +1177,12 @@ impl BookmarkCall {
             Self::AddFolder {
                 parent: at,
                 title: name,
+            }
+            | Self::AddAllTabs {
+                parent: at,
+                title: name,
             } => parent(at) && title(name),
+            Self::Folders => true,
             Self::AddLink {
                 parent: at,
                 title: name,

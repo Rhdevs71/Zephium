@@ -44,6 +44,14 @@
     pending: boolean;
     problem: "invalid" | "failed" | null;
   } | null>(null);
+  /** Bookmark All Tabs naming its folder; cancelling writes nothing. */
+  let savingAll = $state<{
+    name: string;
+    parent: string;
+    folders: BookmarkView[];
+    pending: boolean;
+    problem: boolean;
+  } | null>(null);
   /** The row a native menu was opened on; the menu is modal, so one at a time. */
   let menuTarget: BookmarkView | null = null;
   /** A link just deleted, kept long enough to put it back. */
@@ -117,6 +125,52 @@
     adding = null;
   }
 
+  async function openAll() {
+    confirming = null;
+    adding = null;
+    const owner = session;
+    const folders = await owner.folders();
+    if (owner !== session) return;
+    savingAll = {
+      name: m.bookmarks_all_tabs_name(),
+      parent: session.folder ?? "",
+      folders,
+      pending: false,
+      problem: false,
+    };
+  }
+
+  /** A folder's place in the tree, so same-named folders stay apart. */
+  function folderLabel(folder: BookmarkView, folders: BookmarkView[]) {
+    const parts = [folder.title];
+    let parent = folder.parent;
+    while (parent !== null) {
+      const above = folders.find((candidate) => candidate.id === parent);
+      if (!above) break;
+      parts.unshift(above.title);
+      parent = above.parent;
+    }
+    return parts.join(" / ");
+  }
+
+  async function submitAll() {
+    const form = savingAll;
+    if (!form || form.pending || !form.name.trim()) return;
+    form.pending = true;
+    form.problem = false;
+    const outcome = await session.addAllTabs(form.parent || null, form.name.trim());
+    form.pending = false;
+    if (savingAll !== form) return;
+    if (typeof outcome === "string") savingAll = null;
+    else form.problem = true;
+  }
+
+  function leaveAll(event: KeyboardEvent) {
+    if (event.key !== "Escape" || isComposing(event)) return;
+    event.stopPropagation();
+    savingAll = null;
+  }
+
   async function submitAdd() {
     const form = adding;
     if (!form || form.pending || !form.address.trim()) return;
@@ -138,6 +192,7 @@
       session = current;
       // Nothing a row was doing belongs to the profile that takes over.
       adding = null;
+      savingAll = null;
       renaming = null;
       confirming = null;
       deleted = null;
@@ -166,6 +221,7 @@
       const kind = compose.take();
       if (kind === "link") openAdd();
       else if (kind === "folder") void addFolder();
+      else if (kind === "all") void openAll();
     });
   });
 
@@ -428,6 +484,59 @@
           onkeydown={leaveAdd}
           pending={adding.pending}
           disabled={!adding.address.trim()}>{m.action_add()}</Button
+        >
+      </div>
+    </form>
+  {/if}
+
+  {#if savingAll}
+    <form
+      class="add"
+      aria-label={m.bookmarks_all_tabs()}
+      onsubmit={(event) => {
+        event.preventDefault();
+        void submitAll();
+      }}
+    >
+      <input
+        class="field"
+        aria-label={m.bookmarks_all_tabs_folder()}
+        placeholder={m.bookmarks_all_tabs_folder()}
+        maxlength={512}
+        bind:value={savingAll.name}
+        readonly={savingAll.pending}
+        onkeydown={leaveAll}
+        use:focusAndSelect
+      />
+      <select
+        class="field"
+        aria-label={m.bookmarks_all_tabs_destination()}
+        bind:value={savingAll.parent}
+        disabled={savingAll.pending}
+        onkeydown={leaveAll}
+      >
+        <option value="">{m.tool_bookmarks()}</option>
+        {#each savingAll.folders as folder (folder.id)}
+          <option value={folder.id}>{folderLabel(folder, savingAll.folders)}</option>
+        {/each}
+      </select>
+      {#if savingAll.problem}<p class="add-problem" role="alert">
+          {m.bookmarks_all_tabs_failed()}
+        </p>{/if}
+      <div class="add-actions">
+        <Button
+          size="compact"
+          variant="ghost"
+          onkeydown={leaveAll}
+          onclick={() => (savingAll = null)}>{m.action_cancel()}</Button
+        >
+        <Button
+          size="compact"
+          variant="primary"
+          type="submit"
+          onkeydown={leaveAll}
+          pending={savingAll.pending}
+          disabled={!savingAll.name.trim()}>{m.action_save()}</Button
         >
       </div>
     </form>

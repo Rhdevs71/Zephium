@@ -95,7 +95,10 @@ impl Keymap {
         let shown = self.work_pane_shown.load(Ordering::Acquire);
         self.resolved()
             .iter()
-            .filter(|command| command.id != "launcher.toggle")
+            // The undo alternate is dispatched only where no field or editor
+            // owns Ctrl/Cmd+Z; a page table cannot tell, so it never fires
+            // from one. Windows pages and macOS chrome check first.
+            .filter(|command| command.id != "launcher.toggle" && command.id != "tab.reopen.undo")
             .filter(|command| shown || command.group != Group::Work)
             .filter(|command| self.offers(command.id))
             .filter_map(|command| shortcut(command.id, command.accelerator.as_deref()?))
@@ -578,6 +581,22 @@ mod tests {
             .engine_table()
             .iter()
             .any(|s| s.id == "launcher.toggle"));
+    }
+
+    #[test]
+    fn undo_never_fires_from_a_page_table() {
+        // Ctrl/Cmd+Z belongs to the field or editor under it; only surfaces
+        // that can tell dispatch the reopen alternate.
+        let keymap = Keymap::default();
+        keymap.refresh_tables();
+        assert!(!keymap
+            .engine_table()
+            .iter()
+            .any(|s| s.id == "tab.reopen.undo"));
+        #[cfg(target_os = "macos")]
+        assert!(read(&keymap.key_table)
+            .iter()
+            .any(|(_, id)| *id == "tab.reopen.undo"));
     }
 
     #[test]

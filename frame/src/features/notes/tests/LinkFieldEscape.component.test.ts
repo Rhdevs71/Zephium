@@ -73,7 +73,7 @@ test("the address itself becomes the label at a caret", async () => {
   await field.fill("localhost:8080/guide");
   await page.getByRole("button", { name: "Link", exact: true }).click();
   await expect.element(field).not.toBeInTheDocument();
-  expect(read()).toContain("See the desk[localhost:8080/guide](https://localhost:8080/guide)");
+  expect(read()).toContain("See the desk[localhost:8080/guide](http://localhost:8080/guide)");
 });
 
 test("an invalid link can be corrected without losing the selection", async () => {

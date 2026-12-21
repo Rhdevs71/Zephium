@@ -3,6 +3,7 @@
   import { CubeIcon, Settings02Icon, UserCircleIcon, UserIcon } from "@hugeicons/core-free-icons";
   import { accountFoot, accountSession } from "$domain/account";
   import { keymap } from "$domain/keymap";
+  import { preferences } from "$domain/preferences";
   import { drawn, profiles } from "$domain/profiles";
   import { tabs } from "$domain/tabs";
   import { commands } from "$shared/ipc/bindings";
@@ -107,7 +108,7 @@
       </div>{/if}
   </div>
   <div class="rule" role="separator"></div>
-  {#if foot.available && !privately}
+  {#if foot.available && !privately && (foot.signedIn || preferences.value("ui.sign-in-prompts") !== "false")}
     {#if foot.signedIn}<button
         type="button"
         role="menuitem"

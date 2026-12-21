@@ -821,6 +821,7 @@ fn a_link_a_mini_page_opens_gets_its_own_mini_window() {
         .handle(Command::Engine(EngineEvent::NewWindowRequested {
             id: page,
             url: "https://popup.example/".into(),
+            background: false,
         }));
 
     let opened = mini.opened();
@@ -856,6 +857,7 @@ fn past_the_window_limit_a_mini_pages_link_opens_as_a_background_tab() {
         .handle(Command::Engine(EngineEvent::NewWindowRequested {
             id: page,
             url: "https://popup.example/".into(),
+            background: false,
         }));
 
     assert_eq!(mini.opened().len(), super::super::mini::MAX_MINI_WINDOWS);

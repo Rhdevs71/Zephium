@@ -2084,6 +2084,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             tabs_activate,
             tabs_close,
             tabs_set_essential,
+            tabs_set_icon,
             essentials_keep,
             essentials_release,
             profile_rename,
@@ -3247,6 +3248,39 @@ fn tabs_set_essential(
             essential,
             before,
         },
+    )
+}
+
+/// Sets or clears an Essential's chosen mark; the shell refuses every
+/// other tab and any mark that is not a curated symbol or one emoji.
+#[tauri::command]
+#[specta::specta]
+fn tabs_set_icon(
+    caller: WebviewWindow,
+    shell: State<'_, Handle>,
+    id: String,
+    icon: Option<zephium_ipc::SpaceIconView>,
+) -> zephium_ipc::OperationAdmission {
+    if !authorize(&caller, CallerPolicy::Main, "tabs_set_icon") || !bounded(&id, MAX_ITEM_ID_BYTES)
+    {
+        return rejected_operation();
+    }
+    let Some(id) = ItemId::parse(&id) else {
+        return rejected_operation();
+    };
+    let icon = icon.map(|icon| match icon {
+        zephium_ipc::SpaceIconView::Symbol { index } => {
+            zephium_core::spaces::SpaceIcon::Symbol(index)
+        }
+        zephium_ipc::SpaceIconView::Emoji { text } => zephium_core::spaces::SpaceIcon::Emoji(text),
+    });
+    if icon.as_ref().is_some_and(|icon| !icon.valid()) {
+        return rejected_operation();
+    }
+    dispatch_operation(
+        caller.app_handle(),
+        &shell,
+        Command::SetTabIcon { id, icon },
     )
 }
 
@@ -4499,6 +4533,14 @@ fn execute_tab_menu_action(
             rejected_operation()
         };
     }
+    if action == "changeIcon" {
+        // The picker is privileged chrome, with the Spaces symbols and emoji.
+        return if try_emit_to_privileged(app, MAIN_LABEL, EVENT_UI, &TAB_MENU_CHANGE_ICON_COMMAND) {
+            accepted_ui_operation()
+        } else {
+            rejected_operation()
+        };
+    }
     if action == "clearSiteData" {
         // The confirmation is privileged chrome: it names the site, and the
         // frame asks native to clear only after the person agrees.
@@ -4529,6 +4571,7 @@ fn execute_tab_menu_action(
         "bookmark" => dispatch_operation(app, &shell, tab_action(TabAction::Bookmark)),
         "closeOthers" => dispatch_operation(app, &shell, tab_action(TabAction::CloseOthers)),
         "closeBelow" => dispatch_operation(app, &shell, tab_action(TabAction::CloseBelow)),
+        "unload" => dispatch_operation(app, &shell, tab_action(TabAction::Unload)),
         "keep" => dispatch_operation(app, &shell, keep(true)),
         "stopCapture" => match capture {
             Some(navigation) => dispatch_operation(
@@ -4550,6 +4593,7 @@ fn execute_tab_menu_action(
             },
         ),
         "unkeep" => dispatch_operation(app, &shell, keep(false)),
+        "resetIcon" => dispatch_operation(app, &shell, Command::SetTabIcon { id, icon: None }),
         "split" => dispatch_operation(
             app,
             &shell,
@@ -5509,6 +5553,13 @@ fn search_shortcut_defaults(caller: WebviewWindow) -> Vec<zephium_core::search::
 }
 
 fn setting_value_for_frame(key: &str, stored: Option<String>) -> Option<String> {
+    if key == "search.kagi-token" {
+        // The frame learns only whether a token is saved, never the token.
+        return Some(match stored.as_deref() {
+            Some(value) if !value.is_empty() => "stored".to_owned(),
+            _ => String::new(),
+        });
+    }
     if key == "search.shortcuts" {
         return stored.map(|value| {
             if value.is_empty() {
@@ -6594,6 +6645,7 @@ fn build_menu(
         .build()?;
     let bookmarks = SubmenuBuilder::new(handle, menu_text::label("Bookmarks"))
         .item(&item("bookmark.add")?)
+        .item(&item("bookmark.addAll")?)
         .item(&item("tool.bookmarks")?)
         .build()?;
     let spaces = spaces::build_menu_section(handle, overrides)?;
@@ -6713,6 +6765,7 @@ fn build_add_menu(
 /// armed tab. Native code never handles page-derived text for the clipboard.
 const TAB_MENU_COPY_LINK_COMMAND: &str = "tab.copyLink";
 const TAB_MENU_CLEAR_SITE_DATA_COMMAND: &str = "tab.clearSiteData";
+const TAB_MENU_CHANGE_ICON_COMMAND: &str = "tab.changeIcon";
 
 /// Registry command delivered to the frame, which owns sidebar presentation.
 const SIDEBAR_COMPACT_COMMAND: &str = "sidebar.toggleCompact";
@@ -6738,7 +6791,7 @@ const BOOKMARK_MENU_ACTION_IDS: [&str; 6] = [
     "bookmarkmenu.removeFolder",
 ];
 
-const TAB_MENU_ACTION_IDS: [&str; 14] = [
+const TAB_MENU_ACTION_IDS: [&str; 17] = [
     "tabmenu.reload",
     "tabmenu.duplicate",
     "tabmenu.copyLink",
@@ -6753,8 +6806,14 @@ const TAB_MENU_ACTION_IDS: [&str; 14] = [
     "tabmenu.unmute",
     "tabmenu.stopCapture",
     "tabmenu.clearSiteData",
+    "tabmenu.unload",
+    "tabmenu.changeIcon",
+    "tabmenu.resetIcon",
 ];
 const TAB_MENU_CLEAR_SITE_DATA: usize = 13;
+const TAB_MENU_UNLOAD: usize = 14;
+const TAB_MENU_CHANGE_ICON: usize = 15;
+const TAB_MENU_RESET_ICON: usize = 16;
 
 /// What the tab menu can offer for the tab it opens on, as the sidebar sees
 /// it. Only availability: the shell checks every action again.
@@ -6764,6 +6823,8 @@ struct TabMenuContext {
     page: bool,
     can_split: bool,
     essential: bool,
+    /// The Essential already wears a chosen mark, so it can be reset.
+    custom_icon: bool,
     /// Other open tabs exist to close.
     others: bool,
     /// Open tabs follow this one.
@@ -6775,6 +6836,8 @@ struct TabMenuContext {
     /// Only what acts on the page's camera, microphone and sound, for the
     /// in-use indicator.
     media_only: bool,
+    /// A loaded background page the person may unload by hand.
+    can_unload: bool,
 }
 
 /// The collapsed rail puts navigation first, with Home when it has a page.
@@ -6961,6 +7024,13 @@ fn build_tab_menu(
     } else {
         item(4, "Add to Essentials", context.page)?
     };
+    let change_icon = context
+        .essential
+        .then(|| item(TAB_MENU_CHANGE_ICON, "Change Icon…", true))
+        .transpose()?;
+    let reset_icon = (context.essential && context.custom_icon)
+        .then(|| item(TAB_MENU_RESET_ICON, "Reset Icon", true))
+        .transpose()?;
     let split = item(6, "Open in Split View", context.can_split)?;
     let mute = if !zephium_engine::page_mute_supported() {
         None
@@ -6981,6 +7051,7 @@ fn build_tab_menu(
             .collect();
         return Menu::with_items(handle, &items);
     }
+    let unload = item(TAB_MENU_UNLOAD, "Unload Tab", context.can_unload)?;
     let second = PredefinedMenuItem::separator(handle)?;
     let close = item(7, "Close Tab", true)?;
     let others = item(8, "Close Other Tabs", context.others)?;
@@ -6994,8 +7065,14 @@ fn build_tab_menu(
         &clear_site_data,
         &first,
         &keep,
-        &split,
     ];
+    if let Some(change_icon) = &change_icon {
+        items.push(change_icon);
+    }
+    if let Some(reset_icon) = &reset_icon {
+        items.push(reset_icon);
+    }
+    items.push(&split);
     if let Some(move_to) = &move_to {
         items.push(move_to);
     }
@@ -7005,6 +7082,7 @@ fn build_tab_menu(
     if let Some(stop_capture) = &stop_capture {
         items.push(stop_capture);
     }
+    items.push(&unload);
     items.extend([
         &second as &dyn tauri::menu::IsMenuItem<tauri::Wry>,
         &close,
@@ -9754,7 +9832,10 @@ mod tests {
                 "tabmenu.mute",
                 "tabmenu.unmute",
                 "tabmenu.stopCapture",
-                "tabmenu.clearSiteData"
+                "tabmenu.clearSiteData",
+                "tabmenu.unload",
+                "tabmenu.changeIcon",
+                "tabmenu.resetIcon"
             ]
         );
         assert_eq!(

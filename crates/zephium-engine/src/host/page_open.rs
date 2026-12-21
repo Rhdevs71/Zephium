@@ -308,6 +308,11 @@ pub(super) fn windows_context_foreground(
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 pub(super) type BlockElementMenuAction = Rc<dyn Fn(NavigationActivity)>;
 
+/// What choosing "Open link in new tab" or its background twin runs: the
+/// address the native menu target named, and whether it stays behind.
+#[cfg(target_os = "windows")]
+pub(super) type OpenLinkMenuAction = Rc<dyn Fn(NavigationActivity, String, bool)>;
+
 #[cfg(target_os = "windows")]
 pub(super) fn filter_windows_context_menu(
     permit: &EventPermit,
@@ -316,6 +321,7 @@ pub(super) fn filter_windows_context_menu(
     controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
     args:&webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2ContextMenuRequestedEventArgs,
     block_element: &BlockElementMenuAction,
+    open_link: &OpenLinkMenuAction,
 ) -> bool {
     use windows::{core::PWSTR, Win32::System::Com::CoTaskMemFree};
     let Some(activity) = navigation.activity_snapshot() else {
@@ -365,6 +371,9 @@ pub(super) fn filter_windows_context_menu(
     // exact document in the foreground. Failing to add it never widens the
     // menu: the filtered native items still show without it.
     if navigation.activity_is_committed_web_page(activity) {
+        let _ = prepend_open_link_items(
+            permit, navigation, presented, controller, args, activity, open_link,
+        );
         let _ = append_block_element_item(
             permit,
             navigation,
@@ -377,6 +386,122 @@ pub(super) fn filter_windows_context_menu(
     }
     navigation.matches_activity(activity)
         && windows_context_foreground(permit, presented, controller)
+}
+
+/// The address a menu target would open, and whether it is an image: the
+/// link's own address when it has one, else an image's source. Only an
+/// ordinary web address is offered; anything else gets no entry.
+#[cfg(target_os = "windows")]
+fn windows_menu_target_address(
+    args: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2ContextMenuRequestedEventArgs,
+) -> Option<(String, bool)> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE;
+    use windows::{core::PWSTR, Win32::System::Com::CoTaskMemFree};
+
+    let target = unsafe { args.ContextMenuTarget() }.ok()?;
+    let read = |get: &dyn Fn(&mut PWSTR) -> windows::core::Result<()>| -> Option<String> {
+        let mut value = PWSTR::null();
+        if get(&mut value).is_err() || value.is_null() {
+            unsafe { CoTaskMemFree(Some(value.0.cast())) };
+            return None;
+        }
+        // Bounded before it is copied: an address past the bound is refused,
+        // never truncated into a different one.
+        let text = (0..=8192)
+            .find(|offset| unsafe { *value.0.add(*offset) } == 0)
+            .and_then(|len| {
+                String::from_utf16(unsafe { std::slice::from_raw_parts(value.0, len) }).ok()
+            });
+        unsafe { CoTaskMemFree(Some(value.0.cast())) };
+        text
+    };
+    let mut has_link = windows::core::BOOL::default();
+    if unsafe { target.HasLinkUri(&mut has_link) }.is_ok() && has_link.as_bool() {
+        let url = read(&|value| unsafe { target.LinkUri(value) })?;
+        return zephium_core::navigation::is_allowed(&url::Url::parse(&url).ok()?)
+            .then_some((url, false));
+    }
+    let mut kind = Default::default();
+    if unsafe { target.Kind(&mut kind) }.is_err()
+        || kind != COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_IMAGE
+    {
+        return None;
+    }
+    let mut has_source = windows::core::BOOL::default();
+    if unsafe { target.HasSourceUri(&mut has_source) }.is_err() || !has_source.as_bool() {
+        return None;
+    }
+    let url = read(&|value| unsafe { target.SourceUri(value) })?;
+    zephium_core::navigation::is_allowed(&url::Url::parse(&url).ok()?).then_some((url, true))
+}
+
+/// Puts "Open link in new tab" and "Open link in background tab" (or the
+/// image wording) at the head of an admitted menu, replacing the runtime's
+/// entries that promised a window. Choosing one rechecks the same
+/// foreground and document activity before the host callback runs.
+#[cfg(target_os = "windows")]
+fn prepend_open_link_items(
+    permit: &EventPermit,
+    navigation: &crate::navigation_epoch::NavigationEpochTracker,
+    presented: &std::sync::Arc<std::sync::atomic::AtomicBool>,
+    controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
+    args: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2ContextMenuRequestedEventArgs,
+    activity: NavigationActivity,
+    open_link: &OpenLinkMenuAction,
+) -> windows::core::Result<()> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2Environment9, ICoreWebView2_2, COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND,
+    };
+    use windows::core::{Interface, HSTRING};
+
+    let Some((url, image)) = windows_menu_target_address(args) else {
+        return Ok(());
+    };
+    let environment = unsafe {
+        controller
+            .CoreWebView2()?
+            .cast::<ICoreWebView2_2>()?
+            .Environment()?
+    }
+    .cast::<ICoreWebView2Environment9>()?;
+    let items = unsafe { args.MenuItems()? };
+    let labels = if image {
+        ["Open image in new tab", "Open image in background tab"]
+    } else {
+        ["Open link in new tab", "Open link in background tab"]
+    };
+    for (at, (label, background)) in labels.into_iter().zip([false, true]).enumerate() {
+        let item = unsafe {
+            environment.CreateContextMenuItem(
+                &HSTRING::from(label),
+                None,
+                COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND,
+            )?
+        };
+        let chosen_permit = permit.clone();
+        let chosen_navigation = navigation.clone();
+        let chosen_presented = presented.clone();
+        let chosen_controller = controller.clone();
+        let chosen = open_link.clone();
+        let chosen_url = url.clone();
+        let handler =
+            webview2_com::CustomItemSelectedEventHandler::create(Box::new(move |_, _| {
+                if chosen_navigation.activity_is_committed_web_page(activity)
+                    && windows_context_foreground(
+                        &chosen_permit,
+                        &chosen_presented,
+                        &chosen_controller,
+                    )
+                {
+                    chosen(activity, chosen_url.clone(), background);
+                }
+                Ok(())
+            }));
+        let mut token = Default::default();
+        unsafe { item.add_CustomItemSelected(&handler, &mut token)? };
+        unsafe { items.InsertValueAtIndex(at as u32, &item)? };
+    }
+    Ok(())
 }
 
 /// Appends "Block element…" to an admitted menu. The page gains no handler,
@@ -555,10 +680,9 @@ pub(super) fn windows_menu_item_allowed(name: &str) -> bool {
             // This is the runtime's unlocalized command name, including its typo.
             | "pictureInPciture"
             | "pictureInPicture"
-            | "openLinkInNewWindow"
-            | "openLinkInNewTab"
-            | "openImageInNewWindow"
-            | "openImageInNewTab"
+            // The runtime's open entries promise a window and open a tab,
+            // and lose the background choice; the host's own honest entries
+            // replace them after this filter.
             | "inspectElement"
             // WebView2 owns the installed extension's submenu and dispatch.
             // Keep it intact after the same foreground/document checks above.
@@ -581,6 +705,12 @@ mod tests {
             "savePageAs",
             "share",
             "unknownFutureCommand",
+            // Entries that promise a window and open a tab are replaced by
+            // the host's own, never admitted through the filter.
+            "openLinkInNewWindow",
+            "openLinkInNewTab",
+            "openImageInNewWindow",
+            "openImageInNewTab",
             // A custom item the runtime or an extension planted is denied;
             // the browser's own entry is appended by the host after this
             // filter, never admitted through it.
@@ -588,6 +718,30 @@ mod tests {
         ] {
             assert!(!windows_menu_item_allowed(name));
         }
+    }
+
+    #[test]
+    fn open_link_entries_are_honest_and_rechecked() {
+        let source = include_str!("page_open.rs");
+        let entry = source
+            .split("fn prepend_open_link_items(")
+            .nth(1)
+            .expect("windows open link entries")
+            .split("fn append_block_element_item(")
+            .next()
+            .expect("bounded open link entries");
+        for label in [
+            "Open link in new tab",
+            "Open link in background tab",
+            "Open image in new tab",
+            "Open image in background tab",
+        ] {
+            assert!(entry.contains(label), "{label}");
+        }
+        assert!(entry.contains("activity_is_committed_web_page(activity)"));
+        assert!(entry.contains("windows_context_foreground"));
+        assert!(!entry.contains("ExecuteScript"));
+        assert!(!entry.contains("postMessage"));
     }
 
     #[test]

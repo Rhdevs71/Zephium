@@ -11,11 +11,12 @@
   const loadNotesPage = () => import("$features/notes").then((notes) => notes.loadNotesPage());
   import LazyView from "$shared/ui/LazyView";
   import { commands, type TabView } from "$shared/ipc/bindings";
+  import { undoReopensTab } from "$shared/lib/keyboard";
   import { newTabImage } from "$session/newtab-background.svelte";
   import SkyLight from "./SkyLight.svelte";
   import RenderBoundary from "$shared/ui/RenderBoundary";
   import { loadClearSiteData, loadSettings } from "$features/settings";
-  import { EssentialTile } from "$features/essentials";
+  import { EssentialIconPicker, EssentialTile } from "$features/essentials";
   import { AddressField, SiteDetails, SiteHead, findInPage } from "$features/address";
   import { SidebarPagePermission } from "$features/permissions";
   import { Dock } from "$features/dock";
@@ -53,7 +54,7 @@
   import { loadLibraryPage } from "$features/library";
   import { loadHistoryPage } from "$features/history";
   import { loadSourcePage } from "$features/source";
-  import { bookmarkReveal } from "$features/bookmarks";
+  import { bookmarkCompose, bookmarkReveal } from "$features/bookmarks";
   import { loadTasksPage } from "$features/tasks";
   import { loadFocusCover, loadTimePage } from "$features/time";
   import { focus } from "$domain/time";
@@ -216,6 +217,15 @@
     if (splitting) finishSplit();
   }
 
+  // Ctrl/Cmd+Z in chrome reopens the closed tab, unless a field or editor
+  // owns the undo. On macOS the key monitor may already have consumed it;
+  // a reopen with nothing closed is a no-op either way.
+  function undoClosedTab(event: KeyboardEvent) {
+    if (event.defaultPrevented || !undoReopensTab(event)) return;
+    event.preventDefault();
+    void commands.runCommand("tab.reopen.undo").catch(() => {});
+  }
+
   $effect(() => {
     const scope = splitContext();
     if (splitting && scope !== splitScope) untrack(() => finishSplit(false));
@@ -353,6 +363,16 @@
   });
 
   let handledCommand = 0;
+  let iconPickerFor = $state<string | null>(null);
+  let iconPickerTab = $derived(tabs.tabs().find((tab) => tab.id === iconPickerFor));
+  $effect(() => {
+    if (!iconPickerFor) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") iconPickerFor = null;
+    };
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  });
   $effect(() => {
     const command = ui.uiCommand();
     if (command.seq === 0 || command.seq === handledCommand) return;
@@ -361,6 +381,7 @@
       if (command.id === "split.choose") chooseSplit();
       if (command.id === "tab.copyLink") void tabs.copyMenuTargetLink().then(linkCopied);
       if (command.id === "page.copyLink") void tabs.copyActiveLink().then(linkCopied);
+      if (command.id === "tab.changeIcon") iconPickerFor = tabs.takeMenuTargetId();
       if (command.id === "tab.clearSiteData") clearRequest.ask(tabs.takeMenuTargetUrl());
       if (command.id === "page.clearSiteData") clearRequest.ask(tabs.activeTab()?.url);
       if (command.id === "find.show") findInPage.show(tabs.activeId());
@@ -368,6 +389,10 @@
       if (command.id === "find.previous") findInPage.step(false, tabs.activeId());
       if (command.id.startsWith("bookmark.added=")) {
         bookmarkReveal.request(command.id.slice("bookmark.added=".length));
+        toolHost.open("bookmarks");
+      }
+      if (command.id === "bookmark.addAll") {
+        bookmarkCompose.request("all");
         toolHost.open("bookmarks");
       }
       if (command.id === "extensions.manage") void browserPage.open("extensions");
@@ -460,7 +485,12 @@
   }
 </script>
 
-<svelte:window onkeydowncapture={escapeSplit} />
+<svelte:window
+  onkeydowncapture={(event) => {
+    escapeSplit(event);
+    undoClosedTab(event);
+  }}
+/>
 
 <!-- The player of a tab playing behind the page in front; its code loads the
      first time there is one. -->
@@ -482,6 +512,10 @@
   data-private={incognito || undefined}
 >
   {#if !newTabImage()}<SkyLight shown={skyShown} />{/if}
+  {#if iconPickerTab}<EssentialIconPicker
+      tab={iconPickerTab}
+      onclose={() => (iconPickerFor = null)}
+    />{/if}
   <Sidebar
     >{#snippet browserBody(compact, sidebarVisible)}
       {#if compact && (inWork || besideRail)}
@@ -656,7 +690,10 @@
             loadingLabel={m.surface_loading()}
             failureLabel={m.surface_render_failed()}
             retryLabel={m.surface_retry()}
-            >{#snippet children(View)}<View site={focus.cover() ?? ""} />{/snippet}</LazyView
+            >{#snippet children(View)}<View
+                site={focus.cover() ?? ""}
+                profile={tabs.profile()?.id ?? "unbound"}
+              />{/snippet}</LazyView
           >
         </div>
       </main>

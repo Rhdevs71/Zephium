@@ -1,7 +1,13 @@
 import { listenAll } from "$shared/lib/lifecycle";
 import { forgetDrafts } from "$shared/lib/drafts";
 import { flushSync } from "svelte";
-import type { ItemsState, SpaceLookInputV1, TabMenuContext, TabView } from "$shared/ipc/bindings";
+import type {
+  ItemsState,
+  SpaceIconView,
+  SpaceLookInputV1,
+  TabMenuContext,
+  TabView,
+} from "$shared/ipc/bindings";
 import { settle } from "$domain/operations";
 import { commands } from "$shared/ipc/bindings";
 import { events } from "$shared/ipc/native-events";
@@ -191,11 +197,19 @@ function tabMenuContext(id: string, mediaOnly = false): TabMenuContext {
     page: (tab?.content ?? "web") === "web" && (tab?.url ?? null) !== null,
     can_split: canSplitWith(id),
     essential: state.nodes.some((node) => tabOf(node) === id && node.section === "favorites"),
+    custom_icon: tab?.custom_icon != null,
     others: open.some((candidate) => candidate !== id),
     below: at >= 0 && at < open.length - 1,
     muted: tab?.audio?.muted ?? false,
     capture: tab?.capture?.navigation_id ?? null,
     media_only: mediaOnly,
+    can_unload:
+      (tab?.content ?? "web") === "web" &&
+      (tab?.url ?? null) !== null &&
+      tab?.loading === false &&
+      (tab?.availability ?? null) === null &&
+      state.active !== id &&
+      !(state.split_group?.members.includes(id) ?? false),
   };
 }
 
@@ -215,6 +229,17 @@ export function openMediaMenu(id: string, x: number, y: number) {
 export function openChromeMenu(x: number, y: number, page: boolean) {
   void commands.chromeMenuPopup(x, y, page, canSplitActive());
 }
+
+/** The tab the menu was opened on, taken once, for the icon picker. */
+export function takeMenuTargetId(): string | null {
+  const id = menuTarget;
+  menuTarget = null;
+  return id;
+}
+
+/** Sets or clears an Essential's mark; native refuses every other tab. */
+export const setIcon = (id: string, icon: SpaceIconView | null) =>
+  settle(commands.tabsSetIcon(id, icon));
 
 export function copyMenuTargetLink(): Promise<boolean> {
   const id = menuTarget;

@@ -33,6 +33,7 @@ pub(crate) use contract_failure;
 
 mod actor;
 mod api;
+pub mod kagi_token;
 mod lookup;
 mod onboarding;
 pub mod profile_cleanup;

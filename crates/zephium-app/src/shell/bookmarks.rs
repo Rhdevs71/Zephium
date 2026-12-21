@@ -95,12 +95,30 @@ impl Shell {
             });
             return;
         }
+        // Bookmark All Tabs: chrome chose the folder name and destination,
+        // the shell names the tabs, so a forged call can only ever bookmark
+        // the focused window's own regular web tabs.
+        let work = match call {
+            BookmarkCall::AddAllTabs { parent, title } => {
+                let links = self.bookmarkable_window_tabs();
+                if links.is_empty() {
+                    done.finish(BookmarkResponse::Error {
+                        error: BookmarkError::Invalid,
+                    });
+                    return;
+                }
+                BookmarkWork::AddAll {
+                    parent,
+                    title,
+                    links,
+                }
+            }
+            call => BookmarkWork::Surface(call),
+        };
         let capacity = self.bookmarks.pending.len() >= MAX_PENDING_BOOKMARK_CALLS;
-        if let Err(Pending::Surface(done)) = self.queue_bookmarks(
-            expected_profile,
-            BookmarkWork::Surface(call),
-            Pending::Surface(done),
-        ) {
+        if let Err(Pending::Surface(done)) =
+            self.queue_bookmarks(expected_profile, work, Pending::Surface(done))
+        {
             done.finish(BookmarkResponse::Error {
                 error: if capacity {
                     BookmarkError::Capacity
@@ -144,6 +162,39 @@ impl Shell {
             Ok(()) => operation_result(OperationOutcome::Applied, OperationReason::MutationApplied),
             Err(_) => operation_result(OperationOutcome::Rejected, OperationReason::InvalidScope),
         }
+    }
+
+    /// The focused window's regular web tabs in tab order: the Today
+    /// section with folders opened in place, never Essentials or pinned
+    /// tabs, browser-owned pages, or a page with no storable address.
+    pub(super) fn bookmarkable_window_tabs(&self) -> Vec<(String, String)> {
+        let Some(window) = self.windows.focused() else {
+            return Vec::new();
+        };
+        if !self.bookmarks_writable(window.profile) {
+            return Vec::new();
+        }
+        self.regular_tabs(window.space)
+            .into_iter()
+            .filter_map(|id| self.items.tab(id))
+            .filter_map(|tab| {
+                let url = tab.url.as_ref()?;
+                (tab.content == zephium_core::item::TabContent::Web && navigation::is_allowed(url))
+                    .then(|| (tab.title.clone(), url.to_string()))
+            })
+            .take(zephium_core::bookmarks::MAX_FOLDER_LINKS)
+            .collect()
+    }
+
+    /// Bookmark All Tabs asks chrome for a folder name and destination;
+    /// nothing is written until chrome answers, so cancelling there leaves
+    /// bookmarks unchanged. With nothing eligible there is no question.
+    pub(super) fn operation_bookmark_all_tabs(&mut self) -> OperationDisposition {
+        if self.bookmarkable_window_tabs().is_empty() {
+            return operation_result(OperationOutcome::NoOp, OperationReason::InvalidScope);
+        }
+        (self.emit)(Projection::UiCommand("bookmark.addAll".into()));
+        operation_result(OperationOutcome::Applied, OperationReason::MutationApplied)
     }
 
     pub(super) fn on_bookmarks_read(

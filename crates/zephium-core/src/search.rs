@@ -15,6 +15,7 @@ pub enum SearchEngine {
     DuckDuckGo,
     Bing,
     Brave,
+    Kagi,
     Custom,
 }
 
@@ -25,6 +26,7 @@ impl SearchEngine {
             "duckduckgo" => Some(Self::DuckDuckGo),
             "bing" => Some(Self::Bing),
             "brave" => Some(Self::Brave),
+            "kagi" => Some(Self::Kagi),
             "custom" => Some(Self::Custom),
             _ => None,
         }
@@ -37,6 +39,7 @@ impl SearchEngine {
             Self::DuckDuckGo => "duckduckgo",
             Self::Bing => "bing",
             Self::Brave => "brave",
+            Self::Kagi => "kagi",
             Self::Custom => "custom",
         }
     }
@@ -47,6 +50,7 @@ impl SearchEngine {
             Self::DuckDuckGo => "DuckDuckGo",
             Self::Bing => "Bing",
             Self::Brave => "Brave Search",
+            Self::Kagi => "Kagi",
             Self::Custom => "Custom search",
         }
     }
@@ -59,6 +63,7 @@ impl SearchEngine {
             Self::DuckDuckGo => "https://duckduckgo.com/",
             Self::Bing => "https://www.bing.com/search",
             Self::Brave => "https://search.brave.com/search",
+            Self::Kagi => "https://kagi.com/search",
             Self::Custom => return None,
         };
         let mut url = Url::parse(base).ok()?;
@@ -79,6 +84,7 @@ impl SearchEngine {
             Self::DuckDuckGo => ("https://duckduckgo.com/ac/", "q", &[("type", "list")]),
             Self::Bing => ("https://www.bing.com/osjson.aspx", "query", &[]),
             Self::Brave => ("https://search.brave.com/api/suggest", "q", &[]),
+            Self::Kagi => ("https://kagi.com/api/autosuggest", "q", &[]),
             Self::Custom => return None,
         };
         let mut url = Url::parse(base).ok()?;
@@ -92,9 +98,27 @@ impl SearchEngine {
         Some(url)
     }
 
-    pub fn configured_search(self, query: &str, template: &str) -> Option<Url> {
+    /// A Kagi search carrying the person's session token when they saved
+    /// one; every other engine ignores it. The token is a credential: it
+    /// belongs in this URL and nowhere else — never in logs or diagnostics.
+    pub fn search_with_kagi_token(self, query: &str, kagi_token: &str) -> Option<Url> {
+        let mut url = self.search(query)?;
+        if self == Self::Kagi && !kagi_token.is_empty() {
+            // `search` already appended `q`; rebuild so the token leads, as
+            // Kagi's own session links spell it.
+            let phrase = query.trim().to_owned();
+            url.set_query(None);
+            let mut pairs = url.query_pairs_mut();
+            pairs.append_pair("token", kagi_token);
+            pairs.append_pair("q", &phrase);
+            drop(pairs);
+        }
+        navigation::is_allowed(&url).then_some(url)
+    }
+
+    pub fn configured_search(self, query: &str, template: &str, kagi_token: &str) -> Option<Url> {
         if self != Self::Custom {
-            return self.search(query);
+            return self.search_with_kagi_token(query, kagi_token);
         }
         navigation::search_query(query)?;
         if !valid_template(template) {
@@ -106,9 +130,9 @@ impl SearchEngine {
         navigation::is_allowed(&url).then_some(url)
     }
 
-    pub fn configured_classify(self, input: &str, template: &str) -> Option<Url> {
+    pub fn configured_classify(self, input: &str, template: &str, kagi_token: &str) -> Option<Url> {
         if navigation::is_query(input) {
-            self.configured_search(input, template)
+            self.configured_search(input, template, kagi_token)
         } else {
             navigation::classify(input)
         }
@@ -121,6 +145,35 @@ impl SearchEngine {
             navigation::classify(input)
         }
     }
+}
+
+/// The Kagi session token a pasted value carries: the raw token, or the
+/// `token` of a Kagi session link such as
+/// `https://kagi.com/search?token=…&q=%s`. Anything else is refused, so a
+/// stray URL or phrase can never be stored as a credential.
+pub fn normalize_kagi_token(value: &str) -> Option<String> {
+    let value = value.trim();
+    let token = if value.contains("://") {
+        let url = Url::parse(value).ok()?;
+        if url.scheme() != "https"
+            || url.host_str() != Some("kagi.com")
+            || !url.username().is_empty()
+            || url.password().is_some()
+        {
+            return None;
+        }
+        url.query_pairs()
+            .find(|(key, _)| key == "token")
+            .map(|(_, token)| token.into_owned())?
+    } else {
+        value.to_owned()
+    };
+    (!token.is_empty()
+        && token.len() <= 256
+        && token
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~')))
+    .then_some(token)
 }
 
 pub fn valid_template(template: &str) -> bool {
@@ -320,6 +373,7 @@ mod tests {
             SearchEngine::DuckDuckGo,
             SearchEngine::Bing,
             SearchEngine::Brave,
+            SearchEngine::Kagi,
         ] {
             let url = engine.suggestions(" rust book ").expect("named engine");
             assert_eq!(url.scheme(), "https");
@@ -334,6 +388,7 @@ mod tests {
             SearchEngine::DuckDuckGo,
             SearchEngine::Bing,
             SearchEngine::Brave,
+            SearchEngine::Kagi,
         ] {
             assert_eq!(SearchEngine::from_id(engine.id()), Some(engine));
             let url = engine.search("rust & svelte 日本").unwrap();
@@ -356,6 +411,68 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn kagi_searches_plain_or_with_its_session_token() {
+        assert_eq!(SearchEngine::from_id("kagi"), Some(SearchEngine::Kagi));
+        assert_eq!(
+            SearchEngine::Kagi.search("rust book").unwrap().as_str(),
+            "https://kagi.com/search?q=rust+book"
+        );
+        assert_eq!(
+            SearchEngine::Kagi
+                .search_with_kagi_token("rust book", "tok-123_ABC")
+                .unwrap()
+                .as_str(),
+            "https://kagi.com/search?token=tok-123_ABC&q=rust+book"
+        );
+        assert_eq!(
+            SearchEngine::Kagi
+                .configured_search("rust", "", "tok-123_ABC")
+                .unwrap()
+                .as_str(),
+            "https://kagi.com/search?token=tok-123_ABC&q=rust"
+        );
+        // The token never rides into another engine's URL.
+        assert_eq!(
+            SearchEngine::Brave
+                .search_with_kagi_token("rust", "tok-123_ABC")
+                .unwrap()
+                .as_str(),
+            "https://search.brave.com/search?q=rust"
+        );
+        assert_eq!(
+            SearchEngine::Kagi.suggestions("rust").unwrap().as_str(),
+            "https://kagi.com/api/autosuggest?q=rust"
+        );
+        assert!(is_search_url("https://kagi.com/search?q=rust"));
+    }
+
+    #[test]
+    fn a_kagi_token_is_a_raw_token_or_a_kagi_session_link() {
+        for (value, expected) in [
+            ("tok-123_ABC.def~", Some("tok-123_ABC.def~")),
+            ("  tok-123  ", Some("tok-123")),
+            (
+                "https://kagi.com/search?token=tok-123&q=%s",
+                Some("tok-123"),
+            ),
+            (
+                "https://kagi.com/search?q=rust&token=tok-123",
+                Some("tok-123"),
+            ),
+            ("", None),
+            ("two words", None),
+            ("tok&admin=true", None),
+            ("https://evil.example/search?token=tok-123", None),
+            ("http://kagi.com/search?token=tok-123", None),
+            ("https://user:pass@kagi.com/search?token=tok-123", None),
+            ("https://kagi.com/search?q=rust", None),
+        ] {
+            assert_eq!(normalize_kagi_token(value).as_deref(), expected, "{value}");
+        }
+        assert!(normalize_kagi_token(&"x".repeat(257)).is_none());
+    }
+
     #[test]
     fn relevance_prefers_exact_and_prefix_matches() {
         assert!(
@@ -498,20 +615,20 @@ mod policy_tests {
             assert!(!valid_template(bad));
         }
         let url = SearchEngine::Custom
-            .configured_search("a&admin=true", template)
+            .configured_search("a&admin=true", template, "")
             .unwrap();
         assert_eq!(url.query_pairs().count(), 1);
         assert_eq!(url.query_pairs().next().unwrap().1, "a&admin=true");
         assert_eq!(
             ShortcutRegistry::default()
-                .resolve("!d example.com", SearchEngine::DuckDuckGo, "")
+                .resolve("!d example.com", SearchEngine::DuckDuckGo, "", "")
                 .unwrap()
                 .host_str(),
             Some("duckduckgo.com")
         );
         assert_eq!(
             ShortcutRegistry::default()
-                .resolve("!g example.com", SearchEngine::DuckDuckGo, "")
+                .resolve("!g example.com", SearchEngine::DuckDuckGo, "", "")
                 .unwrap()
                 .host_str(),
             Some("www.google.com")
@@ -524,7 +641,13 @@ pub fn is_search_url(value: &str) -> bool {
     Url::parse(value).is_ok_and(|url| {
         matches!(
             url.host_str(),
-            Some("www.google.com" | "duckduckgo.com" | "www.bing.com" | "search.brave.com")
+            Some(
+                "www.google.com"
+                    | "duckduckgo.com"
+                    | "www.bing.com"
+                    | "search.brave.com"
+                    | "kagi.com"
+            )
         ) && url.query_pairs().any(|(key, _)| key == "q")
     })
 }

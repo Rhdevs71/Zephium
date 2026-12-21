@@ -889,7 +889,7 @@ mod product {
                 .unwrap_or_default();
             let template = self.1.app_setting("search.custom-url").unwrap_or_default();
             engine
-                .configured_search(query, &template)
+                .configured_search(query, &template, "")
                 .or_else(|| zephium_core::search::SearchEngine::default().search(query))
                 .map(String::from)
         }

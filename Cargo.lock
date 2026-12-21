@@ -7798,6 +7798,7 @@ dependencies = [
  "zephium-agent-runtime",
  "zephium-agentic",
  "zephium-core",
+ "zephium-credentials",
  "zephium-ipc",
  "zephium-mcp",
  "zephium-private-fs",
