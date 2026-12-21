@@ -260,7 +260,9 @@ export const commands = {
 	 *  Sets or clears an Essential's chosen mark; the shell refuses every
 	 *  other tab and any mark that is not a curated symbol or one emoji.
 	 */
-	tabsSetIcon: (id: string, icon: SpaceIconView | null) => __TAURI_INVOKE<OperationAdmission>("tabs_set_icon", { id, icon }),
+	tabsSetIcon: (id: string, icon:
+/**  An index into the frame's curated symbols. */
+{ kind: "symbol"; index: number } | { kind: "emoji"; text: string } | null) => __TAURI_INVOKE<OperationAdmission>("tabs_set_icon", { id, icon }),
 	/**
 	 *  Onboarding keeps a site by its catalog id; native owns the address and
 	 *  the mark, so chrome can never pin an arbitrary URL through this path.
