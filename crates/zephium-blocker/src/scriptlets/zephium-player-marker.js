@@ -1,4 +1,4 @@
-// Zephium's own scriptlet, run only from Zephium's built-in rules: puts a marker into YouTube's client user agent, which the player-request edits of uBlock Origin's quick fixes are keyed on, and moves to the next marker when the player holds a video with no buffer before it starts. A hold counts against a marker only when the held data came from a request the quick fixes edited, which their tag in the response's `path*=text` shows; other data, inlined in the page or fetched by YouTube ahead of a click, is retried with the same marker, at most twice per video. A player counts as trying to play while playing or buffering, or unstarted with its video asked to play, as after a consent dialog stopped it. A playlist's video is reloaded through the playlist when the player holds that list, so its place there is kept. The marker that last played is kept for the page's next videos; when every marker has held, the list starts over once, then the page is left unmarked. Every value YouTube may change is an argument: the markers in order, the hold's stats fields (`key=value`, `|`-separated), the stats that excuse it (`key^=prefix`), how long a hold lasts before the next marker, a Premium page's `path=value`, text that marks a playability error as a block, and the response's tag of an edited request, and the player event that announces a hold, which ends the wait at once, once per video, when the player's stats show the hold. See docs/adblock.md.
+// Zephium's own scriptlet, run only from Zephium's built-in rules: puts a marker into YouTube's client user agent, which the player-request edits of uBlock Origin's quick fixes are keyed on, and moves to the next marker when the player holds a video with no buffer before it starts. A hold counts against a marker only when the held data came from a request the quick fixes edited, which their tag in the response's `path*=text` shows; other data, inlined in the page or fetched by YouTube ahead of a click, is retried with the same marker, at most twice per video. A player counts as trying to play while playing or buffering, or unstarted with its video asked to play, as after a consent dialog stopped it. The marker that last played is kept for the page's next videos; when every marker has held, the list starts over once, then the page is left unmarked. Every value YouTube may change is an argument: the markers in order, the hold's stats fields (`key=value`, `|`-separated), the stats that excuse it (`key^=prefix`), how long a hold lasts before the next marker, a Premium page's `path=value`, text that marks a playability error as a block, and the response's tag of an edited request, and the player event that announces a hold, which ends the wait at once, once per video, when the player's stats show the hold. See docs/adblock.md.
 function zephiumPlayerMarker(markers, hold, excuse, holdMs, premium, blockText, requested, holdEvent) {
     const names = String(markers ?? '').split(/\s+/).filter((name) => /^[a-z0-9][a-z0-9-]*$/.test(name));
     const pairs = (spec, operator) => String(spec ?? '').split('|').map((pair) => {
@@ -113,10 +113,10 @@ function zephiumPlayerMarker(markers, hold, excuse, holdMs, premium, blockText, 
     const holds = (stats) => stats !== null && typeof stats === 'object'
         && held.every(([key, value]) => stats[key] === value)
         && !excused.some(([key, prefix]) => typeof stats[key] === 'string' && stats[key].startsWith(prefix));
-    // The response a refusal was last acted on: sampling sees the same
-    // UNPLAYABLE response until the reload it caused is answered, and acting
-    // on it again would burn every marker before any new data arrives.
-    let refusedResponse;
+    // The refusal last acted on, by content: sampling sees the same
+    // UNPLAYABLE response (not always the same object) until the reload
+    // is answered; acting again would burn every marker on it again.
+    let refusedKey;
     const refused = (player) => {
         if (blocked === '') {
             return false;
@@ -125,12 +125,14 @@ function zephiumPlayerMarker(markers, hold, excuse, holdMs, premium, blockText, 
             const response = player.getPlayerResponse?.();
             const status = response?.playabilityStatus;
             if (status?.status !== 'UNPLAYABLE' || !JSON.stringify(status).includes(blocked)) {
+                refusedKey = undefined;
                 return false;
             }
-            if (response === refusedResponse) {
+            const key = JSON.stringify([status, read(response, tagPath), response?.videoDetails?.videoId]);
+            if (key === refusedKey) {
                 return 'same';
             }
-            refusedResponse = response;
+            refusedKey = key;
             return true;
         } catch (e) {
             return false;
