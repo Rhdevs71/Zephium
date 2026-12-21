@@ -3118,7 +3118,9 @@ async fn translate_page(
         || match &action {
             zephium_ipc::TranslateAction::Apply { entries } => {
                 entries.len() > 200
-                    || entries.iter().any(|entry| entry.text.chars().count() > 1_000)
+                    || entries
+                        .iter()
+                        .any(|entry| entry.text.chars().count() > 1_000)
             }
             _ => false,
         }
