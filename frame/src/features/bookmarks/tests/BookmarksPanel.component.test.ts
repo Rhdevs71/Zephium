@@ -540,8 +540,7 @@ test("Escape from the add form consumes the key wherever focus sits in it", asyn
 
 test("bookmark all tabs asks a name and destination, and cancelling writes nothing", async () => {
   native.call.mockImplementation(async (_profile: string, call: BookmarkCall) => {
-    if (call.kind === "folders")
-      return { kind: "results", items: [view("1", "Reading", null, 2)] };
+    if (call.kind === "folders") return { kind: "results", items: [view("1", "Reading", null, 2)] };
     if (call.kind === "add_all_tabs") return { kind: "saved", id: "7" };
     return answer(call);
   });

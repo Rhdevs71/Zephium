@@ -4,6 +4,7 @@
   closes; the tile keeps the page title as its name either way.
 -->
 <script lang="ts">
+  import { untrack } from "svelte";
   import * as m from "$shared/i18n/messages";
   import { UnavailableIcon } from "@hugeicons/core-free-icons";
   import type { SpaceIconView, TabView } from "$shared/ipc/bindings";
@@ -13,7 +14,10 @@
 
   let { tab, onclose }: { tab: TabView; onclose: () => void } = $props();
 
-  let emoji = $state(tab.custom_icon?.kind === "emoji" ? tab.custom_icon.text : "");
+  // Seeded from the tab's current mark once, on open; typing owns it after.
+  let emoji = $state(
+    untrack(() => (tab.custom_icon?.kind === "emoji" ? tab.custom_icon.text : "")),
+  );
   let failed = $state(false);
 
   async function pick(icon: SpaceIconView | null) {

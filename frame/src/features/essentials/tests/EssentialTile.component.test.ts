@@ -127,7 +127,5 @@ test("a chosen mark replaces the favicon, and the title still names the tile", a
   expect(symbol.container.querySelector("button[data-plate] svg")).not.toBeNull();
   expect(
     symbol.getByRole("button", { name: "Mail", exact: true }).element().getAttribute("title"),
-  ).toBe(
-    "Mail",
-  );
+  ).toBe("Mail");
 });
