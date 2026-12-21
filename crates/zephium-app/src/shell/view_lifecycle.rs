@@ -1245,7 +1245,7 @@ impl Shell {
         self.residency.discard_probes.remove(&id);
         self.protect_discard_candidate(id);
         let effects = if let Some(input) = deferred_navigation {
-            self.items.navigate(id, &input)
+            self.navigate_item(id, &input)
         } else if recreate || self.discard_protected_leaves().contains(&id) {
             self.items.ensure_view(id)
         } else {
@@ -1287,7 +1287,7 @@ impl Shell {
         }
 
         let mut effects = if let Some(input) = deferred_navigation {
-            self.items.navigate(id, &input)
+            self.navigate_item(id, &input)
         } else if recreate || self.discard_protected_leaves().contains(&id) {
             self.items.ensure_view(id)
         } else {

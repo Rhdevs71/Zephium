@@ -276,6 +276,9 @@ pub struct Shell {
     audio_quiet: std::collections::HashSet<ItemId>,
     /// What each watched tab's media is doing, for the sidebar's player.
     media: zephium_core::media::MediaPlayers,
+    /// Tabs whose picture in picture the person asked the sidebar player to
+    /// end, and when. That exit is not a return to the tab.
+    media_pip_exits: std::collections::HashMap<ItemId, std::time::Instant>,
     divider: Option<GrabbedDivider>,
     private: Option<private::PrivateSession>,
     private_projected: (bool, Option<u32>),
@@ -554,6 +557,7 @@ impl Shell {
             zoom: ZoomState::default(),
             audio_quiet: std::collections::HashSet::new(),
             media: zephium_core::media::MediaPlayers::default(),
+            media_pip_exits: std::collections::HashMap::new(),
             divider: None,
             private: None,
             private_projected: (false, None),
