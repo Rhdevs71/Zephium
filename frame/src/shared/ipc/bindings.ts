@@ -442,7 +442,12 @@ export const commands = {
 	active: boolean,
 	selection: BlockerSelectionView | null,
 } | null, null>(__TAURI_INVOKE("blocker_picker", { context, action })),
-	translatePage: (context: BlockerSiteContext, action: TranslateAction) => typedError<TranslatePageView | null, null>(__TAURI_INVOKE("translate_page", { context, action })),
+	translatePage: (context: BlockerSiteContext, action: TranslateAction) => typedError<{
+	declared: string | null,
+	sample: string,
+	segments: TranslateSegmentView[],
+	applied: boolean,
+} | null, null>(__TAURI_INVOKE("translate_page", { context, action })),
 	blockerRetry: (failedGeneration: string) => __TAURI_INVOKE<OperationAdmission>("blocker_retry", { failedGeneration }),
 	blockerRefreshSources: () => __TAURI_INVOKE<OperationAdmission>("blocker_refresh_sources"),
 	profilesDelete: (profile: string) => __TAURI_INVOKE<OperationAdmission>("profiles_delete", { profile }),
@@ -1053,25 +1058,6 @@ export type BlockerFailure = "site_preferences_unavailable" | "generation_exhaus
 export type BlockerPhase = "unavailable" | "uninitialized" | "compiling" | "installing" | "ready" | "failed" | "retired";
 
 /**  Host-initiated picker controls, available only to privileged main chrome. */
-export type TranslateAction = { kind: "probe" } | { kind: "collect" } | { kind: "apply"; entries: TranslateEntry[] } | { kind: "restore" };
-
-export type TranslateEntry = {
-	id: number,
-	text: string,
-};
-
-export type TranslateSegmentView = {
-	id: number,
-	text: string,
-};
-
-export type TranslatePageView = {
-	declared: string | null,
-	sample: string,
-	segments: TranslateSegmentView[],
-	applied: boolean,
-};
-
 export type BlockerPickerAction = { kind: "start" } | { kind: "read"; session: string } | { kind: "preview"; session: string; enabled: boolean } | { kind: "stop"; session: string };
 
 export type BlockerPickerView = {
@@ -3642,6 +3628,30 @@ export type TimeResponse = { kind: "report"; buckets: TimeBucketView[];
 previous: TimeBucketView; sites: SiteTimeView[] } | { kind: "focus_days"; days: FocusDayView[] } | { kind: "error"; error: TimeError };
 
 export type ToolKind = "notes" | "tasks" | "ai" | "history" | "downloads" | "bookmarks" | "time";
+
+/**
+ *  Host-initiated page translation, privileged main chrome only. The frame
+ *  never supplies page-world code; apply carries bounded translation text
+ *  gathered after explicit consent.
+ */
+export type TranslateAction = { kind: "probe" } | { kind: "collect" } | { kind: "apply"; entries: TranslateEntry[] } | { kind: "restore" };
+
+export type TranslateEntry = {
+	id: number,
+	text: string,
+};
+
+export type TranslatePageView = {
+	declared: string | null,
+	sample: string,
+	segments: TranslateSegmentView[],
+	applied: boolean,
+};
+
+export type TranslateSegmentView = {
+	id: number,
+	text: string,
+};
 
 export type TriggerChange = { type: "applied"; trigger: LauncherTrigger } | { type: "rejected"; reason: Rejection; trigger: LauncherTrigger };
 
