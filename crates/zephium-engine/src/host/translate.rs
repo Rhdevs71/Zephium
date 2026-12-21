@@ -42,6 +42,7 @@ impl EngineHost {
                 return;
             };
             let result = parse_result(&text);
+            let url = url.clone();
             let _ = try_with(move |host| {
                 // The document must still be the committed one we scripted.
                 let still = host
