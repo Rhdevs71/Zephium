@@ -2,6 +2,8 @@
 //! context must match, as with the element picker; entries are bounded
 //! before any script is built.
 use super::*;
+use zephium_core::blocker::BlockerSite;
+use zephium_ipc::BlockerSiteContext;
 
 impl Shell {
     pub(in crate::shell) fn translate_page(
