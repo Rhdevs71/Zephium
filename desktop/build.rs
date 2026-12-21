@@ -8,10 +8,10 @@ mod foreground_probe_config;
 mod navigation_probe_config;
 
 const MAIN_LABEL: &str = "main";
-const LINUX_APP_ID: &str = "app.zephium";
-const DEVELOPMENT_IDENTIFIER: &str = "app.zephium.dev";
+const LINUX_APP_ID: &str = "app.basunanda";
+const DEVELOPMENT_IDENTIFIER: &str = "app.basunanda.dev";
 const PROTECTION_QA_PROFILE: &str = "protection-qa";
-const LINUX_DESKTOP_TEMPLATE: &str = "linux/zephium.desktop.hbs";
+const LINUX_DESKTOP_TEMPLATE: &str = "linux/basunanda.desktop.hbs";
 const PACKAGE_LICENSE: &str = "MPL-2.0 AND CC-BY-SA-3.0 AND GPL-3.0-only";
 const LEGAL_RESOURCES: [(&str, &str); 4] = [
     ("../LICENSE", "licenses/Zephium-MPL-2.0.txt"),
@@ -372,9 +372,9 @@ fn validate_linux_desktop_template(path: &Path) -> io::Result<()> {
     // `%U` is how the desktop hands a clicked link to the default browser.
     for exact in [
         "Exec={{exec}} %U",
-        "StartupWMClass=app.zephium",
+        "StartupWMClass=app.basunanda",
         "Icon={{icon}}",
-        "Name=Zephium",
+        "Name=Basunanda",
         "Terminal=false",
         "Type=Application",
     ] {
