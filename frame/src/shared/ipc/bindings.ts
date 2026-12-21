@@ -257,6 +257,11 @@ export const commands = {
 	tabsClose: (id: string) => __TAURI_INVOKE<OperationAdmission>("tabs_close", { id }),
 	tabsSetEssential: (id: string, essential: boolean, before: string | null) => __TAURI_INVOKE<OperationAdmission>("tabs_set_essential", { id, essential, before }),
 	/**
+	 *  Sets or clears an Essential's chosen mark; the shell refuses every
+	 *  other tab and any mark that is not a curated symbol or one emoji.
+	 */
+	tabsSetIcon: (id: string, icon: SpaceIconView | null) => __TAURI_INVOKE<OperationAdmission>("tabs_set_icon", { id, icon }),
+	/**
 	 *  Onboarding keeps a site by its catalog id; native owns the address and
 	 *  the mark, so chrome can never pin an arbitrary URL through this path.
 	 */
@@ -1220,6 +1225,14 @@ export type BookmarkCall =
 { kind: "list"; folder: string | null } |
 /**  The listing of whichever folder holds `id`, so it can be shown in place. */
 { kind: "reveal"; id: string } | { kind: "search"; query: string } | { kind: "add_folder"; parent: string | null; title: string } |
+/**  Every folder, for choosing where a new folder goes. */
+{ kind: "folders" } |
+/**
+ *  The focused window's regular web tabs, in tab order, into one new
+ *  folder named `title` under `parent`. Chrome names only the folder
+ *  and its destination; the shell alone names the tabs.
+ */
+{ kind: "add_all_tabs"; parent: string | null; title: string } |
 /**  A page added by hand; an empty `title` takes the page's site. */
 { kind: "add_link"; parent: string | null; title: string; url: string } | { kind: "rename"; id: string; title: string } |
 /**  Moves `id` into `parent` at `index` among its new siblings. */
@@ -3104,7 +3117,7 @@ export type SearchContext = {
 	space_id: string,
 };
 
-export type SearchEngine = "google" | "duckduckgo" | "bing" | "brave" | "custom";
+export type SearchEngine = "google" | "duckduckgo" | "bing" | "brave" | "kagi" | "custom";
 
 export type SearchResult = {
 	kind: string,
@@ -3383,6 +3396,8 @@ export type TabMenuContext = {
 	page: boolean,
 	can_split: boolean,
 	essential: boolean,
+	/**  The Essential already wears a chosen mark, so it can be reset. */
+	custom_icon: boolean,
 	/**  Other open tabs exist to close. */
 	others: boolean,
 	/**  Open tabs follow this one. */
@@ -3396,6 +3411,8 @@ export type TabMenuContext = {
 	 *  in-use indicator.
 	 */
 	media_only: boolean,
+	/**  A loaded background page the person may unload by hand. */
+	can_unload: boolean,
 };
 
 export type TabSwitcherAction = { type: "step"; reverse: boolean } | { type: "select"; index: number } | { type: "commit" } | { type: "cancel" } | { type: "close" } |
@@ -3459,6 +3476,11 @@ export type TabView = {
 	can_go_back: boolean,
 	can_go_forward: boolean,
 	icon: IconRef | null,
+	/**
+	 *  A mark the person chose for this Essential, shown instead of the
+	 *  favicon. The title still names the tile.
+	 */
+	custom_icon?: SpaceIconView | null,
 	capture?: MediaCaptureView | null,
 	/**
 	 *  The page's zoom in whole percent, while the tab has a page to zoom. It

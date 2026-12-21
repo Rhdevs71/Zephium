@@ -362,7 +362,7 @@ pub fn restore(state: SessionState) -> Restored {
                 tab.custom_icon = custom_icon.filter(|icon| {
                     icon.valid() && matches!(i.placement, Placement::Favorites { .. })
                 });
-                ItemKind::Tab(tab)
+                ItemKind::Tab(Box::new(tab))
             }
             PersistedKind::BrowserTab { page } => {
                 let Placement::Space { space, .. } = i.placement else {
@@ -374,7 +374,7 @@ pub fn restore(state: SessionState) -> Restored {
                 {
                     continue;
                 }
-                ItemKind::Tab(TabState::browser_owned(page))
+                ItemKind::Tab(Box::new(TabState::browser_owned(page)))
             }
         };
         // insert() enforces parent existence and placement consistency; DFS

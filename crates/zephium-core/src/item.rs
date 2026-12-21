@@ -253,7 +253,7 @@ impl TabState {
 #[derive(Clone, Debug)]
 pub enum ItemKind {
     Folder { name: String },
-    Tab(TabState),
+    Tab(Box<TabState>),
 }
 
 #[derive(Clone, Debug)]
@@ -267,15 +267,27 @@ pub struct Item {
 impl Item {
     pub fn tab(&self) -> Option<&TabState> {
         match &self.kind {
-            ItemKind::Tab(t) => Some(t),
+            ItemKind::Tab(t) => Some(t.as_ref()),
             ItemKind::Folder { .. } => None,
         }
     }
 
     pub(crate) fn tab_mut(&mut self) -> Option<&mut TabState> {
         match &mut self.kind {
-            ItemKind::Tab(t) => Some(t),
+            ItemKind::Tab(t) => Some(t.as_mut()),
             ItemKind::Folder { .. } => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ItemKind;
+
+    #[test]
+    fn item_kind_stays_small_enough_for_folder_items() {
+        // TabState is large; boxing it keeps folder items from paying for it
+        // and keeps clippy::large_enum_variant quiet.
+        assert!(std::mem::size_of::<ItemKind>() <= 32);
     }
 }
