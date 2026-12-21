@@ -1304,5 +1304,13 @@
   "settings_fullscreen_sidebar_desc": "Kolom menyingkir dan kembali dari tepi kiri. Matikan untuk tetap menampilkannya.",
   "settings_private_disguise": "Samarkan tab pribadi",
   "settings_private_disguise_desc": "Baris tab pribadi menampilkan label netral alih-alih judul dan ikon halaman.",
-  "private_tab_disguised": "Tab pribadi"
+  "private_tab_disguised": "Tab pribadi",
+  "about_group_licenses": "Lisensi",
+  "about_licenses_adaptation": "Basunanda adalah adaptasi mandiri dari browser Zephium. Ini bukan rilis resmi Zephium.",
+  "about_licenses_zephium": "Zephium adalah perangkat lunak bebas berlisensi Mozilla Public License 2.0. Teks lisensi lengkap disertakan dalam aplikasi ini, dan file MPL yang diubah tetap MPL dengan sumber tersedia.",
+  "about_licenses_blocker_title": "Daftar pemblokir",
+  "about_licenses_blocker": "Daftar filter dipakai di bawah CC BY-SA 3.0 dan GPL-3.0; teks lisensi dan pemberitahuannya disertakan dalam aplikasi ini.",
+  "ntp_gradient_basunanda": "Basunanda (caping)",
+  "ntp_wallpaper_basunanda": "Basunanda (wallpaper)",
+  "look_accent_basunanda": "Aksen Basunanda"
 }
