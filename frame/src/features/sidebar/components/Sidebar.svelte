@@ -121,8 +121,7 @@
   // returns on the left-edge peek, unless the person chose to keep it.
   // Work keeps its rail; its canvas is the destination, not a page.
   $effect(() => {
-    const hide =
-      fullscreen() && !inWork && preferences.value("ui.fullscreen-sidebar") !== "keep";
+    const hide = fullscreen() && !inWork && preferences.value("ui.fullscreen-sidebar") !== "keep";
     untrack(() => setFullscreenHidden(hide));
   });
   onDestroy(() => setFullscreenHidden(false));
