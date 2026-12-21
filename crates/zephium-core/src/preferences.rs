@@ -42,6 +42,7 @@ pub const KEYS: &[&str] = &[
     "tabs.restore-session",
     "ui.sign-in-prompts",
     "ui.mode-switch",
+    "ui.pinned-extensions",
     "tabs.startup-pages",
     "tabs.home",
     "tabs.new-page",
@@ -232,7 +233,15 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
             value,
             "auto" | "liquid_glass" | "vibrancy" | "acrylic" | "mica" | "mica_alt" | "none"
         ),
-        "ui.newtab-background" => matches!(value, "sky" | "image"),
+        "ui.newtab-background" => matches!(
+            value,
+            "sky"
+                | "image"
+                | "gradient-aurora"
+                | "gradient-dusk"
+                | "gradient-ocean"
+                | "gradient-ember"
+        ),
         // An admitted local blob, never a URL or a filesystem path. The media
         // protocol resolves it only inside the current profile's store.
         "ui.newtab-image" => {
@@ -245,7 +254,7 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         "ui.newtab-clock-format" => matches!(value, "system" | "12h" | "24h"),
         "ui.tab-layout" => matches!(value, "vertical" | "horizontal"),
         "ui.language" => LANGUAGES.contains(&value),
-        "ui.density" => matches!(value, "comfortable" | "compact"),
+        "ui.density" => matches!(value, "comfortable" | "compact" | "spacious"),
         // Retired for `ui.font-size`; still read once, by `migrations`.
         "ui.text-size" => matches!(value, "small" | "default" | "large"),
         "ui.theme" => crate::theme::theme_allowed(value),
@@ -361,6 +370,7 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         | "privacy.smartscreen"
         | "ui.sign-in-prompts"
         | "ui.mode-switch"
+        | "ui.pinned-extensions"
         | "focus.breaks" => {
             matches!(value, "true" | "false")
         }
@@ -414,10 +424,18 @@ mod tests {
             assert!(value_allowed(key, "false"));
             assert!(!value_allowed(key, "1"));
         }
-        for value in ["sky", "image"] {
+        for value in [
+            "sky",
+            "image",
+            "gradient-aurora",
+            "gradient-dusk",
+            "gradient-ocean",
+            "gradient-ember",
+        ] {
             assert!(value_allowed("ui.newtab-background", value));
         }
         assert!(!value_allowed("ui.newtab-background", "gradient"));
+        assert!(!value_allowed("ui.newtab-background", "gradient-neon"));
         assert!(KEYS.contains(&"ui.newtab-background"));
         assert!(KEYS.contains(&"ui.newtab-image"));
         assert!(value_allowed("ui.newtab-image", ""));
@@ -564,6 +582,12 @@ mod tests {
         assert!(!value_allowed("tabs.startup", "pagez"));
         assert!(value_allowed("ui.text-size", "large"));
         assert!(value_allowed("ui.tab-layout", "horizontal"));
+        for density in ["comfortable", "compact", "spacious"] {
+            assert!(value_allowed("ui.density", density), "{density}");
+        }
+        assert!(KEYS.contains(&"ui.pinned-extensions"));
+        assert!(value_allowed("ui.pinned-extensions", "true"));
+        assert!(value_allowed("ui.pinned-extensions", "false"));
         assert!(value_allowed("onboarding", "done"));
         for key in ["ai.enabled", "work.enabled", "work.screenshots"] {
             assert!(KEYS.contains(&key));
@@ -583,6 +607,7 @@ mod tests {
             ("appearance", "sepia"),
             ("ui.language", "klingon"),
             ("ui.density", "tight"),
+            ("ui.pinned-extensions", "yes"),
             ("tabs.new-position", "start"),
             ("tabs.switch-to-open", "maybe"),
             ("ui.tab-layout", "diagonal"),

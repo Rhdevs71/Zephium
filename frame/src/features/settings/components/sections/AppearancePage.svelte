@@ -219,6 +219,7 @@
 <SettingsGroup title={m.look_advanced()}>
   <PreferenceSwitch id="appearance.sign-in-prompts" preference="ui.sign-in-prompts" />
   <PreferenceSwitch id="appearance.mode-switch" preference="ui.mode-switch" />
+  <PreferenceSwitch id="appearance.pinned-extensions" preference="ui.pinned-extensions" />
   <PreferenceSelect id="appearance.density" preference="ui.density" />
   <SettingsRow
     settingId="appearance.fullscreen-sidebar"

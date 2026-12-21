@@ -28,6 +28,17 @@
     { id: "fg", label: m.look_foreground },
   ] as const;
 
+  const accentNames: Record<string, () => string> = {
+    graphite: m.look_accent_graphite,
+    sky: m.look_accent_sky,
+    sage: m.look_accent_sage,
+    rose: m.look_accent_rose,
+    amber: m.look_accent_amber,
+    teal: m.look_accent_teal,
+    lavender: m.look_accent_lavender,
+    orchid: m.look_accent_orchid,
+  };
+
   let custom = $derived(editor.selected === palette.CUSTOM_THEME);
   let origin = $derived(editor.current.from ? palette.preset(editor.current.from) : undefined);
 
@@ -67,6 +78,28 @@
       { value: "dark", label: m.theme_dark() },
     ]}
   />
+</SettingsRow>
+<SettingsRow
+  settingId="appearance.accent"
+  title={m.look_accent_quick()}
+  description={m.look_accent_desc()}
+>
+  <div class="accents" role="group" aria-label={m.look_accent_quick()}>
+    {#each palette.ACCENT_PRESETS as preset (preset.id)}
+      {@const active =
+        editor.current.light.accent === preset.light && editor.current.dark.accent === preset.dark}
+      <button
+        type="button"
+        class="swatch"
+        class:active
+        style:background={`linear-gradient(135deg, ${preset.light} 50%, ${preset.dark} 50%)`}
+        aria-label={accentNames[preset.id]?.() ?? preset.id}
+        aria-pressed={active}
+        title={accentNames[preset.id]?.() ?? preset.id}
+        onclick={() => editor.setAccent(preset.light, preset.dark)}
+      ></button>
+    {/each}
+  </div>
 </SettingsRow>
 {#each fields as field (field.id)}
   <SettingsRow title={field.label()}>
@@ -140,6 +173,41 @@
 <style>
   .slider {
     width: 240px;
+  }
+
+  .accents {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  /* Half light accent, half dark: the pair one tap applies. */
+  .swatch {
+    inline-size: 28px;
+    block-size: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-capsule);
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
+    cursor: default;
+    outline: none;
+  }
+
+  .swatch:hover {
+    box-shadow: inset 0 0 0 1px var(--color-text);
+  }
+
+  .swatch.active {
+    box-shadow:
+      inset 0 0 0 1px var(--color-border-strong),
+      0 0 0 2px var(--color-surface),
+      0 0 0 4px var(--color-accent);
+  }
+
+  .swatch:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
   }
 
   .actions {

@@ -100,6 +100,15 @@ export function createThemeEditor() {
       const from = base();
       show({ ...from, [mode]: { ...from[mode], [field]: hex } });
     },
+    /** A quick accent: both modes at once, background and foreground kept. */
+    setAccent(light: string, dark: string) {
+      const from = base();
+      show({
+        ...from,
+        light: { ...from.light, accent: light },
+        dark: { ...from.dark, accent: dark },
+      });
+    },
     setContrast(value: number) {
       draftLevel = value;
       failed = false;

@@ -116,6 +116,18 @@ export const fields = {
     description: m.look_editing_desc,
     initial: "",
   },
+  "appearance.accent": {
+    section: "appearance",
+    label: m.look_accent_quick,
+    description: m.look_accent_desc,
+    initial: "",
+  },
+  "appearance.pinned-extensions": {
+    section: "appearance",
+    label: m.pref_appearance_pinned_extensions,
+    description: m.pref_appearance_pinned_extensions_help,
+    initial: true,
+  },
   "appearance.contrast": {
     section: "appearance",
     label: m.look_contrast,
@@ -240,6 +252,7 @@ export const fields = {
     options: [
       { value: "comfortable", label: m.pref_appearance_density_option_0 },
       { value: "compact", label: m.pref_appearance_density_option_1 },
+      { value: "spacious", label: m.pref_appearance_density_option_2 },
     ],
   },
   "ntp.page": {
@@ -255,6 +268,10 @@ export const fields = {
     initial: "sky",
     options: [
       { value: "sky", label: m.ntp_sky },
+      { value: "gradient-aurora", label: m.ntp_gradient_aurora },
+      { value: "gradient-dusk", label: m.ntp_gradient_dusk },
+      { value: "gradient-ocean", label: m.ntp_gradient_ocean },
+      { value: "gradient-ember", label: m.ntp_gradient_ember },
       { value: "image", label: m.ntp_own_image },
     ],
   },

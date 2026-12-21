@@ -147,6 +147,20 @@ export function isDefaultTheme(
 
 export const forkOf = (entry: Preset): ThemeSpec => specOf(entry);
 
+/** Quick accents: one tap sets the theme's accent in both modes, keeping
+ *  its background and foreground. A custom colour stays the accent well's. */
+export type AccentPreset = { id: string; light: string; dark: string };
+export const ACCENT_PRESETS: readonly AccentPreset[] = [
+  { id: "graphite", light: "#222226", dark: "#ededf0" },
+  { id: "sky", light: "#3b82e6", dark: "#7fb3f5" },
+  { id: "sage", light: "#2f8a5e", dark: "#86c9a4" },
+  { id: "rose", light: "#d2545e", dark: "#ee8f95" },
+  { id: "amber", light: "#a5680f", dark: "#e9b872" },
+  { id: "teal", light: "#188a84", dark: "#6fc6c1" },
+  { id: "lavender", light: "#6e5bd6", dark: "#b3a4f2" },
+  { id: "orchid", light: "#b14fa9", dark: "#dc9ad8" },
+];
+
 function channels(hex: string): [number, number, number] {
   const value = Number.parseInt(hex.slice(1), 16);
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255];

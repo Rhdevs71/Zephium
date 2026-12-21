@@ -45,6 +45,7 @@ const defaults = {
   "tabs.restore-session": "true",
   "ui.sign-in-prompts": "true",
   "ui.mode-switch": "true",
+  "ui.pinned-extensions": "true",
   "tabs.startup-pages": "",
   "tabs.home": "",
   "tabs.new-page": "",

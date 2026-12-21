@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ACCENT_PRESETS,
   contrastOf,
   decodeShare,
   encodeShare,
@@ -87,6 +88,23 @@ describe("theme storage", () => {
     expect(contrastOf("0")).toBe(0);
     expect(contrastOf("100")).toBe(100);
     for (const text of ["", "101", "050", "5.5", "-1"]) expect(contrastOf(text)).toBe(50);
+  });
+
+  it("offers quick accents as storable light and dark pairs", () => {
+    expect(new Set(ACCENT_PRESETS.map((entry) => entry.id)).size).toBe(ACCENT_PRESETS.length);
+    for (const entry of ACCENT_PRESETS) {
+      const spec = {
+        light: { ...nord.light, accent: entry.light },
+        dark: { ...nord.dark, accent: entry.dark },
+      };
+      expect(parseTheme(serializeTheme(spec))).toEqual(spec);
+    }
+    // Graphite is the default theme's own accent, so it undoes a quick pick.
+    expect(ACCENT_PRESETS[0]).toEqual({
+      id: "graphite",
+      light: preset("zephium")!.light.accent,
+      dark: preset("zephium")!.dark.accent,
+    });
   });
 
   it("sets ink on an accent that reads against it", () => {

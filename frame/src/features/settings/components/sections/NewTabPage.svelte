@@ -115,6 +115,10 @@
       disabled={busy}
       options={[
         { value: "sky", label: m.ntp_sky() },
+        { value: "gradient-aurora", label: m.ntp_gradient_aurora() },
+        { value: "gradient-dusk", label: m.ntp_gradient_dusk() },
+        { value: "gradient-ocean", label: m.ntp_gradient_ocean() },
+        { value: "gradient-ember", label: m.ntp_gradient_ember() },
         { value: "image", label: m.ntp_own_image(), disabled: unreadImage },
       ]}
     />
