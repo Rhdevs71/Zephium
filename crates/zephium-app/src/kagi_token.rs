@@ -56,14 +56,14 @@ pub fn clear() -> bool {
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
+#[cfg(all(any(target_os = "macos", target_os = "windows"), not(test)))]
 mod platform {
     use super::ITEM;
 
     pub fn read() -> Option<String> {
         let _turn = zephium_credentials::turn().ok()?;
         let bytes = zephium_credentials::read(ITEM).ok()?;
-        let token = String::from_utf8(bytes).ok()?;
+        let token = String::from_utf8(bytes.to_vec()).ok()?;
         zephium_core::search::normalize_kagi_token(&token)
     }
 

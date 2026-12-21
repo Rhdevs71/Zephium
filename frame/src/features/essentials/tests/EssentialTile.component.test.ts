@@ -117,7 +117,7 @@ test("a chosen mark replaces the favicon, and the title still names the tile", a
   ).screen;
   expect(emoji.container.querySelector(".custom-emoji")?.textContent).toBe("🚀");
   const button = emoji.getByRole("button", { name: "Mail", exact: true });
-  expect(button.getAttribute("title")).toBe("Mail");
+  expect(button.element().getAttribute("title")).toBe("Mail");
   emoji.unmount();
 
   const symbol = await tile(
@@ -125,7 +125,9 @@ test("a chosen mark replaces the favicon, and the title still names the tile", a
   ).screen;
   expect(symbol.container.querySelector(".custom-emoji")).toBeNull();
   expect(symbol.container.querySelector("button[data-plate] svg")).not.toBeNull();
-  expect(symbol.getByRole("button", { name: "Mail", exact: true }).getAttribute("title")).toBe(
+  expect(
+    symbol.getByRole("button", { name: "Mail", exact: true }).element().getAttribute("title"),
+  ).toBe(
     "Mail",
   );
 });

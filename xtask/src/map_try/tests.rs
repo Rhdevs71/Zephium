@@ -218,7 +218,7 @@ async fn the_engine_reads_one_and_two_stand_in_results_in_order() {
         let (request, stand_in) = Options::parse(&arguments).unwrap().prepare().unwrap();
         let url = request
             .engine
-            .configured_search(&request.query, "")
+            .configured_search(&request.query, "", "")
             .unwrap();
         let page = stand_in.load(url).await.unwrap();
         let doc =
