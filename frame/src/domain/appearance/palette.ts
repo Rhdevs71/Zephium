@@ -15,7 +15,7 @@ export type Preset = {
   ground: Record<Mode, string>;
 };
 
-export const DEFAULT_THEME = "zephium";
+export const DEFAULT_THEME = "basunanda";
 export const CUSTOM_THEME = "custom";
 export const DEFAULT_CONTRAST = 50;
 const MAX_CUSTOM_BYTES = 320;
@@ -129,20 +129,20 @@ export function resolveTheme(id: string, custom: string): Resolved {
   return { id: entry.id, spec: specOf(entry), custom: false };
 }
 
-/** Whether the stored selection leaves the interface as graphite, as
- *  `zephium_core::theme::is_default` resolves it: the default preset at the
- *  default contrast, or a selection that does not resolve at all. */
+/** Whether the stored selection leaves the interface unthemed, as
+ *  `zephium_core::theme::is_default` resolves it: Basunanda's house theme
+ *  is the default and always paints, so this is never true. */
 export function isDefaultTheme(
   id: string,
   custom: string,
   contrast: number,
   raised: boolean,
 ): boolean {
-  if (id === CUSTOM_THEME) return parseTheme(custom) === null;
-  const entry = preset(id);
-  return (
-    entry === undefined || (entry.id === DEFAULT_THEME && contrast === DEFAULT_CONTRAST && !raised)
-  );
+  void id;
+  void custom;
+  void contrast;
+  void raised;
+  return false;
 }
 
 export const forkOf = (entry: Preset): ThemeSpec => specOf(entry);
@@ -151,6 +151,7 @@ export const forkOf = (entry: Preset): ThemeSpec => specOf(entry);
  *  its background and foreground. A custom colour stays the accent well's. */
 export type AccentPreset = { id: string; light: string; dark: string };
 export const ACCENT_PRESETS: readonly AccentPreset[] = [
+  { id: "basunanda", light: "#b3271e", dark: "#e0a83c" },
   { id: "graphite", light: "#222226", dark: "#ededf0" },
   { id: "sky", light: "#3b82e6", dark: "#7fb3f5" },
   { id: "sage", light: "#2f8a5e", dark: "#86c9a4" },
