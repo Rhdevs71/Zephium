@@ -2121,6 +2121,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             webext::web_extension_uninstall,
             webext::web_extension_answer_access,
             webext::web_extension_set_access,
+            webext::web_extension_set_optional_access,
             webext::web_extension_open_options,
             webext::web_extension_choose_file,
             webext::web_extension_prepare_file,
@@ -6566,7 +6567,9 @@ fn build_menu(
         .separator()
         .item(&item("url.focus")?)
         .item(&item("page.viewSource")?)
-        .item(&item("page.devtools")?);
+        .item(&item("page.devtools")?)
+        .separator()
+        .item(&item(PROTECTION_HIDE_COMMAND)?);
     let view = if work_pane {
         let mut view = view.separator();
         for id in WORK_PANE_MENU_COMMAND_IDS {
@@ -6819,9 +6822,7 @@ fn build_sidebar_menu(
             )
             .checked(protected)
             .build(handle)?,
-            MenuItemBuilder::with_id(PROTECTION_HIDE_COMMAND, menu_text::label("Hide Elements…"))
-                .enabled(can_hide)
-                .build(handle)?,
+            build_command_menu_item_enabled(handle, &resolved, PROTECTION_HIDE_COMMAND, can_hide)?,
         )),
         None => None,
     };
@@ -7956,6 +7957,14 @@ fn finish_browser_setup(
     });
     let cleanup_app = app.clone();
     let profile_cleanup = zephium_app::profile_cleanup::CleanupWorker::start(move |profile| {
+        // Thumbnails live in the cache directory, outside the store's purge,
+        // and exist without Work. Remove them first so a stalled external
+        // owner cannot leave scaled copies of a deleted profile behind; the
+        // journal still retains the deletion until every owner below proves
+        // its own erasure, and a retry repeats this idempotently.
+        if media::retire_profile_thumbnails(&cleanup_app, profile).is_err() {
+            return false;
+        }
         #[cfg(feature = "work-product")]
         {
             let Some(connections) = zephium_app::work_connections::store::shared() else {
@@ -7988,12 +7997,11 @@ fn finish_browser_setup(
             if work.retire_profile(profile).is_err() {
                 return false;
             }
-            media::retire_profile_thumbnails(&cleanup_app, profile).is_ok()
+            true
         }
         #[cfg(not(feature = "work-product"))]
         {
-            let _ = (&cleanup_app, profile);
-            false
+            true
         }
     })?;
     let shell = match zephium_app::spawn_suspended_with_profile_cleanup(
@@ -9382,6 +9390,32 @@ mod tests {
         ] {
             assert_eq!(menu.matches(&format!("item(\"{id}\")")).count(), 1, "{id}");
         }
+    }
+
+    #[test]
+    fn block_element_is_offered_from_the_view_menu_and_the_rail() {
+        let source = include_str!("lib.rs");
+        let menu = source
+            .split("fn build_menu(")
+            .nth(1)
+            .and_then(|rest| rest.split("fn install_menu_bar").next())
+            .expect("menu builder");
+        assert_eq!(
+            menu.matches("item(PROTECTION_HIDE_COMMAND)").count(),
+            1,
+            "the View menu carries the picker command once, with its key"
+        );
+        let rail = source
+            .split("fn build_sidebar_menu(")
+            .nth(1)
+            .and_then(|rest| rest.split("fn build_chrome_menu").next())
+            .expect("sidebar menu builder");
+        // The rail item is the registry command, so its label and shortcut
+        // follow Keyboard settings; availability still comes from the frame.
+        assert!(rail.contains(
+            "build_command_menu_item_enabled(handle, &resolved, PROTECTION_HIDE_COMMAND, can_hide)"
+        ));
+        assert!(!rail.contains("\"Hide Elements…\""));
     }
 
     #[test]

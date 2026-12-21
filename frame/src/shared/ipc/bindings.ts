@@ -351,6 +351,13 @@ export const commands = {
 	 *  `click`, or the listed `sites`.
 	 */
 	webExtensionSetAccess: (id: string, mode: string, sites: string[]) => typedError<null, string>(__TAURI_INVOKE("web_extension_set_access", { id, mode, sites })),
+	/**
+	 *  Grants or revokes one optional permission or host pattern from the
+	 *  extension manager. This is the only Windows grant path: WebView2 cannot
+	 *  present Chromium's runtime prompt, so an extension's own request is
+	 *  refused until the person allows the access here.
+	 */
+	webExtensionSetOptionalAccess: (id: string, kind: string, name: string, granted: boolean) => typedError<null, string>(__TAURI_INVOKE("web_extension_set_optional_access", { id, kind, name, granted })),
 	webExtensionOpenOptions: (id: string) => typedError<null, string>(__TAURI_INVOKE("web_extension_open_options", { id })),
 	/**
 	 *  Lets the user pick a `.crx` or `.zip` file, or with `folder` an unpacked
@@ -3709,6 +3716,16 @@ export type WebExtensionAccessRequestView = {
 
 export type WebExtensionAccessRequested = WebExtensionAccessRequestView;
 
+export type WebExtensionOptionalAccessView = {
+	/**  The permission name or host pattern exactly as declared. */
+	name: string,
+	/**  `permission` or `host`. */
+	kind: string,
+	/**  Chrome-style warning wording, or the declared name itself. */
+	warning: string,
+	granted: boolean,
+};
+
 export type WebExtensionReview = {
 	/**  Identifies the package/profile shown by this particular review. */
 	review_id: string,
@@ -3761,6 +3778,8 @@ export type WebExtensionView = {
 	held_update: string | null,
 	sideloaded: boolean,
 	pinned: boolean,
+	/**  Optional access the person can grant or revoke in the manager. */
+	optional_access: WebExtensionOptionalAccessView[],
 };
 
 /**
