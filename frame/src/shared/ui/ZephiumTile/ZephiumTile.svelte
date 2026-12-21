@@ -6,8 +6,8 @@
 
 <img
   class="zephium-tile"
-  src="/zephium-icon.png"
-  srcset="/zephium-icon.png 128w, /zephium-icon@2x.png 256w"
+  src="/basunanda-icon.png"
+  srcset="/basunanda-icon.png 128w, /basunanda-icon@2x.png 256w"
   sizes={`${size}px`}
   width={size}
   height={size}
