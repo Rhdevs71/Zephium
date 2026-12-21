@@ -4047,5 +4047,14 @@
   "settings_fullscreen_sidebar_desc": "The column steps aside and returns from the left edge. Turn off to keep it visible.",
   "settings_private_disguise": "Disguise private tabs",
   "settings_private_disguise_desc": "Private tab rows show a neutral label instead of the page title and icon.",
-  "private_tab_disguised": "Private tab"
+  "private_tab_disguised": "Private tab",
+  "translate_offer": "This page is in {from}. Translate to {to}?",
+  "translate_accept": "Translate",
+  "translate_dismiss": "Not now",
+  "translate_working": "Translating…",
+  "translate_done": "Translated to {to}",
+  "translate_show_original": "Show original",
+  "translate_error": "Translation failed. The original page is unchanged.",
+  "settings_translate_offer": "Offer to translate pages",
+  "settings_translate_offer_desc": "When a page is in another language, offer to translate it. Page text is sent to the translation provider only after you accept."
 }
