@@ -186,9 +186,10 @@ for a matcher lock. Values and evaluation work are bounded. Matcher/budget or
 response-construction errors fail open and increment aggregate health counters.
 Blocked responses are empty `403 Blocked`, with `Cache-Control: no-store`.
 
-Document-sourced stylesheet, image, media, font, script, XHR, fetch and beacon
-contexts are represented. Top/subdocument navigation, WebSockets, object/other
-contexts, service workers and already-running shared-worker requests are not
+Document-sourced stylesheet, image, media, font, script, XHR, fetch, beacon,
+websocket and other/event-source/manifest/text-track/CSP-report contexts are
+represented (the last group judged as Other). Top/subdocument navigation,
+service workers and already-running shared-worker requests are not
 intercepted by the current adapter. Registering environment worker requests on
 every tab would multiply synchronous work; they need a future environment owner.
 

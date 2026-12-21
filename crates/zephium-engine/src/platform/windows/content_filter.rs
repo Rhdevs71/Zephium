@@ -8,10 +8,13 @@ mod qualification;
 
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2_22, COREWEBVIEW2_WEB_RESOURCE_CONTEXT,
-    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_EVENT_SOURCE, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE,
-    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MANIFEST, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_TEXT_TRACK, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST,
     COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS,
     COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_DOCUMENT,
@@ -33,7 +36,7 @@ use zephium_core::blocker::{
 };
 
 const FILTER_PATTERNS: [PCWSTR; 2] = [windows_core::w!("https://*"), windows_core::w!("http://*")];
-const FILTER_CONTEXTS: [COREWEBVIEW2_WEB_RESOURCE_CONTEXT; 8] = [
+const FILTER_CONTEXTS: [COREWEBVIEW2_WEB_RESOURCE_CONTEXT; 14] = [
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_STYLESHEET,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA,
@@ -42,6 +45,15 @@ const FILTER_CONTEXTS: [COREWEBVIEW2_WEB_RESOURCE_CONTEXT; 8] = [
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING,
+    // Contexts WebView2 collapses or the adapter used to skip: judged as
+    // Other/WebSocket so type-independent rules still apply instead of the
+    // request passing unseen.
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_EVENT_SOURCE,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MANIFEST,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_TEXT_TRACK,
+    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT,
 ];
 const FILTER_REGISTRATION_COUNT: usize = FILTER_PATTERNS.len() * FILTER_CONTEXTS.len();
 const FILTER_SOURCE_KINDS: COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS =
@@ -749,6 +761,14 @@ fn resource_type(context: COREWEBVIEW2_WEB_RESOURCE_CONTEXT) -> Option<NetworkRe
         }
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH => Some(NetworkResourceType::Fetch),
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING => Some(NetworkResourceType::Ping),
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET => Some(NetworkResourceType::WebSocket),
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER
+        | COREWEBVIEW2_WEB_RESOURCE_CONTEXT_EVENT_SOURCE
+        | COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MANIFEST
+        | COREWEBVIEW2_WEB_RESOURCE_CONTEXT_TEXT_TRACK
+        | COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT => {
+            Some(NetworkResourceType::Other)
+        }
         _ => None,
     }
 }
@@ -1211,7 +1231,34 @@ mod tests {
 
     #[test]
     fn native_filters_subscribe_only_to_exact_request_contexts() {
-        assert_eq!(FILTER_REGISTRATION_COUNT, 16);
+        // 2 patterns x 14 exact contexts. The six contexts added beyond the
+        // original eight (Other, WebSocket, EventSource, Manifest, TextTrack,
+        // CspViolationReport) keep type-independent rules applying to
+        // requests WebView2 would otherwise let pass unseen; Document and
+        // All stay excluded so navigation is never intercepted here.
+        assert_eq!(FILTER_PATTERNS.len(), 2);
+        assert_eq!(FILTER_CONTEXTS.len(), 14);
+        assert_eq!(FILTER_REGISTRATION_COUNT, 28);
+        for context in FILTER_CONTEXTS {
+            assert!(resource_type(context).is_some());
+            assert_ne!(context, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT);
+            assert_ne!(context, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+            assert_eq!(
+                FILTER_CONTEXTS.iter().filter(|&&c| c == context).count(),
+                1,
+                "duplicate filter context would double-register a tuple"
+            );
+        }
+        for required in [
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_EVENT_SOURCE,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MANIFEST,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_TEXT_TRACK,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT,
+        ] {
+            assert!(FILTER_CONTEXTS.contains(&required));
+        }
         for index in 0..FILTER_REGISTRATION_COUNT {
             let (_, context) = filter_registration(index).expect("filter tuple disappeared");
             assert!(resource_type(context).is_some());
@@ -1230,7 +1277,7 @@ mod tests {
         // retiring the prior one. Pin both sides here: every registration owns
         // one exact add/remove per tuple, so retiring the old cohort leaves the
         // replacement cohort's reference effective.
-        assert_eq!(FILTER_REGISTRATION_COUNT, 16);
+        assert_eq!(FILTER_REGISTRATION_COUNT, 28);
         for index in 0..FILTER_REGISTRATION_COUNT {
             assert!(filter_registration(index).is_some());
         }
