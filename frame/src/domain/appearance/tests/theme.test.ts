@@ -196,7 +196,7 @@ describe("theme startup lifecycle", () => {
     expect(harness.style.get("--seed-dark-bg")).toBe(zephium.dark.bg);
   });
 
-  it("keeps graphite when the stored custom theme does not resolve", async () => {
+  it("falls back to Basunanda when the stored custom theme does not resolve", async () => {
     const theme = await import("../theme");
     theme.applyCustomization({
       theme: "custom",
@@ -207,6 +207,6 @@ describe("theme startup lifecycle", () => {
       fontSize: "13",
       codeFont: "system",
     });
-    expect(harness.attributes.has("data-palette")).toBe(false);
+    expect(harness.attributes.has("data-palette")).toBe(true);
   });
 });

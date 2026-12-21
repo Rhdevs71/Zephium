@@ -17,7 +17,7 @@ const nord = resolveTheme("nord", "").spec;
 
 describe("theme storage", () => {
   it("names every preset once, Zephium first", () => {
-    expect(presets[0]!.id).toBe("zephium");
+    expect(presets[0]!.id).toBe("basunanda");
     expect(new Set(presets.map((entry) => entry.id)).size).toBe(presets.length);
   });
 
@@ -50,23 +50,23 @@ describe("theme storage", () => {
   });
 
   it("resolves a broken or unknown choice to Zephium", () => {
-    expect(resolveTheme("custom", "{").id).toBe("zephium");
-    expect(resolveTheme("monokai", "").id).toBe("zephium");
+    expect(resolveTheme("custom", "{").id).toBe("basunanda");
+    expect(resolveTheme("monokai", "").id).toBe("basunanda");
     expect(resolveTheme("custom", serializeTheme(nord))).toMatchObject({ custom: true });
   });
 
-  it("decides the graphite default as core resolves it", () => {
+  it("never leaves the interface unthemed, as core resolves it", () => {
     const zephium = serializeTheme({
       light: preset("zephium")!.light,
       dark: preset("zephium")!.dark,
     });
-    expect(isDefaultTheme("zephium", "", 50, false)).toBe(true);
+    expect(isDefaultTheme("basunanda", "", 50, false)).toBe(false);
     expect(isDefaultTheme("zephium", "", 70, false)).toBe(false);
     expect(isDefaultTheme("zephium", "", 50, true)).toBe(false);
     expect(isDefaultTheme("nord", "", 50, false)).toBe(false);
-    expect(isDefaultTheme("monokai", "", 70, false)).toBe(true);
+    expect(isDefaultTheme("monokai", "", 70, false)).toBe(false);
     expect(isDefaultTheme("custom", zephium, 50, false)).toBe(false);
-    expect(isDefaultTheme("custom", "{", 70, false)).toBe(true);
+    expect(isDefaultTheme("custom", "{", 70, false)).toBe(false);
   });
 
   it("shares a theme as one pasteable string", () => {
@@ -99,11 +99,11 @@ describe("theme storage", () => {
       };
       expect(parseTheme(serializeTheme(spec))).toEqual(spec);
     }
-    // Graphite is the default theme's own accent, so it undoes a quick pick.
+    // Basunanda is the default theme's own accent, so it undoes a quick pick.
     expect(ACCENT_PRESETS[0]).toEqual({
-      id: "graphite",
-      light: preset("zephium")!.light.accent,
-      dark: preset("zephium")!.dark.accent,
+      id: "basunanda",
+      light: preset("basunanda")!.light.accent,
+      dark: preset("basunanda")!.dark.accent,
     });
   });
 
