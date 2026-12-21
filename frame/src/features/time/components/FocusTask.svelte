@@ -9,7 +9,7 @@
   import { Cancel01Icon, Task01Icon } from "@hugeicons/core-free-icons";
   import * as m from "$shared/i18n/messages";
   import { focus } from "$domain/time";
-  import { taskSession } from "$domain/resources";
+  import type { TaskSession } from "$domain/resources";
   import {
     clearFocusTask,
     focusTask,
@@ -38,46 +38,66 @@
     untrack(() => followFocusRound(profile, round || null));
   });
 
-  const tasks = $derived(taskSession(profile, "focus"));
+  // The Tasks listing is heavy; it loads only while picking or marking
+  // done, so the time chunks stay light for everyone else.
+  let tasks = $state<TaskSession | null>(null);
   let open = $derived(
-    tasks.rows.filter((row) => row.status !== "done" && !row.pending).slice(0, 8),
+    (tasks?.rows ?? []).filter((row) => row.status !== "done" && !row.pending).slice(0, 8),
   );
+
+  async function loadTasks(): Promise<TaskSession> {
+    if (!tasks) {
+      const { taskSession } = await import("$domain/resources");
+      tasks = taskSession(profile, "focus");
+    }
+    return tasks;
+  }
 
   $effect(() => {
     if (!picking) return;
-    const owner = tasks;
-    void owner.start();
-    return () => owner.stop();
+    let owner: TaskSession | null = null;
+    let live = true;
+    void loadTasks().then((loaded) => {
+      if (!live) return;
+      owner = loaded;
+      void owner.start();
+    });
+    return () => {
+      live = false;
+      owner?.stop();
+    };
   });
 
   function search(value: string) {
     query = value;
-    tasks.search(value);
+    tasks?.search(value);
   }
 
   function pick(row: { id: string; title: string } | null) {
     pickFocusTask(profile, row);
     picking = false;
     query = "";
-    tasks.search("");
+    tasks?.search("");
   }
 
   async function markDone() {
     if (!task || marking) return;
     marking = true;
     failed = false;
+    const owner = await loadTasks().catch(() => null);
     try {
-      await tasks.start();
-      await tasks.reload();
-      const row = tasks.rows.find((row) => row.id === task.id);
+      if (!owner) throw new Error("tasks unavailable");
+      await owner.start();
+      await owner.reload();
+      const row = owner.rows.find((row) => row.id === task.id);
       // Already done or gone elsewhere: the pick has nothing left to do.
-      if (!row || row.status === "done" || (await tasks.setStatus(task.id, "done"))) {
+      if (!row || row.status === "done" || (await owner.setStatus(task.id, "done"))) {
         clearFocusTask(profile);
       } else failed = true;
     } catch {
       failed = true;
     } finally {
-      tasks.stop();
+      owner?.stop();
       marking = false;
     }
   }
