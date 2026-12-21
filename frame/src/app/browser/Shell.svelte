@@ -40,6 +40,8 @@
   import { untrack, type Component, type Snippet } from "svelte";
   import { clearRequest } from "$domain/site-data";
   import { BlockerShield, HidingBar, hideElements, toggleSiteProtection } from "$features/blocker";
+  import { TranslateBar, translate } from "$features/translate";
+  import { blocker } from "$domain/blocker";
 
   import { onDestroy, onMount, tick } from "svelte";
   import Button from "$shared/ui/Button";
@@ -226,6 +228,10 @@
     void commands.runCommand("tab.reopen.undo").catch(() => {});
   }
 
+  $effect(() => {
+    void blocker.status();
+    void translate.maybeOffer();
+  });
   $effect(() => {
     const scope = splitContext();
     if (splitting && scope !== splitScope) untrack(() => finishSplit(false));
@@ -571,6 +577,15 @@
             {#if !inWork}<SidebarPagePermission />{/if}
 
             <HidingBar />
+            {#if translate.currentOffer()}
+              <TranslateBar
+                offer={translate.currentOffer()!}
+                state={translate.currentState()}
+                onaccept={() => void translate.accept()}
+                ondismiss={() => translate.dismiss()}
+                onrestore={() => void translate.restore()}
+              />
+            {/if}
             {#if splitting}<div class="flex shrink-0 items-center gap-1 px-3 pb-1">
                 <p class="flex-1 text-[12px] text-accent" aria-live="polite">{m.choose_split()}</p>
                 <Button variant="ghost" bind:ref={splitCancel} onclick={() => finishSplit()}
