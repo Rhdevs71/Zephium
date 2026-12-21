@@ -1231,7 +1231,34 @@ mod tests {
 
     #[test]
     fn native_filters_subscribe_only_to_exact_request_contexts() {
-        assert_eq!(FILTER_REGISTRATION_COUNT, 16);
+        // 2 patterns x 14 exact contexts. The six contexts added beyond the
+        // original eight (Other, WebSocket, EventSource, Manifest, TextTrack,
+        // CspViolationReport) keep type-independent rules applying to
+        // requests WebView2 would otherwise let pass unseen; Document and
+        // All stay excluded so navigation is never intercepted here.
+        assert_eq!(FILTER_PATTERNS.len(), 2);
+        assert_eq!(FILTER_CONTEXTS.len(), 14);
+        assert_eq!(FILTER_REGISTRATION_COUNT, 28);
+        for context in FILTER_CONTEXTS {
+            assert!(resource_type(context).is_some());
+            assert_ne!(context, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT);
+            assert_ne!(context, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
+            assert_eq!(
+                FILTER_CONTEXTS.iter().filter(|&&c| c == context).count(),
+                1,
+                "duplicate filter context would double-register a tuple"
+            );
+        }
+        for required in [
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_EVENT_SOURCE,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MANIFEST,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_TEXT_TRACK,
+            COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT,
+        ] {
+            assert!(FILTER_CONTEXTS.contains(&required));
+        }
         for index in 0..FILTER_REGISTRATION_COUNT {
             let (_, context) = filter_registration(index).expect("filter tuple disappeared");
             assert!(resource_type(context).is_some());
@@ -1250,7 +1277,7 @@ mod tests {
         // retiring the prior one. Pin both sides here: every registration owns
         // one exact add/remove per tuple, so retiring the old cohort leaves the
         // replacement cohort's reference effective.
-        assert_eq!(FILTER_REGISTRATION_COUNT, 16);
+        assert_eq!(FILTER_REGISTRATION_COUNT, 28);
         for index in 0..FILTER_REGISTRATION_COUNT {
             assert!(filter_registration(index).is_some());
         }
