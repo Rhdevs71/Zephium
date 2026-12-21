@@ -116,6 +116,7 @@ mod presence;
 mod private_window;
 #[cfg(target_os = "windows")]
 mod privileged_runtime_windows;
+mod profile_migration;
 mod profiles;
 mod recently_closed;
 mod relaunch;
@@ -1463,7 +1464,7 @@ fn offer_startup_recovery(
     #[cfg(target_os = "windows")] environments: Arc<AtomicU8>,
 ) {
     use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
-    app.dialog().message("Zephium did not finish starting on recent attempts. You can open it without restoring tabs. Your saved session will be preserved in a recovery file, and unsent Work drafts will remain available.")
+    app.dialog().message("Basunanda did not finish starting on recent attempts. You can open it without restoring tabs. Your saved session will be preserved in a recovery file, and unsent Work drafts will remain available.")
         .title("Recover Zephium startup")
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom("Open without restored tabs".into(), "Close".into()))
@@ -2141,7 +2142,6 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             blocker_set_enabled,
             blocker_site_change,
             blocker_picker,
-            translate_page,
             blocker_retry,
             blocker_refresh_sources,
             profiles_delete,
@@ -3094,43 +3094,6 @@ async fn blocker_picker(
     Ok(tauri::async_runtime::spawn_blocking(move || {
         request
             .recv_timeout(std::time::Duration::from_secs(3))
-            .ok()
-            .flatten()
-    })
-    .await
-    .ok()
-    .flatten())
-}
-
-#[tauri::command]
-#[specta::specta]
-async fn translate_page(
-    caller: WebviewWindow,
-    shell: State<'_, Handle>,
-    context: zephium_ipc::BlockerSiteContext,
-    action: zephium_ipc::TranslateAction,
-) -> Result<Option<zephium_ipc::TranslatePageView>, ()> {
-    if !authorize(&caller, CallerPolicy::Main, "translate_page")
-        || context.profile.len() > 64
-        || context.tab.len() > 64
-        || context.site.len() > 253
-        || context.revision.len() != 16
-        || match &action {
-            zephium_ipc::TranslateAction::Apply { entries } => {
-                entries.len() > 200
-                    || entries
-                        .iter()
-                        .any(|entry| entry.text.chars().count() > 1_000)
-            }
-            _ => false,
-        }
-    {
-        return Ok(None);
-    }
-    let request = shell.translate_page(context, action);
-    Ok(tauri::async_runtime::spawn_blocking(move || {
-        request
-            .recv_timeout(std::time::Duration::from_secs(5))
             .ok()
             .flatten()
     })
@@ -6594,7 +6557,7 @@ fn build_menu(
     let about =
         tauri::menu::MenuItemBuilder::with_id(help::ABOUT, menu_text::label("About Zephium"))
             .build(handle)?;
-    let app_menu = SubmenuBuilder::new(handle, menu_text::label("Zephium"))
+    let app_menu = SubmenuBuilder::new(handle, menu_text::label("Basunanda"))
         .item(&about)
         .separator()
         .item(&item("browser.settings")?)
@@ -8458,7 +8421,7 @@ fn finish_browser_setup(
                     .map_err(|error| std::io::Error::other(error.to_string()))?,
             ),
         )
-        .title("Zephium")
+        .title("Basunanda")
         .incognito(true)
         .devtools(cfg!(debug_assertions))
         .general_autofill_enabled(false)
@@ -8677,9 +8640,7 @@ fn finish_browser_setup(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     if cfg!(all(unix, not(target_os = "macos"))) {
-        diagnostic!(
-            "Zephium isn't available on Linux yet. We're working on it; follow https://zephium.app for news."
-        );
+        diagnostic!("Basunanda isn't available on Linux yet.");
         std::process::exit(1);
     }
     #[cfg(feature = "adblock-qa")]
@@ -8694,7 +8655,7 @@ pub fn run() {
             .config()
             .product_name
             .as_deref()
-            .unwrap_or("Zephium"),
+            .unwrap_or("Basunanda"),
     );
     // A launch that stops before setup has nowhere else to say why.
     #[cfg(all(target_os = "windows", not(feature = "webext-qa")))]
@@ -8878,6 +8839,10 @@ pub fn run() {
                 #[cfg(all(feature = "macos-work-navigation-probe", target_os = "macos"))]
                 navigation_probe::validate_data_root(&data_dir)?;
                 std::fs::create_dir_all(&data_dir)?;
+                // Basunanda identity: copy a legacy Zephium profile once,
+                // before storage opens; the original stays untouched.
+                let _ =
+                    profile_migration::migrate_legacy_profile(&data_dir, &app.config().identifier);
                 #[cfg(target_os = "windows")]
                 updates::restore(app.handle(), &data_dir);
                 #[cfg(feature = "work-product")]
@@ -11414,13 +11379,13 @@ mod tests {
         assert!(plist.contains("<key>NSCameraUsageDescription</key>"));
         assert!(plist.contains("<key>NSMicrophoneUsageDescription</key>"));
         assert!(
-            plist.contains("Zephium uses the camera only when you allow a website to access it.")
+            plist.contains("Basunanda uses the camera only when you allow a website to access it.")
         );
         assert!(plist.contains(
-            "Zephium uses the microphone while you dictate in Work, and for a website only when you allow it."
+            "Basunanda uses the microphone while you dictate in Work, and for a website only when you allow it."
         ));
         assert!(plist.contains("<key>NSSpeechRecognitionUsageDescription</key>"));
-        assert!(plist.contains("Zephium turns what you dictate in Work into text on this Mac."));
+        assert!(plist.contains("Basunanda turns what you dictate in Work into text on this Mac."));
         for key in [
             "NSLocationUsageDescription",
             "NSLocationWhenInUseUsageDescription",
