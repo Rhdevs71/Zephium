@@ -245,6 +245,18 @@
     /></SettingsRow
   >
   <SettingsRow
+    settingId="appearance.translate-offer"
+    title={m.settings_translate_offer()}
+    description={m.settings_translate_offer_desc()}
+    ><Switch
+      label={m.settings_translate_offer()}
+      labelHidden
+      checked={preferences.value("translate.offer") !== "false"}
+      disabled={preferences.saving()}
+      onchange={(v) => void preferences.set("translate.offer", String(v))}
+    /></SettingsRow
+  >
+  <SettingsRow
     settingId="appearance.motion"
     title={m.settings_reduce_motion()}
     description={m.settings_reduce_motion_desc()}
