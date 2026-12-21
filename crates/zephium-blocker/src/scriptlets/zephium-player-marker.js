@@ -113,13 +113,25 @@ function zephiumPlayerMarker(markers, hold, excuse, holdMs, premium, blockText, 
     const holds = (stats) => stats !== null && typeof stats === 'object'
         && held.every(([key, value]) => stats[key] === value)
         && !excused.some(([key, prefix]) => typeof stats[key] === 'string' && stats[key].startsWith(prefix));
+    // The response a refusal was last acted on: sampling sees the same
+    // UNPLAYABLE response until the reload it caused is answered, and acting
+    // on it again would burn every marker before any new data arrives.
+    let refusedResponse;
     const refused = (player) => {
         if (blocked === '') {
             return false;
         }
         try {
-            const status = player.getPlayerResponse?.()?.playabilityStatus;
-            return status?.status === 'UNPLAYABLE' && JSON.stringify(status).includes(blocked);
+            const response = player.getPlayerResponse?.();
+            const status = response?.playabilityStatus;
+            if (status?.status !== 'UNPLAYABLE' || !JSON.stringify(status).includes(blocked)) {
+                return false;
+            }
+            if (response === refusedResponse) {
+                return 'same';
+            }
+            refusedResponse = response;
+            return true;
         } catch (e) {
             return false;
         }
@@ -234,6 +246,10 @@ function zephiumPlayerMarker(markers, hold, excuse, holdMs, premium, blockText, 
             return;
         }
         const refusing = refused(player);
+        if (refusing === 'same') {
+            heldSince = undefined;
+            return;
+        }
         let state;
         try {
             state = player.getPlayerState?.();

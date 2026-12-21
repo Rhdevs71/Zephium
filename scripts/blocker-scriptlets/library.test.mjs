@@ -765,6 +765,21 @@ const playerText = () => JSON.stringify({
   assert.equal(reloaded.player.loads.length, 2);
   assert.equal(reloaded.agent(), marked('lactmilli'));
 
+  // An UNPLAYABLE block response is acted on once: sampling sees the same
+  // response until the reload is answered, and must not burn every marker
+  // on it. A fresh refusal response moves to the next marker.
+  const blockedPage = youtube();
+  const refusal = () => ({ playabilityStatus: { status: 'UNPLAYABLE', reason: 'support.google.com/youtube/answer/3037019' } });
+  blockedPage.player.response = refusal();
+  blockedPage.player.loadVideoById = function (id, start) { this.loads.push([id, start]); };
+  for (let ms = 0; ms <= 5000; ms += 250) { blockedPage.at(ms); }
+  assert.deepEqual(blockedPage.player.loads, [['v1', 0]]);
+  assert.equal(blockedPage.agent(), marked('lactmilli'));
+  blockedPage.player.response = refusal();
+  blockedPage.at(5250);
+  assert.deepEqual(blockedPage.player.loads, [['v1', 0], ['v1', 0]]);
+  assert.equal(blockedPage.agent(), marked('yahi'));
+
   // Once the reloaded player has started, a stop and a new request to play
   // count as a hold again.
   const resumed = youtube();
