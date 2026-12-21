@@ -139,7 +139,8 @@ fn with_no_page_known_a_site_scoped_wildcard_exception_lifts_no_block() {
             vec![FilterSource::new(
                 id("easylist"),
                 SourceFormat::Standard,
-                "||doubleclick.com^\n@@*$script,3p,from=elsewhere.example".to_owned(),
+                "||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^\n@@*$script,3p,from=elsewhere.example"
+                    .to_owned(),
             )],
         )
         .unwrap();
