@@ -211,16 +211,16 @@ mod tests {
         // Zephium's own eight exceptions compile with the lists where requests
         // carry their page; on Windows that is the view's main document. The
         // Windows matcher drops the regex rules its regex engine cannot compile.
-        // Its YouTube marker rule is a source rule the network matcher does not
-        // take.
+        // Its YouTube marker and cinema-mode rules are source rules the network
+        // matcher does not take.
         let own = 8;
-        let marker = 1;
+        let scriptlets = 2;
         let accepted = if cfg!(target_os = "windows") {
             117_028
         } else {
             117_060
         };
-        assert_eq!(rules.coverage().source_rules, 168_731 + own + marker);
+        assert_eq!(rules.coverage().source_rules, 168_731 + own + scriptlets);
         assert_eq!(rules.coverage().accepted_rules, accepted + own);
         // The quick fixes keep their trust: the marker and the edits it is
         // keyed on both reach the page.
@@ -229,6 +229,7 @@ mod tests {
             .and_then(|cosmetics| cosmetics.scriptlet_program())
             .expect("the bundled lists have scriptlets");
         assert!(program.contains("zephiumPlayerMarker(\"oaeb channel yahi inline\""));
+        assert!(program.contains("zephiumYoutubeWide()"));
         assert!(program.contains("zephiumTrustedEditInboundObject(\"JSON.stringify\""));
         assert_eq!(
             service.shutdown_until(Instant::now() + Duration::from_secs(10)),

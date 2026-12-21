@@ -44,6 +44,7 @@ const YOUTUBE_ONLY: &[&str] = &[
     "trusted-replace-xhr-response",
     "trusted-edit-inbound-object",
     PLAYER_MARKER,
+    "zephium-youtube-wide",
 ];
 const YOUTUBE_SITES: &[&str] = &["youtube.com", "youtube-nocookie.com"];
 const EDIT_INBOUND_OBJECT: &str = "trusted-edit-inbound-object";
@@ -215,13 +216,22 @@ fn function_text(source: &str) -> String {
 }
 
 /// Zephium's own scriptlets, which only its built-in rules can call.
-const ZEPHIUM_SCRIPTLETS: &[Scriptlet] = &[Scriptlet {
-    name: "zephium-player-marker.js",
-    aliases: &[],
-    trusted: false,
-    dependencies: &[],
-    source: include_str!("scriptlets/zephium-player-marker.js"),
-}];
+const ZEPHIUM_SCRIPTLETS: &[Scriptlet] = &[
+    Scriptlet {
+        name: "zephium-player-marker.js",
+        aliases: &[],
+        trusted: false,
+        dependencies: &[],
+        source: include_str!("scriptlets/zephium-player-marker.js"),
+    },
+    Scriptlet {
+        name: "zephium-youtube-wide.js",
+        aliases: &[],
+        trusted: false,
+        dependencies: &[],
+        source: include_str!("scriptlets/zephium-youtube-wide.js"),
+    },
+];
 
 /// Every library function, with the permission a rule needs to call it.
 fn library() -> impl Iterator<Item = (&'static Scriptlet, PermissionMask)> {
@@ -1201,6 +1211,27 @@ mod tests {
         ] {
             assert!(matches!(classify(line), Kind::Unsupported), "{line}");
         }
+    }
+
+    #[test]
+    fn cinema_mode_persistence_runs_only_from_zephium_rules_on_youtube() {
+        let line = "www.youtube.com##+js(zephium-youtube-wide)";
+        assert!(matches!(classify(line), Kind::Rule { unknown: false, .. }));
+        assert!(matches!(
+            classify("example.com##+js(zephium-youtube-wide)"),
+            Kind::Unsupported
+        ));
+        // Neither a plain nor a trusted downloaded list can call it.
+        assert!(build(&[rule(line, false)]).unwrap().is_none());
+        assert!(build(&[rule(line, true)]).unwrap().is_none());
+        let program = build(&[ScriptletRule {
+            line: line.to_owned(),
+            trust: ScriptletTrust::Zephium,
+        }])
+        .unwrap()
+        .unwrap();
+        assert!(program.script.contains("function zephiumYoutubeWide("));
+        assert!(program.script.contains("zephiumYoutubeWide()"));
     }
 
     #[test]
