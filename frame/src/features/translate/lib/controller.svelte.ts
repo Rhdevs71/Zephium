@@ -2,6 +2,7 @@
 // the committed document when the focused site changes; nothing leaves the
 // device until the person accepts, and only then are segments collected
 // and sent to the provider.
+import { SvelteSet } from "svelte/reactivity";
 import { commands, type BlockerSiteContext, type TranslateAction } from "$shared/ipc/bindings";
 import { blocker } from "$domain/blocker";
 import { preferences } from "$domain/preferences";
@@ -14,7 +15,7 @@ let offer = $state<TranslateOffer | null>(null);
 let state = $state<TranslateState>("offer");
 let context: BlockerSiteContext | null = null;
 let probedKey = "";
-const dismissedOrigins = new Set<string>();
+const dismissedOrigins = new SvelteSet<string>();
 
 export const currentOffer = () => offer;
 export const currentState = () => state;
