@@ -3637,6 +3637,7 @@
   "native_move_to_space": "Переместить в пространство",
   "native_settings_more": "Настройки…",
   "native_new_tab": "Новая вкладка",
+  "native_new_private_tab": "Новая приватная вкладка",
   "native_new_private_window": "Новое приватное окно",
   "native_new_mini_window": "Новое мини-окно",
   "native_open_mini_window_in_zephium": "Открыть мини-окно в Zephium",

@@ -3637,6 +3637,7 @@
   "native_move_to_space": "移到空間",
   "native_settings_more": "設定…",
   "native_new_tab": "新增分頁",
+  "native_new_private_tab": "新增私密分頁",
   "native_new_private_window": "新增私密視窗",
   "native_new_mini_window": "新增小視窗",
   "native_open_mini_window_in_zephium": "在 Zephium 中開啟迷你視窗",

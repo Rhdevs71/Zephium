@@ -3637,6 +3637,7 @@
   "native_move_to_space": "Mover para Mesa",
   "native_settings_more": "Ajustes…",
   "native_new_tab": "Nova Aba",
+  "native_new_private_tab": "Nova Aba Privativa",
   "native_new_private_window": "Nova Janela Privativa",
   "native_new_mini_window": "Nova Janela Pequena",
   "native_open_mini_window_in_zephium": "Abrir a minijanela no Zephium",

@@ -3650,6 +3650,7 @@
   "native_move_to_space": "Move to Space",
   "native_settings_more": "Settings…",
   "native_new_tab": "New Tab",
+  "native_new_private_tab": "New Private Tab",
   "native_new_private_window": "New Private Window",
   "native_new_mini_window": "New Mini Window",
   "native_open_mini_window_in_zephium": "Open Mini Window in Zephium",

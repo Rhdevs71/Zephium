@@ -3637,6 +3637,7 @@
   "native_move_to_space": "スペースへ移動",
   "native_settings_more": "設定…",
   "native_new_tab": "新規タブ",
+  "native_new_private_tab": "新規プライベートタブ",
   "native_new_private_window": "新規プライベートウインドウ",
   "native_new_mini_window": "新規ミニウインドウ",
   "native_open_mini_window_in_zephium": "ミニウインドウを Zephium で開く",
