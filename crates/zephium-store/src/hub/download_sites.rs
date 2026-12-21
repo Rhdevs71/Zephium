@@ -4,7 +4,27 @@
 
 use super::*;
 
-use zephium_core::permissions::{PageOrigin, MAX_DOWNLOAD_SITES};
+use zephium_core::permissions::{DownloadSiteDecision, PageOrigin, MAX_DOWNLOAD_SITES};
+
+/// The stored form: 0 blocks, 1 allows clicked downloads, 2 always allows.
+/// Rows written before always-allow existed hold 0 or 1 and keep exactly
+/// that meaning; an old Allow is never widened by the upgrade.
+fn decision_of(stored: i64) -> Option<DownloadSiteDecision> {
+    match stored {
+        0 => Some(DownloadSiteDecision::Block),
+        1 => Some(DownloadSiteDecision::Allow),
+        2 => Some(DownloadSiteDecision::AlwaysAllow),
+        _ => None,
+    }
+}
+
+fn stored_of(decision: DownloadSiteDecision) -> i64 {
+    match decision {
+        DownloadSiteDecision::Block => 0,
+        DownloadSiteDecision::Allow => 1,
+        DownloadSiteDecision::AlwaysAllow => 2,
+    }
+}
 
 impl Hub {
     fn download_sites_available(&self, profile: ProfileId) -> bool {
@@ -13,11 +33,14 @@ impl Hub {
             && self.recovery_required.is_none()
     }
 
-    pub(crate) fn download_sites(&mut self, profile: ProfileId) -> Option<Vec<(PageOrigin, bool)>> {
+    pub(crate) fn download_sites(
+        &mut self,
+        profile: ProfileId,
+    ) -> Option<Vec<(PageOrigin, DownloadSiteDecision)>> {
         if !self.download_sites_available(profile) {
             return None;
         }
-        let rows: rusqlite::Result<Vec<(String, bool)>> =
+        let rows: rusqlite::Result<Vec<(String, i64)>> =
             self.profile_conn(profile).and_then(|conn| {
                 conn.prepare_cached(
                     "SELECT origin, allowed FROM download_sites ORDER BY origin LIMIT ?1",
@@ -31,10 +54,8 @@ impl Hub {
             // A row that is not a canonical origin is never trusted as one.
             Ok(rows) => Some(
                 rows.into_iter()
-                    .filter_map(|(origin, allowed)| {
-                        PageOrigin::parse_exact(&origin)
-                            .ok()
-                            .map(|origin| (origin, allowed))
+                    .filter_map(|(origin, stored)| {
+                        Some((PageOrigin::parse_exact(&origin).ok()?, decision_of(stored)?))
                     })
                     .collect(),
             ),
@@ -51,13 +72,13 @@ impl Hub {
         &mut self,
         profile: ProfileId,
         origin: &PageOrigin,
-        allowed: Option<bool>,
+        decision: Option<DownloadSiteDecision>,
     ) -> bool {
         if !self.download_sites_available(profile) {
             return false;
         }
         let result = self.profile_conn(profile).and_then(|conn| {
-            let Some(allowed) = allowed else {
+            let Some(decision) = decision else {
                 conn.prepare_cached("DELETE FROM download_sites WHERE origin = ?1")?
                     .execute([origin.as_str()])?;
                 return Ok(true);
@@ -78,7 +99,7 @@ impl Hub {
                 "INSERT INTO download_sites(origin, allowed) VALUES (?1, ?2)
                  ON CONFLICT(origin) DO UPDATE SET allowed = excluded.allowed",
             )?
-            .execute(rusqlite::params![origin.as_str(), allowed])?;
+            .execute(rusqlite::params![origin.as_str(), stored_of(decision)])?;
             tx.commit()?;
             Ok(true)
         });
@@ -108,21 +129,52 @@ mod tests {
     fn decisions_read_back_in_order_change_in_place_and_can_be_forgotten() {
         let (mut hub, profile) = registered_hub();
         assert_eq!(hub.download_sites(profile), Some(Vec::new()));
-        assert!(hub.set_download_site(profile, &origin("https://mail.example"), Some(true)));
-        assert!(hub.set_download_site(profile, &origin("https://bank.example"), Some(false)));
+        assert!(hub.set_download_site(
+            profile,
+            &origin("https://mail.example"),
+            Some(DownloadSiteDecision::Allow)
+        ));
+        assert!(hub.set_download_site(
+            profile,
+            &origin("https://bank.example"),
+            Some(DownloadSiteDecision::Block)
+        ));
         assert_eq!(
             hub.download_sites(profile),
             Some(vec![
-                (origin("https://bank.example"), false),
-                (origin("https://mail.example"), true)
+                (origin("https://bank.example"), DownloadSiteDecision::Block),
+                (origin("https://mail.example"), DownloadSiteDecision::Allow)
             ])
         );
-        assert!(hub.set_download_site(profile, &origin("https://bank.example"), Some(true)));
+        assert!(hub.set_download_site(
+            profile,
+            &origin("https://bank.example"),
+            Some(DownloadSiteDecision::AlwaysAllow)
+        ));
+        assert_eq!(
+            hub.download_sites(profile),
+            Some(vec![
+                (
+                    origin("https://bank.example"),
+                    DownloadSiteDecision::AlwaysAllow
+                ),
+                (origin("https://mail.example"), DownloadSiteDecision::Allow)
+            ]),
+            "always-allow reads back apart from allow"
+        );
+        assert!(hub.set_download_site(
+            profile,
+            &origin("https://bank.example"),
+            Some(DownloadSiteDecision::Allow)
+        ));
         assert!(hub.set_download_site(profile, &origin("https://mail.example"), None));
         assert!(hub.set_download_site(profile, &origin("https://never.example"), None));
         assert_eq!(
             hub.download_sites(profile),
-            Some(vec![(origin("https://bank.example"), true)])
+            Some(vec![(
+                origin("https://bank.example"),
+                DownloadSiteDecision::Allow
+            )])
         );
     }
 
@@ -133,11 +185,19 @@ mod tests {
             assert!(hub.set_download_site(
                 profile,
                 &origin(&format!("https://site{index}.example")),
-                Some(true)
+                Some(DownloadSiteDecision::Allow)
             ));
         }
-        assert!(!hub.set_download_site(profile, &origin("https://one-more.example"), Some(true)));
-        assert!(hub.set_download_site(profile, &origin("https://site0.example"), Some(false)));
+        assert!(!hub.set_download_site(
+            profile,
+            &origin("https://one-more.example"),
+            Some(DownloadSiteDecision::Allow)
+        ));
+        assert!(hub.set_download_site(
+            profile,
+            &origin("https://site0.example"),
+            Some(DownloadSiteDecision::Block)
+        ));
         assert_eq!(
             hub.download_sites(profile).unwrap().len(),
             MAX_DOWNLOAD_SITES
@@ -145,7 +205,11 @@ mod tests {
 
         let stranger = ProfileId::from(2);
         assert_eq!(hub.download_sites(stranger), None);
-        assert!(!hub.set_download_site(stranger, &origin("https://mail.example"), Some(true)));
+        assert!(!hub.set_download_site(
+            stranger,
+            &origin("https://mail.example"),
+            Some(DownloadSiteDecision::Allow)
+        ));
     }
 
     #[test]
@@ -166,9 +230,15 @@ mod tests {
             .is_err());
         assert!(conn
             .execute(
-                "INSERT INTO download_sites(origin, allowed) VALUES ('https://a.example', 2)",
+                "INSERT INTO download_sites(origin, allowed) VALUES ('https://a.example', 3)",
                 []
             )
             .is_err());
+        assert!(conn
+            .execute(
+                "INSERT INTO download_sites(origin, allowed) VALUES ('https://a.example', 2)",
+                []
+            )
+            .is_ok());
     }
 }

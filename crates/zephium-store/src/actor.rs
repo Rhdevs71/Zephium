@@ -457,12 +457,19 @@ enum Cmd {
     ),
     DownloadSites(
         ProfileId,
-        Sender<Option<Vec<(zephium_core::permissions::PageOrigin, bool)>>>,
+        Sender<
+            Option<
+                Vec<(
+                    zephium_core::permissions::PageOrigin,
+                    zephium_core::permissions::DownloadSiteDecision,
+                )>,
+            >,
+        >,
     ),
     SetDownloadSite(
         ProfileId,
         zephium_core::permissions::PageOrigin,
-        Option<bool>,
+        Option<zephium_core::permissions::DownloadSiteDecision>,
         Sender<bool>,
     ),
     SetPopupSite(
@@ -1711,7 +1718,12 @@ impl Store for SqliteStore {
     fn download_sites(
         &self,
         profile: ProfileId,
-    ) -> Option<Vec<(zephium_core::permissions::PageOrigin, bool)>> {
+    ) -> Option<
+        Vec<(
+            zephium_core::permissions::PageOrigin,
+            zephium_core::permissions::DownloadSiteDecision,
+        )>,
+    > {
         self.ask(|reply| Cmd::DownloadSites(profile, reply))
             .flatten()
     }
@@ -1720,9 +1732,9 @@ impl Store for SqliteStore {
         &self,
         profile: ProfileId,
         origin: zephium_core::permissions::PageOrigin,
-        allowed: Option<bool>,
+        decision: Option<zephium_core::permissions::DownloadSiteDecision>,
     ) -> bool {
-        self.ask(|reply| Cmd::SetDownloadSite(profile, origin, allowed, reply))
+        self.ask(|reply| Cmd::SetDownloadSite(profile, origin, decision, reply))
             .unwrap_or(false)
     }
 
@@ -2327,9 +2339,9 @@ fn actor(
             Some(Cmd::DownloadSites(profile, reply)) => {
                 let _ = reply.send(hub.download_sites(profile));
             }
-            Some(Cmd::SetDownloadSite(profile, origin, allowed, reply)) => {
+            Some(Cmd::SetDownloadSite(profile, origin, decision, reply)) => {
                 let stored = (hub.knows(profile) || flush(&mut hub, &mut pending))
-                    && hub.set_download_site(profile, &origin, allowed);
+                    && hub.set_download_site(profile, &origin, decision);
                 let _ = reply.send(stored);
             }
             Some(Cmd::SetPopupSite(profile, origin, allowed, reply)) => {

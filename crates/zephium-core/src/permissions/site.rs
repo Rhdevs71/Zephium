@@ -48,11 +48,42 @@ impl SitePermissionKind {
     }
 }
 
+/// A decision Site settings lists. `AlwaysAllow` is downloads-only: the
+/// site may save files even when nobody clicked. Every other kind keeps
+/// only Allow or Deny.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SitePermissionDecision {
+    Allow,
+    AlwaysAllow,
+    Deny,
+}
+
+impl From<RememberedPagePermission> for SitePermissionDecision {
+    fn from(decision: RememberedPagePermission) -> Self {
+        match decision {
+            RememberedPagePermission::Allow => Self::Allow,
+            RememberedPagePermission::Deny => Self::Deny,
+        }
+    }
+}
+
+impl SitePermissionDecision {
+    /// The page-permission decision this is, when it is one. AlwaysAllow
+    /// has none: no engine or catalog kind may store it.
+    pub const fn remembered(self) -> Option<RememberedPagePermission> {
+        match self {
+            Self::Allow => Some(RememberedPagePermission::Allow),
+            Self::Deny => Some(RememberedPagePermission::Deny),
+            Self::AlwaysAllow => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SitePermission {
     pub origin: PageOrigin,
     pub kind: SitePermissionKind,
-    pub decision: RememberedPagePermission,
+    pub decision: SitePermissionDecision,
     /// The application link scheme, for [`SitePermissionKind::AppLinks`].
     pub scheme: Option<String>,
 }

@@ -473,7 +473,7 @@ impl Shell {
             self.engine.site_permission_snapshot(
                 profile,
                 Box::new(move |permissions| {
-                    use zephium_core::permissions::{RememberedPagePermission, SitePermissionKind};
+                    use zephium_core::permissions::{SitePermissionDecision, SitePermissionKind};
                     let allowed = permissions
                         .filter(|permissions| {
                             permissions.len() <= zephium_core::permissions::MAX_SITE_PERMISSIONS
@@ -483,7 +483,7 @@ impl Shell {
                                 .into_iter()
                                 .filter(|permission| {
                                     permission.kind == SitePermissionKind::Notifications
-                                        && permission.decision == RememberedPagePermission::Allow
+                                        && permission.decision == SitePermissionDecision::Allow
                                 })
                                 .map(|permission| permission.origin)
                                 .collect()

@@ -1,6 +1,8 @@
 use super::*;
 
-use zephium_core::permissions::{PageOrigin, RememberedPagePermission, SitePermissionKind};
+use zephium_core::permissions::{
+    DownloadSiteDecision, PageOrigin, SitePermissionDecision, SitePermissionKind,
+};
 
 fn origin(value: &str) -> PageOrigin {
     PageOrigin::parse_exact(value).unwrap()
@@ -43,7 +45,7 @@ fn a_private_profile_lists_nothing_and_reads_nothing() {
         command: Box::new(Command::SetSitePermission {
             origin: origin("https://meet.example"),
             kind: SitePermissionKind::Camera,
-            decision: Some(RememberedPagePermission::Allow),
+            decision: Some(SitePermissionDecision::Allow),
             scheme: None,
         }),
     });
@@ -67,7 +69,7 @@ fn a_kind_this_platform_does_not_keep_is_refused() {
         command: Box::new(Command::SetSitePermission {
             origin: origin("https://synth.example"),
             kind: SitePermissionKind::Midi,
-            decision: Some(RememberedPagePermission::Allow),
+            decision: Some(SitePermissionDecision::Allow),
             scheme: None,
         }),
     });
@@ -120,7 +122,7 @@ fn allowing_pop_ups_from_a_blocked_card_is_saved_and_reaches_the_engine() {
         command: Box::new(Command::SetSitePermission {
             origin: origin("https://mail.example"),
             kind: SitePermissionKind::Popups,
-            decision: Some(RememberedPagePermission::Deny),
+            decision: Some(SitePermissionDecision::Deny),
             scheme: None,
         }),
     });
@@ -187,11 +189,10 @@ fn seed_site_lists(store: &FakeStore, profile: ProfileId) {
         profile,
         vec![(origin("https://meet.example"), "zoommtg".to_owned())],
     );
-    store
-        .download_sites
-        .lock()
-        .unwrap()
-        .insert(profile, vec![(origin("https://files.example"), true)]);
+    store.download_sites.lock().unwrap().insert(
+        profile,
+        vec![(origin("https://files.example"), DownloadSiteDecision::Allow)],
+    );
     store
         .popup_sites
         .lock()
@@ -278,6 +279,7 @@ mod catalog {
     use zephium_core::permissions::{
         PagePermissionCatalog, PagePermissionCatalogRevision, PagePermissionChange,
         PagePermissionGrant, PagePermissionGrantRevision, PagePermissionKind,
+        RememberedPagePermission,
     };
     use zephium_ipc::{SitePermissionDecisionView, SitePermissionKindView};
 
@@ -387,7 +389,7 @@ mod catalog {
             command: Box::new(Command::SetSitePermission {
                 origin: origin("https://meet.example"),
                 kind: SitePermissionKind::Camera,
-                decision: Some(RememberedPagePermission::Deny),
+                decision: Some(SitePermissionDecision::Deny),
                 scheme: None,
             }),
         });
@@ -460,7 +462,7 @@ mod downloads {
     }
 
     #[test]
-    fn allowing_a_site_keeps_it_and_lets_the_download_continue() {
+    fn allowing_once_lets_the_download_continue_and_keeps_nothing() {
         let store = Arc::new(FakeStore::default());
         let (mut shell, engine, screen, _operations, _queue) = ready(store.clone());
         let profile = shell.windows.focused().unwrap().profile;
@@ -478,6 +480,7 @@ mod downloads {
                 filename: "report.pdf".into(),
                 allowed: false,
                 unclicked: false,
+                always: true,
             })
         );
         assert!(
@@ -491,13 +494,49 @@ mod downloads {
             answers(&engine),
             vec![format!("download-permission {id} 3 allow")]
         );
+        assert!(
+            store
+                .download_sites
+                .lock()
+                .unwrap()
+                .get(&profile)
+                .is_none_or(Vec::is_empty),
+            "allow once is never kept"
+        );
+    }
+
+    #[test]
+    fn always_allowing_a_site_keeps_it_and_lets_the_download_continue() {
+        let store = Arc::new(FakeStore::default());
+        let (mut shell, engine, screen, _operations, _queue) = ready(store.clone());
+        let profile = shell.windows.focused().unwrap().profile;
+        let id = active_id(&screen);
+        navigate_and_commit(&mut shell, id, "https://files.example/list");
+        shell.handle(Command::Engine(EngineEvent::DownloadPermissionRequested {
+            id,
+            prompt: prompt(3, "https://files.example", true, true),
+        }));
+        answer(&mut shell, id, crate::PageRequestDecision::AlwaysAllow);
+        assert_eq!(
+            answers(&engine),
+            vec![format!("download-permission {id} 3 allow")]
+        );
         assert_eq!(
             store.download_sites.lock().unwrap().get(&profile).cloned(),
-            Some(vec![(origin("https://files.example"), true)])
+            Some(vec![(
+                origin("https://files.example"),
+                DownloadSiteDecision::AlwaysAllow
+            )])
         );
         assert_eq!(
             engine.download_sites.lock().unwrap().last().cloned(),
-            Some((profile, vec![("https://files.example".to_owned(), true)]))
+            Some((
+                profile,
+                vec![(
+                    "https://files.example".to_owned(),
+                    DownloadSiteDecision::AlwaysAllow
+                )]
+            ))
         );
     }
 
@@ -517,7 +556,7 @@ mod downloads {
             command: Box::new(Command::SetSitePermission {
                 origin: origin("https://files.example"),
                 kind: SitePermissionKind::Downloads,
-                decision: Some(RememberedPagePermission::Deny),
+                decision: Some(SitePermissionDecision::Deny),
                 scheme: None,
             }),
         });
@@ -539,7 +578,10 @@ mod downloads {
         );
         assert_eq!(
             store.download_sites.lock().unwrap().get(&profile).cloned(),
-            Some(vec![(origin("https://files.example"), false)])
+            Some(vec![(
+                origin("https://files.example"),
+                DownloadSiteDecision::Block
+            )])
         );
     }
 
@@ -570,7 +612,7 @@ mod downloads {
     #[test]
     fn an_unclicked_download_on_an_allowed_site_is_let_through_once() {
         let store = Arc::new(FakeStore::default());
-        let profile_sites = vec![(origin("https://files.example"), true)];
+        let profile_sites = vec![(origin("https://files.example"), DownloadSiteDecision::Allow)];
         let (mut shell, engine, screen, _operations, _queue) = ready(store.clone());
         let profile = shell.windows.focused().unwrap().profile;
         store
@@ -711,7 +753,7 @@ mod downloads {
         let store = Arc::new(FakeStore::default());
         let (mut shell, engine, _screen, operations, _queue) = ready(store.clone());
         let profile = shell.windows.focused().unwrap().profile;
-        let set = |shell: &mut Shell, site: &str, decision: Option<RememberedPagePermission>| {
+        let set = |shell: &mut Shell, site: &str, decision: Option<SitePermissionDecision>| {
             shell.handle(Command::Operation {
                 operation_id: site.into(),
                 command: Box::new(Command::SetSitePermission {
@@ -725,12 +767,17 @@ mod downloads {
         set(
             &mut shell,
             "https://files.example",
-            Some(RememberedPagePermission::Allow),
+            Some(SitePermissionDecision::Allow),
         );
         set(
             &mut shell,
             "https://ads.example",
-            Some(RememberedPagePermission::Deny),
+            Some(SitePermissionDecision::Deny),
+        );
+        set(
+            &mut shell,
+            "https://always.example",
+            Some(SitePermissionDecision::AlwaysAllow),
         );
         let view = query(&mut shell, None);
         assert!(view.kinds.contains(&SitePermissionKindView::Downloads));
@@ -748,6 +795,10 @@ mod downloads {
                     zephium_ipc::SitePermissionDecisionView::Block
                 ),
                 (
+                    "https://always.example".to_owned(),
+                    zephium_ipc::SitePermissionDecisionView::AlwaysAllow
+                ),
+                (
                     "https://files.example".to_owned(),
                     zephium_ipc::SitePermissionDecisionView::Allow
                 ),
@@ -757,28 +808,38 @@ mod downloads {
         set(
             &mut shell,
             "https://files.example",
-            Some(RememberedPagePermission::Deny),
+            Some(SitePermissionDecision::Deny),
         );
         set(&mut shell, "https://ads.example", None);
+        set(&mut shell, "https://always.example", None);
         let outcomes: Vec<_> = operations
             .lock()
             .unwrap()
             .iter()
             .map(|op| op.outcome)
             .collect();
-        assert_eq!(outcomes, vec![OperationOutcome::Applied; 4]);
+        assert_eq!(outcomes, vec![OperationOutcome::Applied; 6]);
         assert_eq!(
             store.download_sites.lock().unwrap().get(&profile).cloned(),
-            Some(vec![(origin("https://files.example"), false)])
+            Some(vec![(
+                origin("https://files.example"),
+                DownloadSiteDecision::Block
+            )])
         );
         assert_eq!(
             engine.download_sites.lock().unwrap().last().cloned(),
-            Some((profile, vec![("https://files.example".to_owned(), false)]))
+            Some((
+                profile,
+                vec![(
+                    "https://files.example".to_owned(),
+                    DownloadSiteDecision::Block
+                )]
+            ))
         );
     }
 
     #[test]
-    fn a_private_profile_keeps_an_allowed_site_in_memory_only() {
+    fn a_private_profile_keeps_no_download_decision() {
         let store = Arc::new(FakeStore::default());
         let (mut shell, engine, screen, _operations, _queue) = ready(store.clone());
         let profile = make_private(&mut shell);
@@ -789,14 +850,23 @@ mod downloads {
             prompt: prompt(9, "https://files.example", false, false),
         }));
         answer(&mut shell, id, crate::PageRequestDecision::Allow);
+        shell.handle(Command::Engine(EngineEvent::DownloadPermissionRequested {
+            id,
+            prompt: prompt(10, "https://files.example", false, true),
+        }));
+        // Even an always answer a private card never offers keeps nothing.
+        answer(&mut shell, id, crate::PageRequestDecision::AlwaysAllow);
         assert_eq!(
             answers(&engine),
-            vec![format!("download-permission {id} 9 allow")]
+            vec![
+                format!("download-permission {id} 9 allow"),
+                format!("download-permission {id} 10 allow")
+            ]
         );
         assert!(store.download_sites.lock().unwrap().get(&profile).is_none());
         assert_eq!(
             engine.download_sites.lock().unwrap().last().cloned(),
-            Some((profile, vec![("https://files.example".to_owned(), true)]))
+            Some((profile, Vec::new()))
         );
     }
 }

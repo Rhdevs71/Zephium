@@ -825,12 +825,14 @@ pub trait Engine {
     /// Replaces the sites in `profile` whose pages may open a new tab
     /// without a click.
     fn set_popup_sites(&self, _profile: ProfileId, _origins: Vec<crate::permissions::PageOrigin>) {}
-    /// Replaces the download decision `profile` keeps per site: true lets a
-    /// site save files without asking, false refuses them.
+    /// Replaces the download decision `profile` keeps per site.
     fn set_download_sites(
         &self,
         _profile: ProfileId,
-        _sites: Vec<(crate::permissions::PageOrigin, bool)>,
+        _sites: Vec<(
+            crate::permissions::PageOrigin,
+            crate::permissions::DownloadSiteDecision,
+        )>,
     ) {
     }
     /// The decisions the engine itself saved in `profile`. None when it keeps

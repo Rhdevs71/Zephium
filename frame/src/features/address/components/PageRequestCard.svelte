@@ -67,8 +67,9 @@
   // A hung page: the person may wait for it or reload it in a fresh view.
   let hung = $derived(request.kind === "unresponsive");
   let navigationRefused = $derived(request.kind === "navigation_refused" ? request : null);
-  // A site that wants to save a file: asked once per site, or for a download
-  // nobody clicked even where the site is allowed.
+  // A site that wants to save a file: let this one through, always allow
+  // the site, or not now. An allowed site still asks about a download
+  // nobody clicked; an always-allowed site never asks.
   let download = $derived(request.kind === "download" ? request : null);
   // AutoFill on a page that is not encrypted: a password filled there
   // crosses the network readable.
@@ -194,9 +195,18 @@
       <Button size="compact" variant="ghost" onclick={() => answer("dismiss")}>
         {download.allowed ? m.page_request_cancel() : m.page_request_not_now()}
       </Button>
-      <Button size="compact" variant="primary" onclick={() => answer("allow")}>
-        {download.allowed ? m.page_request_download_once() : m.page_request_download_allow()}
+      <Button
+        size="compact"
+        variant={download.always ? "ghost" : "primary"}
+        onclick={() => answer("allow")}
+      >
+        {m.page_request_download_once()}
       </Button>
+      {#if download.always}
+        <Button size="compact" variant="primary" onclick={() => answer("always_allow")}>
+          {m.page_request_download_always()}
+        </Button>
+      {/if}
     </div>
   {:else if fill}
     {#if failed}

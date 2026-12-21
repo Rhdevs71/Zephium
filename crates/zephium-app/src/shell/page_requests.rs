@@ -8,7 +8,7 @@ use super::*;
 use crate::PageRequestDecision;
 use zephium_core::http_auth::{HttpAuthPrompt, HttpCredentials};
 use zephium_core::item::PageRequest;
-use zephium_core::permissions::{DownloadPermissionPrompt, PageOrigin};
+use zephium_core::permissions::{DownloadPermissionPrompt, DownloadSiteDecision, PageOrigin};
 
 /// After the person chooses to wait, a page still hung this long later is
 /// asked about again.
@@ -331,10 +331,36 @@ impl Shell {
         }
     }
 
-    /// Keeps an Always allow for the site that asked. A download keeps its
-    /// own answer, and a card that names no site keeps nothing.
+    /// Keeps an Always allow for the site that asked, before anything
+    /// opens. A card that names no site keeps nothing, and a private
+    /// profile keeps nothing either: its answer lets this one through.
     fn keep_page_request_answer(&mut self, id: ItemId, request: &PageRequest) -> bool {
         match request {
+            PageRequest::Download(prompt) => {
+                let Some(profile) = self.profile_of_item(id) else {
+                    return false;
+                };
+                if self.private_profile(profile) {
+                    return true;
+                }
+                self.ensure_download_sites(profile);
+                // Blocked from Site settings while the card waited: the
+                // answer path refuses the download; nothing is kept over
+                // the block.
+                if self
+                    .download_sites
+                    .get(&profile)
+                    .and_then(|sites| sites.get(&prompt.site))
+                    == Some(&DownloadSiteDecision::Block)
+                {
+                    return true;
+                }
+                self.set_download_site(
+                    profile,
+                    prompt.site.clone(),
+                    Some(DownloadSiteDecision::AlwaysAllow),
+                )
+            }
             PageRequest::ExternalApp {
                 url,
                 site: Some(site),
@@ -347,8 +373,9 @@ impl Shell {
         }
     }
 
-    /// Allow keeps the site allowed, except for a download nobody clicked,
-    /// which is let through once; anything else refuses this download only.
+    /// Allow lets this download through once and keeps nothing; Always
+    /// allow was kept before the card came down. Anything else refuses
+    /// this download only.
     fn answer_download_prompt(
         &mut self,
         id: ItemId,
@@ -372,13 +399,6 @@ impl Shell {
             allow && !zephium_core::permissions::download_answer_allows(allow, remembered, false);
         if refused {
             allow = false;
-        }
-        if allow && !prompt.allowed {
-            if let Some(profile) = profile {
-                if !self.set_download_site(profile, prompt.site.clone(), Some(true)) {
-                    crate::diagnostic!("downloads: the site's answer could not be kept");
-                }
-            }
         }
         match self
             .engine

@@ -1,7 +1,7 @@
 import type { SitePermissionDecisionView, SitePermissionKindView } from "$shared/ipc/bindings";
 
 /** What a row's control shows. Ask is no saved decision. */
-export type PermissionChoice = "allow" | "block" | "ask";
+export type PermissionChoice = "allow" | "always_allow" | "block" | "ask";
 
 type Capture = { camera: string; microphone: string };
 
