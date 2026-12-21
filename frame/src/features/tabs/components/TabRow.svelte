@@ -115,7 +115,12 @@
       {fallback}
       notched={!!tab.audio}
     />
-    <span data-zephium-tab-label class="tab-label">{shownTitle}</span>
+    <!-- The sentinel always carries the exact title native verifies before
+         presenting the page; camouflage only covers it presentationally. -->
+    <span data-zephium-tab-label class="tab-label" class:camouflaged={disguised}>{tab.title}</span>
+    {#if disguised}
+      <span class="tab-label" aria-hidden="true">{shownTitle}</span>
+    {/if}
   </button>
   {#if tab.audio}
     <AudioControl
@@ -246,6 +251,12 @@
 
   .tab-label:dir(rtl) {
     mask-image: var(--mask-fade-end-rtl);
+  }
+
+  /* Camouflage covers the exact-title sentinel; the neutral label beside
+     it is what a glance at the column sees. */
+  .tab-label.camouflaged {
+    display: none;
   }
 
   /* While the close control shows, the title dissolves before it rather than
