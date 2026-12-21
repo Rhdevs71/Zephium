@@ -74,7 +74,14 @@
   let named = $derived(width >= 1100);
   let profile = $derived(tabs.profile()?.id ?? null);
   let picture = $derived(newTabImage());
-  let useSky = $derived(picture === null);
+  // A gradient preset is painted by CSS alone: no picture, no sky print.
+  let gradient = $derived.by(() => {
+    const value = preferences.value("ui.newtab-background");
+    return ["gradient-aurora", "gradient-dusk", "gradient-ocean", "gradient-ember"].includes(value)
+      ? value.slice("gradient-".length)
+      : null;
+  });
+  let useSky = $derived(picture === null && gradient === null);
   let background = $derived.by(() => {
     const selected = picture;
     return selected
@@ -344,7 +351,8 @@
   class:stacked={page.fieldTop > 0}
   class:arriving={useSky && arriving}
   class:entering={useSky && !arriving}
-  class:custom={!useSky}
+  class:custom={!useSky && gradient === null}
+  class:gradient={gradient !== null}
   data-scene={scene}
   data-ready={!useSky || shown === scene}
   aria-label={m.new_tab()}
@@ -372,6 +380,7 @@
               />{/if}
           {/await}
         {/key}
+      {:else if gradient}<div class="gradient-fill" data-gradient={gradient}></div>
       {:else if useSky && width > 0 && height > 0}<div class="sky">
           <SkyPrint
             {scene}
@@ -607,9 +616,41 @@
   }
 
   .page,
-  .sky {
+  .sky,
+  .gradient-fill {
     position: absolute;
     inset: 0;
+  }
+
+  /* Deep colour in either mode: the night sky's white ink stands on it,
+     and the grounds themselves live with the sky tokens. */
+  .newtab.gradient {
+    --sky-paper: transparent;
+    --sky-ink: var(--sky-night-ink);
+    --sky-name: var(--sky-night-name);
+    --sky-type-edge: var(--sky-night-type-edge);
+    --sky-type-halo: var(--sky-night-type-halo);
+    --disc-fill: var(--sky-night-disc-fill);
+    --disc-rim: var(--sky-night-disc-rim);
+    --sky-edge: transparent;
+    --sky-edge-half: transparent;
+    --sky-edge-faint: transparent;
+  }
+
+  .gradient-fill[data-gradient="aurora"] {
+    background: var(--newtab-gradient-aurora);
+  }
+
+  .gradient-fill[data-gradient="dusk"] {
+    background: var(--newtab-gradient-dusk);
+  }
+
+  .gradient-fill[data-gradient="ocean"] {
+    background: var(--newtab-gradient-ocean);
+  }
+
+  .gradient-fill[data-gradient="ember"] {
+    background: var(--newtab-gradient-ember);
   }
 
   .page {
@@ -908,6 +949,23 @@
     --sky-ink: var(--color-text);
   }
 
+  .gradient .figure {
+    background: var(--newtab-gradient-figure);
+    color: var(--newtab-gradient-figure-ink);
+  }
+
+  .gradient .figure .value {
+    color: var(--sky-night-ink);
+  }
+
+  .gradient .figure .foot:not(.late) {
+    color: var(--newtab-gradient-figure-faint);
+  }
+
+  .gradient button.figure:hover {
+    background: var(--newtab-gradient-figure-hover);
+  }
+
   .custom .figure {
     background: var(--figure-surface, var(--color-surface));
     color: var(--color-label-secondary);
@@ -1022,7 +1080,8 @@
   }
 
   @media (forced-colors: active) {
-    .sky {
+    .sky,
+    .gradient-fill {
       display: none;
     }
 

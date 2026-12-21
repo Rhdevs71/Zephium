@@ -1,6 +1,7 @@
 <script lang="ts">
   import { on } from "svelte/events";
   import { extensions } from "$domain/extensions";
+  import { preferences } from "$domain/preferences";
   import { tabs } from "$domain/tabs";
   import { webext } from "$domain/webext";
   import * as m from "$shared/i18n/messages";
@@ -11,10 +12,14 @@
 
   let profileId = $derived(tabs.profile()?.id ?? null);
   let tabId = $derived(tabs.activeId());
+  // Off in Appearance, the row leaves the sidebar; every action stays in
+  // the address field's tray.
   let pinned = $derived(
-    extensions
-      .activeActions(profileId, tabId)
-      .filter((action) => webext.byInstall(action.runtime.install_id)?.pinned),
+    preferences.value("ui.pinned-extensions") === "false"
+      ? []
+      : extensions
+          .activeActions(profileId, tabId)
+          .filter((action) => webext.byInstall(action.runtime.install_id)?.pinned),
   );
   let scrollable = $derived(pinned.length > 3);
 

@@ -3,3 +3,12 @@
   --row-sidebar: 30px;
   --control-regular: 28px;
 }
+
+/* Room to breathe: tab and sidebar rows grow well past comfortable, and
+   page rows and regular controls follow. */
+:root[data-density="spacious"] {
+  --row-page: 68px;
+  --row-sidebar: 44px;
+  --control-regular: 34px;
+  --sidebar-row-gap: 6px;
+}

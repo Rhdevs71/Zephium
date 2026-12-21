@@ -84,7 +84,12 @@
 
   $effect(() => {
     theme.applyLayout({
-      density: preferences.value("ui.density") === "compact" ? "compact" : "comfortable",
+      density:
+        preferences.value("ui.density") === "compact"
+          ? "compact"
+          : preferences.value("ui.density") === "spacious"
+            ? "spacious"
+            : "comfortable",
       contrast: preferences.value("ui.contrast") === "true",
     });
   });
