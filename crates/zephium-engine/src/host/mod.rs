@@ -30,6 +30,7 @@ mod download_files;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) mod downloads;
 mod element_picker;
+mod translate;
 #[cfg(target_os = "macos")]
 mod extension_action;
 mod extension_browser_surface;

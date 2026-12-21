@@ -784,6 +784,11 @@ pub enum Command {
         action: zephium_ipc::BlockerPickerAction,
         reply: SyncSender<Option<zephium_ipc::BlockerPickerView>>,
     },
+    TranslatePage {
+        context: Box<zephium_ipc::BlockerSiteContext>,
+        action: zephium_ipc::TranslateAction,
+        reply: SyncSender<Option<zephium_ipc::TranslatePageView>>,
+    },
     ChangeBlockerSite {
         context: Box<zephium_ipc::BlockerSiteContext>,
         action: zephium_ipc::BlockerSiteAction,
