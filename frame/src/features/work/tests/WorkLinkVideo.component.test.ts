@@ -232,7 +232,7 @@ test("a refused picture stays selected for another attempt", async () => {
 
 test.each([
   ["docs.example.test/notes", "https://docs.example.test/notes", "Enter"],
-  ["localhost:3000", "https://localhost:3000/", "Add"],
+  ["localhost:3000", "http://localhost:3000/", "Add"],
   ["example.test/with spaces", "https://example.test/with%20spaces", "Enter"],
 ] as const)("the link form submits %s with %s via %s", async (input, url, action) => {
   const { screen, environment } = await workspace(true);
