@@ -46,29 +46,35 @@
 <style>
   .translate {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 8px;
+    margin: 2px var(--sidebar-inset) 6px;
     padding: 8px 12px;
-    border-radius: 10px;
-    background: var(--surface-raised, Canvas);
-    color: var(--text, CanvasText);
-    box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
-    font-size: 13px;
+    border-radius: var(--radius-row);
+    background: var(--color-card);
+    color: var(--color-text);
+    box-shadow: var(--row-rim);
+    font-size: var(--text-body);
   }
+
   .text {
     flex: 1;
   }
+
   button {
-    border: 1px solid var(--border, ButtonBorder);
-    border-radius: 7px;
+    flex: none;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-inset);
     padding: 4px 10px;
     background: transparent;
     color: inherit;
     cursor: pointer;
   }
+
   button.primary {
-    background: var(--accent, Highlight);
-    color: var(--on-accent, HighlightText);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
     border-color: transparent;
   }
 </style>
