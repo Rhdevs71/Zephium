@@ -29,6 +29,7 @@
   ] as const;
 
   const accentNames: Record<string, () => string> = {
+    basunanda: m.look_accent_basunanda,
     graphite: m.look_accent_graphite,
     sky: m.look_accent_sky,
     sage: m.look_accent_sage,
