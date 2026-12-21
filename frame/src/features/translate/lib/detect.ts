@@ -156,7 +156,7 @@ const SCRIPTS: readonly (readonly [RegExp, string])[] = [
 ];
 
 /** Primary subtag of a BCP 47 tag, lowercased ("pt-BR" -> "pt"). */
-export function primaryLanguage(tag: string | null | undefined): string | null {
+function primaryLanguage(tag: string | null | undefined): string | null {
   if (!tag) return null;
   const primary = tag.trim().toLowerCase().split(/[-_]/)[0];
   return primary && /^[a-z]{2,3}$/.test(primary) ? primary : null;

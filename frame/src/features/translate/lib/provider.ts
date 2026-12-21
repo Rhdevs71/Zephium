@@ -3,14 +3,14 @@
 // Privacy boundary, stated plainly: accepting the offer sends the page's
 // visible text segments to api.mymemory.translated.net. Nothing is sent
 // before that explicit acceptance, segments are bounded, and form fields,
-// scripts and editable content are never collected (see page-script.ts).
+// scripts and editable content are never collected (the page script lives
+// in crates/zephium-core/src/translate.rs).
 // The anonymous tier is rate-limited per day; failures surface as an
 // error in the bar, never as a silent partial translation claim.
 
-export const PROVIDER_NAME = "MyMemory";
-export const MAX_SEGMENTS = 200;
-export const MAX_SEGMENT_CHARS = 480;
-export const MAX_TOTAL_CHARS = 20_000;
+const MAX_SEGMENTS = 200;
+const MAX_SEGMENT_CHARS = 480;
+const MAX_TOTAL_CHARS = 20_000;
 
 export interface Segment {
   id: number;
@@ -38,7 +38,7 @@ export function batchSegments(segments: readonly Segment[]): Segment[][] {
   return batches;
 }
 
-export function providerUrl(text: string, from: string, to: string): string {
+function providerUrl(text: string, from: string, to: string): string {
   const query = new URLSearchParams({ q: text, langpair: `${from}|${to}` });
   return `https://api.mymemory.translated.net/get?${query.toString()}`;
 }

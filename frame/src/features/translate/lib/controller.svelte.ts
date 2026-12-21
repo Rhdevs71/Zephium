@@ -9,7 +9,7 @@ import { preferences } from "$domain/preferences";
 import { detectPageLanguage, translateOffer, type TranslateOffer } from "./detect";
 import { translateSegments } from "./provider";
 
-export type TranslateState = "offer" | "working" | "done" | "error";
+type TranslateState = "offer" | "working" | "done" | "error";
 
 let offer = $state<TranslateOffer | null>(null);
 let state = $state<TranslateState>("offer");
