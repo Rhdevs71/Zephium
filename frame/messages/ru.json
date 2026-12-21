@@ -41,7 +41,8 @@
   "page_request_download_unclicked_title": "{site} хочет загрузить файл",
   "page_request_download_unclicked": "Вы не нажимали ничего, что запускает загрузку.",
   "page_request_download_allow": "Разрешить",
-  "page_request_download_once": "Загрузить",
+  "page_request_download_once": "Разрешить один раз",
+  "page_request_download_always": "Разрешать всегда",
   "page_request_not_now": "Не сейчас",
   "page_request_failed": "Не удалось применить ваш ответ. Попробуйте еще раз.",
   "page_request_autofill_insecure_title": "Эта страница не защищена",
@@ -4041,5 +4042,10 @@
   "focus_task_done": "Отметить выполненной",
   "focus_task_keep": "Оставить на следующий раунд",
   "focus_task_clear": "Убрать задачу",
-  "focus_task_finished": "Раунд завершён: {title}"
+  "focus_task_finished": "Раунд завершён: {title}",
+  "settings_fullscreen_sidebar": "Hide sidebar in fullscreen",
+  "settings_fullscreen_sidebar_desc": "The column steps aside and returns from the left edge. Turn off to keep it visible.",
+  "settings_private_disguise": "Disguise private tabs",
+  "settings_private_disguise_desc": "Private tab rows show a neutral label instead of the page title and icon.",
+  "private_tab_disguised": "Private tab"
 }

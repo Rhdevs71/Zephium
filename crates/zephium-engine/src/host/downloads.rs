@@ -263,7 +263,9 @@ pub(crate) struct Downloads {
     #[cfg(target_os = "macos")]
     extension_admission: Cell<bool>,
     /// What each profile keeps per site, true to allow and false to block.
-    sites: RefCell<HashMap<ProfileId, HashMap<PageOrigin, bool>>>,
+    sites: RefCell<
+        HashMap<ProfileId, HashMap<PageOrigin, zephium_core::permissions::DownloadSiteDecision>>,
+    >,
     prompts: RefCell<HashMap<u32, site::Prompt>>,
     next_prompt: Cell<u32>,
 }

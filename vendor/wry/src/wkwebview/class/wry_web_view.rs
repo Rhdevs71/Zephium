@@ -6,11 +6,13 @@ use std::{collections::HashMap, sync::Mutex};
 
 #[cfg(target_os = "macos")]
 use objc2::runtime::ProtocolObject;
+#[cfg(target_os = "macos")]
+use objc2::AnyThread;
 use objc2::{define_class, rc::Retained, runtime::Bool, DeclaredClass, Message};
 #[cfg(target_os = "macos")]
 use objc2_app_kit::{
   NSDraggingDestination, NSEvent, NSEventModifierFlags as Flags, NSEventType, NSMenu,
-  NSTrackingArea, NSView,
+  NSTrackingArea, NSView, NSWindowStyleMask,
 };
 #[cfg(target_os = "macos")]
 use objc2_foundation::{ns_string, NSPoint, NSString};
@@ -41,6 +43,8 @@ pub struct WryWebViewIvars {
   #[cfg(target_os = "macos")]
   pub(crate) context_menu_handler:
     Option<Box<dyn Fn(&NSEvent, Option<Retained<NSMenu>>) -> Option<Retained<NSMenu>>>>,
+  #[cfg(target_os = "macos")]
+  pub(crate) lookup_gesture: bool,
   #[cfg(target_os = "ios")]
   pub(crate) input_accessory_view_builder: Option<Box<crate::InputAccessoryViewBuilder>>,
   /// `Some` while the view's tracking areas are parked: the ones WebKit
@@ -170,6 +174,43 @@ define_class!(
       })()
     }
 
+    /// Force Click stage 2 is Look Up when the embedder asked for the
+    /// dictionary-only gesture; every other stage keeps WebKit's handling.
+    #[cfg(target_os = "macos")]
+    #[unsafe(method(pressureChangeWithEvent:))]
+    fn pressure_change_with_event(&self, event: &NSEvent) {
+      // SAFETY: a main-thread event read on the live event AppKit passed in.
+      let stage: isize = unsafe { objc2::msg_send![event, stage] };
+      if self.ivars().lookup_gesture && stage == 2 {
+        self.lookup_at(event);
+      } else {
+        unsafe { objc2::msg_send![super(self), pressureChangeWithEvent: event] }
+      }
+    }
+
+    /// Three-finger tap Look Up, same dictionary-only path as Force Click.
+    #[cfg(target_os = "macos")]
+    #[unsafe(method(quickLookWithEvent:))]
+    fn quick_look_with_event(&self, event: &NSEvent) {
+      if self.ivars().lookup_gesture {
+        self.lookup_at(event);
+      } else {
+        unsafe { objc2::msg_send![super(self), quickLookWithEvent: event] }
+      }
+    }
+
+    /// A bare Escape that web content did not handle must not collapse a
+    /// window the person made fullscreen themselves; AppKit's default
+    /// `cancelOperation:` exits native fullscreen. Element fullscreen is
+    /// WebKit's own window and keeps its Escape exit, and Cmd-. is untouched.
+    #[cfg(target_os = "macos")]
+    #[unsafe(method(cancelOperation:))]
+    fn cancel_operation(&self, sender: Option<&objc2::runtime::AnyObject>) {
+      if !self.escape_is_swallowed() {
+        unsafe { objc2::msg_send![super(self), cancelOperation: sender] }
+      }
+    }
+
     #[cfg(target_os = "ios")]
     #[unsafe(method_id(inputAccessoryView))]
     fn input_accessory_view(&self) -> Option<Retained<objc2_ui_kit::UIView>> {
@@ -286,6 +327,84 @@ impl WryWebView {
   pub fn is_tracking_parked(&self) -> bool {
     self.ivars().parked_tracking.borrow().is_some()
   }
+
+  fn escape_is_swallowed(&self) -> bool {
+    let Some(mtm) = objc2_foundation::MainThreadMarker::new() else {
+      return false;
+    };
+    // SAFETY: main-thread reads of the current event and this live view.
+    let key_code = unsafe {
+      let app = objc2_app_kit::NSApplication::sharedApplication(mtm);
+      app.currentEvent().map(|event| event.keyCode())
+    };
+    let window_fullscreen = self
+      .window()
+      .is_some_and(|window| window.styleMask().contains(NSWindowStyleMask::FullScreen));
+    // SAFETY: a respondsToSelector: probe, then the WKFullscreenState read.
+    let element_fullscreen = unsafe {
+      let answers: bool = objc2::msg_send![self, respondsToSelector: objc2::sel!(fullscreenState)];
+      // WKFullscreenState is an NSInteger; naming it pins the msg_send return.
+      answers && {
+        let state: isize = objc2::msg_send![self, fullscreenState];
+        state != 0
+      }
+    };
+    escape_swallowed(key_code, window_fullscreen, element_fullscreen)
+  }
+
+  /// Asks the page for the plain-text word under the gesture and shows the
+  /// system definition for it. Links, fields, and editable text answer
+  /// nothing, so no preview loads and no field content is read out. The
+  /// page can only choose which bounded word is defined; the gesture that
+  /// starts this is native, never page script.
+  fn lookup_at(&self, event: &NSEvent) {
+    let point = self.convertPoint_fromView(event.locationInWindow(), None);
+    // SAFETY: a main-thread magnification read on this live view.
+    let magnification: f64 = unsafe { objc2::msg_send![self, magnification] };
+    let scale = if magnification.is_finite() && magnification > 0.0 {
+      magnification
+    } else {
+      1.0
+    };
+    let script = lookup_script(point.x / scale, point.y / scale);
+    let view = self.retain();
+    let done = block2::RcBlock::new(
+      move |result: *mut objc2::runtime::AnyObject, _error: *mut objc2_foundation::NSError| {
+        if result.is_null() {
+          return;
+        }
+        // SAFETY: WebKit lends the result object for this callback; only an
+        // NSString is read, and only after its class is checked.
+        let word = unsafe {
+          (&*result)
+            .downcast_ref::<NSString>()
+            .map(|string| string.to_string())
+        };
+        let Some(word) = word.filter(|word| lookup_word_admits(word.as_str())) else {
+          return;
+        };
+        // SAFETY: main-thread AppKit calls on the retained live view; the
+        // attributed string is owned here and released after the call.
+        unsafe {
+          let text: Retained<objc2_foundation::NSAttributedString> = objc2::msg_send![
+            objc2_foundation::NSAttributedString::alloc(),
+            initWithString: &*NSString::from_str(&word)
+          ];
+          let _: () =
+            objc2::msg_send![&*view, showDefinitionForAttributedString: &*text, atPoint: point];
+        }
+      },
+    );
+    // SAFETY: main-thread WebKit evaluation of a fixed script; WebKit copies
+    // the completion block.
+    unsafe {
+      let _: () = objc2::msg_send![
+        self,
+        evaluateJavaScript: &*NSString::from_str(&script),
+        completionHandler: &*done
+      ];
+    }
+  }
 }
 
 #[cfg(target_os = "macos")]
@@ -303,6 +422,55 @@ fn is_focused_edit_key_equivalent(
       key.isEqualToString(ns_string!("z"))
         || (modifiers == Flags::Command && key.isEqualToString(ns_string!("a")))
     })
+}
+
+/// Bare Escape (key code 53) is swallowed only while the window itself is
+/// fullscreen and no element fullscreen is presenting.
+#[cfg(target_os = "macos")]
+fn escape_swallowed(
+  key_code: Option<u16>,
+  window_fullscreen: bool,
+  element_fullscreen: bool,
+) -> bool {
+  key_code == Some(53) && window_fullscreen && !element_fullscreen
+}
+
+/// One bounded word: no whitespace, no controls, at most 64 characters.
+#[cfg(target_os = "macos")]
+fn lookup_word_admits(word: &str) -> bool {
+  !word.is_empty()
+    && word.chars().count() <= 64
+    && word.chars().all(|c| !c.is_whitespace() && !c.is_control())
+}
+
+#[cfg(target_os = "macos")]
+fn lookup_script(x: f64, y: f64) -> String {
+  format!(
+    "(() => {{ const x = {x}, y = {y}; \
+     const sel = getSelection(); \
+     if (sel && !sel.isCollapsed) {{ \
+       const t = sel.toString().trim(); \
+       if (t && t.length <= 64 && !/\\s/.test(t)) {{ \
+         for (const r of sel.getRangeAt(0).getClientRects()) {{ \
+           if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return t; \
+         }} \
+       }} \
+     }} \
+     if (!document.caretRangeFromPoint) return null; \
+     const range = document.caretRangeFromPoint(x, y); \
+     if (!range) return null; \
+     const node = range.startContainer; \
+     if (node.nodeType !== 3) return null; \
+     const el = node.parentElement; \
+     if (!el || el.closest('a[href],input,textarea,select,[contenteditable]')) return null; \
+     const text = node.textContent || ''; \
+     const word = /[\\p{{L}}\\p{{M}}\\p{{N}}'\\u2019-]/u; \
+     let a = Math.min(range.startOffset, text.length), b = a; \
+     while (a > 0 && word.test(text[a - 1])) a--; \
+     while (b < text.length && word.test(text[b])) b++; \
+     const w = text.slice(a, b).replace(/^['\\u2019-]+|['\\u2019-]+$/g, ''); \
+     return w && w.length <= 64 ? w : null; }})()"
+  )
 }
 
 /// An area WebKit installed for its own mouse tracking: its owner is a
@@ -418,6 +586,37 @@ mod tests {
     assert!(remove.contains("super(self), removeTrackingArea: area"));
     let park = section("pub fn set_tracking_parked", "pub fn is_tracking_parked");
     assert!(park.contains(".filter(|area| is_webkit_area(area))"));
+  }
+
+  #[cfg(target_os = "macos")]
+  #[test]
+  fn bare_escape_is_swallowed_only_for_window_fullscreen() {
+    use super::escape_swallowed;
+    assert!(escape_swallowed(Some(53), true, false));
+    assert!(
+      !escape_swallowed(Some(53), true, true),
+      "element fullscreen keeps Escape"
+    );
+    assert!(!escape_swallowed(Some(53), false, false));
+    assert!(
+      !escape_swallowed(Some(47), true, false),
+      "Cmd-. is not Escape"
+    );
+    assert!(!escape_swallowed(None, true, false));
+  }
+
+  #[cfg(target_os = "macos")]
+  #[test]
+  fn lookup_admits_one_bounded_word_only() {
+    use super::{lookup_script, lookup_word_admits};
+    assert!(lookup_word_admits("specifications"));
+    assert!(lookup_word_admits("l\u{2019}ami"));
+    assert!(!lookup_word_admits(""));
+    assert!(!lookup_word_admits("two words"));
+    assert!(!lookup_word_admits(&"a".repeat(65)));
+    let script = lookup_script(10.5, 20.25);
+    assert!(script.contains("caretRangeFromPoint"));
+    assert!(script.contains("a[href],input,textarea,select,[contenteditable]"));
   }
 
   #[test]

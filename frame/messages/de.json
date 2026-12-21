@@ -41,7 +41,8 @@
   "page_request_download_unclicked_title": "{site} möchte eine Datei laden",
   "page_request_download_unclicked": "Du hast nichts angeklickt, das etwas lädt.",
   "page_request_download_allow": "Erlauben",
-  "page_request_download_once": "Laden",
+  "page_request_download_once": "Einmal erlauben",
+  "page_request_download_always": "Immer erlauben",
   "page_request_not_now": "Nicht jetzt",
   "page_request_failed": "Deine Antwort konnte nicht übernommen werden. Versuch es erneut.",
   "page_request_autofill_insecure_title": "Diese Seite ist nicht sicher",
@@ -4041,5 +4042,10 @@
   "focus_task_done": "Als erledigt markieren",
   "focus_task_keep": "Für die nächste Runde behalten",
   "focus_task_clear": "Aufgabe entfernen",
-  "focus_task_finished": "Runde beendet: {title}"
+  "focus_task_finished": "Runde beendet: {title}",
+  "settings_fullscreen_sidebar": "Hide sidebar in fullscreen",
+  "settings_fullscreen_sidebar_desc": "The column steps aside and returns from the left edge. Turn off to keep it visible.",
+  "settings_private_disguise": "Disguise private tabs",
+  "settings_private_disguise_desc": "Private tab rows show a neutral label instead of the page title and icon.",
+  "private_tab_disguised": "Private tab"
 }

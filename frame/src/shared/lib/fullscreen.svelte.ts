@@ -1,5 +1,4 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { IS_MAC } from "$shared/platform";
 
 /**
  * Whether the window is in macOS fullscreen, where AppKit hides the traffic
@@ -15,7 +14,7 @@ let watching = false;
 let heard = false;
 
 export function fullscreen(): boolean {
-  if (IS_MAC && !watching) {
+  if (!watching) {
     watching = true;
     window.addEventListener("zephium:fullscreen", (event) => {
       heard = true;

@@ -1813,6 +1813,9 @@ impl EngineHost {
                 // the popup broker. Keep it disabled until chrome can label
                 // the origin and verify the initiating gesture.
                 .with_allow_link_preview(false)
+                // Look Up stays available without link preview: Force Click
+                // on plain text shows the dictionary, links show nothing.
+                .with_lookup_gesture(true)
                 // Every top-level http page is tried over https first and
                 // loads over http only when that fails.
                 .with_https_upgrade(wry::AppleHttpsUpgrade::AutomaticFallback)

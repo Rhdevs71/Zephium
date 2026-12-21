@@ -1801,7 +1801,7 @@ fn unknown_notification_observation_and_allowed_origin_stay_awake_until_refreshe
     *engine.site_permission_reply.lock().unwrap() = Some(Some(vec![SitePermission {
         origin: PageOrigin::parse_exact("https://mail.example").unwrap(),
         kind: SitePermissionKind::Notifications,
-        decision: RememberedPagePermission::Allow,
+        decision: RememberedPagePermission::Allow.into(),
         scheme: None,
     }]));
     shell.invalidate_notification_sleep(Some(profile));
@@ -1877,7 +1877,7 @@ fn private_notification_grants_survive_unavailable_refresh_and_protect_only_thei
     *engine.site_permission_reply.lock().unwrap() = Some(Some(vec![SitePermission {
         origin: PageOrigin::parse_exact("https://mail.example").unwrap(),
         kind: SitePermissionKind::Notifications,
-        decision: RememberedPagePermission::Allow,
+        decision: RememberedPagePermission::Allow.into(),
         scheme: None,
     }]));
     shell.enable_native_notification_source_for_test();

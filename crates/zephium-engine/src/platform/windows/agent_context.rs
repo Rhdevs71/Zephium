@@ -1722,6 +1722,7 @@ where
     let navigation = AgentNavigationController::default();
     let navigation_policy = navigation.clone();
     let work_policy = work_navigation.clone();
+    let work_popup = work_navigation.clone();
     let work_events = work_navigation.clone();
     let work_failures = work_navigation.clone();
     let work_location = work_navigation.clone();
@@ -1883,6 +1884,26 @@ where
                     invoke_unit_callback(navigation_invariant.as_ref(), navigation_panic.as_ref())
                 }
             }
+        })
+        .with_new_window_req_handler(move |url, features| {
+            // No second Work view exists for a popup. During a human sign-in
+            // lease, an admitted user-initiated popup navigates this same
+            // view; every other popup stays denied.
+            if work_popup
+                .as_ref()
+                .is_some_and(|gate| gate.human_popup_admits(&url, features.user_initiated))
+            {
+                // SAFETY: the opener is this view's own live WebView2 core on
+                // its owning apartment; Navigate only starts the load the
+                // navigation handler then admits or refuses.
+                let _ = unsafe {
+                    features
+                        .opener
+                        .webview
+                        .Navigate(&windows_core::HSTRING::from(url.as_str()))
+                };
+            }
+            wry::NewWindowResponse::Deny
         })
         .with_permission_handler(|_| wry::PermissionResponse::Deny)
         .with_download_policy(DownloadPolicy::DenyWithoutMetadata)

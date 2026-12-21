@@ -1995,6 +1995,8 @@ pub(crate) struct PlatformSpecificWebViewAttributes {
       ) -> Option<Retained<objc2_app_kit::NSMenu>>,
     >,
   >,
+  #[cfg(target_os = "macos")]
+  lookup_gesture: bool,
 }
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
@@ -2032,6 +2034,8 @@ impl Default for PlatformSpecificWebViewAttributes {
       media_return_handler: None,
       #[cfg(target_os = "macos")]
       context_menu_handler: None,
+      #[cfg(target_os = "macos")]
+      lookup_gesture: false,
     }
   }
 }
@@ -2165,6 +2169,11 @@ pub trait WebViewBuilderExtMacos {
       ) -> Option<Retained<objc2_app_kit::NSMenu>>
       + 'static,
   ) -> Self;
+  /// Dictionary-only Look Up for Force Click / three-finger tap, for views
+  /// that keep `allowsLinkPreview` off: plain text shows the system
+  /// definition popover, links and fields show nothing, and no preview
+  /// ever loads.
+  fn with_lookup_gesture(self, enabled: bool) -> Self;
 }
 
 #[cfg(target_os = "macos")]
@@ -2257,6 +2266,11 @@ impl WebViewBuilderExtMacos for WebViewBuilder<'_> {
       + 'static,
   ) -> Self {
     self.platform_specific.context_menu_handler = Some(Box::new(handler));
+    self
+  }
+
+  fn with_lookup_gesture(mut self, enabled: bool) -> Self {
+    self.platform_specific.lookup_gesture = enabled;
     self
   }
 }

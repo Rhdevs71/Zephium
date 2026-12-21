@@ -31,6 +31,8 @@ pub const KEYS: &[&str] = &[
     "ui.density",
     "ui.text-size",
     "ui.contrast",
+    "ui.fullscreen-sidebar",
+    "ui.private-disguise",
     "search.history",
     "tabs.new-position",
     "tabs.after-close",

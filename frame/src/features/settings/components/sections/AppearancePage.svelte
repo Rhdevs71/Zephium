@@ -221,6 +221,30 @@
   <PreferenceSwitch id="appearance.mode-switch" preference="ui.mode-switch" />
   <PreferenceSelect id="appearance.density" preference="ui.density" />
   <SettingsRow
+    settingId="appearance.fullscreen-sidebar"
+    title={m.settings_fullscreen_sidebar()}
+    description={m.settings_fullscreen_sidebar_desc()}
+    ><Switch
+      label={m.settings_fullscreen_sidebar()}
+      labelHidden
+      checked={preferences.value("ui.fullscreen-sidebar") !== "keep"}
+      disabled={preferences.saving()}
+      onchange={(v) => void preferences.set("ui.fullscreen-sidebar", v ? "hide" : "keep")}
+    /></SettingsRow
+  >
+  <SettingsRow
+    settingId="appearance.private-disguise"
+    title={m.settings_private_disguise()}
+    description={m.settings_private_disguise_desc()}
+    ><Switch
+      label={m.settings_private_disguise()}
+      labelHidden
+      checked={preferences.value("ui.private-disguise") === "true"}
+      disabled={preferences.saving()}
+      onchange={(v) => void preferences.set("ui.private-disguise", String(v))}
+    /></SettingsRow
+  >
+  <SettingsRow
     settingId="appearance.motion"
     title={m.settings_reduce_motion()}
     description={m.settings_reduce_motion_desc()}

@@ -68,6 +68,18 @@ export const fields = {
     description: m.settings_sidebar_desc,
     initial: "default",
   },
+  "appearance.fullscreen-sidebar": {
+    section: "appearance",
+    label: m.settings_fullscreen_sidebar,
+    description: m.settings_fullscreen_sidebar_desc,
+    initial: "hide",
+  },
+  "appearance.private-disguise": {
+    section: "appearance",
+    label: m.settings_private_disguise,
+    description: m.settings_private_disguise_desc,
+    initial: false,
+  },
   "appearance.material": {
     section: "appearance",
     label: m.settings_material,

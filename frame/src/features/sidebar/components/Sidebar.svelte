@@ -15,6 +15,7 @@
     holdShown,
     isCompact,
     isHidden,
+    setFullscreenHidden,
     setRailed,
     sidebarMode,
     sidebarResizeActive,
@@ -22,6 +23,8 @@
     toggleMode,
   } from "$session/sidebar-mode.svelte";
   import { commands } from "$shared/ipc/bindings";
+  import { preferences } from "$domain/preferences";
+  import { fullscreen } from "$shared/lib/fullscreen.svelte";
   import { uiCommands as ui } from "$domain/ui-commands";
   import SidebarHeader from "./SidebarHeader.svelte";
   import * as shapeMorph from "../lib/shape-morph";
@@ -114,6 +117,14 @@
   $effect(() => {
     holdShown(navigating || inWork);
   });
+  // Fullscreen gives the page the whole window: the column goes away and
+  // returns on the left-edge peek, unless the person chose to keep it.
+  // Work keeps its rail; its canvas is the destination, not a page.
+  $effect(() => {
+    const hide = fullscreen() && !inWork && preferences.value("ui.fullscreen-sidebar") !== "keep";
+    untrack(() => setFullscreenHidden(hide));
+  });
+  onDestroy(() => setFullscreenHidden(false));
 
   // Hidden, the column waits off to the side, beneath the page, and comes
   // over it as a card as the pointer reaches the window's left edge. The

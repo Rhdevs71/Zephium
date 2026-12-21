@@ -15,6 +15,8 @@
   import CaptureControl from "$shared/ui/CaptureControl";
   import AudioControl from "$shared/ui/AudioControl";
   import { tabs } from "$domain/tabs";
+  import { profiles } from "$domain/profiles";
+  import { preferences } from "$domain/preferences";
   import { closeOnMiddleClick } from "../lib/middle-click";
 
   let {
@@ -56,6 +58,14 @@
     onPointerCancel: (event: PointerEvent) => void;
   } = $props();
 
+  // Optional camouflage: in a private session the row shows a neutral
+  // label and no site icon, so a glance at the column reveals nothing.
+  // The tab itself, its tooltip target and history behaviour are untouched.
+  const disguised = $derived(
+    profiles.inPrivate() && preferences.value("ui.private-disguise") === "true",
+  );
+  const shownTitle = $derived(disguised ? m.private_tab_disguised() : tab.title);
+
   function closeTab(event: MouseEvent) {
     event.stopPropagation();
     onClose(tab.id);
@@ -87,7 +97,7 @@
     style:padding-inline-start={`${indent}px`}
     aria-current={active ? "page" : undefined}
     aria-pressed={multiSelecting ? selected : undefined}
-    aria-label={tab.title || m.untitled_tab()}
+    aria-label={shownTitle || m.untitled_tab()}
     oncontextmenu={(event) => onContextMenu(event, tab)}
     onpointerdown={(event) => onPointerDown(event, tab)}
     onpointermove={onPointerMove}
@@ -97,7 +107,7 @@
     {...closable ? closeOnMiddleClick(() => onClose(tab.id)) : {}}
   >
     <FavIcon
-      image={favicons.image(tab.icon)}
+      image={disguised ? null : favicons.image(tab.icon)}
       tone={favicons.tone(tab.icon)}
       loading={tab.loading}
       size={16}
@@ -105,7 +115,12 @@
       {fallback}
       notched={!!tab.audio}
     />
-    <span data-zephium-tab-label class="tab-label">{tab.title}</span>
+    <!-- The sentinel always carries the exact title native verifies before
+         presenting the page; camouflage only covers it presentationally. -->
+    <span data-zephium-tab-label class="tab-label" class:camouflaged={disguised}>{tab.title}</span>
+    {#if disguised}
+      <span class="tab-label" aria-hidden="true">{shownTitle}</span>
+    {/if}
   </button>
   {#if tab.audio}
     <AudioControl
@@ -127,7 +142,7 @@
   {#if closable}
     <button
       type="button"
-      aria-label={m.close_named_tab({ title: tab.title || m.untitled_tab() })}
+      aria-label={m.close_named_tab({ title: shownTitle || m.untitled_tab() })}
       title={m.close_tab()}
       class="tab-close"
       onclick={closeTab}
@@ -236,6 +251,12 @@
 
   .tab-label:dir(rtl) {
     mask-image: var(--mask-fade-end-rtl);
+  }
+
+  /* Camouflage covers the exact-title sentinel; the neutral label beside
+     it is what a glance at the column sees. */
+  .tab-label.camouflaged {
+    display: none;
   }
 
   /* While the close control shows, the title dissolves before it rather than

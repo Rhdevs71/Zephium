@@ -36,6 +36,7 @@ const {
   adoptMode,
   holdShown,
   publishSidebarLayout,
+  setFullscreenHidden,
   setPanelExtent,
   setRailed,
   setMode,
@@ -80,6 +81,23 @@ describe("temporary full browser column", () => {
       expect(isHidden()).toBe(false);
     } finally {
       release();
+      setMode("default");
+    }
+  });
+});
+
+describe("fullscreen sidebar", () => {
+  it("puts the column away without changing the chosen mode, and restores it after", () => {
+    setMode("default");
+    try {
+      setFullscreenHidden(true);
+      expect(isHidden()).toBe(true);
+      expect(sidebarMode()).toBe("default");
+      setFullscreenHidden(false);
+      expect(isHidden()).toBe(false);
+      expect(sidebarMode()).toBe("default");
+    } finally {
+      setFullscreenHidden(false);
       setMode("default");
     }
   });

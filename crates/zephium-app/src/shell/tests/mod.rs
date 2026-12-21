@@ -583,13 +583,16 @@ impl Engine for FakeEngine {
     fn set_download_sites(
         &self,
         profile: ProfileId,
-        sites: Vec<(zephium_core::permissions::PageOrigin, bool)>,
+        sites: Vec<(
+            zephium_core::permissions::PageOrigin,
+            zephium_core::permissions::DownloadSiteDecision,
+        )>,
     ) {
         self.download_sites.lock().unwrap().push((
             profile,
             sites
                 .iter()
-                .map(|(origin, allowed)| (origin.to_string(), *allowed))
+                .map(|(origin, decision)| (origin.to_string(), *decision))
                 .collect(),
         ));
     }
@@ -1272,7 +1275,13 @@ pub(crate) struct FakeStore {
     pub(crate) popup_sites:
         Mutex<std::collections::HashMap<ProfileId, Vec<zephium_core::permissions::PageOrigin>>>,
     pub(crate) download_sites: Mutex<
-        std::collections::HashMap<ProfileId, Vec<(zephium_core::permissions::PageOrigin, bool)>>,
+        std::collections::HashMap<
+            ProfileId,
+            Vec<(
+                zephium_core::permissions::PageOrigin,
+                zephium_core::permissions::DownloadSiteDecision,
+            )>,
+        >,
     >,
     pub(crate) app_link_sites: Mutex<
         std::collections::HashMap<ProfileId, Vec<(zephium_core::permissions::PageOrigin, String)>>,
@@ -1314,7 +1323,10 @@ pub(crate) fn shown_serial(shell: &Shell, id: ItemId) -> u32 {
 }
 
 /// One list of download decisions the shell handed the engine.
-type DownloadSitesPushed = (ProfileId, Vec<(String, bool)>);
+type DownloadSitesPushed = (
+    ProfileId,
+    Vec<(String, zephium_core::permissions::DownloadSiteDecision)>,
+);
 
 type AvatarWrite = (
     ProfileId,
@@ -1417,7 +1429,12 @@ impl Store for FakeStore {
     fn download_sites(
         &self,
         profile: ProfileId,
-    ) -> Option<Vec<(zephium_core::permissions::PageOrigin, bool)>> {
+    ) -> Option<
+        Vec<(
+            zephium_core::permissions::PageOrigin,
+            zephium_core::permissions::DownloadSiteDecision,
+        )>,
+    > {
         self.site_list_reads
             .lock()
             .unwrap()
@@ -1435,13 +1452,13 @@ impl Store for FakeStore {
         &self,
         profile: ProfileId,
         origin: zephium_core::permissions::PageOrigin,
-        allowed: Option<bool>,
+        decision: Option<zephium_core::permissions::DownloadSiteDecision>,
     ) -> bool {
         let mut sites = self.download_sites.lock().unwrap();
         let list = sites.entry(profile).or_default();
         list.retain(|(site, _)| *site != origin);
-        if let Some(allowed) = allowed {
-            list.push((origin, allowed));
+        if let Some(decision) = decision {
+            list.push((origin, decision));
         }
         true
     }

@@ -4130,6 +4130,16 @@ mod tests {
         ));
         assert_eq!(warm.compilation_attempts, 0);
         assert_eq!(warm.persistent_hits, 1);
+        // Zephium's own cinema-mode scriptlet gives even this catalog a
+        // cosmetic policy, so the source stays until its styles are built,
+        // as complete_job does after delivery; only then is it released
+        // where no declarative recovery needs it.
+        assert_eq!(
+            warm.pending_styles.is_some(),
+            crate::builtin::applies_to(native_target())
+        );
+        warm.finish_styles(Compiler::default(), &mut warm_persistent);
+        assert_eq!(warm.compilation_attempts, 0);
         if native_target() == CompileTarget::WebKit {
             assert!(warm.catalog.is_some());
             assert!(matches!(

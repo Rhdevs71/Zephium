@@ -41,7 +41,8 @@
   "page_request_download_unclicked_title": "{site} 想要下載一個檔案",
   "page_request_download_unclicked": "你沒有點按任何會下載的內容。",
   "page_request_download_allow": "允許",
-  "page_request_download_once": "下載",
+  "page_request_download_once": "僅允許一次",
+  "page_request_download_always": "一律允許",
   "page_request_not_now": "暫不",
   "page_request_failed": "無法套用你的選擇，請再試一次。",
   "page_request_autofill_insecure_title": "此頁面不安全",
@@ -4041,5 +4042,10 @@
   "focus_task_done": "標記為完成",
   "focus_task_keep": "保留到下一輪",
   "focus_task_clear": "清除任務",
-  "focus_task_finished": "本輪完成：{title}"
+  "focus_task_finished": "本輪完成：{title}",
+  "settings_fullscreen_sidebar": "Hide sidebar in fullscreen",
+  "settings_fullscreen_sidebar_desc": "The column steps aside and returns from the left edge. Turn off to keep it visible.",
+  "settings_private_disguise": "Disguise private tabs",
+  "settings_private_disguise_desc": "Private tab rows show a neutral label instead of the page title and icon.",
+  "private_tab_disguised": "Private tab"
 }

@@ -110,7 +110,7 @@ fn listed(
         scheme: None,
         origin: PageOrigin::from_url(&url).ok()?,
         kind: site_kind(kind)?,
-        decision: decision(state)?,
+        decision: decision(state)?.into(),
     })
 }
 
@@ -379,7 +379,10 @@ mod tests {
         .unwrap();
         assert_eq!(entry.origin.as_str(), "https://meet.example");
         assert_eq!(entry.kind, SitePermissionKind::Camera);
-        assert_eq!(entry.decision, RememberedPagePermission::Allow);
+        assert_eq!(
+            entry.decision,
+            zephium_core::permissions::SitePermissionDecision::Allow
+        );
         assert!(listed(
             "https://meet.example/",
             COREWEBVIEW2_PERMISSION_KIND_CAMERA,

@@ -2527,7 +2527,10 @@ impl Engine for WebviewEngine {
     fn set_download_sites(
         &self,
         profile: ProfileId,
-        sites: Vec<(zephium_core::permissions::PageOrigin, bool)>,
+        sites: Vec<(
+            zephium_core::permissions::PageOrigin,
+            zephium_core::permissions::DownloadSiteDecision,
+        )>,
     ) {
         let _ = self.run(move || {
             let _ = host::try_with(move |host| host.set_download_sites(profile, sites));

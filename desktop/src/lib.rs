@@ -3977,7 +3977,7 @@ fn site_permission_set(
     decision: Option<zephium_ipc::SitePermissionDecisionView>,
     scheme: Option<String>,
 ) -> zephium_ipc::OperationAdmission {
-    use zephium_core::permissions::{RememberedPagePermission, SitePermissionKind as Kind};
+    use zephium_core::permissions::{SitePermissionDecision, SitePermissionKind as Kind};
     use zephium_ipc::SitePermissionKindView as View;
     if !authorize(&caller, CallerPolicy::Main, "site_permission_set")
         || shutdown_started(caller.app_handle())
@@ -4005,8 +4005,9 @@ fn site_permission_set(
         return rejected_operation();
     }
     let decision = decision.map(|decision| match decision {
-        zephium_ipc::SitePermissionDecisionView::Allow => RememberedPagePermission::Allow,
-        zephium_ipc::SitePermissionDecisionView::Block => RememberedPagePermission::Deny,
+        zephium_ipc::SitePermissionDecisionView::Allow => SitePermissionDecision::Allow,
+        zephium_ipc::SitePermissionDecisionView::AlwaysAllow => SitePermissionDecision::AlwaysAllow,
+        zephium_ipc::SitePermissionDecisionView::Block => SitePermissionDecision::Deny,
     });
     dispatch_operation(
         caller.app_handle(),
@@ -4226,8 +4227,11 @@ fn toggle_window_fullscreen(window: &WebviewWindow) {
     let changed = platform::set_window_fullscreen(window, enter).is_ok();
     #[cfg(target_os = "windows")]
     platform::imp::set_caption_window_fullscreen(window, enter == changed);
-    #[cfg(not(target_os = "windows"))]
-    let _ = changed;
+    if changed {
+        let _ = window.eval(format!(
+            "window.dispatchEvent(new CustomEvent('zephium:fullscreen',{{detail:{enter}}}))"
+        ));
+    }
 }
 
 fn shell_command_id(id: &str) -> &str {
