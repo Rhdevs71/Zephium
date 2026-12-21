@@ -150,8 +150,8 @@ mod tests {
         let ok = TranslateRequest::Apply {
             entries: vec![(0, "halo \"dunia\"".into())],
         };
-        let script = script(&ok).unwrap();
-        assert!(script.contains("halo"));
+        let generated = script(&ok).unwrap();
+        assert!(generated.contains("halo"));
         let too_many = TranslateRequest::Apply {
             entries: (0..201).map(|i| (i, "x".into())).collect(),
         };
