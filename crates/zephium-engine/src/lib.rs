@@ -2489,6 +2489,21 @@ impl Engine for WebviewEngine {
         });
     }
 
+    fn translate_page(
+        &self,
+        profile: ProfileId,
+        id: ItemId,
+        site: zephium_core::blocker::BlockerSite,
+        request: zephium_core::translate::TranslateRequest,
+        completion: zephium_core::translate::TranslateCompletion,
+    ) {
+        let _ = self.run(move || {
+            let _ = host::try_with(move |host| {
+                host.translate_page(profile, id, site, request, completion)
+            });
+        });
+    }
+
     fn set_blocker_site_preferences(
         &self,
         profile: ProfileId,

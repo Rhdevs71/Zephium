@@ -33,6 +33,7 @@ pub const KEYS: &[&str] = &[
     "ui.contrast",
     "ui.fullscreen-sidebar",
     "ui.private-disguise",
+    "translate.offer",
     "search.history",
     "tabs.new-position",
     "tabs.after-close",

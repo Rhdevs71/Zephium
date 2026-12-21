@@ -1706,6 +1706,39 @@ pub struct BlockerSelectionView {
     pub positional: bool,
 }
 
+/// Host-initiated page translation, privileged main chrome only. The frame
+/// never supplies page-world code; apply carries bounded translation text
+/// gathered after explicit consent.
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum TranslateAction {
+    Probe,
+    Collect,
+    Apply { entries: Vec<TranslateEntry> },
+    Restore,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+#[serde(deny_unknown_fields)]
+pub struct TranslateEntry {
+    pub id: u32,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+pub struct TranslateSegmentView {
+    pub id: u32,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Type)]
+pub struct TranslatePageView {
+    pub declared: Option<String>,
+    pub sample: String,
+    pub segments: Vec<TranslateSegmentView>,
+    pub applied: bool,
+}
+
 /// Exact privileged site-control context; never accepted from ordinary page IPC.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(deny_unknown_fields)]

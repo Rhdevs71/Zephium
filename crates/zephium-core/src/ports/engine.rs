@@ -809,6 +809,17 @@ pub trait Engine {
         completion.finish(None);
     }
 
+    fn translate_page(
+        &self,
+        _profile: ProfileId,
+        _id: ItemId,
+        _site: crate::blocker::BlockerSite,
+        _request: crate::translate::TranslateRequest,
+        completion: crate::translate::TranslateCompletion,
+    ) {
+        completion.finish(None);
+    }
+
     fn set_blocker_site_preferences(
         &self,
         _profile: ProfileId,

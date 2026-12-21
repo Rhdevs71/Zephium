@@ -952,6 +952,27 @@ impl Handle {
         }
         receiver
     }
+    pub fn translate_page(
+        &self,
+        context: zephium_ipc::BlockerSiteContext,
+        action: zephium_ipc::TranslateAction,
+    ) -> Receiver<Option<zephium_ipc::TranslatePageView>> {
+        let (reply, receiver) = sync_channel(1);
+        let command = Command::TranslatePage {
+            context: Box::new(context),
+            action,
+            reply,
+        };
+        if let Err(
+            TryPushError::Full(command)
+            | TryPushError::Sealed(command)
+            | TryPushError::Closed(command),
+        ) = self.queue.try_push(command)
+        {
+            finish_unprocessed_command(command, ShutdownOutcome::Unclean);
+        }
+        receiver
+    }
     pub fn blocker_statistics(
         &self,
         profile: ProfileId,
@@ -1240,6 +1261,9 @@ fn finish_unprocessed_command(command: Command, outcome: ShutdownOutcome) {
             let _ = reply.send(ContentPolicyStatusQueryOutcome::Unavailable);
         }
         Command::ElementPicker { reply, .. } => {
+            let _ = reply.try_send(None);
+        }
+        Command::TranslatePage { reply, .. } => {
             let _ = reply.try_send(None);
         }
         Command::BlockerStatistics { reply, .. } => {

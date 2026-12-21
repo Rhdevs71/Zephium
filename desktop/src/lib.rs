@@ -2141,6 +2141,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             blocker_set_enabled,
             blocker_site_change,
             blocker_picker,
+            translate_page,
             blocker_retry,
             blocker_refresh_sources,
             profiles_delete,
@@ -3093,6 +3094,43 @@ async fn blocker_picker(
     Ok(tauri::async_runtime::spawn_blocking(move || {
         request
             .recv_timeout(std::time::Duration::from_secs(3))
+            .ok()
+            .flatten()
+    })
+    .await
+    .ok()
+    .flatten())
+}
+
+#[tauri::command]
+#[specta::specta]
+async fn translate_page(
+    caller: WebviewWindow,
+    shell: State<'_, Handle>,
+    context: zephium_ipc::BlockerSiteContext,
+    action: zephium_ipc::TranslateAction,
+) -> Result<Option<zephium_ipc::TranslatePageView>, ()> {
+    if !authorize(&caller, CallerPolicy::Main, "translate_page")
+        || context.profile.len() > 64
+        || context.tab.len() > 64
+        || context.site.len() > 253
+        || context.revision.len() != 16
+        || match &action {
+            zephium_ipc::TranslateAction::Apply { entries } => {
+                entries.len() > 200
+                    || entries
+                        .iter()
+                        .any(|entry| entry.text.chars().count() > 1_000)
+            }
+            _ => false,
+        }
+    {
+        return Ok(None);
+    }
+    let request = shell.translate_page(context, action);
+    Ok(tauri::async_runtime::spawn_blocking(move || {
+        request
+            .recv_timeout(std::time::Duration::from_secs(5))
             .ok()
             .flatten()
     })

@@ -72,6 +72,7 @@ mod stages;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 mod store_button;
 mod style_worker;
+mod translate;
 #[cfg(target_os = "macos")]
 mod webext;
 #[cfg(target_os = "macos")]

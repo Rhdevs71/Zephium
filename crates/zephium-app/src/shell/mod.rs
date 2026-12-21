@@ -26,6 +26,7 @@ mod https_first;
 mod media;
 mod mini;
 mod network;
+mod translate;
 pub use mini::{
     admitted_mini_size, MAX_MINI_WINDOWS, MINI_PAGE_INSET, MINI_TOOLBAR_HEIGHT,
     MINI_WINDOW_MIN_SIZE, MINI_WINDOW_SIZE,
@@ -1467,6 +1468,11 @@ impl Shell {
                 action,
                 reply,
             } => self.element_picker(&context, action, reply),
+            Command::TranslatePage {
+                context,
+                action,
+                reply,
+            } => self.translate_page(&context, action, reply),
             Command::BlockerStatistics { profile, reply } => {
                 self.query_blocker_statistics(profile, reply)
             }

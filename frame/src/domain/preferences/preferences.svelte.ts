@@ -36,6 +36,7 @@ const defaults = {
   "ui.contrast": "false",
   "ui.fullscreen-sidebar": "hide",
   "ui.private-disguise": "false",
+  "translate.offer": "true",
   "search.history": "true",
   "tabs.new-position": "end",
   "tabs.after-close": "next",
