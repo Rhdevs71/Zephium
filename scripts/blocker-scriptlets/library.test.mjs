@@ -11,7 +11,7 @@ const files = ['pattern.js', 'json-pruner.js', 'request-matcher.js', 'timer-boos
   'json-prune.js', 'json-prune-fetch-response.js', 'json-prune-xhr-response.js', 'nano-settimeout-booster.js',
   'nano-setinterval-booster.js', 'trusted-replace-fetch-response.js', 'trusted-replace-xhr-response.js',
   'trusted-prevent-dom-bypass.js', 'no-xhr-if.js', 'object-editor.js', 'trusted-edit-inbound-object.js',
-  'zephium-player-marker.js'];
+  'zephium-player-marker.js', 'zephium-youtube-wide.js'];
 
 const page = (fetchBody) => {
   class FakeXhr extends EventTarget {
@@ -1141,6 +1141,23 @@ const playerText = () => JSON.stringify({
     context.zephiumPlayerMarker(...args);
     assert.equal(Object.getOwnPropertyDescriptor(vm.runInContext('globalThis', context), 'ytcfg'), undefined, args.join(','));
   }
+}
+
+// zephium-youtube-wide: restores the cinema cookie from its local backup.
+{
+  const backing = new Map([['zephium-wide', '1']]);
+  const context = {
+    console,
+    document: { cookie: '', addEventListener() {} },
+    localStorage: { getItem: (k) => backing.get(k) ?? null, setItem: (k, v) => backing.set(k, v) },
+    sessionStorage: { getItem: () => '1', setItem() {} },
+    location: { pathname: '/watch', reload() { throw new Error('must not reload twice'); } },
+    setInterval: () => 1,
+  };
+  vm.createContext(context);
+  vm.runInContext(files.map(source).join('\n'), context);
+  context.zephiumYoutubeWide();
+  assert.equal(context.document.cookie, 'wide=1; path=/');
 }
 
 console.log('scriptlet library: all checks passed');

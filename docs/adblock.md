@@ -271,6 +271,13 @@ hides have bounded storage and compare-and-swap revisions. Private-profile
 changes stay in memory and disappear when that private session closes. Source
 updates never erase or recompile personal edits into public cache artifacts.
 
+The picker starts from the shield, the View menu, the launcher, the page
+context menu, or its rebindable `protection.hide` key (Cmd/Ctrl+Shift+X by
+default). Every entry point runs the same frame-owned session and refuses
+where no site context applies; the context-menu entry is appended by the
+native host to an already-admitted menu and rechecks the document before
+running, so the page gains no handler or message channel.
+
 The picker only tracks pointer movement while open, uses animation frames for
 highlighting, prevents selected clicks from reaching page handlers, and expires
 after two minutes. Escape, navigation, tab/profile teardown and Cancel clean it
