@@ -10,6 +10,18 @@ export const WORK_LINK_URL_LIMIT = 4096;
 function linkReference(raw: string): WorkEnvironmentReference | null {
   if (raw.length > WORK_LINK_URL_LIMIT) return null;
   const url = parseLinkAddress(raw)?.url;
+  // A bare loopback host parses as HTTP for navigation, but a canvas link is
+  // a public HTTPS reference the backend validates as such, so restore HTTPS
+  // here. An explicit http:// address stays refused below.
+  if (
+    url?.protocol === "http:" &&
+    !/^https?:\/\//iu.test(raw.trim()) &&
+    (url.hostname === "localhost" ||
+      url.hostname.endsWith(".localhost") ||
+      url.hostname === "[::1]" ||
+      /^127(?:\.\d{1,3}){3}$/u.test(url.hostname))
+  )
+    url.protocol = "https:";
   if (
     !url ||
     url.protocol !== "https:" ||

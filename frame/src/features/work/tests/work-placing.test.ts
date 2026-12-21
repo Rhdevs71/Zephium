@@ -102,6 +102,7 @@ describe("CanvasPlacing", () => {
     const { edits, placing } = setup();
     for (const raw of [
       "http://example.com",
+      "http://localhost:3000",
       "https://user@example.com/",
       "https://example.com/#",
       "https://example.com/#topic",
