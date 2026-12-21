@@ -80,6 +80,12 @@ export const fields = {
     description: m.settings_private_disguise_desc,
     initial: false,
   },
+  "appearance.translate-offer": {
+    section: "appearance",
+    label: m.settings_translate_offer,
+    description: m.settings_translate_offer_desc,
+    initial: true,
+  },
   "appearance.material": {
     section: "appearance",
     label: m.settings_material,
