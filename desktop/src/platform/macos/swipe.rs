@@ -192,7 +192,7 @@ fn observe(event: &NSEvent) -> bool {
             return Some((
                 chrome,
                 format!(
-                    "window.dispatchEvent(new CustomEvent('zephium:swipe-nudge',{{detail:{{step:{step}}}}}}))"
+                    "window.dispatchEvent(new CustomEvent('zephium:swipe-nudge',{{detail:{{step:{step}}}}))"
                 ),
             ));
         }
