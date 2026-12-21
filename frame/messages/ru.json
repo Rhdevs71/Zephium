@@ -258,6 +258,8 @@
   "keymap_restore_failed": "Не удалось вернуть сочетания по умолчанию. Попробуйте ещё раз.",
   "command_browser_settings": "Настройки",
   "command_tab_new": "Новая вкладка",
+  "command_tab_new_private": "New private tab",
+  "new_private_tab": "Private tab",
   "command_window_new_private": "Новое приватное окно",
   "command_window_new_mini": "Новое мини-окно",
   "command_window_close_private": "Закрыть приватное окно",

@@ -258,6 +258,8 @@
   "keymap_restore_failed": "Не вдалося відновити типові комбінації клавіш. Спробуйте ще раз.",
   "command_browser_settings": "Налаштування",
   "command_tab_new": "Нова вкладка",
+  "command_tab_new_private": "New private tab",
+  "new_private_tab": "Private tab",
   "command_window_new_private": "Нове приватне вікно",
   "command_window_new_mini": "Нове міні-вікно",
   "command_window_close_private": "Закрити приватне вікно",

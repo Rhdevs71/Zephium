@@ -353,3 +353,26 @@ fn going_back_from_a_page_in_front_returns_to_browse_first() {
     assert!(!shell.private_shown());
     assert_eq!(active_id(&screen), regular);
 }
+
+#[test]
+fn the_private_tab_door_always_lands_on_a_fresh_anonymous_tab() {
+    let (mut shell, _engine, screen, _store) = browsed();
+    shell.handle(Command::Open);
+    let regular_profile = profile(&shell);
+
+    // From regular tabs: starts the private scope with one tab.
+    shell.handle(Command::Run("tab.newPrivate".into()));
+    let first = active_id(&screen);
+    assert!(shell.incognito_profile(profile(&shell)));
+    assert_ne!(profile(&shell), regular_profile);
+
+    // Set aside, then the door again: back in front with a second tab,
+    // not merely the old one shown again.
+    shell.handle(Command::Run("window.showRegular".into()));
+    assert_eq!(profile(&shell), regular_profile);
+    shell.handle(Command::Run("tab.newPrivate".into()));
+    let second = active_id(&screen);
+    assert_ne!(second, first);
+    assert!(shell.incognito_profile(profile(&shell)));
+    assert_eq!(shell.private_tab_count(), Some(2));
+}

@@ -109,6 +109,36 @@ impl Shell {
         }
     }
 
+    /// The + private tab door in the tab area: always lands on a fresh
+    /// anonymous tab, whether the private scope must start, come back from
+    /// aside, or is already in front. It never writes history, session or
+    /// recently-closed: the incognito partition refuses every store.
+    pub(super) fn operation_new_private_tab(&mut self) -> OperationDisposition {
+        if let Some(deferred) = self.after_browser_return("tab.newPrivate") {
+            return deferred;
+        }
+        match self.private.as_ref().map(|session| session.shown) {
+            Some(true) => self.operation_open(),
+            Some(false) => {
+                let mut effects = self.swap_private_scope();
+                match self.open_tab_with_id() {
+                    Some((_id, opened)) => {
+                        effects.extend(opened);
+                        mutation_result(self.commit(effects))
+                    }
+                    None => {
+                        let _ = self.commit(effects);
+                        operation_result(
+                            OperationOutcome::Rejected,
+                            OperationReason::ItemLimitReached,
+                        )
+                    }
+                }
+            }
+            None => self.operation_enter_private(),
+        }
+    }
+
     pub(super) fn operation_leave_private(&mut self) -> OperationDisposition {
         if !self.private_shown() {
             return operation_result(OperationOutcome::NoOp, OperationReason::StateUnchanged);

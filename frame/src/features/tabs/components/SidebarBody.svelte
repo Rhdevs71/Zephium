@@ -1,8 +1,9 @@
 <script lang="ts">
   import * as m from "$shared/i18n/messages";
   import { rememberScroll } from "$shared/ui/scroll-memory";
-  import { Add01Icon } from "@hugeicons/core-free-icons";
+  import { Add01Icon, IncognitoIcon } from "@hugeicons/core-free-icons";
   import { tabs } from "$domain/tabs";
+  import { commands } from "$shared/ipc/bindings";
   import Icon from "$shared/ui/Icon";
   import type { SidebarEntry } from "../lib/sidebar-model";
   import TabList from "./TabList.svelte";
@@ -148,6 +149,18 @@
           </button>
           {@render extras?.()}
         </div>
+        {#if tabs.profile()?.kind !== "incognito"}
+          <div class="new-tab-slot" data-cascade style:--cascade={0}>
+            <button
+              type="button"
+              class="new-tab"
+              onclick={() => void commands.runCommand("tab.newPrivate").catch(() => {})}
+            >
+              <Icon icon={IncognitoIcon} size={16} />
+              <span>{m.new_private_tab()}</span>
+            </button>
+          </div>
+        {/if}
       {/if}
     </div>
     <TabSelectionBar {selection} />

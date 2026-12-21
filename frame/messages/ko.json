@@ -258,6 +258,8 @@
   "keymap_restore_failed": "기본 단축키를 복원하지 못했어요. 다시 시도해 주세요.",
   "command_browser_settings": "설정",
   "command_tab_new": "새 탭",
+  "command_tab_new_private": "New private tab",
+  "new_private_tab": "Private tab",
   "command_window_new_private": "새 비공개 창",
   "command_window_new_mini": "새 미니 윈도우",
   "command_window_close_private": "비공개 창 닫기",

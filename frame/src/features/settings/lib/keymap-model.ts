@@ -7,6 +7,7 @@ import type { KeymapEntry } from "$domain/keymap";
 const TITLES: Record<string, () => string> = {
   "browser.settings": m.command_browser_settings,
   "tab.new": m.command_tab_new,
+  "tab.newPrivate": m.command_tab_new_private,
   "window.newPrivate": m.command_window_new_private,
   "window.newMini": m.command_window_new_mini,
   "mini.openInMain": m.command_mini_open_in_main,

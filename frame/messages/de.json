@@ -258,6 +258,8 @@
   "keymap_restore_failed": "Die Standard-Tastenkombinationen konnten nicht wiederhergestellt werden. Versuch es erneut.",
   "command_browser_settings": "Einstellungen",
   "command_tab_new": "Neuer Tab",
+  "command_tab_new_private": "New private tab",
+  "new_private_tab": "Private tab",
   "command_window_new_private": "Neues privates Fenster",
   "command_window_new_mini": "Neues kleines Fenster",
   "command_window_close_private": "Privates Fenster schließen",
