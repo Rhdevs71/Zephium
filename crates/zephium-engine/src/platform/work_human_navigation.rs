@@ -433,6 +433,24 @@ impl WorkDocumentNavigation {
         Ok(())
     }
 
+    /// A sign-in button that opens a popup (`window.open`, target=_blank)
+    /// has no second Work view to land in. During the human lease only, a
+    /// user-initiated popup the human gate already admits may navigate this
+    /// same view instead; the ordinary navigation handler then arms the
+    /// gate for that load. Agent-phase and script-opened popups stay denied.
+    pub(crate) fn human_popup_admits(&self, raw: &str, user_initiated: bool) -> bool {
+        user_initiated
+            && self.0.lock().is_ok_and(|state| {
+                state.phase == Phase::Human
+                    && state.human.as_ref().is_some_and(|human| {
+                        Instant::now() < human.deadline
+                            && human.loading.is_none()
+                            && !human.requested
+                            && human.target(raw).is_some()
+                    })
+            })
+    }
+
     pub(crate) fn human_revision(&self) -> Option<u64> {
         let state = self.0.lock().ok()?;
         (state.phase == Phase::Human)
@@ -962,6 +980,36 @@ mod wall_proof_tests {
             assert!(gate.record_human_wall_clear(clean, true, false));
             assert!(progress.verified_wall_clear());
         }
+    }
+
+    #[test]
+    fn sign_in_popup_navigates_the_human_view_only_during_the_lease() {
+        let (gate, _) = human();
+        let idp = "https://accounts.google.com/signin";
+        assert!(gate.human_popup_admits(idp, true), "open sign-in popup");
+        assert!(
+            !gate.human_popup_admits(idp, false),
+            "script-opened popup stays denied"
+        );
+        assert!(
+            !gate.human_popup_admits("http://plain.test/", true),
+            "non-site scheme stays denied"
+        );
+        gate.finish_human(URL, gate.human_revision().unwrap())
+            .unwrap();
+        assert!(
+            !gate.human_popup_admits(idp, true),
+            "agent phase has no popup"
+        );
+        // A closed (non-sign-in) lease admits only its own site.
+        gate.begin_human(
+            &ContextNavigationTarget::parse(URL).unwrap(),
+            Instant::now() + Duration::from_secs(30),
+            false,
+        )
+        .unwrap();
+        assert!(!gate.human_popup_admits(idp, true));
+        assert!(gate.human_popup_admits("https://example.test/help", true));
     }
 
     #[test]
