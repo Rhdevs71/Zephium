@@ -379,7 +379,7 @@
   function upgrade() {
     open = false;
     reset();
-    void commands.runCommand("settings.account");
+    void commands.runCommand("settings.ai");
   }
 
   function settings() {
@@ -393,7 +393,7 @@
     if (row?.standing === "sign_in") {
       open = false;
       reset();
-      void commands.runCommand("settings.account");
+      void commands.runCommand("settings.ai");
     } else settings();
   }
 

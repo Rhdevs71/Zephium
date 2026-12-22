@@ -73,14 +73,3 @@ test("General settings when launch at login needs approval, both themes", async 
   await render(SettingsLookStage);
   await shoot("general-approval", "general");
 });
-
-test("Signed-in account settings, both themes", async () => {
-  native.account = accountFixture({
-    signed_in: true,
-    email: "ada@example.com",
-    name: "Ada Lovelace",
-    plan: "pro",
-  });
-  await render(SettingsLookStage);
-  await shoot("account-signed-in", "account");
-});

@@ -1233,6 +1233,30 @@ impl Service {
         self.signed_out_on_401(epoch, client.revoke_session(&token, id).await)
     }
 
+    /// Removes everything account-shaped from this computer without
+    /// contacting any server: the bearer for the configured server and for
+    /// Zephium's own, and the cached profile, plan change, call ledger and
+    /// server choice in settings. This build has no account sign-in, so a
+    /// session left by an older build is erased, never used.
+    pub fn purge_local(&self) {
+        let origin = self.origin();
+        let _ = self.vault.clear(&origin);
+        if origin != DEFAULT_ORIGIN {
+            let _ = self.vault.clear(DEFAULT_ORIGIN);
+        }
+        for key in [SERVER_KEY, CACHE_KEY, CHANGE_KEY, TASKS_KEY] {
+            self.settings.set(key.to_owned(), String::new());
+        }
+        let mut inner = self.lock();
+        inner.epoch += 1;
+        inner.signed_in = false;
+        inner.pending = None;
+        inner.config = None;
+        inner.change = None;
+        let _ = inner.tasks.clear();
+        inner.clear_account();
+    }
+
     /// Signs out here. The server is told when it can be reached; the vault
     /// entry goes either way.
     pub async fn sign_out(&self) -> Result<(), AccountError> {
