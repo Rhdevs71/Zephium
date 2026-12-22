@@ -25,6 +25,10 @@ pub(super) struct PrivateSession {
     /// tabs are in front, the private one after "back to personal".
     other: Scope,
     shown: bool,
+    /// Session-only search engine chosen while private; never persisted.
+    search_engine: Option<zephium_core::search::SearchEngine>,
+    /// The regular scope's engine, restored when leaving private.
+    regular_search_engine: zephium_core::search::SearchEngine,
 }
 
 impl PrivateSession {
@@ -243,6 +247,8 @@ impl Shell {
             space,
             other: regular,
             shown: true,
+            search_engine: None,
+            regular_search_engine: self.search.engine,
         });
         let Some((_id, effects)) = self.open_tab_with_id() else {
             let _ = self.end_private_session();
@@ -271,6 +277,15 @@ impl Shell {
             splits: win.splits.take(),
         };
         let entering = std::mem::replace(&mut session.other, leaving.clone());
+        if session.shown {
+            session.search_engine = Some(self.search.engine);
+            self.search.engine = session.regular_search_engine;
+        } else {
+            session.regular_search_engine = self.search.engine;
+            if let Some(engine) = session.search_engine {
+                self.search.engine = engine;
+            }
+        }
         session.shown = !session.shown;
         win.profile = entering.profile;
         win.space = entering.space;
@@ -303,6 +318,7 @@ impl Shell {
         };
         let mut effects = Vec::new();
         if session.shown {
+            self.search.engine = session.regular_search_engine;
             if let Some(win) = self.windows.focused_mut() {
                 win.profile = session.other.profile;
                 win.space = session.other.space;
