@@ -306,6 +306,27 @@ pub(crate) fn install_scoped_on_view(
         )
     }
     .map_err(|_| ContentRuleApplyFailure::NativeInstallation)?;
+    // WebView2 has no cancel: setting a response is the only block. A 403 is
+    // a completed response, so `fetch(url, {mode: "no-cors"})` resolves
+    // opaque and adblock probes (and sites) see the ad host as reachable,
+    // unlike a Brave/uBlock cancel or the macOS content-rule block, which
+    // reject. For fetch/XHR/ping, answer a redirect to a fixed RFC 2606
+    // `.invalid` host instead: following it fails DNS, so the request ends
+    // as a network error. The original request is never sent and the fixed
+    // location carries none of its URL or cookies. Subresources keep the
+    // 403, which already errors their load; EventSource (judged Other) must
+    // not get a network error, which it would retry.
+    let cancelled_response = unsafe {
+        view.environment().CreateWebResourceResponse(
+            None,
+            307,
+            windows_core::w!("Blocked"),
+            windows_core::w!(
+                "Cache-Control: no-store\r\nContent-Length: 0\r\nLocation: https://blocked.invalid/"
+            ),
+        )
+    }
+    .map_err(|_| ContentRuleApplyFailure::NativeInstallation)?;
     let paused = pause.signal();
     let statistics = pause.statistics().cloned();
     let top_document = top_document.clone();
@@ -326,19 +347,25 @@ pub(crate) fn install_scoped_on_view(
             let Some(args) = args else {
                 return Ok(());
             };
-            match decide_observed_request(&args, callback_policy.as_ref(), &top_document) {
-                Some(NetworkDecision::Block) => {}
-                Some(NetworkDecision::Allow) => {
-                    #[cfg(test)]
-                    sample.outcome("allowed");
-                    return Ok(());
-                }
-                None => return Ok(()),
-            }
+            let resource_type =
+                match decide_observed_request(&args, callback_policy.as_ref(), &top_document) {
+                    Some((NetworkDecision::Block, resource_type)) => resource_type,
+                    Some((NetworkDecision::Allow, _)) => {
+                        #[cfg(test)]
+                        sample.outcome("allowed");
+                        return Ok(());
+                    }
+                    None => return Ok(()),
+                };
             if paused.load(std::sync::atomic::Ordering::Relaxed) {
                 return Ok(());
             }
-            let installed = unsafe { args.SetResponse(&blocked_response) }.is_ok();
+            let response = if cancel_like(resource_type) {
+                &cancelled_response
+            } else {
+                &blocked_response
+            };
+            let installed = unsafe { args.SetResponse(response) }.is_ok();
             crate::platform::content_pause::record_installed_block(statistics.as_ref(), installed);
             #[cfg(test)]
             sample.outcome(if installed {
@@ -670,11 +697,22 @@ struct RequestBuffers {
     method: String,
 }
 
+/// Whether a block must end as a network error rather than a completed
+/// 403: fetch/XHR promises and beacons treat any HTTP status as reachable.
+const fn cancel_like(resource_type: NetworkResourceType) -> bool {
+    matches!(
+        resource_type,
+        NetworkResourceType::Fetch
+            | NetworkResourceType::XmlHttpRequest
+            | NetworkResourceType::Ping
+    )
+}
+
 fn decide_observed_request(
     args: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2WebResourceRequestedEventArgs,
     policy: &dyn NetworkRequestPolicy,
     top_document: &crate::platform::top_document::TopDocument,
-) -> Option<NetworkDecision> {
+) -> Option<(NetworkDecision, NetworkResourceType)> {
     REQUEST_BUFFERS
         .try_with(|buffers| {
             let mut buffers = buffers.try_borrow_mut().ok()?;
@@ -706,7 +744,7 @@ fn decide_observed_request(
             let decision = policy.decide(&request);
             #[cfg(test)]
             qualification::record_matcher(started.elapsed());
-            Some(decision)
+            Some((decision, resource_type))
         })
         .ok()
         .flatten()
@@ -1178,6 +1216,46 @@ mod tests {
             resource_type(COREWEBVIEW2_WEB_RESOURCE_CONTEXT_DOCUMENT),
             None
         );
+    }
+
+    #[test]
+    fn fetch_xhr_and_ping_blocks_cancel_like_a_network_error() {
+        // A completed 403 resolves `fetch(..., {mode: "no-cors"})` opaque,
+        // so probes count the ad host reachable; these three must get the
+        // redirect-to-.invalid response. Every other type keeps the 403:
+        // subresource loads already error on it, a WebSocket handshake
+        // fails, and EventSource (Other) must not retry a network error.
+        for resource_type in [
+            NetworkResourceType::Fetch,
+            NetworkResourceType::XmlHttpRequest,
+            NetworkResourceType::Ping,
+        ] {
+            assert!(cancel_like(resource_type), "{resource_type:?}");
+        }
+        for resource_type in [
+            NetworkResourceType::Document,
+            NetworkResourceType::Subdocument,
+            NetworkResourceType::Stylesheet,
+            NetworkResourceType::Image,
+            NetworkResourceType::Media,
+            NetworkResourceType::Font,
+            NetworkResourceType::Script,
+            NetworkResourceType::WebSocket,
+            NetworkResourceType::Other,
+        ] {
+            assert!(!cancel_like(resource_type), "{resource_type:?}");
+        }
+        // The cancelled response is a fixed redirect, never the request URL.
+        let source = include_str!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/platform/windows/content_filter.rs"
+        ));
+        let production = source
+            .split_once("#[cfg(test)]\nmod tests")
+            .expect("test module boundary disappeared")
+            .0;
+        assert!(production.contains("Location: https://blocked.invalid/"));
+        assert!(production.contains("cancel_like(resource_type)"));
     }
 
     #[test]

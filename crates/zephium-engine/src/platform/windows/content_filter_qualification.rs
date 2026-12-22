@@ -666,6 +666,39 @@ fn native_protection_qualification() {
             }
         );
     }
+    if site == "fixture" && mode == "on" {
+        // A blocked fetch/XHR must reject like a cancel, not resolve on a
+        // completed 403: no-cors probes count any HTTP status reachable.
+        evaluate(
+            &views[0],
+            r#"(() => {
+                globalThis.qaProbe = {};
+                fetch('/ads/cbr.js?probe', {mode: 'no-cors'})
+                    .then(() => qaProbe.fetch = 'resolved')
+                    .catch(() => qaProbe.fetch = 'rejected');
+                const xhr = new XMLHttpRequest();
+                xhr.open('GET', '/ads/cbr.js?xhr');
+                xhr.onload = () => qaProbe.xhr = 'loaded';
+                xhr.onerror = () => qaProbe.xhr = 'error';
+                xhr.send();
+                return 'started';
+            })()"#,
+        );
+        until(
+            || {
+                evaluate(
+                    &views[0],
+                    "globalThis.qaProbe && qaProbe.fetch && qaProbe.xhr ? qaProbe.fetch + '/' + qaProbe.xhr : ''",
+                ) == "rejected/error"
+            },
+            30,
+        );
+        assert_eq!(
+            fixture.blocked_hits.load(Ordering::Relaxed),
+            0,
+            "probe reached the fixture server instead of being cancelled"
+        );
+    }
     let mut runtime = PWSTR::null();
     unsafe {
         views[0]
