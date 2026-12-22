@@ -685,6 +685,12 @@ export const commands = {
 	loginItemSet: (enabled: boolean) => __TAURI_INVOKE<LoginItemStatus>("login_item_set", { enabled }),
 	/**  Opens Login Items in System Settings, where a pending approval is given. */
 	loginItemOpenSettings: () => __TAURI_INVOKE<boolean>("login_item_open_settings"),
+	/**
+	 *  Installs the page in front as an app: Desktop and Start Menu shortcuts
+	 *  on Windows, an honest refusal elsewhere. Only the main window may ask,
+	 *  and only for an admitted http(s) address under a cleaned name.
+	 */
+	siteInstallApp: (name: string, url: string) => __TAURI_INVOKE<SiteInstallOutcome>("site_install_app", { name, url }),
 	haptic: (kind: HapticKind) => __TAURI_INVOKE<void>("haptic", { kind }),
 	/**  The Bookmarks panel's reads and writes, scoped to the focused profile. */
 	bookmarkCall: (expectedProfile: string, call: BookmarkCall) => __TAURI_INVOKE<BookmarkResponse>("bookmark_call", { expectedProfile, call }),
@@ -3232,6 +3238,9 @@ export type SiteDataView = {
 	cookies: boolean,
 	storage: boolean,
 };
+
+/**  What installing a site as an app came to. */
+export type SiteInstallOutcome = "installed" | "unsupported" | "refused" | "failed";
 
 /**
  *  A saved site decision. `always_allow` is downloads only: even a

@@ -315,6 +315,37 @@ test("native image import commits only the admitted digest, and cancellation kee
   expect(preferences.value("ui.newtab-image")).toBe(digest);
 });
 
+test("the wallpaper button beside customize imports directly, and refusal or cancellation keeps the sky", async () => {
+  await preferences.init();
+  const ntp = await tab();
+  const wallpaper = ntp.getByRole("button", { name: "Change wallpaper", exact: true });
+  const gear = ntp.getByRole("button", { name: "Customize New Tab", exact: true });
+  await expect.element(wallpaper).toBeVisible();
+  expect(wallpaper.element().getBoundingClientRect().right).toBeLessThanOrEqual(
+    gear.element().getBoundingClientRect().left,
+  );
+
+  native.import.mockResolvedValueOnce({ status: "ok", data: { kind: "cancelled" } });
+  await wallpaper.click();
+  await expect.poll(() => native.import.mock.calls.length).toBe(1);
+  expect(native.import).toHaveBeenLastCalledWith(native.profile);
+  expect(preferences.value("ui.newtab-background")).toBe("sky");
+  expect(preferences.value("ui.newtab-image")).toBe("");
+  expect(ntp.container.querySelector("[role=alert]")).toBeNull();
+
+  native.import.mockResolvedValueOnce({ status: "ok", data: imported("pdf") });
+  await wallpaper.click();
+  await expect.element(ntp.getByRole("alert")).toBeVisible();
+  expect(preferences.value("ui.newtab-background")).toBe("sky");
+  expect(preferences.value("ui.newtab-image")).toBe("");
+
+  await wallpaper.click();
+  await expect.poll(() => preferences.value("ui.newtab-background")).toBe("image");
+  expect(preferences.value("ui.newtab-image")).toBe(digest);
+  expect(ntp.container.querySelector("[role=alert]")).toBeNull();
+  await expect.poll(() => ntp.container.querySelector("img")?.naturalWidth ?? 0).toBeGreaterThan(0);
+});
+
 test("a refused wallpaper save can be retried when another preference write finishes", async () => {
   await preferences.init();
   const settings = await settingsScreen();
