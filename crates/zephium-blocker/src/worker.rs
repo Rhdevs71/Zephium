@@ -2017,6 +2017,7 @@ const fn map_resource_type(resource: NetworkResourceType) -> ResourceType {
         NetworkResourceType::Fetch => ResourceType::Fetch,
         NetworkResourceType::WebSocket => ResourceType::WebSocket,
         NetworkResourceType::Ping => ResourceType::Beacon,
+        NetworkResourceType::Popup => ResourceType::Popup,
         NetworkResourceType::Other => ResourceType::Other,
     }
 }

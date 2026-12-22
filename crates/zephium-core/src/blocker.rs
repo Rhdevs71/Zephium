@@ -283,6 +283,7 @@ pub enum NetworkResourceType {
     Fetch,
     WebSocket,
     Ping,
+    Popup,
     Other,
 }
 

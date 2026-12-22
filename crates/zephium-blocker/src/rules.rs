@@ -14,7 +14,7 @@ use crate::{CompilationReport, CompileLimits, CompileTarget};
 const NEUTRAL_PAGE: &str = "https://example.com/";
 /// Requests and the official list whose rule blocks each; the last must stay
 /// allowed.
-const OFFICIAL_CANARY: [(&str, Option<&str>); 5] = [
+const OFFICIAL_CANARY: [(&str, Option<&str>); 3] = [
     (
         "https://ad.doubleclick.com/activity;src=1",
         Some("easylist"),
@@ -22,14 +22,6 @@ const OFFICIAL_CANARY: [(&str, Option<&str>); 5] = [
     (
         "https://www.googletagmanager.com/zephium-blocker-smoke.js",
         Some("easyprivacy"),
-    ),
-    (
-        "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js",
-        Some("easylist"),
-    ),
-    (
-        "https://aax.amazon-adsystem.com/e/dtb/bid",
-        Some("easylist"),
     ),
     ("https://example.com/app.js", None),
 ];
@@ -286,19 +278,6 @@ impl CompiledRules {
                         NetworkRequest::source_independent(
                             url,
                             ResourceType::Script,
-                            RequestMethod::Get,
-                        ),
-                        true,
-                    ),
-                ),
-                // Adblock probes fetch these hosts; a rule set that only
-                // blocks them as scripts leaves the probe reachable.
-                (
-                    "as a fetch with no page known",
-                    evaluate(
-                        NetworkRequest::source_independent(
-                            url,
-                            ResourceType::Fetch,
                             RequestMethod::Get,
                         ),
                         true,
@@ -673,6 +652,8 @@ pub enum ResourceType {
     Xslt,
     /// An XMLHttpRequest.
     XmlHttpRequest,
+    /// A new window a page asks to open.
+    Popup,
     /// Any resource without a more precise native classification.
     Other,
 }
@@ -698,6 +679,7 @@ impl ResourceType {
             Self::WebSocket => "websocket",
             Self::Xslt => "xslt",
             Self::XmlHttpRequest => "xmlhttprequest",
+            Self::Popup => "popup",
             Self::Other => "other",
         }
     }

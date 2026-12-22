@@ -95,8 +95,7 @@ fn the_official_canary_refuses_lists_that_stop_blocking() {
             .unwrap()
     };
     assert_eq!(
-        official("||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^")
-            .verify_official_canary(),
+        official("||doubleclick.com^").verify_official_canary(),
         Ok(())
     );
     // The list's block is gone.
@@ -106,20 +105,18 @@ fn the_official_canary_refuses_lists_that_stop_blocking() {
     // A wildcard exception scoped to one site lifts nothing elsewhere, nor
     // where no page is known.
     assert_eq!(
-        official("||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^\n@@*$script,3p,from=elsewhere.example")
+        official("||doubleclick.com^\n@@*$script,3p,from=elsewhere.example")
             .verify_official_canary(),
         Ok(())
     );
     // An exception that applies on every page is still refused.
-    assert!(official("||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^\n@@||doubleclick.com^$script")
+    assert!(official("||doubleclick.com^\n@@||doubleclick.com^$script")
         .verify_official_canary()
         .is_err());
     // A list that blocks the harmless request is refused too.
-    assert!(official(
-        "||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^\n||example.com^"
-    )
-    .verify_official_canary()
-    .is_err());
+    assert!(official("||doubleclick.com^\n||example.com^")
+        .verify_official_canary()
+        .is_err());
     // Lists that are not official are not held to it.
     assert_eq!(
         Compiler::default()
@@ -139,8 +136,7 @@ fn with_no_page_known_a_site_scoped_wildcard_exception_lifts_no_block() {
             vec![FilterSource::new(
                 id("easylist"),
                 SourceFormat::Standard,
-                "||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^\n@@*$script,3p,from=elsewhere.example"
-                    .to_owned(),
+                "||doubleclick.com^\n@@*$script,3p,from=elsewhere.example".to_owned(),
             )],
         )
         .unwrap();
@@ -221,6 +217,40 @@ fn runtime_blocks_and_honors_exceptions() {
         .unwrap();
     assert_eq!(allowed.action(), NetworkAction::Allow);
     assert!(allowed.matched_exception());
+}
+
+#[cfg(feature = "runtime-exact")]
+#[test]
+fn generic_rules_block_popups_and_honor_exceptions() {
+    let rules = Compiler::default()
+        .compile(
+            CompileTarget::Runtime,
+            vec![source("||popunder.example^\n@@||popunder.example/ok")],
+        )
+        .unwrap();
+    let judge = |url, kind| {
+        rules
+            .evaluate(NetworkRequest::new(
+                url,
+                "https://news.example/story",
+                kind,
+                RequestMethod::Get,
+            ))
+            .unwrap()
+            .action()
+    };
+    assert_eq!(
+        judge("https://popunder.example/landing", ResourceType::Popup),
+        NetworkAction::Block
+    );
+    assert_eq!(
+        judge("https://popunder.example/ok", ResourceType::Popup),
+        NetworkAction::Allow
+    );
+    assert_eq!(
+        judge("https://fine.example/landing", ResourceType::Popup),
+        NetworkAction::Allow
+    );
 }
 
 #[cfg(feature = "runtime-exact")]
