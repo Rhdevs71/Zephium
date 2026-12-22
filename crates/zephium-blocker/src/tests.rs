@@ -95,8 +95,7 @@ fn the_official_canary_refuses_lists_that_stop_blocking() {
             .unwrap()
     };
     assert_eq!(
-        official("||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^")
-            .verify_official_canary(),
+        official("||doubleclick.com^").verify_official_canary(),
         Ok(())
     );
     // The list's block is gone.
@@ -106,20 +105,18 @@ fn the_official_canary_refuses_lists_that_stop_blocking() {
     // A wildcard exception scoped to one site lifts nothing elsewhere, nor
     // where no page is known.
     assert_eq!(
-        official("||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^\n@@*$script,3p,from=elsewhere.example")
+        official("||doubleclick.com^\n@@*$script,3p,from=elsewhere.example")
             .verify_official_canary(),
         Ok(())
     );
     // An exception that applies on every page is still refused.
-    assert!(official("||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^\n@@||doubleclick.com^$script")
+    assert!(official("||doubleclick.com^\n@@||doubleclick.com^$script")
         .verify_official_canary()
         .is_err());
     // A list that blocks the harmless request is refused too.
-    assert!(official(
-        "||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^\n||example.com^"
-    )
-    .verify_official_canary()
-    .is_err());
+    assert!(official("||doubleclick.com^\n||example.com^")
+        .verify_official_canary()
+        .is_err());
     // Lists that are not official are not held to it.
     assert_eq!(
         Compiler::default()
@@ -139,8 +136,7 @@ fn with_no_page_known_a_site_scoped_wildcard_exception_lifts_no_block() {
             vec![FilterSource::new(
                 id("easylist"),
                 SourceFormat::Standard,
-                "||doubleclick.com^\n||googlesyndication.com^\n||amazon-adsystem.com^\n@@*$script,3p,from=elsewhere.example"
-                    .to_owned(),
+                "||doubleclick.com^\n@@*$script,3p,from=elsewhere.example".to_owned(),
             )],
         )
         .unwrap();
