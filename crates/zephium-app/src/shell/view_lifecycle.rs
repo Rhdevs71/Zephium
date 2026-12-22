@@ -11,21 +11,21 @@ use zephium_core::ports::engine::MemoryPressure;
 // budget; it is a backstop for kept-awake and protected pages, while OS
 // memory pressure is the real budget. Pages are never force-discarded: the
 // engine probe still vetoes anything a reload would lose.
-pub(super) const WARM_VIEW_LIMIT: usize = 2;
+pub(super) const WARM_VIEW_LIMIT: usize = 1;
 pub(super) const LIVE_VIEW_PRESSURE_LIMIT: usize = 24;
 pub(super) const LIVE_VIEW_ABSOLUTE_LIMIT: usize = 64;
 const _: () = assert!(LIVE_VIEW_ABSOLUTE_LIMIT >= LIVE_VIEW_PRESSURE_LIMIT + MAX_VISIBLE_PANES);
 pub(super) const MAX_CONCURRENT_DISCARD_PROBES: usize = 4;
 pub(super) const DISCARD_IDLE_GRACE: std::time::Duration = std::time::Duration::from_secs(30 * 60);
-// Throttle hidden pages for five minutes before requesting suspension.
-const DORMANT_GRACE: std::time::Duration = std::time::Duration::from_secs(5 * 60);
+// Throttle hidden pages briefly before requesting suspension.
+const DORMANT_GRACE: std::time::Duration = std::time::Duration::from_secs(2 * 60);
 // A system memory warning can last for hours on small machines; a short
 // grace keeps tabs the user is actively switching between from reloading.
 const WARNING_IDLE_GRACE: std::time::Duration = std::time::Duration::from_secs(2 * 60);
 // A few pages hold most of a session's memory. One whose renderer exceeds the
 // heavy threshold sleeps after a short grace, even inside the warm set; only
 // the most recent hidden page stays for instant back-and-forth.
-const HEAVY_PAGE: (u64, std::time::Duration) = (256 << 20, std::time::Duration::from_secs(3 * 60));
+const HEAVY_PAGE: (u64, std::time::Duration) = (192 << 20, std::time::Duration::from_secs(2 * 60));
 const MEMORY_SAMPLE_INTERVAL: std::time::Duration = std::time::Duration::from_secs(30);
 // The warm spare saves about 150 ms on the next page a person opens, at the
 // cost of a renderer process. Once browsing has been quiet this long it is let
@@ -73,6 +73,11 @@ struct NotificationObservation {
     valid: bool,
     checked: Option<std::time::Instant>,
     allowed: Option<NotificationOrigins>,
+    /// Consecutive complete snapshots that came back unreadable. An
+    /// unreadable catalog must not keep every tab awake forever: after a
+    /// few failed reads the negative proof is abandoned and ordinary
+    /// sleep/discard policy applies again.
+    unknown_streak: u32,
 }
 
 #[derive(Default)]
@@ -121,6 +126,11 @@ impl NotificationSleepState {
                             .private
                             .then(|| observation.allowed.take().unwrap_or_default())
                     });
+                    observation.unknown_streak = if observation.allowed.is_some() {
+                        0
+                    } else {
+                        observation.unknown_streak.saturating_add(1)
+                    };
                     observation.checked = Some(now);
                 }
             }
@@ -150,13 +160,22 @@ impl NotificationSleepState {
             return None;
         };
         self.next = request;
-        let (checked, allowed) = self
-            .profiles
-            .remove(&profile)
-            .filter(|observation| observation.valid || observation.private)
-            .map_or((None, None), |observation| {
-                (observation.checked, observation.allowed)
-            });
+        let (checked, allowed, unknown_streak) =
+            self.profiles
+                .remove(&profile)
+                .map_or((None, None, 0), |observation| {
+                    if observation.valid || observation.private {
+                        (
+                            observation.checked,
+                            observation.allowed,
+                            observation.unknown_streak,
+                        )
+                    } else {
+                        // Grants are stale after invalidation, but a run of
+                        // unreadable catalogs is still a run.
+                        (None, None, observation.unknown_streak)
+                    }
+                });
         self.profiles.insert(
             profile,
             NotificationObservation {
@@ -166,6 +185,7 @@ impl NotificationSleepState {
                 valid: true,
                 checked,
                 allowed,
+                unknown_streak,
             },
         );
         Some(request)
@@ -180,10 +200,12 @@ impl NotificationSleepState {
             && self.profiles.get(&profile).is_none_or(|observation| {
                 (observation.pending && !established)
                     || !observation.valid
-                    || observation
-                        .allowed
-                        .as_ref()
-                        .is_none_or(|allowed| origin.is_none_or(|origin| allowed.contains(origin)))
+                    || match &observation.allowed {
+                        // Unreadable catalog: protect only while the
+                        // failure is fresh, never indefinitely.
+                        None => observation.unknown_streak < 3,
+                        Some(allowed) => origin.is_none_or(|origin| allowed.contains(origin)),
+                    }
             })
     }
 }
@@ -303,7 +325,7 @@ impl ResidencyState {
             }
             "performance.memory" => {
                 self.preferred_limits = match value {
-                    "save-memory" => (2, 12),
+                    "save-memory" => (0, 12),
                     "keep-ready" => (10, 28),
                     _ => (WARM_VIEW_LIMIT, LIVE_VIEW_PRESSURE_LIMIT),
                 };

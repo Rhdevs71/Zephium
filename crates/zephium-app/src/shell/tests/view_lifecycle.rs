@@ -1226,10 +1226,10 @@ fn performance_preferences_load_durably_and_pressure_restores_preferred_targets(
         shell.residency.discard_idle_min,
         std::time::Duration::from_secs(30 * 60)
     );
-    // Suspension keeps the five-minute background grace independent of discard age.
+    // Suspension keeps its short background grace independent of discard age.
     assert_eq!(
         shell.residency.dormant_min,
-        std::time::Duration::from_secs(5 * 60)
+        std::time::Duration::from_secs(2 * 60)
     );
     shell.handle(Command::SetMemoryPressure(MemoryPressure::Critical));
     assert_eq!(shell.residency.warm_view_limit, 0);
@@ -1239,9 +1239,9 @@ fn performance_preferences_load_durably_and_pressure_restores_preferred_targets(
     });
     assert_eq!(shell.residency.warm_view_limit, 0);
     shell.handle(Command::SetMemoryPressure(MemoryPressure::Normal));
-    assert_eq!(shell.residency.warm_view_limit, 2);
+    assert_eq!(shell.residency.warm_view_limit, 0);
     let (restarted, _, _) = setup_with(store);
-    assert_eq!(restarted.residency.warm_view_limit, 2);
+    assert_eq!(restarted.residency.warm_view_limit, 0);
 }
 
 #[test]
@@ -1539,6 +1539,9 @@ fn four_tabs_first_left() -> (Shell, Arc<FakeEngine>, ItemId) {
         navigate_and_commit(&mut shell, id, &format!("idle{n}.example"));
     }
     shell.residency.dormant_min = std::time::Duration::ZERO;
+    // This scenario isolates the oldest hidden page: the other two hidden
+    // pages are the warm set, whatever the shipped default is.
+    shell.residency.warm_view_limit = 2;
     (shell, engine, first)
 }
 
@@ -1752,7 +1755,7 @@ mod suspending {
 }
 
 #[test]
-fn default_hidden_tab_suspension_waits_five_minutes() {
+fn default_hidden_tab_suspension_waits_two_minutes() {
     let (mut shell, _, screen) = setup();
     shell.handle(Command::Bootstrap);
     let first = active_id(&screen);
@@ -1760,13 +1763,13 @@ fn default_hidden_tab_suspension_waits_five_minutes() {
     shell.handle(Command::Open);
     let second = active_id(&screen);
     navigate_and_commit(&mut shell, second, "second.example");
-    for age in [299, 301] {
+    for age in [119, 121] {
         let at = std::time::Instant::now() - std::time::Duration::from_secs(age);
         shell.residency.last_focus.insert(first, at);
         shell.residency.resident_since.insert(first, at);
         shell.residency.inactive_since.insert(first, at);
         shell.handle(Command::Tick);
-        assert_eq!(shell.residency.dormant_sent.contains(&first), age >= 300);
+        assert_eq!(shell.residency.dormant_sent.contains(&first), age >= 120);
     }
 }
 
@@ -1829,6 +1832,35 @@ fn unknown_notification_observation_and_allowed_origin_stay_awake_until_refreshe
     ));
     assert!(!shell.residency.dormant_sent.contains(&first));
     assert!(shell.residency.discard_probes.is_empty());
+}
+
+#[test]
+fn repeated_unreadable_notification_catalog_stops_keeping_tabs_awake() {
+    let (mut shell, engine, screen) = setup();
+    shell.handle(Command::Bootstrap);
+    let first = active_id(&screen);
+    navigate_and_commit(&mut shell, first, "mail.example");
+    shell.handle(Command::Open);
+    let second = active_id(&screen);
+    navigate_and_commit(&mut shell, second, "second.example");
+    let profile = shell.profile_of_item(first).unwrap();
+    shell.enable_native_notification_source_for_test();
+    shell.residency.dormant_min = std::time::Duration::ZERO;
+    *engine.site_permission_reply.lock().unwrap() = Some(None);
+    for round in 0..3 {
+        shell.invalidate_notification_sleep(Some(profile));
+        shell.handle(Command::Tick);
+        if round < 2 {
+            assert!(
+                !shell.residency.dormant_sent.contains(&first),
+                "a fresh unreadable catalog still protects"
+            );
+        }
+    }
+    assert!(
+        shell.residency.dormant_sent.contains(&first),
+        "an unreadable catalog must not keep every tab awake forever"
+    );
 }
 
 #[test]
