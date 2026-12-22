@@ -278,6 +278,7 @@ test("the trailing controls are told about a secure web page, with nothing wrong
   const { screen } = await trailed();
   expect(told(screen)).toEqual({
     url: "https://www.wikipedia.org/wiki/Premium",
+    title: "Example",
     security: "secure",
     warning: null,
     capture: null,

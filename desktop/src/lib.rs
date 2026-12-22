@@ -123,6 +123,7 @@ mod relaunch;
 mod renderer_recovery;
 mod resource_close;
 mod search_providers;
+mod site_app;
 mod spaces;
 mod startup_alert;
 mod startup_recovery;
@@ -2227,6 +2228,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             login_item::login_item_status,
             login_item::login_item_set,
             login_item::login_item_open_settings,
+            site_app::site_install_app,
             haptics::haptic,
             bookmark_call,
             time_call,
