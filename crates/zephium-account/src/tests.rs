@@ -1057,3 +1057,34 @@ async fn removing_cancels_an_upload_under_way_before_it_is_sent() {
     assert!(order[0].starts_with("PUT ") && order[1].starts_with("DELETE "));
     assert_eq!(held.account.view().avatar, None);
 }
+
+#[test]
+fn purge_local_erases_bearers_and_account_cache_without_a_server() {
+    let settings = Arc::new(MemorySettings::default());
+    for key in ["account.cache", "account.plan_change", "account.call_tasks"] {
+        settings.set(key.into(), "{}".into());
+    }
+    let vault = MemoryVault::with("http://127.0.0.1:8787", "token-custom");
+    vault
+        .store(
+            crate::DEFAULT_ORIGIN,
+            &AccountToken::new("token-zephium".into()).unwrap(),
+        )
+        .unwrap();
+    let account = service("http://127.0.0.1:8787", vault.clone(), settings.clone());
+    assert!(account.view().signed_in);
+
+    account.purge_local();
+
+    assert!(!account.view().signed_in);
+    assert_eq!(vault.present("http://127.0.0.1:8787"), Ok(false));
+    assert_eq!(vault.present(crate::DEFAULT_ORIGIN), Ok(false));
+    for key in [
+        "account.server",
+        "account.cache",
+        "account.plan_change",
+        "account.call_tasks",
+    ] {
+        assert_eq!(settings.get(key), None, "{key}");
+    }
+}

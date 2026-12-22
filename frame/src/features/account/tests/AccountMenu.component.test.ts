@@ -66,7 +66,7 @@ const signedIn = accountFixture({
   usage: usageFixture(),
 });
 
-test("the menu leads with who you are, then account, models and settings", async () => {
+test("the menu leads with who you are, then models and settings, with no account", async () => {
   await page.viewport(520, 420);
   native.command.mockClear();
   const screen = await open(signedIn, three);
@@ -80,16 +80,11 @@ test("the menu leads with who you are, then account, models and settings", async
     "Ada Lovelace — Profile Settings",
     "Switch to Work",
     "Switch to Side Project",
-    "Account — ada@example.com",
     "Models",
     expect.stringContaining("Settings"),
   ]);
-  await expect
-    .element(page.getByRole("menuitem", { name: /^Account/u }))
-    .toHaveTextContent(/ada@example\.com.*Pro.*42% used/u);
-  await expect
-    .element(page.getByRole("meter", { name: "Included usage used" }))
-    .toHaveAttribute("aria-valuenow", "42");
+  expect(page.getByRole("menuitem", { name: /^Account/u }).query()).toBeNull();
+  expect(page.getByText("Sign in to Zephium").query()).toBeNull();
   expect(page.getByText("History").query()).toBeNull();
   expect(page.getByText("Downloads").query()).toBeNull();
 
@@ -98,9 +93,6 @@ test("the menu leads with who you are, then account, models and settings", async
   await screen.getByRole("button", { name: "Account", exact: true }).click();
   await page.getByRole("menuitem", { name: "Models" }).click();
   expect(native.command).toHaveBeenLastCalledWith("settings.ai");
-  await screen.getByRole("button", { name: "Account", exact: true }).click();
-  await page.getByRole("menuitem", { name: /^Account/u }).click();
-  expect(native.command).toHaveBeenLastCalledWith("settings.account");
   await screen.getByRole("button", { name: "Account", exact: true }).click();
   await page.getByRole("menuitem", { name: /^Settings/u }).click();
   expect(native.command).toHaveBeenLastCalledWith("browser.settings");
@@ -114,13 +106,11 @@ test("another profile is one click away", async () => {
   expect(native.switch).toHaveBeenCalledWith(ID(3));
 });
 
-test("a lone profile has no one to switch to, and signed out offers to sign in", async () => {
+test("a lone profile has no one to switch to and no sign-in is offered", async () => {
   await page.viewport(520, 420);
   await open(accountFixture(), solo);
   expect(page.getByRole("menuitem", { name: /Switch to/u }).query()).toBeNull();
-  await expect
-    .element(page.getByRole("menuitem", { name: "Sign in to Zephium", exact: true }))
-    .toBeVisible();
+  expect(page.getByText("Sign in to Zephium").query()).toBeNull();
   expect(page.getByRole("menuitem", { name: /^Account/u }).query()).toBeNull();
 });
 

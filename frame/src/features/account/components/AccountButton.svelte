@@ -1,16 +1,14 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { CubeIcon, Settings02Icon, UserCircleIcon, UserIcon } from "@hugeicons/core-free-icons";
+  import { CubeIcon, Settings02Icon, UserIcon } from "@hugeicons/core-free-icons";
   import { accountFoot, accountSession } from "$domain/account";
   import { keymap } from "$domain/keymap";
-  import { preferences } from "$domain/preferences";
   import { drawn, profiles } from "$domain/profiles";
   import { tabs } from "$domain/tabs";
   import { commands } from "$shared/ipc/bindings";
   import * as m from "$shared/i18n/messages";
   import { acceleratorKeys } from "$shared/lib/accelerator";
   import { IS_MAC } from "$shared/platform";
-  import AccountSummary from "$shared/ui/AccountSummary";
   import Disclosure from "$shared/ui/Disclosure";
   import Icon from "$shared/ui/Icon";
   import ProfileAvatar from "$shared/ui/ProfileAvatar";
@@ -108,28 +106,6 @@
       </div>{/if}
   </div>
   <div class="rule" role="separator"></div>
-  {#if foot.available && !privately && (foot.signedIn || preferences.value("ui.sign-in-prompts") !== "false")}
-    {#if foot.signedIn}<button
-        type="button"
-        role="menuitem"
-        class="ui-menu-item account"
-        style:--step={2}
-        aria-label={`${m.account_menu()} — ${foot.email ?? ""}`}
-        onclick={() => run("settings.account")}
-        ><AccountSummary
-          email={foot.email}
-          initials={foot.initials}
-          avatar={foot.avatar}
-          plan={foot.plan}
-          used={foot.used}
-          metered={foot.metered}
-          tone={foot.tone}
-        /></button
-      >{:else}{@render row(UserCircleIcon, m.settings_sign_in(), null, 2, () =>
-        run("settings.account"),
-      )}{/if}
-    <div class="rule" role="separator"></div>
-  {/if}
   {@render row(CubeIcon, m.settings_models(), null, 1, () => run("settings.ai"))}
   <div class="rule" role="separator"></div>
   {@render row(Settings02Icon, m.command_browser_settings(), keysFor("browser.settings"), 0, () =>

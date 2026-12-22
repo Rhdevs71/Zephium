@@ -4347,7 +4347,6 @@ fn execute_command_or(
         id,
         "settings.profiles"
             | "settings.about"
-            | "settings.account"
             | "settings.newtab"
             | "settings.ai"
             | "settings.focus"
@@ -7198,8 +7197,6 @@ fn build_profile_menu(
     let item = |id: &str| build_command_menu_item(handle, &resolved, id);
     let profile = MenuItemBuilder::with_id("settings.profiles", menu_text::label("Profile…"))
         .build(handle)?;
-    let account =
-        MenuItemBuilder::with_id("settings.account", menu_text::label("Account…")).build(handle)?;
     let first = PredefinedMenuItem::separator(handle)?;
     let new_tab = item("tab.new")?;
     let new_private = item("window.newPrivate")?;
@@ -7219,7 +7216,7 @@ fn build_profile_menu(
     let settings = item("browser.settings")?;
     let quit = build_quit_menu_item(handle)?;
     let mut items: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> =
-        vec![&profile, &account, &first, &new_tab, &new_private];
+        vec![&profile, &first, &new_tab, &new_private];
     items.extend(private_window::refs(&sides));
     items.extend([
         &split as &dyn tauri::menu::IsMenuItem<tauri::Wry>,

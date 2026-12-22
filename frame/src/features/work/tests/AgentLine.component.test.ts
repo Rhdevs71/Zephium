@@ -664,30 +664,30 @@ test("a run stopped by spent Zephium AI usage says so and offers the fix", async
     .element(screen.getByText("You’ve used your included Zephium AI usage.", { exact: true }))
     .toBeVisible();
   await screen.getByRole("button", { name: "Upgrade or use a key" }).click();
-  expect(native.command).toHaveBeenCalledWith("settings.account");
+  expect(native.command).toHaveBeenCalledWith("settings.ai");
   await screen.unmount();
   session.dispose();
 });
 
 test.each([
-  ["plan_required", "This model needs a different Zephium plan.", "See plans", "settings.account"],
+  ["plan_required", "This model needs a different Zephium plan.", "See plans", "settings.ai"],
   [
     "billing_review",
     "Your Zephium account is under billing review.",
     "Open account",
-    "settings.account",
+    "settings.ai",
   ],
   [
     "daily_limit",
     "You’ve reached your daily limit. It resets at",
     "Change limit",
-    "settings.account",
+    "settings.ai",
   ],
   [
     "free_usage_paused",
     "Free Zephium AI usage is paused right now. Credits and your own key still work.",
     "See plans",
-    "settings.account",
+    "settings.ai",
   ],
   [
     "hosted_paused",

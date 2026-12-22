@@ -21,17 +21,8 @@
     onsubmit: () => void;
   } = $props();
 
-  // Offered only where hosted models exist; reading this contacts no server.
-  let hosted = $state(false);
-
   onMount(() => {
     let live = true;
-    void Promise.resolve()
-      .then(() => commands.accountGet())
-      .then(({ account }) => {
-        if (live) hosted = account.available && account.hosted_models !== false;
-      })
-      .catch(() => {});
     if (!discovering) discovering = true;
     // Asks only this computer's own ports.
     void Promise.resolve()
@@ -59,13 +50,6 @@
 
   const options = $derived.by(() => {
     const list: Option[] = [];
-    if (hosted)
-      list.push({
-        id: "zephium",
-        title: m.onb_ai_zephium(),
-        body: m.onb_ai_zephium_body(),
-        found: null,
-      });
     list.push(
       { id: "key", icon: Key01Icon, title: m.onb_ai_key(), body: m.onb_ai_key_body(), found: null },
       {

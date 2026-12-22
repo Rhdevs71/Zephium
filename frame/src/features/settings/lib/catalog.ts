@@ -98,12 +98,6 @@ export const fields = {
     description: m.settings_reduce_motion_desc,
     initial: false,
   },
-  "appearance.sign-in-prompts": {
-    section: "appearance",
-    label: m.pref_appearance_sign_in_prompts,
-    description: m.pref_appearance_sign_in_prompts_help,
-    initial: true,
-  },
   "appearance.mode-switch": {
     section: "appearance",
     label: m.pref_appearance_mode_switch,
