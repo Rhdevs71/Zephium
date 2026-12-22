@@ -1022,7 +1022,10 @@ impl Shell {
         } else {
             value
         };
-        if !self.store.set_app_setting(key.clone(), value.clone()) {
+        // A search engine chosen in a private scope is session-only: it
+        // must not rewrite the regular scope's persisted preference.
+        let private_search_engine = key == "search.engine" && self.private_shown();
+        if !private_search_engine && !self.store.set_app_setting(key.clone(), value.clone()) {
             return operation_result(
                 OperationOutcome::Rejected,
                 OperationReason::StoreAdmissionRejected,
