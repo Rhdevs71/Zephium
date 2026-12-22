@@ -422,6 +422,7 @@ export const commands = {
 	 */
 	chromeModal: (open: boolean) => __TAURI_INVOKE<void>("chrome_modal", { open }),
 	tabSetMuted: (id: string, muted: boolean) => __TAURI_INVOKE<OperationAdmission>("tab_set_muted", { id, muted }),
+	tabSetAudioOnly: (id: string, audioOnly: boolean) => __TAURI_INVOKE<OperationAdmission>("tab_set_audio_only", { id, audioOnly }),
 	mediaPlayer: (id: string, action: MediaPlayerAction) => __TAURI_INVOKE<OperationAdmission>("media_player", { id, action }),
 	/**
 	 *  The focused profile's saved site decisions, of `origin` only when given.
@@ -1949,6 +1950,8 @@ export type MediaPlayerView = {
 	in_pip: boolean,
 	muted: boolean,
 	can_mute: boolean,
+	/**  Sound without picture is on for the player's tab. */
+	audio_only: boolean,
 };
 
 export type MiniChanged = MiniView;
@@ -3345,6 +3348,8 @@ export type SwipeScroll = {
 
 export type TabAudioView = {
 	muted: boolean,
+	/**  Sound without picture is on for this tab. */
+	audio_only: boolean,
 	/**  The engine can mute this tab; without it the speaker only informs. */
 	can_mute: boolean,
 };
@@ -3418,6 +3423,8 @@ export type TabMenuContext = {
 	below: boolean,
 	/**  The person muted this tab. */
 	muted: boolean,
+	/**  Sound without picture is on for this tab. */
+	audio_only: boolean,
 	/**  The document whose camera or microphone is in use. */
 	capture: string | null,
 	/**
@@ -3427,6 +3434,12 @@ export type TabMenuContext = {
 	media_only: boolean,
 	/**  A loaded background page the person may unload by hand. */
 	can_unload: boolean,
+};
+
+/**  A tab's manual picture-in-picture offer. */
+export type TabPipView = {
+	/**  The media is in picture in picture now; the offer takes it back. */
+	in_pip: boolean,
 };
 
 export type TabSwitcherAction = { type: "step"; reverse: boolean } | { type: "select"; index: number } | { type: "commit" } | { type: "cancel" } | { type: "close" } |
@@ -3503,6 +3516,11 @@ export type TabView = {
 	zoom?: number | null,
 	/**  Present while the page plays sound, and for as long as it is muted. */
 	audio?: TabAudioView | null,
+	/**
+	 *  Present while the page's media can be put in picture in picture by
+	 *  hand, or already is.
+	 */
+	pip?: TabPipView | null,
 };
 
 /**

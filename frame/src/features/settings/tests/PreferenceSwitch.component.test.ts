@@ -19,7 +19,7 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
-test("a refused preference stays checked and can be retried", async () => {
+test("automatic picture in picture is off until chosen, and a refused choice can be retried", async () => {
   native.get.mockResolvedValue(null);
   await preferences.init();
   const screen = await render(PreferenceSwitch, {
@@ -27,24 +27,24 @@ test("a refused preference stays checked and can be retried", async () => {
     preference: "tabs.automatic-pip",
   });
   const control = screen.getByRole("switch", { name: "Automatic picture-in-picture" });
-  await expect.element(control).toBeChecked();
+  await expect.element(control).not.toBeChecked();
 
   native.set.mockResolvedValueOnce({ accepted: false, operation_id: null });
   await control.click();
   await expect.poll(() => preferences.saveFailed()).toBe(true);
-  expect(control.element()).toHaveAttribute("aria-checked", "true");
+  expect(control.element()).toHaveAttribute("aria-checked", "false");
 
   let read!: (value: string) => void;
   native.set.mockResolvedValueOnce({ accepted: true, operation_id: null });
   native.get.mockReturnValueOnce(new Promise<string>((resolve) => (read = resolve)));
   await control.click();
   await expect.element(control).toBeDisabled();
-  expect(control.element()).toHaveAttribute("aria-checked", "true");
-  read("false");
-  await expect.element(control).not.toBeChecked();
+  expect(control.element()).toHaveAttribute("aria-checked", "false");
+  read("true");
+  await expect.element(control).toBeChecked();
   await expect.element(control).toBeEnabled();
   expect(native.set.mock.calls).toEqual([
-    ["tabs.automatic-pip", "false"],
-    ["tabs.automatic-pip", "false"],
+    ["tabs.automatic-pip", "true"],
+    ["tabs.automatic-pip", "true"],
   ]);
 });

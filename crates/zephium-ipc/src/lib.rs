@@ -69,6 +69,18 @@ pub struct TabView {
     #[serde(default)]
     #[specta(optional)]
     pub audio: Option<TabAudioView>,
+    /// Present while the page's media can be put in picture in picture by
+    /// hand, or already is.
+    #[serde(default)]
+    #[specta(optional)]
+    pub pip: Option<TabPipView>,
+}
+
+/// A tab's manual picture-in-picture offer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct TabPipView {
+    /// The media is in picture in picture now; the offer takes it back.
+    pub in_pip: bool,
 }
 
 /// The sidebar's player: the media of the tab that most recently started
@@ -93,6 +105,8 @@ pub struct MediaPlayerView {
     pub in_pip: bool,
     pub muted: bool,
     pub can_mute: bool,
+    /// Sound without picture is on for the player's tab.
+    pub audio_only: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, Type)]
@@ -113,6 +127,8 @@ pub enum MediaPlayerAction {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct TabAudioView {
     pub muted: bool,
+    /// Sound without picture is on for this tab.
+    pub audio_only: bool,
     /// The engine can mute this tab; without it the speaker only informs.
     pub can_mute: bool,
 }

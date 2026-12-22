@@ -366,7 +366,7 @@ export const fields = {
     section: "tabs",
     label: m.pref_tabs_automatic_pip,
     description: m.pref_tabs_automatic_pip_help,
-    initial: true,
+    initial: false,
   },
   "tabs.external": {
     section: "tabs",

@@ -132,6 +132,19 @@ impl Items {
         changed
     }
 
+    /// Records sound-without-picture for a web tab; true when it changed.
+    pub fn set_audio_only(&mut self, id: ItemId, audio_only: bool) -> bool {
+        let Some(tab) = self
+            .tab_mut(id)
+            .filter(|tab| tab.content == TabContent::Web)
+        else {
+            return false;
+        };
+        let changed = tab.audio.audio_only != audio_only;
+        tab.audio.audio_only = audio_only;
+        changed
+    }
+
     pub fn roots(&self, placement: Placement) -> &[ItemId] {
         self.roots.get(&placement).map(Vec::as_slice).unwrap_or(&[])
     }

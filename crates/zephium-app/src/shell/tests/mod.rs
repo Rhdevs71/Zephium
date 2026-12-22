@@ -964,6 +964,11 @@ impl Engine for FakeEngine {
         self.log(format!("mute {id} {muted}"));
         self.native_admission()
     }
+
+    fn set_audio_only(&self, id: ItemId, audio_only: bool) -> NativeDispatch {
+        self.log(format!("audio-only {id} {audio_only}"));
+        self.native_admission()
+    }
     fn can_mute(&self) -> bool {
         !self.cannot_mute.load(std::sync::atomic::Ordering::Acquire)
     }

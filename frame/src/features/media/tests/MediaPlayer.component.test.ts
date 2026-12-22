@@ -6,10 +6,19 @@ import { emitNativeEvent } from "$shared/testing/native-events";
 import { mediaPlayer } from "$domain/media-player";
 import MediaPlayer from "../components/MediaPlayer.svelte";
 
-const native = vi.hoisted(() => ({ player: vi.fn(), mute: vi.fn(), settle: vi.fn() }));
+const native = vi.hoisted(() => ({
+  player: vi.fn(),
+  mute: vi.fn(),
+  audioOnly: vi.fn(),
+  settle: vi.fn(),
+}));
 vi.mock("$shared/ipc/bindings", async () => {
   const { mockBindings } = await import("$shared/testing/bindings");
-  return mockBindings({ mediaPlayer: native.player, tabSetMuted: native.mute });
+  return mockBindings({
+    mediaPlayer: native.player,
+    tabSetMuted: native.mute,
+    tabSetAudioOnly: native.audioOnly,
+  });
 });
 vi.mock("$domain/operations", async (original) => ({
   ...(await original<typeof import("$domain/operations")>()),
@@ -31,6 +40,7 @@ function view(overrides: Partial<MediaPlayerView> = {}): MediaPlayerView {
     in_pip: false,
     muted: false,
     can_mute: true,
+    audio_only: false,
     ...overrides,
   };
 }
@@ -39,6 +49,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   native.player.mockResolvedValue({ accepted: true, operation_id: "player" });
   native.mute.mockResolvedValue({ accepted: true, operation_id: "mute" });
+  native.audioOnly.mockResolvedValue({ accepted: true, operation_id: "audio-only" });
   native.settle.mockResolvedValue({ outcome: "applied", disposition: null });
   await mediaPlayer.init();
 });
@@ -82,6 +93,8 @@ test("the rest opens under the pointer: progress, times, picture in picture and 
   const slider = screen.getByRole("slider", { name: "Playback position" });
   await expect.element(slider).toHaveAttribute("aria-valuetext", "1:05 of 3:20");
   await expect.element(screen.getByText("-2:15")).toBeInTheDocument();
+  await screen.getByRole("button", { name: "Audio only" }).click();
+  expect(native.audioOnly).toHaveBeenLastCalledWith("tab-1", true);
   await screen.getByRole("button", { name: "Picture in picture" }).click();
   expect(native.player).toHaveBeenLastCalledWith("tab-1", { kind: "picture_in_picture" });
   await screen.getByRole("button", { name: "Close player" }).click();

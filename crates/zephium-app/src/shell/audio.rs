@@ -95,6 +95,48 @@ impl Shell {
         operation_result(OperationOutcome::Applied, OperationReason::MutationApplied)
     }
 
+    pub(super) fn operation_set_tab_audio_only(
+        &mut self,
+        id: ItemId,
+        audio_only: bool,
+    ) -> OperationDisposition {
+        if !self.item_in_focused_scope(id) && self.media_player_tab() != Some(id) {
+            return operation_result(OperationOutcome::Rejected, OperationReason::InvalidScope);
+        }
+        let Some(current) = self
+            .items
+            .tab(id)
+            .filter(|tab| tab.content == zephium_core::item::TabContent::Web)
+            .map(|tab| tab.audio.audio_only)
+        else {
+            return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);
+        };
+        if current == audio_only {
+            return operation_result(OperationOutcome::NoOp, OperationReason::StateUnchanged);
+        }
+        self.items.set_audio_only(id, audio_only);
+        if self.items.tab(id).is_some_and(TabState::has_view) {
+            let _ = self.engine.set_audio_only(id, audio_only);
+        }
+        if audio_only {
+            // Listening without picture still wants the manual
+            // picture-in-picture offer on the tab row.
+            self.watch_tab_media(id);
+        }
+        self.project_tab(id);
+        self.project_media_player();
+        operation_result(OperationOutcome::Applied, OperationReason::MutationApplied)
+    }
+
+    /// A new native view starts with picture; the site memory in the
+    /// document applies audio-only itself, this covers a tab whose choice
+    /// was made before its view existed.
+    pub(super) fn restore_tab_audio_only(&self, id: ItemId) {
+        if self.items.tab(id).is_some_and(|tab| tab.audio.audio_only) {
+            let _ = self.engine.set_audio_only(id, true);
+        }
+    }
+
     /// A new native view starts unmuted.
     pub(super) fn restore_tab_mute(&self, id: ItemId) {
         if self.items.tab(id).is_some_and(|tab| tab.audio.muted) {

@@ -1019,6 +1019,11 @@ pub trait Engine {
     fn can_mute(&self) -> bool {
         false
     }
+    /// Applies sound-without-picture to the tab's current document and
+    /// remembers it for the site, so the next document starts that way.
+    fn set_audio_only(&self, _id: ItemId, _audio_only: bool) -> NativeDispatch {
+        NativeDispatch::Unsupported
+    }
     /// Watches the current document's media until it has none, reporting
     /// each change as [`EngineEvent::MediaChanged`]. A tab already watched is
     /// left as it is.

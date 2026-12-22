@@ -546,6 +546,11 @@ pub enum Command {
         id: ItemId,
         muted: bool,
     },
+    /// Turns sound-without-picture on or off for one tab.
+    SetTabAudioOnly {
+        id: ItemId,
+        audio_only: bool,
+    },
     /// Acts on the media of the tab the sidebar's player shows.
     MediaPlayer {
         id: ItemId,

@@ -198,6 +198,7 @@ impl Shell {
                     }
                     self.record_view_creation(id);
                     self.restore_tab_mute(id);
+                    self.restore_tab_audio_only(id);
                     logical_residents += 1;
                     native.scheduled = true;
                     // A newly constructed view starts at 1.0. Do not keep or

@@ -6,7 +6,11 @@
 
 <script lang="ts">
   import * as m from "$shared/i18n/messages";
-  import { Cancel01Icon } from "@hugeicons/core-free-icons";
+  import {
+    Cancel01Icon,
+    MusicNote01Icon,
+    PictureInPictureOnIcon,
+  } from "@hugeicons/core-free-icons";
   import { tabFallbackIcon } from "../lib/tab-icon";
   import type { TabView } from "$shared/ipc/bindings";
   import FavIcon from "$shared/ui/FavIcon";
@@ -75,6 +79,10 @@
   // supplies no icon, and the row should say which.
   let fallback = $derived(tabFallbackIcon(tab.content));
   let indent = $derived(grouped ? 8 : 8 + Math.min(depth, 8) * 13);
+  // Manual media offers at the row's end: audio only while the tab makes
+  // sound, picture in picture while its media can take it.
+  let mediaActions = $derived((tab.audio ? 1 : 0) + (tab.pip ? 1 : 0));
+  let mediaEnd = $derived((closable ? 28 : 4) + (tab.capture ? 26 : 0));
 </script>
 
 <li
@@ -90,6 +98,7 @@
   data-split-candidate={splitCandidate}
   data-cascade={cascade < CASCADE_ROWS || undefined}
   style:--cascade={cascade}
+  style:--tab-media-width={`${mediaActions * 23}px`}
 >
   <button
     type="button"
@@ -137,6 +146,38 @@
         capture={tab.capture}
         onOpen={(x, y) => tabs.openMediaMenu(tab.id, x, y)}
       />
+    </span>
+  {/if}
+  {#if mediaActions > 0}
+    <span
+      class="tab-media"
+      data-active={tab.audio?.audio_only || tab.pip?.in_pip || undefined}
+      style:inset-inline-end={`${mediaEnd}px`}
+    >
+      {#if tab.audio}
+        <button
+          type="button"
+          class="tab-media-action"
+          aria-label={m.tab_audio_only()}
+          aria-pressed={tab.audio.audio_only}
+          title={m.tab_audio_only()}
+          onclick={() => void tabs.setAudioOnly(tab.id, !tab.audio!.audio_only)}
+        >
+          <Icon icon={MusicNote01Icon} size={13} />
+        </button>
+      {/if}
+      {#if tab.pip}
+        <button
+          type="button"
+          class="tab-media-action"
+          aria-label={m.media_pip()}
+          aria-pressed={tab.pip.in_pip}
+          title={m.media_pip()}
+          onclick={() => void tabs.togglePictureInPicture(tab.id)}
+        >
+          <Icon icon={PictureInPictureOnIcon} size={13} />
+        </button>
+      {/if}
     </span>
   {/if}
   {#if closable}
@@ -264,6 +305,55 @@
   .browse-tab:is(:hover, :focus-within) .tab-label,
   :global([data-close-buttons="always"]) .browse-tab:has(.tab-close) .tab-label {
     margin-inline-end: 22px;
+  }
+
+  .browse-tab:is(:hover, :focus-within):has(.tab-media) .tab-label {
+    margin-inline-end: calc(22px + var(--tab-media-width, 0px));
+  }
+
+  /* Manual media offers share the close control's terms: no reserved
+     width, shown under the pointer or keyboard, and kept while one of
+     them is on so the state is told without hovering. */
+  .tab-media {
+    position: absolute;
+    display: flex;
+    gap: 2px;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--motion-fast) var(--ease-out),
+      visibility var(--motion-fast);
+  }
+
+  .browse-tab:is(:hover, :focus-within) .tab-media,
+  .tab-media[data-active] {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .tab-media-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 21px;
+    height: 21px;
+    border: 0;
+    border-radius: var(--radius-inset);
+    background: transparent;
+    color: var(--color-faint);
+    cursor: default;
+    transition:
+      background-color var(--motion-fast) var(--ease-out),
+      color var(--motion-fast) var(--ease-out);
+  }
+
+  .tab-media-action:hover {
+    background: var(--row-pressed);
+    color: var(--color-text);
+  }
+
+  .tab-media-action[aria-pressed="true"] {
+    color: var(--color-accent);
   }
 
   .tab-status {
