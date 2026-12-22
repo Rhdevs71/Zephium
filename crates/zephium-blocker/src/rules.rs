@@ -291,6 +291,19 @@ impl CompiledRules {
                         true,
                     ),
                 ),
+                // Adblock probes fetch these hosts; a rule set that only
+                // blocks them as scripts leaves the probe reachable.
+                (
+                    "as a fetch with no page known",
+                    evaluate(
+                        NetworkRequest::source_independent(
+                            url,
+                            ResourceType::Fetch,
+                            RequestMethod::Get,
+                        ),
+                        true,
+                    ),
+                ),
             ];
             for (mode, decision) in decisions {
                 let action = decision
