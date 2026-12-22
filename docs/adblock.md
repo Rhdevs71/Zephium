@@ -184,7 +184,15 @@ conversion. No per-tab regex compilation is performed. The callback does no
 filesystem, network, actor, UI, deferral or blocking-channel work; it never waits
 for a matcher lock. Values and evaluation work are bounded. Matcher/budget or
 response-construction errors fail open and increment aggregate health counters.
-Blocked responses are empty `403 Blocked`, with `Cache-Control: no-store`.
+Blocked responses are empty `403 Blocked`, with `Cache-Control: no-store`,
+except fetch, XHR and beacon requests: WebView2 cannot cancel a request, and
+a completed 403 resolves `fetch(..., {mode: "no-cors"})` opaque, so probes
+and sites would see the blocked host as reachable instead of cancelled as on
+macOS. Those three get a `307` redirect to the fixed RFC 2606 host
+`https://blocked.invalid/`, whose DNS failure ends the request as a network
+error; the original request is never sent and the location carries none of
+its URL or cookies. Subresources keep the 403, which already errors their
+load, and EventSource keeps it so it does not retry a network error.
 
 Document-sourced stylesheet, image, media, font, script, XHR, fetch, beacon,
 websocket and other/event-source/manifest/text-track/CSP-report contexts are
