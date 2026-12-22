@@ -225,9 +225,7 @@ fn generic_rules_block_popups_and_honor_exceptions() {
     let rules = Compiler::default()
         .compile(
             CompileTarget::Runtime,
-            vec![source(
-                "||popunder.example^\n@@||popunder.example/ok",
-            )],
+            vec![source("||popunder.example^\n@@||popunder.example/ok")],
         )
         .unwrap();
     let judge = |url, kind| {
