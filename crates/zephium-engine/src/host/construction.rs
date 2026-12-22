@@ -1482,6 +1482,7 @@ impl EngineHost {
             let popup_sink = self.sink.clone();
             let popup_app_link = app_link.clone();
             let popup_policy = popup_policy.clone();
+            let popup_scope = site_scope.clone();
             builder = builder.with_new_window_req_handler(move |url, mut features| {
                 let url = super::popup_sites::new_window_target(url);
                 let clicked = popup_policy.clicked(features.user_initiated);
@@ -1522,6 +1523,22 @@ impl EngineHost {
                         );
                     }
                 };
+                // An ad script can borrow a click meant for the page (the
+                // popunder pattern), so a gesture alone does not admit a
+                // target the lists refuse as a popup.
+                if popup_scope
+                    .blocks_popup(
+                        &url,
+                        tracker
+                            .committed_snapshot()
+                            .as_ref()
+                            .map(|(_, committed)| committed.as_str()),
+                    )
+                    .is_some()
+                {
+                    report_blocked();
+                    return wry::NewWindowResponse::Deny;
+                }
                 let (started, count) = burst.get();
                 let (started, count) =
                     if now.duration_since(started) >= std::time::Duration::from_secs(1) {

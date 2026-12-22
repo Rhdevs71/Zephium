@@ -225,6 +225,42 @@ fn runtime_blocks_and_honors_exceptions() {
 
 #[cfg(feature = "runtime-exact")]
 #[test]
+fn generic_rules_block_popups_and_honor_exceptions() {
+    let rules = Compiler::default()
+        .compile(
+            CompileTarget::Runtime,
+            vec![source(
+                "||popunder.example^\n@@||popunder.example/ok",
+            )],
+        )
+        .unwrap();
+    let judge = |url, kind| {
+        rules
+            .evaluate(NetworkRequest::new(
+                url,
+                "https://news.example/story",
+                kind,
+                RequestMethod::Get,
+            ))
+            .unwrap()
+            .action()
+    };
+    assert_eq!(
+        judge("https://popunder.example/landing", ResourceType::Popup),
+        NetworkAction::Block
+    );
+    assert_eq!(
+        judge("https://popunder.example/ok", ResourceType::Popup),
+        NetworkAction::Allow
+    );
+    assert_eq!(
+        judge("https://fine.example/landing", ResourceType::Popup),
+        NetworkAction::Allow
+    );
+}
+
+#[cfg(feature = "runtime-exact")]
+#[test]
 fn runtime_request_attribution_shape_is_enforced() {
     let rules = Compiler::default()
         .compile(

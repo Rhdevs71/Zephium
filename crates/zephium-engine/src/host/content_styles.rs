@@ -121,6 +121,35 @@ impl ViewSiteScope {
         url: &str,
         frame: bool,
     ) -> Option<NavigationBlockReason> {
+        let page = self.target.borrow().clone();
+        let (source, kind) = if frame {
+            (page.as_str(), NetworkResourceType::Subdocument)
+        } else {
+            (url, NetworkResourceType::Document)
+        };
+        self.judge(url, source, kind, frame)
+    }
+    /// Why the lists refuse a new tab `url` opened from the document
+    /// committed at `opener`. Judged as a popup, so `$popup` rules apply
+    /// even when a click elsewhere on the page lent the request its
+    /// gesture (the popunder pattern); a paused opener is not judged.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+    pub(super) fn blocks_popup(
+        &self,
+        url: &str,
+        opener: Option<&str>,
+    ) -> Option<NavigationBlockReason> {
+        let page = self.target.borrow().clone();
+        let source = opener.unwrap_or(page.as_str());
+        self.judge(url, source, NetworkResourceType::Popup, true)
+    }
+    fn judge(
+        &self,
+        url: &str,
+        source: &str,
+        kind: NetworkResourceType,
+        approximate: bool,
+    ) -> Option<NavigationBlockReason> {
         let (badware, lists) = {
             let guard = self.navigation.borrow();
             if url::Url::parse(url)
@@ -135,20 +164,14 @@ impl ViewSiteScope {
         if badware.is_none() && lists.is_none() {
             return None;
         }
-        let page = self.target.borrow().clone();
-        let (source, kind) = if frame {
-            (page.as_str(), NetworkResourceType::Subdocument)
-        } else {
-            (url, NetworkResourceType::Document)
-        };
         // Unlike page styles, unknown site preferences pause nothing here: a
         // scam page is refused even before the person's choices have loaded.
         if self.explicitly_paused_at(source) {
             return None;
         }
-        // A frame is judged against the top page, which need not be the
-        // document that embeds it: that is an approximation, never exact.
-        let request = if frame {
+        // A frame or popup is judged against the top page, which need not be
+        // the document that asked: that is an approximation, never exact.
+        let request = if approximate {
             NetworkRequest::top_level_approximation(
                 url,
                 source,
@@ -897,6 +920,40 @@ mod tests {
             scope.blocks_navigation("https://scam.example/", false),
             None
         );
+    }
+
+    #[test]
+    fn popups_are_judged_against_the_opener_as_popups() {
+        let paused = BlockerSite::from_url("https://paused.example/").unwrap();
+        let preferences: SitePreferencesSlot = Rc::new(RefCell::new(
+            zephium_core::blocker::PreparedBlockerSites::new(1, [(paused, true, Arc::from(""))]),
+        ));
+        let navigation: NavigationSlot = Rc::default();
+        let scope = ViewSiteScope::new(preferences, navigation.clone(), "https://news.example/");
+        let policy = Arc::new(Refuses(Mutex::default()));
+        navigation.borrow_mut().lists = Some(policy.clone());
+        assert_eq!(
+            scope.blocks_popup(
+                "https://scam.example/landing",
+                Some("https://news.example/story")
+            ),
+            Some(NavigationBlockReason::FilterLists)
+        );
+        assert_eq!(
+            scope.blocks_popup("https://fine.example/", Some("https://news.example/story")),
+            None
+        );
+        // Protection paused on the opener lets its popups through.
+        assert_eq!(
+            scope.blocks_popup(
+                "https://scam.example/landing",
+                Some("https://paused.example/")
+            ),
+            None
+        );
+        let seen = policy.0.lock().unwrap();
+        assert_eq!(seen[0].2, NetworkResourceType::Popup);
+        assert_eq!(seen[0].1.as_deref(), Some("https://news.example/story"));
     }
 
     #[test]

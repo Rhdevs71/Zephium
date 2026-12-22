@@ -673,6 +673,8 @@ pub enum ResourceType {
     Xslt,
     /// An XMLHttpRequest.
     XmlHttpRequest,
+    /// A new window a page asks to open.
+    Popup,
     /// Any resource without a more precise native classification.
     Other,
 }
@@ -698,6 +700,7 @@ impl ResourceType {
             Self::WebSocket => "websocket",
             Self::Xslt => "xslt",
             Self::XmlHttpRequest => "xmlhttprequest",
+            Self::Popup => "popup",
             Self::Other => "other",
         }
     }
