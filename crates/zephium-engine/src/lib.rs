@@ -3549,6 +3549,10 @@ impl Engine for WebviewEngine {
         page_mute_supported()
     }
 
+    fn set_audio_only(&self, id: ItemId, audio_only: bool) -> NativeDispatch {
+        self.run_for_active_item(id, move |h| h.set_audio_only(id, audio_only))
+    }
+
     fn watch_media(&self, id: ItemId) -> NativeDispatch {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         {
