@@ -51,6 +51,8 @@ export function addressSecurity(
 /** What the site panel is told about the page in front, when it has a site. */
 export type SitePage = {
   url: string;
+  /** The page's own title, naming what an installed shortcut would be called. */
+  title: string;
   security: AddressSecurity;
   /** What is wrong with the connection, in words; null when nothing is. */
   warning: string | null;
