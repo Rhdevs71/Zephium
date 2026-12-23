@@ -8,6 +8,8 @@ use crate::geometry::{Rect, Size};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
     Sidebar,
+    /// Classic tab strip across the top, address row beneath it, page below.
+    Top,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,6 +21,13 @@ pub struct Metrics {
     pub caption: f64,
     /// The column is put away until the pointer asks for it.
     pub sidebar_hidden: bool,
+    /// The column lives on the window's right; geometry mirrors.
+    pub sidebar_right: bool,
+    /// Height of the top tab strip in `Mode::Top`.
+    pub top_height: f64,
+    /// Floating-window margin: chrome and content both stand this far in
+    /// from every window edge. Zero is the ordinary edge-to-edge window.
+    pub inset: f64,
 }
 
 impl Default for Metrics {
@@ -29,6 +38,9 @@ impl Default for Metrics {
             gap: 8.0,
             caption: 0.0,
             sidebar_hidden: false,
+            sidebar_right: false,
+            top_height: TOP_STRIP_HEIGHT,
+            inset: 0.0,
         }
     }
 }
@@ -48,6 +60,36 @@ pub fn clamp_sidebar_width(width: f64) -> f64 {
         return MIN_SIDEBAR_WIDTH;
     }
     width.clamp(MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH)
+}
+
+/// The top tab strip's height: tab row plus address row. The frame draws
+/// the strip at this height (`--top-strip-height` in identity.css).
+pub const TOP_STRIP_HEIGHT: f64 = 104.0;
+
+/// The floating-window margin range the settings slider admits.
+pub const MAX_WINDOW_INSET: f64 = 64.0;
+
+pub fn clamp_window_inset(inset: f64) -> f64 {
+    if !inset.is_finite() {
+        return 0.0;
+    }
+    inset.clamp(0.0, MAX_WINDOW_INSET)
+}
+
+/// The inset a window can actually host, so a large margin on a small
+/// window still leaves a page.
+fn effective_inset(window: Size, m: Metrics) -> f64 {
+    clamp_window_inset(m.inset)
+        .min((window.width / 2.0).max(0.0))
+        .min((window.height / 2.0).max(0.0))
+}
+
+fn strip_height(m: Metrics) -> f64 {
+    if m.top_height.is_finite() {
+        m.top_height.clamp(48.0, 200.0)
+    } else {
+        TOP_STRIP_HEIGHT
+    }
 }
 
 /// The Work browser pane never shrinks below a usable page; the frame around
@@ -106,20 +148,42 @@ pub fn hidden_card_edge(chrome_width: f64) -> f64 {
 }
 
 /// Where a hidden sidebar's card stands while it is over the page: the column
-/// with the inset all round it, as the frame draws it.
-pub fn hidden_card(window: Size, m: Metrics) -> Rect {
+/// with the inset all round it, as the frame draws it. In top mode the card
+/// is the tab strip itself, across the top.
+pub fn hidden_card(window: Size, mode: Mode, m: Metrics) -> Rect {
     let inset = HIDDEN_CARD_INSET;
+    let outer = effective_inset(window, m);
+    if mode == Mode::Top {
+        return Rect::new(
+            outer + inset,
+            outer + inset,
+            (window.width - 2.0 * outer - 2.0 * inset).max(0.0),
+            strip_height(m).min((window.height - 2.0 * outer - 2.0 * inset).max(0.0)),
+        );
+    }
+    let width = (m.sidebar_width + 2.0 * inset).min((window.width - 2.0 * outer - inset).max(0.0));
     Rect::new(
-        inset,
-        inset,
-        (m.sidebar_width + 2.0 * inset).min((window.width - inset).max(0.0)),
-        (window.height - 2.0 * inset).max(0.0),
+        if m.sidebar_right {
+            (window.width - outer - inset - width).max(0.0)
+        } else {
+            outer + inset
+        },
+        outer + inset,
+        width,
+        (window.height - 2.0 * outer - 2.0 * inset).max(0.0),
     )
 }
 
 pub fn compute(window: Size, mode: Mode, m: Metrics, content_present: bool) -> Layout {
+    if !content_present {
+        return Layout {
+            chrome: Rect::new(0.0, 0.0, window.width, window.height),
+            content: None,
+        };
+    }
     match mode {
         Mode::Sidebar => sidebar(window, m, content_present),
+        Mode::Top => top(window, m),
     }
 }
 
@@ -127,35 +191,73 @@ pub fn compute(window: Size, mode: Mode, m: Metrics, content_present: bool) -> L
 /// column itself, so its origin is the same in every shape and only its width
 /// changes. Moving the origin between shapes made the whole column jump for
 /// the frames between native moving the view and the frame repadding it.
-fn sidebar(win: Size, m: Metrics, content_present: bool) -> Layout {
+fn sidebar(win: Size, m: Metrics, _content_present: bool) -> Layout {
     let p = m.padding;
-    let inner_h = win.height - 2.0 * p;
-
-    if !content_present {
-        return Layout {
-            chrome: Rect::new(0.0, 0.0, win.width, win.height),
-            content: None,
-        };
-    }
+    let i = effective_inset(win, m);
+    let inner_h = win.height - 2.0 * i - 2.0 * p;
 
     // Hidden, the column keeps its width beneath the page, so it can come
     // over it without laying out again, and the page starts at the gutter.
     let chrome_width = if m.sidebar_hidden {
-        (p + m.sidebar_width + HIDDEN_SHADOW_REACH).min(win.width)
+        (p + m.sidebar_width + HIDDEN_SHADOW_REACH).min((win.width - 2.0 * i).max(0.0))
     } else {
         p + m.sidebar_width
     };
-    let chrome = Rect::new(0.0, 0.0, chrome_width, win.height);
-    let content_x = if m.sidebar_hidden {
-        p
+    let chrome_x = if m.sidebar_right {
+        (win.width - i - chrome_width).max(0.0)
     } else {
-        p + m.sidebar_width + m.gap
+        i
+    };
+    let chrome = Rect::new(chrome_x, i, chrome_width, (win.height - 2.0 * i).max(0.0));
+    let content = if m.sidebar_right {
+        let right = if m.sidebar_hidden {
+            win.width - i - p
+        } else {
+            win.width - i - p - m.sidebar_width - m.gap
+        };
+        Rect::new(
+            i + p,
+            i + p + m.caption,
+            (right - i - p).max(0.0),
+            (inner_h - m.caption).max(0.0),
+        )
+    } else {
+        let content_x = if m.sidebar_hidden {
+            i + p
+        } else {
+            i + p + m.sidebar_width + m.gap
+        };
+        Rect::new(
+            content_x,
+            i + p + m.caption,
+            (win.width - i - p - content_x).max(0.0),
+            (inner_h - m.caption).max(0.0),
+        )
+    };
+    Layout {
+        chrome,
+        content: Some(content),
+    }
+}
+
+/// The classic strip: chrome owns the full width at the top, the page starts
+/// beneath it. Hidden, the strip waits beneath the page at the same height,
+/// ready to come over it as a card; the page takes the whole window.
+fn top(win: Size, m: Metrics) -> Layout {
+    let p = m.padding;
+    let i = effective_inset(win, m);
+    let strip = strip_height(m);
+    let chrome = Rect::new(i, i, (win.width - 2.0 * i).max(0.0), strip);
+    let content_y = if m.sidebar_hidden {
+        i + p
+    } else {
+        i + strip + m.gap
     };
     let content = Rect::new(
-        content_x,
-        p + m.caption,
-        win.width - content_x - p,
-        inner_h - m.caption,
+        i + p,
+        content_y,
+        (win.width - 2.0 * i - 2.0 * p).max(0.0),
+        (win.height - i - p - content_y).max(0.0),
     );
     Layout {
         chrome,
@@ -165,6 +267,22 @@ fn sidebar(win: Size, m: Metrics, content_present: bool) -> Layout {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_right_sidebar_mirrors_chrome_and_content() {
+        let win = Size::new(1200.0, 800.0);
+        let m = Metrics {
+            sidebar_right: true,
+            ..Metrics::default()
+        };
+        let layout = compute(win, Mode::Sidebar, m, true);
+        assert_eq!(layout.chrome.x, 1200.0 - 8.0 - 240.0);
+        let content = layout.content.unwrap();
+        assert_eq!(content.x, 8.0);
+        assert_eq!(content.x + content.width, 1200.0 - 8.0 - 240.0 - 8.0);
+        let card = hidden_card(win, Mode::Sidebar, m);
+        assert_eq!(card.x + card.width, 1200.0 - 8.0);
+    }
+
     use super::*;
 
     #[test]
@@ -183,6 +301,9 @@ mod tests {
         gap: 8.0,
         caption: 0.0,
         sidebar_hidden: false,
+        sidebar_right: false,
+        top_height: TOP_STRIP_HEIGHT,
+        inset: 0.0,
     };
 
     #[test]
@@ -205,11 +326,11 @@ mod tests {
     #[test]
     fn the_hidden_card_is_the_column_with_its_inset_and_stays_in_the_window() {
         assert_eq!(
-            hidden_card(Size::new(1200.0, 800.0), M),
+            hidden_card(Size::new(1200.0, 800.0), Mode::Sidebar, M),
             Rect::new(8.0, 8.0, 256.0, 784.0)
         );
         assert_eq!(
-            hidden_card(Size::new(200.0, 100.0), M),
+            hidden_card(Size::new(200.0, 100.0), Mode::Sidebar, M),
             Rect::new(8.0, 8.0, 192.0, 84.0)
         );
         // The chrome beneath a hidden 240 column is 8 + 240 + reach wide.
@@ -223,9 +344,9 @@ mod tests {
             true,
         )
         .chrome;
-        let card = hidden_card(Size::new(1200.0, 800.0), M);
+        let card = hidden_card(Size::new(1200.0, 800.0), Mode::Sidebar, M);
         assert_eq!(hidden_card_edge(chrome.width), card.x + card.width);
-        let tiny = hidden_card(Size::new(4.0, 4.0), M);
+        let tiny = hidden_card(Size::new(4.0, 4.0), Mode::Sidebar, M);
         assert_eq!((tiny.width, tiny.height), (0.0, 0.0));
     }
 
@@ -296,6 +417,60 @@ mod tests {
             clamp_work_pane_rect(Size::new(400.0, 300.0), Rect::new(0.0, 0.0, 600.0, 400.0)),
             None
         );
+    }
+
+    #[test]
+    fn a_top_strip_owns_the_top_and_the_page_starts_beneath_it() {
+        let win = Size::new(1200.0, 800.0);
+        let l = compute(win, Mode::Top, M, true);
+        assert_eq!(l.chrome, Rect::new(0.0, 0.0, 1200.0, TOP_STRIP_HEIGHT));
+        let content = l.content.unwrap();
+        assert_eq!(content.x, 8.0);
+        assert_eq!(content.y, TOP_STRIP_HEIGHT + M.gap);
+        assert_eq!(content.y + content.height, 800.0 - 8.0);
+        // Hidden, the page takes the window and the strip waits beneath it.
+        let hidden = Metrics {
+            sidebar_hidden: true,
+            ..M
+        };
+        let l = compute(win, Mode::Top, hidden, true);
+        assert_eq!(l.content, Some(Rect::new(8.0, 8.0, 1184.0, 784.0)));
+        assert_eq!(l.chrome.height, TOP_STRIP_HEIGHT);
+        let card = hidden_card(win, Mode::Top, hidden);
+        assert_eq!(card, Rect::new(8.0, 8.0, 1184.0, TOP_STRIP_HEIGHT));
+    }
+
+    #[test]
+    fn a_floating_inset_stands_chrome_and_page_in_from_every_edge() {
+        let win = Size::new(1200.0, 800.0);
+        for inset in [0.0, 34.0, 64.0] {
+            let m = Metrics { inset, ..M };
+            let l = compute(win, Mode::Sidebar, m, true);
+            assert_eq!(l.chrome.x, inset);
+            assert_eq!(l.chrome.y, inset);
+            let content = l.content.unwrap();
+            assert_eq!(content.x, inset + 256.0);
+            assert_eq!(content.x + content.width, 1200.0 - inset - 8.0);
+            assert_eq!(content.y + content.height, 800.0 - inset - 8.0);
+            let right = compute(
+                win,
+                Mode::Sidebar,
+                Metrics {
+                    sidebar_right: true,
+                    ..m
+                },
+                true,
+            );
+            assert_eq!(right.chrome.x + right.chrome.width, 1200.0 - inset);
+            assert_eq!(right.content.unwrap().x, inset + 8.0);
+            let top = compute(win, Mode::Top, m, true);
+            assert_eq!(top.chrome.x, inset);
+            assert_eq!(top.content.unwrap().y, inset + TOP_STRIP_HEIGHT + M.gap);
+        }
+        assert_eq!(clamp_window_inset(-1.0), 0.0);
+        assert_eq!(clamp_window_inset(64.0), 64.0);
+        assert_eq!(clamp_window_inset(500.0), MAX_WINDOW_INSET);
+        assert_eq!(clamp_window_inset(f64::NAN), 0.0);
     }
 
     #[test]

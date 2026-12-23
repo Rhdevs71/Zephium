@@ -63,9 +63,51 @@ pub const PRESETS: &[Preset] = &[
     },
     Preset {
         id: "zephium",
-        name: "Zephium",
+        name: "Grafit",
         light: seeds(0xf1f1f3, 0x1c1c1f, 0x222226),
         dark: seeds(0x1a1a1d, 0xf4f4f6, 0xededf0),
+    },
+    Preset {
+        id: "wayang",
+        name: "Wayang",
+        light: seeds(0xf3e5c3, 0x33200e, 0x8c2f12),
+        dark: seeds(0x1d1206, 0xf0dcb4, 0xd99a2b),
+    },
+    Preset {
+        id: "batik",
+        name: "Batik",
+        light: seeds(0xf6ead8, 0x2e2118, 0x7a3b1e),
+        dark: seeds(0x20140e, 0xf2e3cd, 0xc97b4a),
+    },
+    Preset {
+        id: "senja",
+        name: "Senja",
+        light: seeds(0xfdeeda, 0x3a1d2e, 0xd1495b),
+        dark: seeds(0x24101f, 0xfbe3d5, 0xf08a4b),
+    },
+    Preset {
+        id: "samudra",
+        name: "Samudra",
+        light: seeds(0xe6f2f2, 0x0d2b33, 0x0e7c86),
+        dark: seeds(0x06222b, 0xd9f0ee, 0x35c4b5),
+    },
+    Preset {
+        id: "rimba",
+        name: "Rimba",
+        light: seeds(0xeef3e2, 0x1e2b16, 0x4d7c0f),
+        dark: seeds(0x101c0d, 0xe4efdb, 0x9bc53d),
+    },
+    Preset {
+        id: "kucing",
+        name: "Senja Oren",
+        light: seeds(0xfdf0e6, 0x3b2416, 0xe07a2f),
+        dark: seeds(0x241610, 0xfce8d8, 0xf2a65a),
+    },
+    Preset {
+        id: "anjing",
+        name: "Gerimis Cokelat",
+        light: seeds(0xeef3e4, 0x2e2418, 0x8a5a2b),
+        dark: seeds(0x1a2013, 0xece5d3, 0xc98d4b),
     },
     Preset {
         id: "paper",
@@ -473,6 +515,14 @@ mod tests {
         assert_eq!(json.as_array().unwrap().len(), PRESETS.len());
         assert_eq!(json[0]["id"], "basunanda");
         assert_eq!(json[0]["dark"]["accent"], "#e0a83c");
-        assert_eq!(json[5]["dark"]["accent"], "#88c0d0");
+        let nord = json
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|e| e["id"] == "nord")
+            .unwrap();
+        assert_eq!(nord["dark"]["accent"], "#88c0d0");
+        assert!(json.as_array().unwrap().iter().any(|e| e["id"] == "kucing"));
+        assert!(json.as_array().unwrap().iter().any(|e| e["id"] == "anjing"));
     }
 }

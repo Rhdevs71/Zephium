@@ -8,6 +8,23 @@ pub const KEYS: &[&str] = &[
     "search.suggestions",
     "sidebar.mode",
     "sidebar.width",
+    "sidebar.position",
+    "sidebar.shape",
+    "sidebar.labels",
+    "sidebar.material",
+    "sidebar.behavior",
+    "sidebar.icon-size",
+    "ui.style",
+    "ui.shell-mode",
+    "ui.cursor",
+    "ui.loading",
+    "ui.mascot",
+    "ui.window-inset",
+    "ui.window-inset-margin",
+    "ui.window-inset-radius",
+    "ui.address-position",
+    "ui.chrome-layout",
+    "ui.fullscreen-style",
     "ui.accent",
     "ui.material",
     "ui.reduce-motion",
@@ -221,6 +238,44 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         "search.engine" => crate::search::SearchEngine::from_id(value).is_some(),
         "appearance" => matches!(value, "system" | "light" | "dark"),
         "sidebar.mode" => matches!(value, "default" | "compact" | "hidden"),
+        "sidebar.position" => matches!(value, "left" | "right"),
+        "sidebar.shape" => matches!(value, "panel" | "floating" | "pill" | "minimal"),
+        "sidebar.labels" => matches!(value, "both" | "icons" | "text"),
+        "sidebar.material" => matches!(value, "theme" | "glass" | "solid" | "accent"),
+        "sidebar.behavior" => matches!(value, "always" | "auto-hide" | "hover" | "hidden"),
+        "sidebar.icon-size" => matches!(value, "small" | "medium" | "large"),
+        "ui.style" => matches!(
+            value,
+            "basunanda"
+                | "wayang"
+                | "batik"
+                | "senja"
+                | "samudra"
+                | "rimba"
+                | "kucing"
+                | "anjing"
+                | "minimal"
+        ),
+        "ui.shell-mode" => matches!(value, "browser" | "app-full"),
+        "ui.cursor" => matches!(value, "system" | "basunanda" | "paw" | "ring" | "dot"),
+        "ui.loading" => matches!(value, "cat" | "dog" | "bar" | "dots" | "ring" | "none"),
+        "ui.mascot" => matches!(value, "auto" | "cat" | "dog" | "none"),
+        "ui.window-inset" => matches!(value, "true" | "false"),
+        "ui.window-inset-margin" => value
+            .parse::<u16>()
+            .is_ok_and(|margin| margin <= 64 && value == margin.to_string()),
+        "ui.window-inset-radius" => value
+            .parse::<u16>()
+            .is_ok_and(|radius| radius <= 40 && value == radius.to_string()),
+        "ui.address-position" => {
+            matches!(value, "sidebar" | "top" | "bottom" | "left" | "right")
+        }
+        "ui.chrome-layout" => {
+            matches!(
+                value,
+                "standard" | "address-last" | "head-hidden" | "status-top"
+            )
+        }
         "sidebar.width" => value
             .parse::<u16>()
             .is_ok_and(|width| (180..=460).contains(&width) && value == width.to_string()),
@@ -244,6 +299,13 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
                 | "gradient-dusk"
                 | "gradient-ocean"
                 | "gradient-ember"
+                | "wallpaper-senja"
+                | "wallpaper-samudra"
+                | "wallpaper-rimba"
+                | "wallpaper-batik"
+                | "wallpaper-kucing"
+                | "wallpaper-anjing"
+                | "wallpaper-wayang"
         ),
         // An admitted local blob, never a URL or a filesystem path. The media
         // protocol resolves it only inside the current profile's store.
@@ -255,7 +317,8 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
                         .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
         }
         "ui.newtab-clock-format" => matches!(value, "system" | "12h" | "24h"),
-        "ui.tab-layout" => matches!(value, "vertical" | "horizontal"),
+        "ui.tab-layout" => matches!(value, "sidebar" | "top" | "vertical" | "horizontal"),
+        "ui.fullscreen-style" => matches!(value, "full" | "floating"),
         "ui.language" => LANGUAGES.contains(&value),
         "ui.density" => matches!(value, "comfortable" | "compact" | "spacious"),
         // Retired for `ui.font-size`; still read once, by `migrations`.
@@ -568,6 +631,25 @@ mod tests {
         ] {
             assert!(!value_allowed("sidebar.width", width), "{width:?}");
         }
+        assert!(value_allowed("ui.window-inset", "true"));
+        assert!(!value_allowed("ui.window-inset", "yes"));
+        for margin in ["0", "8", "34", "64"] {
+            assert!(value_allowed("ui.window-inset-margin", margin));
+        }
+        for margin in ["", "65", "-1", "08", "8.5"] {
+            assert!(
+                !value_allowed("ui.window-inset-margin", margin),
+                "{margin:?}"
+            );
+        }
+        assert!(value_allowed("ui.window-inset-radius", "40"));
+        assert!(!value_allowed("ui.window-inset-radius", "41"));
+        for position in ["sidebar", "top", "bottom", "left", "right"] {
+            assert!(value_allowed("ui.address-position", position));
+        }
+        assert!(!value_allowed("ui.address-position", "middle"));
+        assert!(value_allowed("ui.chrome-layout", "address-last"));
+        assert!(!value_allowed("ui.chrome-layout", "random"));
         assert!(value_allowed("ui.accent", "sage"));
         assert!(value_allowed("ui.accent", "orchid"));
         assert!(!value_allowed("ui.accent", "purple"));
