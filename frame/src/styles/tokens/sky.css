@@ -88,7 +88,12 @@
   --sky-ink-hover: var(--sky-night-ink-hover);
 
   /* Gradient new-tab grounds: deep colour in either mode, so what stands
-     on them keeps the night sky's white ink. Painted by CSS alone. */
+     on them keeps the night sky's white ink. Painted by CSS alone.
+     Basunanda: caping gold sun over indigo night, crimson horizon. */
+  --newtab-gradient-basunanda:
+    radial-gradient(55% 42% at 50% 30%, rgb(246 205 110 / 55%), transparent 62%),
+    radial-gradient(80% 55% at 50% 112%, rgb(179 39 30 / 50%), transparent 64%),
+    linear-gradient(180deg, #120c22 0%, #241640 52%, #4a1a30 100%);
   --newtab-gradient-aurora:
     radial-gradient(90% 70% at 15% 0%, rgb(45 212 191 / 45%), transparent 60%),
     radial-gradient(80% 65% at 90% 10%, rgb(139 92 246 / 50%), transparent 62%),

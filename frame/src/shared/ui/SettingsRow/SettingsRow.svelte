@@ -5,7 +5,7 @@
     description,
     children,
     settingId,
-  }: { title: string; description?: string; children: Snippet; settingId?: string } = $props();
+  }: { title: string; description?: string; children?: Snippet; settingId?: string } = $props();
 </script>
 
 <div class="ui-settings-row" data-setting={settingId}>
@@ -13,7 +13,7 @@
     <h3>{title}</h3>
     {#if description}<p>{description}</p>{/if}
   </div>
-  <div class="ui-settings-control">{@render children()}</div>
+  {#if children}<div class="ui-settings-control">{@render children()}</div>{/if}
 </div>
 
 <style>

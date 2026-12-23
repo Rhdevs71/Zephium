@@ -1,13 +1,31 @@
 [
   {
     "dark": {
+      "accent": "#e0a83c",
+      "bg": "#171026",
+      "fg": "#f3e7d3"
+    },
+    "ground": {
+      "dark": "#1c152a",
+      "light": "#ede5d6"
+    },
+    "id": "basunanda",
+    "light": {
+      "accent": "#b3271e",
+      "bg": "#f7f0e1",
+      "fg": "#2a1c10"
+    },
+    "name": "Basunanda"
+  },
+  {
+    "dark": {
       "accent": "#ededf0",
       "bg": "#1a1a1d",
       "fg": "#f4f4f6"
     },
     "ground": {
       "dark": "#1f1f22",
-      "light": "#e6e6e9"
+      "light": "#e6e6e8"
     },
     "id": "zephium",
     "light": {

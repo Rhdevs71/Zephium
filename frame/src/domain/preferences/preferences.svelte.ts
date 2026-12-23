@@ -21,7 +21,7 @@ const defaults = {
   "ui.newtab-clock": "true",
   "ui.newtab-clock-format": "system",
   "ui.newtab-tasks": "true",
-  "ui.newtab-background": "sky",
+  "ui.newtab-background": "wallpaper-basunanda",
   "ui.newtab-image": "",
   "ui.newtab-dim": "false",
   "ui.newtab-wordmark": "true",

@@ -77,8 +77,17 @@
   // A gradient preset is painted by CSS alone: no picture, no sky print.
   let gradient = $derived.by(() => {
     const value = preferences.value("ui.newtab-background");
-    return ["gradient-aurora", "gradient-dusk", "gradient-ocean", "gradient-ember"].includes(value)
-      ? value.slice("gradient-".length)
+    return [
+      "wallpaper-basunanda",
+      "gradient-basunanda",
+      "gradient-aurora",
+      "gradient-dusk",
+      "gradient-ocean",
+      "gradient-ember",
+    ].includes(value)
+      ? value === "wallpaper-basunanda"
+        ? "wallpaper"
+        : value.slice("gradient-".length)
       : null;
   });
   let useSky = $derived(picture === null && gradient === null);
@@ -635,6 +644,14 @@
     --sky-edge: transparent;
     --sky-edge-half: transparent;
     --sky-edge-faint: transparent;
+  }
+
+  .gradient-fill[data-gradient="basunanda"] {
+    background: var(--newtab-gradient-basunanda);
+  }
+
+  .gradient-fill[data-gradient="wallpaper"] {
+    background: url("/basunanda-wallpaper.webp") center / cover no-repeat;
   }
 
   .gradient-fill[data-gradient="aurora"] {

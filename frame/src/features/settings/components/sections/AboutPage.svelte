@@ -148,7 +148,7 @@
 <header class="settings-about hero">
   <ZephiumTile size={88} />
   <div class="identity">
-    <span class="zephium-wordmark" role="img" aria-label="Zephium"></span>
+    <span class="basunanda-wordmark" role="img" aria-label="Basunanda"></span>
     <p class="meta">
       <span class="version">{about ? m.about_version({ version: about.version }) : ""}</span>
       {#if updatable && about}<Button
@@ -277,6 +277,11 @@
     >
   </SettingsRow>
 </SettingsGroup>
+<SettingsGroup title={m.about_group_licenses()}>
+  <SettingsRow title="Basunanda" description={m.about_licenses_adaptation()} />
+  <SettingsRow title="Zephium" description={m.about_licenses_zephium()} />
+  <SettingsRow title={m.about_licenses_blocker_title()} description={m.about_licenses_blocker()} />
+</SettingsGroup>
 <SettingsGroup title={m.settings_advanced()}>
   <SettingsRow
     settingId="about.reset"
@@ -324,7 +329,7 @@
     gap: 6px;
   }
 
-  .zephium-wordmark {
+  .basunanda-wordmark {
     inline-size: 150px;
     block-size: 22px;
   }
