@@ -7,11 +7,20 @@ fn automatic_pip_follows_tab_selection_and_respects_split_visibility_and_prefere
     let first = active_id(&screen);
     shell.handle(Command::Open);
     let second = active_id(&screen);
+    // Off by default: leaving a tab offers it nothing automatic.
     engine.automatic_pip.lock().unwrap().clear();
     shell.handle(Command::Activate(first));
     assert_eq!(
         *engine.automatic_pip.lock().unwrap(),
-        vec![(Some(second), true), (Some(first), false)]
+        vec![(Some(first), false)]
+    );
+    // Chosen in settings, it follows selection again.
+    shell.operation_set_app_setting("tabs.automatic-pip".into(), "true".into());
+    engine.automatic_pip.lock().unwrap().clear();
+    shell.handle(Command::Activate(second));
+    assert_eq!(
+        *engine.automatic_pip.lock().unwrap(),
+        vec![(Some(first), true), (Some(second), false)]
     );
     engine.automatic_pip.lock().unwrap().clear();
     shell.windows.focused_mut().unwrap().splits = Some(Pane::Branch {
@@ -20,10 +29,10 @@ fn automatic_pip_follows_tab_selection_and_respects_split_visibility_and_prefere
         a: Box::new(Pane::leaf(first)),
         b: Box::new(Pane::leaf(second)),
     });
-    shell.focus_tab(second);
+    shell.focus_tab(first);
     assert_eq!(
         *engine.automatic_pip.lock().unwrap(),
-        vec![(Some(second), false)]
+        vec![(Some(first), false)]
     );
     shell.operation_set_app_setting("tabs.automatic-pip".into(), "false".into());
     assert_eq!(
@@ -32,10 +41,10 @@ fn automatic_pip_follows_tab_selection_and_respects_split_visibility_and_prefere
     );
     engine.automatic_pip.lock().unwrap().clear();
     shell.windows.focused_mut().unwrap().splits = None;
-    shell.focus_tab(first);
+    shell.focus_tab(second);
     assert_eq!(
         *engine.automatic_pip.lock().unwrap(),
-        vec![(Some(first), false)]
+        vec![(Some(second), false)]
     );
 }
 
@@ -45,6 +54,12 @@ fn automatic_pip_follows_the_app_leaving_and_returning_to_the_foreground() {
     shell.handle(Command::Bootstrap);
     let active = active_id(&screen);
     shell.handle(Command::SetAppActive(true));
+    engine.automatic_pip.lock().unwrap().clear();
+    // Off by default: leaving the app offers nothing.
+    shell.handle(Command::SetAppActive(false));
+    assert!(engine.automatic_pip.lock().unwrap().is_empty());
+    shell.handle(Command::SetAppActive(true));
+    shell.operation_set_app_setting("tabs.automatic-pip".into(), "true".into());
     engine.automatic_pip.lock().unwrap().clear();
     // Switching to another app offers the active tab's video picture in
     // picture; repeating the same report does not offer it twice.

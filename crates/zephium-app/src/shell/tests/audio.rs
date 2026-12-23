@@ -39,6 +39,7 @@ fn sound_shows_the_speaker_at_once_and_quiet_hides_it_after_the_hold() {
     sound(&mut shell, item, true);
     let playing = Some(zephium_ipc::TabAudioView {
         muted: false,
+        audio_only: false,
         can_mute: true,
     });
     assert_eq!(audio(&screen, item), playing);
@@ -82,6 +83,7 @@ fn mute_holds_across_navigation_and_returns_with_a_new_view() {
         audio(&screen, item),
         Some(zephium_ipc::TabAudioView {
             muted: true,
+            audio_only: false,
             can_mute: true,
         })
     );
@@ -150,6 +152,7 @@ fn an_engine_that_cannot_mute_only_shows_the_speaker() {
         audio(&screen, item),
         Some(zephium_ipc::TabAudioView {
             muted: false,
+            audio_only: false,
             can_mute: false,
         })
     );
@@ -161,5 +164,29 @@ fn sound_from_a_tab_without_a_view_is_ignored() {
     let effects = shell.items.hibernate(item);
     let _ = shell.apply(effects);
     sound(&mut shell, item, true);
+    assert_eq!(audio(&screen, item), None);
+}
+
+#[test]
+fn audio_only_toggles_the_engine_and_projects_even_in_silence() {
+    let (mut shell, engine, screen, item) = ready();
+    let on = shell.operation_set_tab_audio_only(item, true);
+    assert_eq!(on.outcome, OperationOutcome::Applied);
+    assert!(engine.calls().contains(&format!("audio-only {item} true")));
+    // Listening still watches the media, so the tab row can offer
+    // manual picture in picture.
+    assert!(engine.calls().contains(&format!("media watch {item}")));
+    assert_eq!(
+        audio(&screen, item),
+        Some(zephium_ipc::TabAudioView {
+            muted: false,
+            audio_only: true,
+            can_mute: true,
+        })
+    );
+    let again = shell.operation_set_tab_audio_only(item, true);
+    assert_eq!(again.outcome, OperationOutcome::NoOp);
+    let off = shell.operation_set_tab_audio_only(item, false);
+    assert_eq!(off.outcome, OperationOutcome::Applied);
     assert_eq!(audio(&screen, item), None);
 }
