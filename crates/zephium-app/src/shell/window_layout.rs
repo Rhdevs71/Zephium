@@ -26,7 +26,7 @@ impl Shell {
             return;
         }
         let id = win.id;
-        let card = layout::hidden_card(win.size, win.metrics);
+        let card = layout::hidden_card(win.size, win.mode, win.metrics);
         if !peek {
             // Retire replay intent even if native cleanup is refused.
             self.windows.get_mut(id).unwrap().sidebar_peek = false;
@@ -43,7 +43,7 @@ impl Shell {
             .focused()
             .filter(|win| win.sidebar_peek && win.metrics.sidebar_hidden && self.window_visible)
         {
-            let card = layout::hidden_card(win.size, win.metrics);
+            let card = layout::hidden_card(win.size, win.mode, win.metrics);
             // Repeating the raised target keeps an in-flight native slide;
             // only its card geometry changes with these admitted metrics.
             let _ = self.engine.raise_chrome(win.id, true, card, true);
@@ -128,7 +128,18 @@ impl Shell {
             l.content = Some(Rect::new(pane.x, pane.y, pane.width, pane.height));
         }
         if filling.is_some() {
-            l.content = Some(Rect::new(0.0, 0.0, win.size.width, win.size.height));
+            // Fullscreen fills the window, or floats inside the chosen
+            // margin; the chrome is put away and peeks over the page, so
+            // no sidebar strip is carved out of the content here.
+            let inset = layout::clamp_window_inset(win.metrics.inset)
+                .min((win.size.width / 2.0).max(0.0))
+                .min((win.size.height / 2.0).max(0.0));
+            l.content = Some(Rect::new(
+                inset,
+                inset,
+                (win.size.width - 2.0 * inset).max(0.0),
+                (win.size.height - 2.0 * inset).max(0.0),
+            ));
         }
         // Raw native children still receive their final geometry while a
         // first navigation is provisional, but macOS must not shrink the
