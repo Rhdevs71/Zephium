@@ -8,10 +8,21 @@ const style = document.createElement("style");
 style.textContent = favicon;
 document.head.append(style);
 
-const native = vi.hoisted(() => ({ mute: vi.fn(), menu: vi.fn(), settle: vi.fn() }));
+const native = vi.hoisted(() => ({
+  mute: vi.fn(),
+  menu: vi.fn(),
+  audioOnly: vi.fn(),
+  player: vi.fn(),
+  settle: vi.fn(),
+}));
 vi.mock("$shared/ipc/bindings", async () => {
   const { mockBindings } = await import("$shared/testing/bindings");
-  return mockBindings({ tabSetMuted: native.mute, tabMenuPopup: native.menu });
+  return mockBindings({
+    tabSetMuted: native.mute,
+    tabMenuPopup: native.menu,
+    tabSetAudioOnly: native.audioOnly,
+    mediaPlayer: native.player,
+  });
 });
 vi.mock("$domain/operations", async (original) => ({
   ...(await original<typeof import("$domain/operations")>()),
@@ -22,6 +33,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   native.mute.mockResolvedValue({ accepted: true, operation_id: "mute" });
   native.menu.mockResolvedValue(true);
+  native.audioOnly.mockResolvedValue({ accepted: true, operation_id: "audio-only" });
+  native.player.mockResolvedValue({ accepted: true, operation_id: "player" });
   native.settle.mockResolvedValue({ outcome: "applied", disposition: null });
 });
 
@@ -43,10 +56,43 @@ function row(tab: ReturnType<typeof tabFixture>, onSelect = vi.fn()) {
 test("a quiet tab shows no speaker", async () => {
   const screen = await row(tabFixture());
   expect(screen.container.querySelector("[data-zephium-audio-control]")).toBeNull();
+  expect(screen.container.querySelector(".tab-media")).toBeNull();
+});
+
+test("a playing tab offers audio only and manual picture in picture without selecting it", async () => {
+  const tab = tabFixture({
+    audio: { muted: false, audio_only: false, can_mute: true },
+    pip: { in_pip: false },
+  });
+  const onSelect = vi.fn();
+  const screen = await row(tab, onSelect);
+  await screen.getByRole("button", { name: "Audio only" }).click();
+  await expect.poll(() => native.audioOnly.mock.calls).toEqual([[tab.id, true]]);
+  await screen.getByRole("button", { name: "Picture in picture" }).click();
+  await expect
+    .poll(() => native.player.mock.calls)
+    .toEqual([[tab.id, { kind: "picture_in_picture" }]]);
+  expect(onSelect).not.toHaveBeenCalled();
+});
+
+test("audio only and picture in picture stay told while they are on", async () => {
+  const tab = tabFixture({
+    audio: { muted: false, audio_only: true, can_mute: true },
+    pip: { in_pip: true },
+  });
+  const screen = await row(tab);
+  const audioOnly = screen.getByRole("button", { name: "Audio only" });
+  const pip = screen.getByRole("button", { name: "Picture in picture" });
+  await expect.element(audioOnly).toHaveAttribute("aria-pressed", "true");
+  await expect.element(pip).toHaveAttribute("aria-pressed", "true");
+  // No hover: an active offer is visible at rest.
+  expect(getComputedStyle(screen.container.querySelector(".tab-media")!).opacity).toBe("1");
+  await audioOnly.click();
+  await expect.poll(() => native.audioOnly.mock.calls).toEqual([[tab.id, false]]);
 });
 
 test("the speaker mutes its own tab without selecting it", async () => {
-  const tab = tabFixture({ audio: { muted: false, can_mute: true } });
+  const tab = tabFixture({ audio: { muted: false, audio_only: false, can_mute: true } });
   const onSelect = vi.fn();
   const screen = await row(tab, onSelect);
   await screen.getByRole("button", { name: "Mute tab" }).click();
@@ -58,7 +104,9 @@ test("sound is told on the favicon, so the title keeps its place", async () => {
   const quiet = await row(tabFixture());
   const at = quiet.container.querySelector("[data-zephium-tab-label]")!.getBoundingClientRect();
   quiet.unmount();
-  const screen = await row(tabFixture({ audio: { muted: false, can_mute: true } }));
+  const screen = await row(
+    tabFixture({ audio: { muted: false, audio_only: false, can_mute: true } }),
+  );
   const label = screen.container.querySelector("[data-zephium-tab-label]")!.getBoundingClientRect();
   expect(label.left).toBe(at.left);
   expect(label.width).toBe(at.width);
@@ -75,7 +123,9 @@ test("sound is told on the favicon, so the title keeps its place", async () => {
 });
 
 test("hovering the favicon of a playing tab turns it into the speaker", async () => {
-  const screen = await row(tabFixture({ audio: { muted: false, can_mute: true } }));
+  const screen = await row(
+    tabFixture({ audio: { muted: false, audio_only: false, can_mute: true } }),
+  );
   const mark = screen.container.querySelector("[data-favicon] > *")!;
   expect(getComputedStyle(mark).opacity).toBe("1");
   await screen.getByRole("button", { name: "Mute tab" }).hover();
@@ -83,7 +133,7 @@ test("hovering the favicon of a playing tab turns it into the speaker", async ()
 });
 
 test("a muted tab keeps its speaker and unmutes", async () => {
-  const tab = tabFixture({ audio: { muted: true, can_mute: true } });
+  const tab = tabFixture({ audio: { muted: true, audio_only: false, can_mute: true } });
   const screen = await row(tab);
   await screen.getByRole("button", { name: "Unmute tab" }).click();
   await expect.poll(() => native.mute.mock.calls).toEqual([[tab.id, false]]);
@@ -119,7 +169,9 @@ async function hoverStaysHeld(button: HTMLElement, duration = 600) {
 }
 
 test("resting on the badge's corner holds the hover instead of flashing between badge and speaker", async () => {
-  const screen = await row(tabFixture({ audio: { muted: false, can_mute: true } }));
+  const screen = await row(
+    tabFixture({ audio: { muted: false, audio_only: false, can_mute: true } }),
+  );
   const mark = screen.getByRole("button", { name: "Mute tab" });
   const button = mark.element() as HTMLElement;
   const badge = button.querySelector(".audio-badge")!.getBoundingClientRect();
@@ -135,7 +187,9 @@ test("resting on the badge's corner holds the hover instead of flashing between 
 });
 
 test("the hit area is one fixed box over the favicon, whatever the mark is showing", async () => {
-  const screen = await row(tabFixture({ audio: { muted: false, can_mute: true } }));
+  const screen = await row(
+    tabFixture({ audio: { muted: false, audio_only: false, can_mute: true } }),
+  );
   const mark = screen.getByRole("button", { name: "Mute tab" });
   const button = mark.element() as HTMLElement;
   const glyph = button.querySelector(".audio-glyph")!;
