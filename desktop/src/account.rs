@@ -406,7 +406,7 @@ pub(crate) fn install(app: &tauri::AppHandle) {
     // The hosted model catalog an older build cached goes with the account;
     // without a cloud session this only clears that cache.
     #[cfg(feature = "work-product")]
-    crate::work_models::cloud_session_changed();
+    zephium_app::work_models::cloud_session_changed();
 }
 
 /// Whether the person has chosen to involve an account server.
