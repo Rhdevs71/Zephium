@@ -21,7 +21,9 @@ describe("frontend architecture enforcement", () => {
         'export { default } from "$features/sidebar/components/Sidebar.svelte";',
       ),
     ).toContain("boundaries/dependencies");
-  });
+    // The first lint loads ESLint and its plugins cold, which alone takes
+    // seconds; the default 5s cap times out under parallel suite load.
+  }, 30_000);
   it("rejects native bindings inside visual primitives", async () => {
     expect(
       await violations(
