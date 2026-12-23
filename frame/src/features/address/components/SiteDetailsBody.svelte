@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { Add01Icon, CookieIcon, MinusSignIcon, ZoomInAreaIcon } from "@hugeicons/core-free-icons";
+  import {
+    Add01Icon,
+    CookieIcon,
+    Download01Icon,
+    MinusSignIcon,
+    ZoomInAreaIcon,
+  } from "@hugeicons/core-free-icons";
   import * as m from "$shared/i18n/messages";
   import { clearRequest, pageSite } from "$domain/site-data";
   import { commands } from "$shared/ipc/bindings";
@@ -24,6 +30,28 @@
   });
 
   const step = (command: string) => void commands.runCommand(command);
+
+  // Installing leaves a shortcut that opens this page in Zephium; the panel
+  // stays open to say what came of it, and the answer resets with the panel.
+  let install = $state<"idle" | "working" | "installed" | "unsupported" | "failed">("idle");
+  $effect(() => {
+    if (!open) install = "idle";
+  });
+  async function installApp() {
+    if (install === "working" || install === "installed") return;
+    install = "working";
+    try {
+      const outcome = await commands.siteInstallApp(page.title, page.url);
+      install =
+        outcome === "installed"
+          ? "installed"
+          : outcome === "unsupported"
+            ? "unsupported"
+            : "failed";
+    } catch {
+      install = "failed";
+    }
+  }
 </script>
 
 <div class="details">
@@ -57,6 +85,27 @@
         <Button size="compact" onclick={() => step("zoom.reset")}>{m.zoom_reset()}</Button>
       </div>
     </div>
+  {/if}
+
+  {#if site && !page.privateWindow}
+    <button
+      type="button"
+      class="ui-menu-item row"
+      disabled={install === "working" || install === "installed"}
+      onclick={() => void installApp()}
+    >
+      <span class="ui-menu-icon" aria-hidden="true"><Icon icon={Download01Icon} size={16} /></span>
+      <span class="label">{m.site_info_install_app()}</span>
+    </button>
+    {#if install === "installed" || install === "unsupported" || install === "failed"}
+      <p class="install-status" role="status">
+        {install === "installed"
+          ? m.site_info_install_done()
+          : install === "unsupported"
+            ? m.site_info_install_unsupported()
+            : m.site_info_install_failed()}
+      </p>
+    {/if}
   {/if}
 
   {#if !page.privateWindow}
@@ -136,6 +185,14 @@
   .label {
     flex: 1;
     min-inline-size: 0;
+    text-wrap: balance;
+  }
+
+  .install-status {
+    margin: 0;
+    padding-inline: var(--menu-item-inset);
+    color: var(--color-muted);
+    font-size: var(--text-label);
     text-wrap: balance;
   }
 </style>
