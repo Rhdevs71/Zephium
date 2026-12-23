@@ -54,6 +54,16 @@
 
   let width = $state(0);
   let height = $state(0);
+  // Wallpaper parallax: the layered gradient drifts a few pixels against
+  // the pointer, so its layers read at different depths.
+  let parallax = $state({ x: 0, y: 0 });
+  function drift(event: PointerEvent) {
+    if (reducedMotion() || width === 0 || height === 0) return;
+    parallax = {
+      x: (event.clientX / width - 0.5) * -14,
+      y: (event.clientY / height - 0.5) * -10,
+    };
+  }
   let now = $state(new Date());
   let due = $state({ today: 0, overdue: 0 });
   let blocked = $state<number | null>(null);
@@ -131,10 +141,19 @@
       "gradient-dusk",
       "gradient-ocean",
       "gradient-ember",
+      "wallpaper-senja",
+      "wallpaper-samudra",
+      "wallpaper-rimba",
+      "wallpaper-batik",
+      "wallpaper-kucing",
+      "wallpaper-anjing",
+      "wallpaper-wayang",
     ].includes(value)
       ? value === "wallpaper-basunanda"
         ? "wallpaper"
-        : value.slice("gradient-".length)
+        : value.startsWith("wallpaper-")
+          ? value.slice("wallpaper-".length)
+          : value.slice("gradient-".length)
       : null;
   });
   let useSky = $derived(picture === null && gradient === null);
@@ -410,6 +429,7 @@
   style:--sky-frost-y={`${-page.notch.height}px`}
   bind:clientWidth={width}
   bind:clientHeight={height}
+  onpointermove={drift}
 >
   {#if ground}<div class="page" aria-hidden="true" style:clip-path={`path(evenodd, "${ground}")`}>
       {#if picture && width > 0 && height > 0}
@@ -428,7 +448,11 @@
               />{/if}
           {/await}
         {/key}
-      {:else if gradient}<div class="gradient-fill" data-gradient={gradient}></div>
+      {:else if gradient}<div
+          class="gradient-fill"
+          data-gradient={gradient}
+          style:transform={`scale(1.05) translate(${parallax.x}px, ${parallax.y}px)`}
+        ></div>
       {:else if useSky && width > 0 && height > 0}<div class="sky">
           <SkyPrint
             {scene}
@@ -457,7 +481,7 @@
   {/if}
 
   <!-- The name, drawn only as large as itself. -->
-  {#if showWordmark}<svg class="mark" role="img" aria-label="Zephium" style={at(page.mark)}>
+  {#if showWordmark}<svg class="mark" role="img" aria-label="Basunanda" style={at(page.mark)}>
       <defs>
         <path id={`${id}-letters`} d={WORDMARK.d} transform={letters} />
         {#if glint && useSky}<linearGradient
@@ -682,6 +706,11 @@
     inset: 0;
   }
 
+  .gradient-fill {
+    transition: transform 0.35s ease-out;
+    will-change: transform;
+  }
+
   /* Deep colour in either mode: the night sky's white ink stands on it,
      and the grounds themselves live with the sky tokens. */
   .newtab.gradient {
@@ -719,6 +748,34 @@
 
   .gradient-fill[data-gradient="ember"] {
     background: var(--newtab-gradient-ember);
+  }
+
+  .gradient-fill[data-gradient="senja"] {
+    background: var(--newtab-wallpaper-senja);
+  }
+
+  .gradient-fill[data-gradient="samudra"] {
+    background: var(--newtab-wallpaper-samudra);
+  }
+
+  .gradient-fill[data-gradient="rimba"] {
+    background: var(--newtab-wallpaper-rimba);
+  }
+
+  .gradient-fill[data-gradient="batik"] {
+    background: var(--newtab-wallpaper-batik);
+  }
+
+  .gradient-fill[data-gradient="kucing"] {
+    background: var(--newtab-wallpaper-kucing);
+  }
+
+  .gradient-fill[data-gradient="anjing"] {
+    background: var(--newtab-wallpaper-anjing);
+  }
+
+  .gradient-fill[data-gradient="wayang"] {
+    background: var(--newtab-wallpaper-wayang);
   }
 
   .page {
