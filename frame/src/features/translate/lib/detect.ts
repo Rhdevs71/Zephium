@@ -22,6 +22,61 @@ const STOPWORDS: Record<string, readonly string[]> = {
     "with",
     "this",
     "from",
+    "your",
+    "we",
+    "our",
+    "if",
+    "or",
+    "not",
+    "no",
+    "can",
+    "will",
+    "be",
+    "by",
+    "at",
+    "as",
+    "all",
+    "more",
+    "than",
+    "then",
+    "when",
+    "what",
+    "how",
+    "about",
+    "into",
+    "over",
+    "after",
+    "only",
+    "also",
+    "any",
+    "each",
+    "other",
+    "some",
+    "there",
+    "their",
+    "they",
+    "them",
+    "these",
+    "those",
+    "has",
+    "have",
+    "but",
+    "who",
+    "which",
+    "while",
+    "because",
+    "before",
+    "between",
+    "through",
+    "during",
+    "under",
+    "again",
+    "here",
+    "why",
+    "very",
+    "just",
+    "should",
+    "now",
   ],
   id: [
     "yang",
@@ -39,6 +94,29 @@ const STOPWORDS: Record<string, readonly string[]> = {
     "juga",
     "atau",
     "saya",
+    "anda",
+    "kami",
+    "kita",
+    "bisa",
+    "ada",
+    "lebih",
+    "sudah",
+    "belum",
+    "hanya",
+    "karena",
+    "sebelum",
+    "setelah",
+    "antara",
+    "tentang",
+    "seperti",
+    "jika",
+    "maka",
+    "namun",
+    "tetapi",
+    "semua",
+    "setiap",
+    "lain",
+    "banyak",
   ],
   ms: [
     "yang",
@@ -56,6 +134,29 @@ const STOPWORDS: Record<string, readonly string[]> = {
     "juga",
     "atau",
     "saya",
+    "anda",
+    "kami",
+    "kita",
+    "boleh",
+    "ada",
+    "lebih",
+    "sudah",
+    "belum",
+    "hanya",
+    "kerana",
+    "sebelum",
+    "selepas",
+    "antara",
+    "tentang",
+    "seperti",
+    "jika",
+    "maka",
+    "namun",
+    "tetapi",
+    "semua",
+    "setiap",
+    "lain",
+    "banyak",
   ],
   de: [
     "der",
@@ -178,17 +279,32 @@ export function detectPageLanguage(declared: string | null, sample: string): str
   if (words.length < 12) return fromTag;
   let best: string | null = null;
   let bestScore = 0;
+  let bestHits = 0;
+  const scores = new Map<string, number>();
   for (const [language, stopwords] of Object.entries(STOPWORDS)) {
     const set = new Set(stopwords);
-    const score = words.filter((word) => set.has(word)).length / words.length;
+    const hits = words.filter((word) => set.has(word)).length;
+    const score = hits / words.length;
+    scores.set(language, score);
     if (score > bestScore) {
       bestScore = score;
+      bestHits = hits;
       best = language;
     }
   }
+  // Indonesian and Malay are near-twins; neither counts as the other's
+  // runner-up when judging whether the lead is clear.
+  const twin = best === "id" ? "ms" : best === "ms" ? "id" : null;
+  const secondScore = Math.max(
+    0,
+    ...[...scores].filter(([language]) => language !== best && language !== twin).map(([, v]) => v),
+  );
   // Indonesian and Malay share stopwords; the declared tag breaks the tie.
   if ((best === "id" || best === "ms") && (fromTag === "id" || fromTag === "ms")) return fromTag;
   if (bestScore >= 0.04) return best;
+  // Label-heavy pages (test tools, dashboards) dilute stopwords with short
+  // noun phrases, so a clear absolute lead at a lower ratio still counts.
+  if (bestHits >= 8 && bestScore >= 0.02 && bestScore >= secondScore * 1.5) return best;
   return fromTag;
 }
 

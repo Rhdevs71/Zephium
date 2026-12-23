@@ -40,7 +40,7 @@
   import { untrack, type Component, type Snippet } from "svelte";
   import { clearRequest } from "$domain/site-data";
   import { BlockerShield, HidingBar, hideElements, toggleSiteProtection } from "$features/blocker";
-  import { TranslateBar, translate } from "$features/translate";
+  import { TranslateBar, TranslateButton, translate } from "$features/translate";
   import { blocker } from "$domain/blocker";
 
   import { onDestroy, onMount, tick } from "svelte";
@@ -428,9 +428,7 @@
   });
   // Beside a new tab the window, whatever it is made of, takes on the
   // sky's light; it gives it back as a page arrives.
-  let skyShown = $derived(
-    newTabShown && newTabImage() === null && preferences.value("ui.newtab-background") === "sky",
-  );
+  let skyShown = $derived(newTabShown && newTabImage() === null);
 
   $effect(() => {
     const tab = tabs.activeTab();
@@ -556,6 +554,7 @@
           -->
             <AddressField {compact} {sidebarVisible}>
               {#snippet trailing(page)}
+                <TranslateButton />
                 <UtilityTray
                   label={page === null
                     ? m.utilities()
@@ -579,10 +578,11 @@
             {#if !inWork}<SidebarPagePermission />{/if}
 
             <HidingBar />
-            {#if translate.currentOffer()}
+            {#if translate.barVisible()}
               <TranslateBar
-                offer={translate.currentOffer()!}
+                offer={translate.currentOffer()}
                 state={translate.currentState()}
+                target={translate.currentTarget()}
                 onaccept={() => void translate.accept()}
                 ondismiss={() => translate.dismiss()}
                 onrestore={() => void translate.restore()}

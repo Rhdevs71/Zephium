@@ -4107,5 +4107,8 @@
   "about_licenses_blocker": "Filter lists are used under CC BY-SA 3.0 and GPL-3.0; their license texts and notices ship with this app.",
   "ntp_gradient_basunanda": "Basunanda",
   "ntp_wallpaper_basunanda": "Basunanda wallpaper",
-  "look_accent_basunanda": "Basunanda accent"
+  "look_accent_basunanda": "Basunanda accent",
+  "translate_page": "Translate this page",
+  "translate_unknown": "Couldn't detect this page's language.",
+  "translate_same": "This page is already in {to}."
 }
