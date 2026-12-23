@@ -267,13 +267,22 @@ fn validate_source_header(
     let mut version = None;
     let mut commit = None;
     let mut modified = None;
+    let mut time_updated = None;
     for line in lines {
         title = title.or_else(|| line.strip_prefix("! Title: "));
         version = version.or_else(|| line.strip_prefix("! Version: "));
         commit = commit.or_else(|| line.strip_prefix("! Commit: "));
         modified = modified.or_else(|| line.strip_prefix("! Last modified: "));
+        time_updated = time_updated.or_else(|| line.strip_prefix("! TimeUpdated: "));
     }
-    let provenance = if adblock {
+    let provenance = if let Some(updated) = time_updated {
+        // AdGuard lists: the ISO `TimeUpdated` is the recorded modification
+        // stamp and versions the list by its minute.
+        (Some(updated) == descriptor.upstream_modified.as_deref())
+            .then(|| time_updated_version(updated))
+            .flatten()
+            .map(|version| (version, None))
+    } else if adblock {
         version
             .zip(commit)
             .map(|(version, commit)| (version.to_owned(), Some(commit)))
@@ -307,6 +316,52 @@ fn validate_provenance_text(value: &str) -> Result<(), ReleaseSeedError> {
     Ok(())
 }
 
+/// An AdGuard ISO `TimeUpdated` (`2026-12-23T06:13:01+00:00`) as the UTC
+/// `YYYYMMDDHHMM` version the official list updater assigns it.
+fn time_updated_version(value: &str) -> Option<String> {
+    let bytes = value.as_bytes();
+    if bytes.len() != 25
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+        || &value[19..] != "+00:00"
+    {
+        return None;
+    }
+    let digits = |range: std::ops::Range<usize>| {
+        value[range.clone()]
+            .bytes()
+            .all(|byte| byte.is_ascii_digit())
+            .then(|| &value[range])
+    };
+    let (year, month, day, hour, minute, second) = (
+        digits(0..4)?,
+        digits(5..7)?,
+        digits(8..10)?,
+        digits(11..13)?,
+        digits(14..16)?,
+        digits(17..19)?,
+    );
+    let (month_n, day_n, hour_n, minute_n, second_n) = (
+        month.parse::<u32>().ok()?,
+        day.parse::<u32>().ok()?,
+        hour.parse::<u32>().ok()?,
+        minute.parse::<u32>().ok()?,
+        second.parse::<u32>().ok()?,
+    );
+    if !(1..=12).contains(&month_n)
+        || !(1..=31).contains(&day_n)
+        || hour_n > 23
+        || minute_n > 59
+        || second_n > 60
+    {
+        return None;
+    }
+    Some(format!("{year}{month}{day}{hour}{minute}"))
+}
+
 /// An RFC 2822 date such as `Mon, 02 Nov 2026 12:27:09 +0000` as the UTC
 /// `YYYYMMDDHHMM` version the official list updater assigns it.
 fn dated_version(value: &str) -> Option<String> {
@@ -329,13 +384,18 @@ fn dated_version(value: &str) -> Option<String> {
     let second = clock
         .next()
         .map_or(Some(0), |second| number(second, 2..=2))?;
-    let (sign, offset) = zone.split_at_checked(1)?;
-    let sign = match sign {
-        "+" => 1,
-        "-" => -1,
-        _ => return None,
+    // HaGeZi dates end in a bare `UTC` zone instead of a numeric offset.
+    let (sign, offset) = if zone == "UTC" {
+        (1, 0)
+    } else {
+        let (sign, offset) = zone.split_at_checked(1)?;
+        let sign = match sign {
+            "+" => 1,
+            "-" => -1,
+            _ => return None,
+        };
+        (sign, number(offset, 4..=4)?)
     };
-    let offset = number(offset, 4..=4)?;
     let leap = year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     let month_days = match month {
         2 if leap => 29,

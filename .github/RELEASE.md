@@ -62,6 +62,20 @@ existing install on its current version.
    curl -fsSL -o ublock-resource-abuse.txt https://ublockorigin.github.io/uAssets/filters/resource-abuse.txt
    curl -fsSL -o ublock-unbreak.txt https://ublockorigin.github.io/uAssets/filters/unbreak.min.txt
    curl -fsSL -o ublock-badware.txt https://ublockorigin.github.io/uAssets/filters/badware.min.txt
+   curl -fsSL -o adguard-mobile.txt https://filters.adtidy.org/extension/ublock/filters/11.txt
+   curl -fsSL -o adguard-social.txt https://filters.adtidy.org/extension/ublock/filters/4.txt
+   curl -fsSL -o adguard-cookie-notices.txt https://filters.adtidy.org/extension/ublock/filters/18.txt
+   curl -fsSL -o hagezi-amazon.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt
+   curl -fsSL -o hagezi-apple.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.apple.txt
+   curl -fsSL -o hagezi-huawei.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.huawei.txt
+   curl -fsSL -o hagezi-lgwebos.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.lgwebos.txt
+   curl -fsSL -o hagezi-oppo-realme.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.oppo-realme.txt
+   curl -fsSL -o hagezi-roku.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.roku.txt
+   curl -fsSL -o hagezi-samsung.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt
+   curl -fsSL -o hagezi-tiktok.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.tiktok.txt
+   curl -fsSL -o hagezi-vivo.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.vivo.txt
+   curl -fsSL -o hagezi-winoffice.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.winoffice.txt
+   curl -fsSL -o hagezi-xiaomi.txt https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.xiaomi.txt
    cd -
    cargo xtask update-blocker-seed --sources /tmp/blocker-seed \
      --license assets/blocker-seed/v1/LICENSE-CC-BY-SA-3.0.txt \

@@ -67,6 +67,62 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "ublock-badware.txt",
                 include_bytes!("../../../assets/blocker-seed/v1/ublock-badware.txt.gz"),
             ),
+            EmbeddedReleaseAsset::new(
+                "adguard-mobile.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/adguard-mobile.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "adguard-social.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/adguard-social.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "adguard-cookie-notices.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/adguard-cookie-notices.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-amazon.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-amazon.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-apple.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-apple.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-huawei.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-huawei.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-lgwebos.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-lgwebos.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-oppo-realme.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-oppo-realme.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-roku.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-roku.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-samsung.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-samsung.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-tiktok.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-tiktok.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-vivo.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-vivo.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-winoffice.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-winoffice.txt.gz"),
+            ),
+            EmbeddedReleaseAsset::new(
+                "hagezi-xiaomi.txt",
+                include_bytes!("../../../assets/blocker-seed/v1/hagezi-xiaomi.txt.gz"),
+            ),
         ],
         UpdateLimits::default(),
         LicensePolicy::new(["CC-BY-SA-3.0", "GPL-3.0-only"])?,

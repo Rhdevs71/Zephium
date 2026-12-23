@@ -23,7 +23,7 @@ use zephium_core::ports::blocker::{
 };
 
 const MANIFEST: &[u8] = include_bytes!("../../../assets/blocker-seed/v1/catalog.json");
-const SOURCES: [(&str, &[u8]); 9] = [
+const SOURCES: [(&str, &[u8]); 23] = [
     (
         "easylist",
         include_bytes!("../../../assets/blocker-seed/v1/easylist.txt.gz"),
@@ -59,6 +59,62 @@ const SOURCES: [(&str, &[u8]); 9] = [
     (
         "ublock-badware",
         include_bytes!("../../../assets/blocker-seed/v1/ublock-badware.txt.gz"),
+    ),
+    (
+        "adguard-mobile",
+        include_bytes!("../../../assets/blocker-seed/v1/adguard-mobile.txt.gz"),
+    ),
+    (
+        "adguard-social",
+        include_bytes!("../../../assets/blocker-seed/v1/adguard-social.txt.gz"),
+    ),
+    (
+        "adguard-cookie-notices",
+        include_bytes!("../../../assets/blocker-seed/v1/adguard-cookie-notices.txt.gz"),
+    ),
+    (
+        "hagezi-amazon",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-amazon.txt.gz"),
+    ),
+    (
+        "hagezi-apple",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-apple.txt.gz"),
+    ),
+    (
+        "hagezi-huawei",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-huawei.txt.gz"),
+    ),
+    (
+        "hagezi-lgwebos",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-lgwebos.txt.gz"),
+    ),
+    (
+        "hagezi-oppo-realme",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-oppo-realme.txt.gz"),
+    ),
+    (
+        "hagezi-roku",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-roku.txt.gz"),
+    ),
+    (
+        "hagezi-samsung",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-samsung.txt.gz"),
+    ),
+    (
+        "hagezi-tiktok",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-tiktok.txt.gz"),
+    ),
+    (
+        "hagezi-vivo",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-vivo.txt.gz"),
+    ),
+    (
+        "hagezi-winoffice",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-winoffice.txt.gz"),
+    ),
+    (
+        "hagezi-xiaomi",
+        include_bytes!("../../../assets/blocker-seed/v1/hagezi-xiaomi.txt.gz"),
     ),
 ];
 

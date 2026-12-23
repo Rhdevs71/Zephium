@@ -14,7 +14,7 @@ use crate::{CompilationReport, CompileLimits, CompileTarget};
 const NEUTRAL_PAGE: &str = "https://example.com/";
 /// Requests and the official list whose rule blocks each; the last must stay
 /// allowed.
-const OFFICIAL_CANARY: [(&str, Option<&str>); 3] = [
+const OFFICIAL_CANARY: [(&str, Option<&str>); 9] = [
     (
         "https://ad.doubleclick.com/activity;src=1",
         Some("easylist"),
@@ -23,6 +23,21 @@ const OFFICIAL_CANARY: [(&str, Option<&str>); 3] = [
         "https://www.googletagmanager.com/zephium-blocker-smoke.js",
         Some("easyprivacy"),
     ),
+    (
+        "https://auction.unityads.unity3d.com/auction",
+        Some("adguard-mobile"),
+    ),
+    ("https://www.facebook.com/tr/?id=1", Some("adguard-social")),
+    (
+        "https://privacy.fcbcookies.cat/consent.js",
+        Some("adguard-cookie-notices"),
+    ),
+    (
+        "https://api-adservices.apple.com/adservices",
+        Some("hagezi-apple"),
+    ),
+    ("https://ads-api.tiktok.com/open_api", Some("hagezi-tiktok")),
+    ("https://sdkconfig.xiaomi.com/config", Some("hagezi-xiaomi")),
     ("https://example.com/app.js", None),
 ];
 

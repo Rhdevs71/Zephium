@@ -12,7 +12,7 @@ const COMPILED_CACHE_DIRECTORY: &str = "blocker-compiled-v1";
 const RELEASE_SEED_LICENSES: [&str; 2] = ["CC-BY-SA-3.0", "GPL-3.0-only"];
 const RELEASE_SEED_MAX_MANIFEST_BYTES: usize = 16 * 1024;
 const RELEASE_SEED_MAX_SOURCE_BYTES: u64 = 4 * 1024 * 1024;
-const RELEASE_SEED_MAX_TOTAL_SOURCE_BYTES: u64 = 8 * 1024 * 1024;
+const RELEASE_SEED_MAX_TOTAL_SOURCE_BYTES: u64 = 16 * 1024 * 1024;
 
 const RELEASE_SEED_CATALOG: &[u8] = include_bytes!("../../assets/blocker-seed/v1/catalog.json");
 const RELEASE_SEED_ENVELOPE: &[u8] =
@@ -34,6 +34,34 @@ const RELEASE_SEED_UBLOCK_UNBREAK: &[u8] =
     include_bytes!("../../assets/blocker-seed/v1/ublock-unbreak.txt.gz");
 const RELEASE_SEED_UBLOCK_BADWARE: &[u8] =
     include_bytes!("../../assets/blocker-seed/v1/ublock-badware.txt.gz");
+const RELEASE_SEED_ADGUARD_MOBILE: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/adguard-mobile.txt.gz");
+const RELEASE_SEED_ADGUARD_SOCIAL: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/adguard-social.txt.gz");
+const RELEASE_SEED_ADGUARD_COOKIE_NOTICES: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/adguard-cookie-notices.txt.gz");
+const RELEASE_SEED_HAGEZI_AMAZON: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-amazon.txt.gz");
+const RELEASE_SEED_HAGEZI_APPLE: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-apple.txt.gz");
+const RELEASE_SEED_HAGEZI_HUAWEI: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-huawei.txt.gz");
+const RELEASE_SEED_HAGEZI_LGWEBOS: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-lgwebos.txt.gz");
+const RELEASE_SEED_HAGEZI_OPPO_REALME: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-oppo-realme.txt.gz");
+const RELEASE_SEED_HAGEZI_ROKU: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-roku.txt.gz");
+const RELEASE_SEED_HAGEZI_SAMSUNG: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-samsung.txt.gz");
+const RELEASE_SEED_HAGEZI_TIKTOK: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-tiktok.txt.gz");
+const RELEASE_SEED_HAGEZI_VIVO: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-vivo.txt.gz");
+const RELEASE_SEED_HAGEZI_WINOFFICE: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-winoffice.txt.gz");
+const RELEASE_SEED_HAGEZI_XIAOMI: &[u8] =
+    include_bytes!("../../assets/blocker-seed/v1/hagezi-xiaomi.txt.gz");
 
 pub(crate) fn start_with_updates(
     data_dir: &Path,
@@ -80,7 +108,7 @@ fn release_seed_from_embedded(
 ) -> std::io::Result<ReleaseCatalogSeed> {
     let limits = UpdateLimits {
         max_manifest_bytes: RELEASE_SEED_MAX_MANIFEST_BYTES,
-        max_sources: 9,
+        max_sources: 23,
         max_source_bytes: RELEASE_SEED_MAX_SOURCE_BYTES,
         max_total_source_bytes: RELEASE_SEED_MAX_TOTAL_SOURCE_BYTES,
         ..UpdateLimits::default()
@@ -108,6 +136,23 @@ fn embedded_release_assets() -> Vec<EmbeddedReleaseAsset> {
         ),
         EmbeddedReleaseAsset::new("ublock-unbreak.txt", RELEASE_SEED_UBLOCK_UNBREAK),
         EmbeddedReleaseAsset::new("ublock-badware.txt", RELEASE_SEED_UBLOCK_BADWARE),
+        EmbeddedReleaseAsset::new("adguard-mobile.txt", RELEASE_SEED_ADGUARD_MOBILE),
+        EmbeddedReleaseAsset::new("adguard-social.txt", RELEASE_SEED_ADGUARD_SOCIAL),
+        EmbeddedReleaseAsset::new(
+            "adguard-cookie-notices.txt",
+            RELEASE_SEED_ADGUARD_COOKIE_NOTICES,
+        ),
+        EmbeddedReleaseAsset::new("hagezi-amazon.txt", RELEASE_SEED_HAGEZI_AMAZON),
+        EmbeddedReleaseAsset::new("hagezi-apple.txt", RELEASE_SEED_HAGEZI_APPLE),
+        EmbeddedReleaseAsset::new("hagezi-huawei.txt", RELEASE_SEED_HAGEZI_HUAWEI),
+        EmbeddedReleaseAsset::new("hagezi-lgwebos.txt", RELEASE_SEED_HAGEZI_LGWEBOS),
+        EmbeddedReleaseAsset::new("hagezi-oppo-realme.txt", RELEASE_SEED_HAGEZI_OPPO_REALME),
+        EmbeddedReleaseAsset::new("hagezi-roku.txt", RELEASE_SEED_HAGEZI_ROKU),
+        EmbeddedReleaseAsset::new("hagezi-samsung.txt", RELEASE_SEED_HAGEZI_SAMSUNG),
+        EmbeddedReleaseAsset::new("hagezi-tiktok.txt", RELEASE_SEED_HAGEZI_TIKTOK),
+        EmbeddedReleaseAsset::new("hagezi-vivo.txt", RELEASE_SEED_HAGEZI_VIVO),
+        EmbeddedReleaseAsset::new("hagezi-winoffice.txt", RELEASE_SEED_HAGEZI_WINOFFICE),
+        EmbeddedReleaseAsset::new("hagezi-xiaomi.txt", RELEASE_SEED_HAGEZI_XIAOMI),
     ]
 }
 
@@ -128,15 +173,15 @@ mod tests {
     fn exact_production_release_seed_is_admitted_by_the_runtime_loader() {
         let seed = bundled_release_seed().unwrap();
         let identity = seed.identity();
-        assert_eq!(identity.revision, 202_611_172_316);
-        assert_eq!(identity.source_count, 9);
-        assert_eq!(identity.source_bytes, 6_236_712);
+        assert_eq!(identity.revision, 202_612_230_615);
+        assert_eq!(identity.source_count, 23);
+        assert_eq!(identity.source_bytes, 9_377_720);
         assert_eq!(
             identity.manifest_sha256,
             [
-                0x8f, 0xe2, 0x05, 0x7e, 0x62, 0xb8, 0x58, 0xa1, 0x7d, 0xfd, 0x91, 0x59, 0x1b, 0x42,
-                0xcf, 0xb6, 0xad, 0x3d, 0xc9, 0xc7, 0xff, 0x2f, 0xd5, 0x94, 0x21, 0x14, 0x80, 0xd7,
-                0x85, 0x34, 0x74, 0xe4
+                0xe9, 0xb3, 0x2f, 0x33, 0x58, 0xca, 0xad, 0x13, 0xeb, 0x97, 0x65, 0xd9, 0x84, 0xc8,
+                0xa8, 0x9d, 0x1d, 0xb1, 0x27, 0x04, 0xa9, 0xd0, 0x00, 0x6a, 0x4b, 0xb7, 0xee, 0xb7,
+                0xf8, 0xf5, 0xed, 0xfb
             ]
         );
     }
@@ -164,7 +209,7 @@ mod tests {
 
         assert_eq!(snapshot.phase, BlockerCatalogPhase::Fresh);
         assert_eq!(snapshot.package_stale, Some(false));
-        assert_eq!(snapshot.package_revision, Some(202_611_172_316));
+        assert_eq!(snapshot.package_revision, Some(202_612_230_615));
         assert_eq!(
             snapshot.package_provenance,
             Some(BlockerCatalogProvenance::ReleaseBundle)
@@ -216,11 +261,11 @@ mod tests {
         let own = 8;
         let scriptlets = 2;
         let accepted = if cfg!(target_os = "windows") {
-            117_028
+            125_541
         } else {
-            117_060
+            125_575
         };
-        assert_eq!(rules.coverage().source_rules, 168_731 + own + scriptlets);
+        assert_eq!(rules.coverage().source_rules, 218_093 + own + scriptlets);
         assert_eq!(rules.coverage().accepted_rules, accepted + own);
         // The quick fixes keep their trust: the marker and the edits it is
         // keyed on both reach the page.

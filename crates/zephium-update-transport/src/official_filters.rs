@@ -33,10 +33,38 @@ pub enum OfficialFilter {
     UblockUnbreak,
     /// uBlock Origin's list of scam and malware sites.
     UblockBadware,
+    /// AdGuard's filters for mobile ad networks.
+    AdguardMobile,
+    /// AdGuard's filters for social media widgets and trackers.
+    AdguardSocial,
+    /// AdGuard's filters for cookie consent notices.
+    AdguardCookieNotices,
+    /// HaGeZi's native tracker list (hagezi-amazon).
+    HageziAmazon,
+    /// HaGeZi's native tracker list (hagezi-apple).
+    HageziApple,
+    /// HaGeZi's native tracker list (hagezi-huawei).
+    HageziHuawei,
+    /// HaGeZi's native tracker list (hagezi-lgwebos).
+    HageziLgWebos,
+    /// HaGeZi's native tracker list (hagezi-oppo-realme).
+    HageziOppoRealme,
+    /// HaGeZi's native tracker list (hagezi-roku).
+    HageziRoku,
+    /// HaGeZi's native tracker list (hagezi-samsung).
+    HageziSamsung,
+    /// HaGeZi's native tracker list (hagezi-tiktok).
+    HageziTiktok,
+    /// HaGeZi's native tracker list (hagezi-vivo).
+    HageziVivo,
+    /// HaGeZi's native tracker list (hagezi-winoffice).
+    HageziWinoffice,
+    /// HaGeZi's native tracker list (hagezi-xiaomi).
+    HageziXiaomi,
 }
 impl OfficialFilter {
     /// Every source, in catalog order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 23] = [
         Self::EasyList,
         Self::EasyPrivacy,
         Self::UblockFilters,
@@ -46,6 +74,20 @@ impl OfficialFilter {
         Self::UblockResourceAbuse,
         Self::UblockUnbreak,
         Self::UblockBadware,
+        Self::AdguardMobile,
+        Self::AdguardSocial,
+        Self::AdguardCookieNotices,
+        Self::HageziAmazon,
+        Self::HageziApple,
+        Self::HageziHuawei,
+        Self::HageziLgWebos,
+        Self::HageziOppoRealme,
+        Self::HageziRoku,
+        Self::HageziSamsung,
+        Self::HageziTiktok,
+        Self::HageziVivo,
+        Self::HageziWinoffice,
+        Self::HageziXiaomi,
     ];
 
     /// Fixed canonical HTTPS URL. No caller-controlled URL is accepted.
@@ -68,6 +110,22 @@ impl OfficialFilter {
             }
             Self::UblockUnbreak => "https://ublockorigin.github.io/uAssets/filters/unbreak.min.txt",
             Self::UblockBadware => "https://ublockorigin.github.io/uAssets/filters/badware.min.txt",
+            Self::AdguardMobile => "https://filters.adtidy.org/extension/ublock/filters/11.txt",
+            Self::AdguardSocial => "https://filters.adtidy.org/extension/ublock/filters/4.txt",
+            Self::AdguardCookieNotices => {
+                "https://filters.adtidy.org/extension/ublock/filters/18.txt"
+            }
+            Self::HageziAmazon => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt",
+            Self::HageziApple => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.apple.txt",
+            Self::HageziHuawei => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.huawei.txt",
+            Self::HageziLgWebos => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.lgwebos.txt",
+            Self::HageziOppoRealme => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.oppo-realme.txt",
+            Self::HageziRoku => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.roku.txt",
+            Self::HageziSamsung => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt",
+            Self::HageziTiktok => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.tiktok.txt",
+            Self::HageziVivo => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.vivo.txt",
+            Self::HageziWinoffice => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.winoffice.txt",
+            Self::HageziXiaomi => "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.xiaomi.txt",
         }
     }
 
@@ -83,6 +141,20 @@ impl OfficialFilter {
             Self::UblockResourceAbuse => "ublock-resource-abuse",
             Self::UblockUnbreak => "ublock-unbreak",
             Self::UblockBadware => "ublock-badware",
+            Self::AdguardMobile => "adguard-mobile",
+            Self::AdguardSocial => "adguard-social",
+            Self::AdguardCookieNotices => "adguard-cookie-notices",
+            Self::HageziAmazon => "hagezi-amazon",
+            Self::HageziApple => "hagezi-apple",
+            Self::HageziHuawei => "hagezi-huawei",
+            Self::HageziLgWebos => "hagezi-lgwebos",
+            Self::HageziOppoRealme => "hagezi-oppo-realme",
+            Self::HageziRoku => "hagezi-roku",
+            Self::HageziSamsung => "hagezi-samsung",
+            Self::HageziTiktok => "hagezi-tiktok",
+            Self::HageziVivo => "hagezi-vivo",
+            Self::HageziWinoffice => "hagezi-winoffice",
+            Self::HageziXiaomi => "hagezi-xiaomi",
         }
     }
 }
@@ -221,6 +293,33 @@ impl OfficialFilterClient {
 /// A list's `Last modified` header date as a 12-digit UTC version
 /// (`YYYYMMDDHHMM`), for lists that publish no version number.
 pub fn version_from_date(value: &str) -> Option<String> {
+    // HaGeZi lists date themselves `18 Dec 2026 22:17 UTC`, without a
+    // weekday or seconds.
+    if let Some(rest) = value.strip_suffix(" UTC") {
+        const MONTHS: [&str; 12] = [
+            "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        ];
+        let [day, month, year, clock] =
+            <[&str; 4]>::try_from(rest.split(' ').collect::<Vec<_>>()).ok()?;
+        let month = MONTHS.iter().position(|name| *name == month)? + 1;
+        let (hour, minute) = clock.split_once(':')?;
+        fn digits(text: &str, len: usize) -> Option<&str> {
+            (text.len() == len && text.bytes().all(|byte| byte.is_ascii_digit())).then_some(text)
+        }
+        let (day, year, hour, minute) = (
+            digits(day, 2)?,
+            digits(year, 4)?,
+            digits(hour, 2)?,
+            digits(minute, 2)?,
+        );
+        if day.parse::<u32>().ok()? > 31
+            || hour.parse::<u32>().ok()? > 23
+            || minute.parse::<u32>().ok()? > 59
+        {
+            return None;
+        }
+        return Some(format!("{year}{month:02}{day}{hour}{minute}"));
+    }
     let date =
         time::OffsetDateTime::parse(value, &time::format_description::well_known::Rfc2822).ok()?;
     let date = date.to_offset(time::UtcOffset::UTC);
@@ -285,5 +384,9 @@ mod tests {
             Some("202611030030")
         );
         assert_eq!(version_from_date("yesterday"), None);
+        assert_eq!(
+            version_from_date("18 Dec 2026 22:17 UTC").as_deref(),
+            Some("202612182217")
+        );
     }
 }

@@ -70,6 +70,36 @@ const GPL_3: LicenseSpec = LicenseSpec {
     legal_code: ["GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007"],
 };
 
+/// AdGuard's lists share the GPL-3.0 legal code file with uBlock Origin's,
+/// under their own attribution and upstream terms.
+const ADGUARD_GPL: LicenseSpec = LicenseSpec {
+    file: "LICENSE-GPL-3.0.txt",
+    sha256: "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+    expression: "GPL-3.0-only",
+    notice: "License: GNU General Public License, version 3 (GPL-3.0-only)\n\
+             These lists are conveyed in source form, unmodified, without additional\n\
+             terms and without warranty.\n",
+    attribution: "AdGuard's AdGuardFilters authors (https://github.com/AdguardTeam/AdGuardFilters)",
+    terms_header: "License",
+    terms_url: "https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE",
+    legal_code: ["GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007"],
+};
+
+/// HaGeZi's native tracker lists share the GPL-3.0 legal code file, under
+/// their own attribution and upstream terms.
+const HAGEZI_GPL: LicenseSpec = LicenseSpec {
+    file: "LICENSE-GPL-3.0.txt",
+    sha256: "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2",
+    expression: "GPL-3.0-only",
+    notice: "License: GNU General Public License, version 3 (GPL-3.0-only)\n\
+             These lists are conveyed in source form, unmodified, without additional\n\
+             terms and without warranty.\n",
+    attribution: "HaGeZi's dns-blocklists authors (https://github.com/hagezi/dns-blocklists)",
+    terms_header: "License",
+    terms_url: "https://github.com/hagezi/dns-blocklists/blob/main/LICENSE",
+    legal_code: ["GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007"],
+};
+
 const LICENSES: [&LicenseSpec; 2] = [&CC_BY_SA, &GPL_3];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -78,6 +108,12 @@ enum HeaderFormat {
     Adblock,
     /// Versioned by `Last modified`, with no commit.
     Dated,
+    /// `![Adblock Plus 2.0]` first line, dotted `Version` and an ISO
+    /// `TimeUpdated` that versions the list by its minute.
+    AdGuard,
+    /// `[Adblock Plus]` first line, versioned by a `Last modified` date in
+    /// `18 Dec 2026 22:17 UTC` form.
+    Hagezi,
 }
 
 /// One bundled list, with the same header rules and bounds the app applies to
@@ -100,7 +136,7 @@ struct SourceSpec {
     dates_seed: bool,
 }
 
-const SOURCES: [SourceSpec; 9] = [
+const SOURCES: [SourceSpec; 23] = [
     SourceSpec {
         id: "easylist",
         target: "easylist.txt",
@@ -217,6 +253,188 @@ const SOURCES: [SourceSpec; 9] = [
         min_rules: 1000,
         follows_expires: false,
         dates_seed: true,
+    },
+    SourceSpec {
+        id: "adguard-mobile",
+        target: "adguard-mobile.txt",
+        title: "AdGuard Mobile Ads filter",
+        source_url: "https://filters.adtidy.org/extension/ublock/filters/11.txt",
+        homepage: Some("https://github.com/AdguardTeam/AdGuardFilters"),
+        license: &ADGUARD_GPL,
+        header: HeaderFormat::AdGuard,
+        min_bytes: 128 * 1024,
+        min_rules: 1000,
+        follows_expires: false,
+        dates_seed: true,
+    },
+    SourceSpec {
+        id: "adguard-social",
+        target: "adguard-social.txt",
+        title: "AdGuard Social Media filter",
+        source_url: "https://filters.adtidy.org/extension/ublock/filters/4.txt",
+        homepage: Some("https://github.com/AdguardTeam/AdGuardFilters"),
+        license: &ADGUARD_GPL,
+        header: HeaderFormat::AdGuard,
+        min_bytes: 256 * 1024,
+        min_rules: 1000,
+        follows_expires: false,
+        dates_seed: true,
+    },
+    SourceSpec {
+        id: "adguard-cookie-notices",
+        target: "adguard-cookie-notices.txt",
+        title: "AdGuard Cookie Notices filter",
+        source_url: "https://filters.adtidy.org/extension/ublock/filters/18.txt",
+        homepage: Some("https://github.com/AdguardTeam/AdGuardFilters"),
+        license: &ADGUARD_GPL,
+        header: HeaderFormat::AdGuard,
+        min_bytes: 256 * 1024,
+        min_rules: 1000,
+        follows_expires: false,
+        dates_seed: true,
+    },
+    SourceSpec {
+        id: "hagezi-amazon",
+        target: "hagezi-amazon.txt",
+        title: "HaGeZi's Amazon Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-apple",
+        target: "hagezi-apple.txt",
+        title: "HaGeZi's Apple Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.apple.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-huawei",
+        target: "hagezi-huawei.txt",
+        title: "HaGeZi's Huawei Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.huawei.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-lgwebos",
+        target: "hagezi-lgwebos.txt",
+        title: "HaGeZi's LG webOS Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.lgwebos.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-oppo-realme",
+        target: "hagezi-oppo-realme.txt",
+        title: "HaGeZi's OPPO & Realme Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.oppo-realme.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-roku",
+        target: "hagezi-roku.txt",
+        title: "HaGeZi's Roku Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.roku.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-samsung",
+        target: "hagezi-samsung.txt",
+        title: "HaGeZi's Samsung Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-tiktok",
+        target: "hagezi-tiktok.txt",
+        title: "HaGeZi's TikTok Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.tiktok.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-vivo",
+        target: "hagezi-vivo.txt",
+        title: "HaGeZi's Vivo Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.vivo.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-winoffice",
+        target: "hagezi-winoffice.txt",
+        title: "HaGeZi's Microsoft Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.winoffice.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
+    },
+    SourceSpec {
+        id: "hagezi-xiaomi",
+        target: "hagezi-xiaomi.txt",
+        title: "HaGeZi's Xiaomi Tracker - blocks built-in trackers from devices, apps, and OSes!",
+        source_url: "https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.xiaomi.txt",
+        homepage: Some("https://github.com/hagezi/dns-blocklists"),
+        license: &HAGEZI_GPL,
+        header: HeaderFormat::Hagezi,
+        min_bytes: 1024,
+        min_rules: 20,
+        follows_expires: false,
+        dates_seed: false,
     },
 ];
 
@@ -812,9 +1030,13 @@ fn validate_generation_progression(
         // A list versioned by its modification date can change twice in a
         // minute, but only to a copy modified later within it; one with a
         // published version cannot change under it.
-        let dated = SOURCES
-            .iter()
-            .any(|spec| spec.id == source.id && spec.header == HeaderFormat::Dated);
+        let dated = SOURCES.iter().any(|spec| {
+            spec.id == source.id
+                && matches!(
+                    spec.header,
+                    HeaderFormat::Dated | HeaderFormat::AdGuard | HeaderFormat::Hagezi
+                )
+        });
         let seconds =
             |asset: &ReleaseSeedAsset| asset.upstream_modified.as_deref().and_then(dated_seconds);
         let later = matches!(
@@ -1060,9 +1282,22 @@ fn validate_catalog_source(source: &CatalogSource, spec: &SourceSpec) -> Result<
 
 fn parse_source_header(raw: &[u8], spec: &SourceSpec) -> Result<SourceHeader, String> {
     let expected_title = spec.title;
-    if raw.is_empty() || raw.last() != Some(&b'\n') || raw.contains(&0) || raw.contains(&b'\r') {
+    // AdGuard publishes CRLF lists ending in a bare `!`; they are stored
+    // unmodified like every other list, so their exact shape is accepted
+    // only for AdGuard sources. Every other list keeps canonical LF.
+    let canonical = if spec.header == HeaderFormat::AdGuard {
+        !raw.is_empty()
+            && !raw.contains(&0)
+            && raw.windows(2).all(|pair| {
+                (pair[0] != b'\r' || pair[1] == b'\n') && (pair[1] != b'\n' || pair[0] == b'\r')
+            })
+            && (raw.ends_with(b"\r\n") || raw.ends_with(b"\r\n!"))
+    } else {
+        !raw.is_empty() && raw.last() == Some(&b'\n') && !raw.contains(&0) && !raw.contains(&b'\r')
+    };
+    if !canonical {
         return Err(format!(
-            "{expected_title} must be nonempty NUL-free UTF-8 with canonical LF endings"
+            "{expected_title} must be nonempty NUL-free UTF-8 with canonical line endings"
         ));
     }
     let text = std::str::from_utf8(raw)
@@ -1078,10 +1313,29 @@ fn parse_source_header(raw: &[u8], spec: &SourceSpec) -> Result<SourceHeader, St
         ));
     }
     let mut lines = text.lines().take(32).peekable();
-    let adblock = lines
-        .next_if(|line| matches!(*line, "[Adblock Plus 1.1]" | "[Adblock Plus 2.0]"))
-        .is_some();
-    if adblock != (spec.header == HeaderFormat::Adblock) {
+    let first_line = lines.next_if(|line| {
+        matches!(
+            *line,
+            "[Adblock Plus]"
+                | "[Adblock Plus 1.1]"
+                | "[Adblock Plus 2.0]"
+                | "![Adblock Plus 1.1]"
+                | "![Adblock Plus 2.0]"
+        )
+    });
+    let expected_first = match spec.header {
+        HeaderFormat::Adblock => matches!(
+            first_line,
+            Some("[Adblock Plus 1.1]" | "[Adblock Plus 2.0]")
+        ),
+        HeaderFormat::AdGuard => matches!(
+            first_line,
+            Some("![Adblock Plus 1.1]" | "![Adblock Plus 2.0]")
+        ),
+        HeaderFormat::Dated => first_line.is_none(),
+        HeaderFormat::Hagezi => matches!(first_line, Some("[Adblock Plus]")),
+    };
+    if !expected_first {
         return Err(format!("{expected_title} has an unexpected ABP header"));
     }
     let mut fields = BTreeMap::new();
@@ -1092,6 +1346,7 @@ fn parse_source_header(raw: &[u8], spec: &SourceSpec) -> Result<SourceHeader, St
             "Last modified",
             "Expires",
             "Commit",
+            "TimeUpdated",
             "Homepage",
             spec.license.terms_header,
         ] {
@@ -1130,7 +1385,31 @@ fn parse_source_header(raw: &[u8], spec: &SourceSpec) -> Result<SourceHeader, St
             }
             (version.to_owned(), Some(commit.to_owned()), None, 4 * DAY)
         }
-        HeaderFormat::Dated => {
+        HeaderFormat::AdGuard => {
+            let published = field("Version")?;
+            let updated = field("TimeUpdated")?;
+            let version = time_updated_version(updated)
+                .ok_or_else(|| format!("{expected_title} has an invalid TimeUpdated header"))?;
+            let expires = expires_seconds(field("Expires")?)
+                .ok_or_else(|| format!("{expected_title} has an invalid Expires header"))?;
+            if published.is_empty()
+                || published.len() > 32
+                || !published
+                    .bytes()
+                    .all(|byte| byte.is_ascii_digit() || byte == b'.')
+                || published.starts_with('.')
+                || published.ends_with('.')
+            {
+                return Err(format!("{expected_title} header provenance is invalid"));
+            }
+            (
+                version,
+                None,
+                Some(updated.to_owned()),
+                expires.clamp(4 * HOUR, 7 * DAY),
+            )
+        }
+        HeaderFormat::Dated | HeaderFormat::Hagezi => {
             let modified = field("Last modified")?;
             let version = dated_version(modified)
                 .ok_or_else(|| format!("{expected_title} has an invalid Last modified header"))?;
@@ -1175,6 +1454,52 @@ fn expires_seconds(value: &str) -> Option<u64> {
 
 /// An RFC 2822 date such as `Mon, 02 Nov 2026 12:27:09 +0000` as the UTC
 /// `YYYYMMDDHHMM` version the app's list updater assigns it.
+/// An AdGuard ISO `TimeUpdated` (`2026-12-23T06:13:01+00:00`) as a 12-digit
+/// UTC version (`YYYYMMDDHHMM`); only the published `+00:00` form is valid.
+fn time_updated_version(value: &str) -> Option<String> {
+    let bytes = value.as_bytes();
+    if bytes.len() != 25
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+        || &value[19..] != "+00:00"
+    {
+        return None;
+    }
+    let digits = |range: std::ops::Range<usize>| {
+        value[range.clone()]
+            .bytes()
+            .all(|byte| byte.is_ascii_digit())
+            .then(|| &value[range])
+    };
+    let (year, month, day, hour, minute, second) = (
+        digits(0..4)?,
+        digits(5..7)?,
+        digits(8..10)?,
+        digits(11..13)?,
+        digits(14..16)?,
+        digits(17..19)?,
+    );
+    let (month_n, day_n, hour_n, minute_n, second_n) = (
+        month.parse::<u32>().ok()?,
+        day.parse::<u32>().ok()?,
+        hour.parse::<u32>().ok()?,
+        minute.parse::<u32>().ok()?,
+        second.parse::<u32>().ok()?,
+    );
+    if !(1..=12).contains(&month_n)
+        || !(1..=31).contains(&day_n)
+        || hour_n > 23
+        || minute_n > 59
+        || second_n > 60
+    {
+        return None;
+    }
+    Some(format!("{year}{month}{day}{hour}{minute}"))
+}
+
 fn dated_version(value: &str) -> Option<String> {
     let minutes = dated_seconds(value)?.div_euclid(60);
     let (year, month, day) = civil_from_days(minutes.div_euclid(1440));
@@ -1190,6 +1515,12 @@ fn dated_version(value: &str) -> Option<String> {
 
 /// The same date in seconds since the Unix epoch.
 fn dated_seconds(value: &str) -> Option<i64> {
+    if let Some(version) = time_updated_version(value) {
+        let number = |range: std::ops::Range<usize>| version[range].parse::<i64>().ok();
+        let days = days_from_civil(number(0..4)?, number(4..6)?, number(6..8)?);
+        let second: i64 = value[17..19].parse().ok()?;
+        return Some(days * 86_400 + number(8..10)? * 3600 + number(10..12)? * 60 + second);
+    }
     const MONTHS: [&str; 12] = [
         "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
@@ -1209,13 +1540,18 @@ fn dated_seconds(value: &str) -> Option<i64> {
     let second = clock
         .next()
         .map_or(Some(0), |second| number(second, 2..=2))?;
-    let (sign, offset) = zone.split_at_checked(1)?;
-    let sign = match sign {
-        "+" => 1,
-        "-" => -1,
-        _ => return None,
+    // HaGeZi dates end in a bare `UTC` zone instead of a numeric offset.
+    let (sign, offset) = if zone == "UTC" {
+        (1, 0)
+    } else {
+        let (sign, offset) = zone.split_at_checked(1)?;
+        let sign = match sign {
+            "+" => 1,
+            "-" => -1,
+            _ => return None,
+        };
+        (sign, number(offset, 4..=4)?)
     };
-    let offset = number(offset, 4..=4)?;
     if clock.next().is_some()
         || day == 0
         || day > i64::from(days_in_month(year as u32, month as u32))
@@ -1387,10 +1723,19 @@ fn build_notice(sources: &[SourceInput]) -> String {
          changes only the storage representation by applying deterministic gzip\n\
          compression; the decompressed source bytes are unchanged.\n\n",
     );
-    for license in LICENSES {
+    let mut licenses: Vec<&LicenseSpec> = Vec::new();
+    for source in sources {
+        if !licenses
+            .iter()
+            .any(|license| std::ptr::eq(*license, source.spec.license))
+        {
+            licenses.push(source.spec.license);
+        }
+    }
+    for license in licenses {
         let titles = sources
             .iter()
-            .filter(|source| source.spec.license.expression == license.expression)
+            .filter(|source| std::ptr::eq(source.spec.license, license))
             .map(|source| source.spec.title)
             .collect::<Vec<_>>();
         notice.push_str(&format!(

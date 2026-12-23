@@ -11,7 +11,7 @@ private let identifierPrefix = "app.zephium.rules.v1."
 private let artifactDigestDomain = Data("zephium-webkit-content-rules".utf8)
 private let artifactFormatVersion: UInt32 = 4
 private let expectedReleaseArtifactDigest =
-    "620bbf5ffb295455702ed5bf22bb58de747c682c4209e1399bd57f097933aa16"
+    "a697a023f24ed5039f6731e894ffaf338e60ac03b8a7e401b4deb16ec2eca9b1"
 
 private enum ProbeFailure: Error, CustomStringConvertible {
     case message(String)
