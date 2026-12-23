@@ -119,8 +119,18 @@ const pickerKit = (() => {
       part.textContent = text;
     });
     shadow.append(box, chip, hint);
-    document.documentElement.append(cover);
+    // Fullscreen video: only the fullscreen subtree and top-layer popovers
+    // shown after entering fullscreen render. Parent the cover into the
+    // fullscreen element so the picker overlays the video (and its ad
+    // popups) instead of hiding behind it; follow fullscreen changes.
+    const home = () => document.fullscreenElement || document.documentElement;
+    home().append(cover);
     const abort = new AbortController();
+    document.addEventListener("fullscreenchange", () => {
+      if (!cover.isConnected) return;
+      home().append(cover);
+      try { if (typeof cover.showPopover === "function") cover.showPopover(); } catch (_) {}
+    }, { signal: abort.signal });
     const ui = { cover, signal: abort.signal, hovered: null, trail: [], frame: 0, point: null, moved: null };
     const targetAt = (x, y) => {
       cover.style.pointerEvents = "none";
@@ -204,7 +214,7 @@ const pickerKit = (() => {
     const sheet = new CSSStyleSheet();
     apply(replace, sheet, [css]);
     shadow.adoptedStyleSheets = [sheet];
-    document.documentElement.append(host);
+    (document.fullscreenElement || document.documentElement).append(host);
     try { if (typeof host.showPopover === "function") host.showPopover(); } catch (_) {}
     return { host, shadow };
   }
