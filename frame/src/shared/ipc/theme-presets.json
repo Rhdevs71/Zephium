@@ -33,7 +33,133 @@
       "bg": "#f1f1f3",
       "fg": "#1c1c1f"
     },
-    "name": "Zephium"
+    "name": "Grafit"
+  },
+  {
+    "dark": {
+      "accent": "#d99a2b",
+      "bg": "#1d1206",
+      "fg": "#f0dcb4"
+    },
+    "ground": {
+      "dark": "#221709",
+      "light": "#e9dbba"
+    },
+    "id": "wayang",
+    "light": {
+      "accent": "#8c2f12",
+      "bg": "#f3e5c3",
+      "fg": "#33200e"
+    },
+    "name": "Wayang"
+  },
+  {
+    "dark": {
+      "accent": "#c97b4a",
+      "bg": "#20140e",
+      "fg": "#f2e3cd"
+    },
+    "ground": {
+      "dark": "#251912",
+      "light": "#ece0ce"
+    },
+    "id": "batik",
+    "light": {
+      "accent": "#7a3b1e",
+      "bg": "#f6ead8",
+      "fg": "#2e2118"
+    },
+    "name": "Batik"
+  },
+  {
+    "dark": {
+      "accent": "#f08a4b",
+      "bg": "#24101f",
+      "fg": "#fbe3d5"
+    },
+    "ground": {
+      "dark": "#291523",
+      "light": "#f3e3d1"
+    },
+    "id": "senja",
+    "light": {
+      "accent": "#d1495b",
+      "bg": "#fdeeda",
+      "fg": "#3a1d2e"
+    },
+    "name": "Senja"
+  },
+  {
+    "dark": {
+      "accent": "#35c4b5",
+      "bg": "#06222b",
+      "fg": "#d9f0ee"
+    },
+    "ground": {
+      "dark": "#0b2730",
+      "light": "#dbe8e8"
+    },
+    "id": "samudra",
+    "light": {
+      "accent": "#0e7c86",
+      "bg": "#e6f2f2",
+      "fg": "#0d2b33"
+    },
+    "name": "Samudra"
+  },
+  {
+    "dark": {
+      "accent": "#9bc53d",
+      "bg": "#101c0d",
+      "fg": "#e4efdb"
+    },
+    "ground": {
+      "dark": "#152112",
+      "light": "#e3e9d8"
+    },
+    "id": "rimba",
+    "light": {
+      "accent": "#4d7c0f",
+      "bg": "#eef3e2",
+      "fg": "#1e2b16"
+    },
+    "name": "Rimba"
+  },
+  {
+    "dark": {
+      "accent": "#f2a65a",
+      "bg": "#241610",
+      "fg": "#fce8d8"
+    },
+    "ground": {
+      "dark": "#291b15",
+      "light": "#f3e6db"
+    },
+    "id": "kucing",
+    "light": {
+      "accent": "#e07a2f",
+      "bg": "#fdf0e6",
+      "fg": "#3b2416"
+    },
+    "name": "Senja Oren"
+  },
+  {
+    "dark": {
+      "accent": "#c98d4b",
+      "bg": "#1a2013",
+      "fg": "#ece5d3"
+    },
+    "ground": {
+      "dark": "#1f2517",
+      "light": "#e4e9da"
+    },
+    "id": "anjing",
+    "light": {
+      "accent": "#8a5a2b",
+      "bg": "#eef3e4",
+      "fg": "#2e2418"
+    },
+    "name": "Gerimis Cokelat"
   },
   {
     "dark": {

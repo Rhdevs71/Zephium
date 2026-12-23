@@ -582,6 +582,12 @@ export const commands = {
 	/**  Puts the sidebar away, the page taking the window, or brings it back. */
 	sidebarSetHidden: (hidden: boolean) => __TAURI_INVOKE<void>("sidebar_set_hidden", { hidden }),
 	/**
+	 *  Where the chrome stands: sidebar left or right, the classic top tab
+	 *  strip, and the floating-window margin. Native geometry follows; the
+	 *  frame only reports the chosen layout.
+	 */
+	chromeSetLayout: (sidebarRight: boolean, topTabs: boolean, inset: number | null) => __TAURI_INVOKE<void>("chrome_set_layout", { sidebarRight, topTabs, inset }),
+	/**
 	 *  Brings a hidden sidebar over the page while the pointer wants it, or puts
 	 *  it back beneath. The window controls show with the card, and leave the
 	 *  moment it starts to go rather than once it has. `slide` has a platform that
