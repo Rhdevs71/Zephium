@@ -53,6 +53,25 @@ impl Drop for TranslateCompletion {
     }
 }
 
+/// Declared language and a bounded text sample. Pages without a `lang`
+/// attribute often still declare one in metadata (`og:locale` uses the
+/// `en_US` form; the frame reduces it to its primary subtag), and the
+/// title/description carry language signal on label-heavy pages whose
+/// body text is mostly short noun phrases.
+const PROBE_BODY: &str = r#"
+  const meta = (selector) => document.querySelector(selector)?.getAttribute("content") || null;
+  const declared =
+    document.documentElement.lang ||
+    meta('meta[http-equiv="content-language" i]') ||
+    meta('meta[property="og:locale"]') ||
+    null;
+  const sample = [document.title, meta('meta[name="description"]'), document.body.innerText]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, 4000);
+  const applied = document.documentElement.dataset.zephiumTranslated === "true";
+"#;
+
 const COLLECT_BODY: &str = r#"
   const skip = new Set(["SCRIPT","STYLE","NOSCRIPT","TEXTAREA","INPUT","SELECT","CODE","PRE"]);
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
@@ -76,10 +95,10 @@ const COLLECT_BODY: &str = r#"
 pub fn script(request: &TranslateRequest) -> Option<String> {
     Some(match request {
         TranslateRequest::Probe => format!(
-            "(() => {{ if (!document.body) return null; {COLLECT_BODY} return JSON.stringify({{ declared: document.documentElement.lang || null, sample: document.body.innerText.slice(0, 4000), segments: [], applied: false }}); }})()"
+            "(() => {{ if (!document.body) return null; {PROBE_BODY} return JSON.stringify({{ declared, sample, segments: [], applied }}); }})()"
         ),
         TranslateRequest::Collect => format!(
-            "(() => {{ if (!document.body) return null; {COLLECT_BODY} window.__zephiumTranslate = {{ nodes, originals: nodes.map((n) => n.nodeValue) }}; return JSON.stringify({{ declared: document.documentElement.lang || null, sample: document.body.innerText.slice(0, 4000), segments, applied: false }}); }})()"
+            "(() => {{ if (!document.body) return null; {PROBE_BODY} {COLLECT_BODY} window.__zephiumTranslate = {{ nodes, originals: nodes.map((n) => n.nodeValue) }}; return JSON.stringify({{ declared, sample, segments, applied }}); }})()"
         ),
         TranslateRequest::Apply { entries } => {
             if entries.len() > MAX_SEGMENTS
@@ -160,6 +179,16 @@ mod tests {
             entries: vec![(0, "x".repeat(1_001))],
         };
         assert!(script(&too_long).is_none());
+    }
+
+    #[test]
+    fn probe_reads_declared_language_fallbacks_without_collecting() {
+        let generated = script(&TranslateRequest::Probe).unwrap();
+        assert!(generated.contains("og:locale"));
+        assert!(generated.contains("content-language"));
+        // A probe keeps no segment registry and collects nothing.
+        assert!(!generated.contains("__zephiumTranslate"));
+        assert!(!generated.contains("createTreeWalker"));
     }
 
     #[test]
