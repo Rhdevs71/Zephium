@@ -1,283 +1,138 @@
 <div align="center">
-  <img src=".github/assets/logo.png" width="112" height="112" alt="Zephium" />
-  <h1>Zephium</h1>
+  <img src="assets/brand/basunanda-icon.png" width="128" height="128" alt="Basunanda" />
+  <h1>Basunanda</h1>
 
-  <p><strong>A fast, fully featured browser and work environment,<br />reimagined for you and your agents.</strong></p>
+  <p><strong>Browser dan ruang kerja mandiri — penjaga di atas kepala<br />saat kamu menjelajah dan agent-mu bekerja.</strong></p>
 
   <p>
-    <a href="https://github.com/zephium-browser/Zephium/releases"><img src="https://img.shields.io/github/v/release/zephium-browser/Zephium?include_prereleases&label=release&color=blue" alt="Latest release" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MPL--2.0-blue" alt="License: MPL-2.0" /></a>
-    <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows-lightgrey" alt="Platforms: macOS and Windows" />
-    <a href="https://discord.gg/tyveTUyEp7"><img src="https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white" alt="Discord" /></a>
-    <a href="https://www.youtube.com/@crynta"><img src="https://img.shields.io/badge/YouTube-FF0000?logo=youtube&logoColor=white" alt="YouTube" /></a>
-    <a href="https://x.com/CryntaDev"><img src="https://img.shields.io/badge/x.com-000000?logo=x&logoColor=white" alt="X: @CryntaDev" /></a>
-  </p>
-
-  <p>
-    <a href="https://zephium.app">Website</a> ·
-    <a href="https://zephium.app/docs">Docs</a> ·
-    <a href="https://youtu.be/QbSarcWspvw">Launch film</a> ·
-    <a href="https://github.com/zephium-browser/Zephium/releases/latest">Download</a>
+    <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey" alt="Platforms: Windows and macOS" />
+    <img src="https://img.shields.io/badge/bahasa-Indonesia%20%2B%2013%20lainnya-gold" alt="Bahasa Indonesia dan 13 bahasa lain" />
   </p>
 </div>
 
-<details align="center">
-  <summary><sub>Read in another language</sub></summary>
-  <sub>
-    <a href="docs/readme/README.zh-CN.md">简体中文</a> ·
-    <a href="docs/readme/README.ja.md">日本語</a> ·
-    <a href="docs/readme/README.ko.md">한국어</a> ·
-    <a href="docs/readme/README.hi.md">हिन्दी</a> ·
-    <a href="docs/readme/README.es.md">Español</a> ·
-    <a href="docs/readme/README.pt-BR.md">Português</a> ·
-    <a href="docs/readme/README.fr.md">Français</a> ·
-    <a href="docs/readme/README.de.md">Deutsch</a> ·
-    <a href="docs/readme/README.pl.md">Polski</a> ·
-    <a href="docs/readme/README.ru.md">Русский</a> ·
-    <a href="docs/readme/README.id.md">Bahasa Indonesia</a>
-  </sub>
-</details>
-
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/browse-dark.webp" />
-    <img src=".github/assets/browse-light.webp" alt="Zephium's new tab: the window opens onto the sky, with the name, the time and date, and the day's figures along its foot" width="960" />
-  </picture>
+  <img src="assets/brand/basunanda-wallpaper.png" alt="Wallpaper Basunanda: caping emas di atas malam indigo" width="960" />
 </p>
 
-<p align="center">
-  <strong>Safari's efficiency. Brave's protection. Arc's design.</strong><br />
-  And <strong>Work</strong>, a canvas where your agents do real work in plain sight.
-</p>
+## Filosofi nama
 
-<p align="center"><a href="https://youtu.be/QbSarcWspvw">▶&nbsp; Watch the launch film</a></p>
+**Basunanda** diambil dari **Caping Basunanda**, pusaka Gatotkaca dalam pewayangan:
+caping sakti yang melindunginya dari panas terik dan hujan tanpa menghalangi
+pandangannya. Itulah janji aplikasi ini — perlindungan yang selalu di atas
+kepalamu saat menjelajah web, mengerjakan tugas, dan membiarkan agent bekerja,
+sementara kamu tetap memegang kendali dan kunci izinnya.
 
----
+Identitas visualnya lahir dari filosofi yang sama. Ikon Basunanda bukan
+caping petani harfiah, melainkan tiga unsur yang menyatu:
 
-Zephium is an open-source browser built in Rust on your operating system's own
-web engine: WebKit on macOS, the engine Safari uses, and WebView2 on Windows. It
-is not a fork of Chromium or Firefox. It blocks ads and trackers natively, runs
-Chrome extensions, and puts tasks, notes and your time on the web one click
-away. The download is about 30 MB.
+- **Lengkung payung pelindung** — Caping Basunanda yang tak tampak wujudnya,
+  membungkus dari atas dan menyapu jadi orbit: perlindungan dari panas dan
+  hujan (pelacak, iklan, ancaman) tanpa menghalangi pandangan.
+- **Globe** — dunia web yang dijelajahi, dibungkus lengkung pelindung itu
+  sehingga langsung terbaca sebagai logo browser.
+- **Bintang segi delapan** di pusat globe, berinti merah delima — bintang
+  Kotang Antakusuma: pendirian teguh ke segala penjuru mata angin, dengan
+  kamu sebagai pusatnya.
 
-One switch away is **Work**. Your work already happens in the browser, where
-your tabs, logins and history are. Work brings agents there instead of asking
-you to move somewhere else, and lets you watch them do it.
+Emas di atas malam indigo, gading untuk bintang. Tema bawaan UI —
+permukaan, sidebar, aksen, dan tab baru — mengikuti palet itu di mode terang
+maupun gelap, dan wallpaper bawaan tab baru menampilkan lengkung payung dan
+bintang yang sama di atas gunungan dan kawung yang halus.
 
-## Work
+## Apa itu Basunanda
 
-Describe an outcome in your own words: plan a trip, compare vendors, design a
-system, fix a bug. Work takes it from there on a canvas, and you see every
-step.
+Basunanda adalah **adaptasi mandiri** dari browser
+[Zephium](https://github.com/zephium-browser/Zephium), dikembangkan sebagai
+sistem tersendiri: bukan sekadar ganti nama. Ia dibangun dengan Rust di atas
+engine web bawaan sistem operasi (WebView2 di Windows, WebKit di macOS),
+bukan fork Chromium atau Firefox, sehingga ringan — unduhan sekitar 30 MB.
 
-<p align="center">
-  <img src=".github/assets/work.webp" alt="A whole Work run in Zephium: helpers reading Uptime Kuma, Gatus and OpenStatus on their own sites, a local helper checking the endpoints, then the answer, a comparison table and charts, a diagram, the config and four tasks" width="960" />
-</p>
-<p align="center"><sub>Asked for a status page, Work reads three monitors on their own sites, checks your endpoints from your machine, builds the pick, and leaves the comparison, the config and the tasks on the canvas.</sub></p>
+Tidak ada akun Basunanda dan tidak ada AI hosted bawaan. Fitur agent berjalan
+dengan API key milikmu sendiri (BYOK) atau model lokal.
 
-- **It starts from what you already have.** Work recalls what it knows about
-  you, searches your history when it helps, and loads the right skill for the
-  job. Each step appears on the canvas as it happens.
-- **Helpers work in parallel, in the open.** For a trip, one helper looks for
-  flats while another checks visas and a third compares flights. They browse
-  live pages you can watch, and any source opens in a pane beside the canvas.
-- **Results stay on the canvas.** Comparisons, tables, charts, diagrams, plans,
-  code and documents are laid out where you can read them. They are not lost in
-  a chat scroll.
-- **A plan becomes your day.** One click turns each step of a plan into a task
-  linked back to the Work. Anything worth keeping can be saved as a note.
-- **It reaches past the browser.** Work reads and edits the folders you grant,
-  runs commands, and hands larger coding jobs to Claude Code or Codex. It
-  connects to MCP servers such as Linear, Notion, Sentry, Stripe and Figma, and
-  to command-line tools such as `gh`.
-- **You stay in charge.** Anything that posts, merges or changes something
-  waits for your OK.
-- **Bring any model.** Use your own keys for Anthropic, OpenAI, Google Gemini,
-  xAI, Mistral, DeepSeek, Groq, Cerebras or OpenRouter, or run a model locally
-  through Ollama, LM Studio or any OpenAI-compatible server. Keys live in your
-  system keychain. Or sign in to Zephium AI and skip the keys: it picks the
-  right model for each step, and you start with free credits
-  ([pricing](https://zephium.app/pricing)).
+## Fitur
 
-Work ships with 25 skills, including trip planning, research, compare and
-choose, plan my day, fix a bug and weekly status. You can write your own.
+### Menjelajah
 
-## Ask Zephium
+- **Shields ala Brave** — pemblokir iklan dan pelacak berbasis `adblock-rust`
+  dengan daftar EasyList, EasyPrivacy, dan uBlock Origin; blokir elemen dengan
+  picker, keybind `Ctrl+Shift+X`, dan menu klik kanan.
+- **Tab samaran** — tombol tab privat langsung di area tab; sesi anonim
+  terpisah, tidak masuk riwayat, sesi, atau daftar baru ditutup.
+- **Terjemahan otomatis** — halaman berbahasa lain dari bahasa browser
+  menawarkan terjemahan lewat popup; teks hanya dikirim ke layanan setelah
+  kamu menyetujui, dan tampilan asli bisa dikembalikan.
+- **Audio-only** — matikan video, dengarkan suaranya saja; segmen video
+  dibuang sebelum decode untuk menghemat memori dan bandwidth.
+- **Picture-in-Picture** — termasuk kembali ke tab dan auto-PiP saat pindah
+  aplikasi.
+- **Unduhan yang sopan** — pilihan *Allow once* vs *Always allow* per situs,
+  bisa dicabut; dukungan extension download manager seperti IDM dan MDM lewat
+  native messaging.
+- **Extension Chrome** — instalasi dari Chrome Web Store dengan peninjauan
+  izin; izin opsional diberikan eksplisit lewat manajer extension.
+- **File lokal** — dokumen HTML lokal dibuka lewat handoff OS atau diketik di
+  address bar, dengan grant satu file satu view.
 
-An assistant in the sidebar, on `⌘ E` (`Ctrl E` on Windows). It reads the page
-you are on and answers about it, points at what is worth your time, and opens
-what you choose in new tabs. Ask it to take a few steps on the page, or to
-restyle a site you visit every day, and it does it in place. When a job
-outgrows a chat, **Continue in Work** carries it to the canvas, with the page
-along.
+### Ruang kerja
 
-<p align="center">
-  <img src=".github/assets/ask.webp" alt="Ask Zephium beside Hacker News: three stories picked, opened in new tabs, and the front page re-set as calm cards" width="960" />
-</p>
-<p align="center"><sub>Asked what is worth reading, it picks three stories, opens them, and re-sets the front page as calm cards.</sub></p>
+- **Work** — kanvas tempat agent mengerjakan tugas di depan mata: membaca
+  situs, membandingkan, menyusun jawaban, dengan langkah yang terlihat.
+- **Spaces, profil, pinned tab, folder tab, split view** — sidebar vertikal
+  yang bisa disembunyikan dan muncul dari tepi kiri, termasuk saat fullscreen.
+- **Tasks, notes, time tracking** — satu klik dari tab yang sedang dibuka.
+- **Install situs sebagai app** — jadikan situs seperti YouTube shortcut di
+  Desktop dan Start Menu; klik langsung membuka situs itu.
+- **Tab tidur hemat memori** — tab latar yang lama tidak aktif benar-benar
+  dibuang view-nya dan bangun saat dipilih.
 
-## Browse
+### Kostumisasi khas Basunanda
 
-### Fast and light
+- **Tema Basunanda** bawaan: emas caping dan merah delima di atas indigo
+  malam; kertas gading hangat di mode terang. Preset lain tetap tersedia.
+- **Wallpaper tab baru** Basunanda (lengkung payung dan bintang segi delapan
+  di atas malam indigo) sebagai bawaan,
+  gradien lain, langit, atau gambar pilihanmu sendiri.
+- Aksen cepat satu ketuk, density termasuk spacious, tombol extension terpin
+  yang bisa disembunyikan, samaran label tab privat, dan **Bahasa Indonesia**
+  sebagai bahasa antarmuka.
 
-- Native WebKit on macOS and WebView2 on Windows, so pages run on the engine
-  your system already keeps up to date.
-- Inactive tabs go to sleep and wake when you return, so memory stays low with
-  many tabs open.
-- A native ad and tracker blocker, on by default, built on Brave's
-  [adblock-rust](https://github.com/brave/adblock-rust) with EasyList,
-  EasyPrivacy and uBlock Origin's filters. Requests are stopped before a page
-  can make them, and you can
-  hide anything else on a page with a click.
+### Keamanan dan privasi
 
-### Designed to live in
+- Tab web tidak pernah menerima bridge IPC privileged; UI privileged terpisah
+  dari konten yang tidak dipercaya.
+- Profil terisolasi; sesi privat memakai partisi ephemeral sendiri.
+- Izin situs, unduhan, dan extension selalu eksplisit dan bisa dicabut.
+- Tidak ada telemetry first-party; tidak ada akun; secret disimpan di vault OS.
+- Update hanya dari channel fork ini, tidak lagi dari upstream.
 
-- A new tab that opens onto the sky, by day or by night with your theme, with
-  your time, your focus and the day's tasks along its foot.
-- Vertical tabs in a quiet sidebar, with spaces, profiles, pinned tabs, folders
-  and split view.
-- Liquid Glass on macOS 26 and Mica on Windows 11.
-- A launcher on `⌘ ⇧ Space` (`Ctrl Shift Space` on Windows) reaches tabs,
-  history, notes and commands from anywhere on your desktop. Anything you type
-  there can become a task.
-- Every keyboard shortcut can be changed.
+## Arah berikutnya
 
-### Extensions
+Basunanda sedang menuju sistem agent mandiri: Agent Host pendamping dengan
+tingkatan mode izin (dari apa-apa minta izin sampai full akses lepas),
+konektivitas Tailscale, MCP browser dan MCP memory, serta editor coding di tab
+Workspace.
 
-Install extensions straight from the Chrome Web Store. Twenty popular ones are
-verified to work well in Zephium and are a click away in the extension manager,
-including 1Password, Bitwarden, Grammarly, DeepL, Dark Reader, Vimium,
-SponsorBlock, Raindrop.io, Notion Web Clipper and Refined GitHub.
+## Lisensi dan atribusi
 
-### Bring everything with you
+Basunanda adalah adaptasi dari **Zephium** dan **bukan rilis resmi Zephium**.
+Kode upstream berlisensi **Mozilla Public License 2.0**; teks lisensi lengkap
+ada di [LICENSE](LICENSE), file MPL yang dimodifikasi tetap MPL, dan kode
+sumber tersedia di repositori ini. Atribusi upstream, vendor fork, daftar
+filter (CC BY-SA 3.0 / GPL-3.0), dan lisensi dependency dipertahankan apa
+adanya — lihat halaman About → Lisensi di dalam aplikasi.
 
-The welcome flow imports from Chrome, Safari, Arc, Zen, Firefox, Brave and
-Edge.
+## Membangun dari sumber
 
-## Built in
-
-<table>
-  <tr>
-    <td width="33%" align="center"><img src=".github/assets/tasks.webp" alt="Tasks: today, tomorrow and upcoming, with a task linked to the page it came from" /></td>
-    <td width="33%" align="center"><img src=".github/assets/time.webp" alt="Time: 3 hours 24 minutes on the web today, a 25-minute focus round and time per site" /></td>
-    <td width="33%" align="center"><img src=".github/assets/notes.webp" alt="Notes: a Markdown release checklist with code, beside the page" /></td>
-  </tr>
-  <tr>
-    <td valign="top"><strong>Tasks</strong><br /><sub>Write them the way you would say them, like "call Anna tomorrow at 3". Lists, priorities, deadlines, subtasks, and the page you were on stays linked.</sub></td>
-    <td valign="top"><strong>Time</strong><br /><sub>See where your time on the web goes, counted on this device only. Start a focus round and the sites you choose stay shut until the break.</sub></td>
-    <td valign="top"><strong>Notes</strong><br /><sub>Notes beside the page, each a Markdown file you own. Edits from other apps show up in Zephium.</sub></td>
-  </tr>
-</table>
-
-## Private by default
-
-- **No Zephium telemetry.** Zephium has no first-party browsing telemetry.
-  On Windows, Microsoft Edge WebView2 sends required diagnostic data to
-  Microsoft; optional diagnostics follow Windows settings. Microsoft Defender
-  SmartScreen is on by default and can send website addresses and download
-  information to Microsoft for reputation checks. Settings → Privacy offers
-  a SmartScreen switch (effective after restarting Zephium) and a link to
-  Windows diagnostic settings. If Windows cannot apply OFF, the switch is
-  shown as managed and the browser continues to start. An unavailable startup
-  preference read keeps SmartScreen on and shows that launch fallback in Settings.
-  Turning either optional diagnostics or SmartScreen off does not disable required
-  WebView2 diagnostics. See
-  [Microsoft's WebView2 data and privacy documentation](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/data-privacy).
-- **No account needed.** History, tasks, notes, memory and time live on your
-  device. An account is only needed for Zephium AI. Update checks, protection
-  lists and extension services can contact their servers without signing in.
-- **Zephium AI keeps no content.** Requests pass through to the model that
-  answers them. We count usage for your plan, never store prompts, answers or
-  pages, and never see your card.
-- **Private windows keep nothing** once they close.
-
-## Download
-
-| Platform | Architecture | Installer | Requires |
-| -------- | ------------ | --------- | -------- |
-| macOS | Apple Silicon | [`Zephium-macOS-arm64.dmg`](https://github.com/zephium-browser/Zephium/releases/latest/download/Zephium-macOS-arm64.dmg) | macOS Sonoma 14 or later |
-| Windows | x64 | [`Zephium-Windows-x64-setup.exe`](https://github.com/zephium-browser/Zephium/releases/latest/download/Zephium-Windows-x64-setup.exe) | Windows 10 or 11 |
-
-Windows builds are not code-signed yet, so SmartScreen may show "Windows
-protected your PC". Choose **More info**, then **Run anyway**. Signing is on
-the way.
-
-Zephium downloads updates in the background and installs them when you choose
-**Relaunch to update**. All releases are on the
-[releases page](https://github.com/zephium-browser/Zephium/releases).
-
-## What's next
-
-- Linux and Intel Macs.
-- Code-signed Windows builds.
-- More extensions verified to work, and native extensions built into Zephium.
-- And much more.
-
-## Build from source
-
-Prerequisites:
-
-- [Rust](https://rustup.rs) through `rustup`. The toolchain pinned in
-  [`rust-toolchain.toml`](rust-toolchain.toml) installs itself on first use.
-- Node.js, at the version in [`.node-version`](.node-version).
-- pnpm, through Corepack: `corepack enable`.
-- The [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your
-  platform: Xcode Command Line Tools on macOS, or the Microsoft C++ Build Tools
-  and WebView2 on Windows.
+Toolchain dipin: Rust 1.95.0, Node 24.18.0, pnpm 11.17.0.
 
 ```sh
-git clone https://github.com/zephium-browser/Zephium.git
-cd Zephium
 pnpm install --frozen-lockfile
-pnpm dev
+pnpm --dir frame run check
+cargo clippy --workspace --all-targets --locked -- -D warnings
 ```
 
-Development builds use their own `app.zephium.dev` profile, so they do not
-touch the data of an installed Zephium. Linux is not supported yet. See
-[CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
-
-## Architecture
-
-- Untrusted pages run in raw native WebViews, apart from the privileged Svelte
-  interface that draws the browser.
-- A Rust core owns tabs, storage, the blocker, extensions and agents.
-- Each profile has its own isolated website data and Zephium-owned history,
-  session and favicon data.
-- The network blocker is native and built on Brave's
-  [adblock-rust](https://github.com/brave/adblock-rust).
-- Narrow in-tree adapters for Tauri and Wry handle storage policy, WebView
-  construction, callbacks and teardown.
-
-Read more in [docs/architecture.md](docs/architecture.md) and
-[docs/security-model.md](docs/security-model.md).
-
-## Contributing
-
-Zephium is maintained by one person with a clear product direction, so please
-discuss larger changes before writing them. [CONTRIBUTING.md](CONTRIBUTING.md)
-explains what gets merged and how. Questions and ideas are welcome on
-[Discord](https://discord.gg/tyveTUyEp7).
-
-## Security
-
-Please report vulnerabilities privately, not in a public issue. See
-[SECURITY.md](SECURITY.md).
-
-## License
-
-Zephium is licensed under the [Mozilla Public License 2.0](LICENSE).
-
-The bundled EasyList and EasyPrivacy filter lists are used under
-[CC BY-SA 3.0](assets/blocker-seed/v1/LICENSE-CC-BY-SA-3.0.txt), and uBlock
-Origin's filters and quick fixes, unmodified, under
-[GPL-3.0](assets/blocker-seed/v1/LICENSE-GPL-3.0.txt); see
-[the notice](assets/blocker-seed/v1/NOTICE) for attribution.
-
-The Zephium name and logo are not licensed under the MPL.
-
-## Acknowledgements
-
-Zephium stands on [Tauri](https://tauri.app), [Wry](https://github.com/tauri-apps/wry),
-Brave's [adblock-rust](https://github.com/brave/adblock-rust),
-[EasyList](https://easylist.to) and uBlock Origin's
-[uAssets](https://github.com/uBlockOrigin/uAssets).
+Windows dan macOS didukung setara; Linux belum didukung sebagai platform
+rilis. Aturan kontribusi ada di [CONTRIBUTING.md](CONTRIBUTING.md) dan
+[AGENTS.md](AGENTS.md).

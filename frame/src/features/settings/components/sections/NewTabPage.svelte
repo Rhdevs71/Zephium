@@ -114,6 +114,8 @@
       bind:value={() => preferences.value("ui.newtab-background"), chooseBackground}
       disabled={busy}
       options={[
+        { value: "wallpaper-basunanda", label: m.ntp_wallpaper_basunanda() },
+        { value: "gradient-basunanda", label: m.ntp_gradient_basunanda() },
         { value: "sky", label: m.ntp_sky() },
         { value: "gradient-aurora", label: m.ntp_gradient_aurora() },
         { value: "gradient-dusk", label: m.ntp_gradient_dusk() },

@@ -26,7 +26,7 @@ pub struct Theme {
     pub from: Option<String>,
 }
 
-pub const DEFAULT: &str = "zephium";
+pub const DEFAULT: &str = "basunanda";
 pub const CUSTOM: &str = "custom";
 pub const DEFAULT_CONTRAST: u8 = 50;
 pub const MAX_CUSTOM_BYTES: usize = 320;
@@ -53,6 +53,14 @@ const fn seeds(bg: u32, fg: u32, accent: u32) -> Seeds {
 }
 
 pub const PRESETS: &[Preset] = &[
+    // Basunanda: caping gold and crimson over deep indigo night; warm
+    // ivory paper by day. The house theme and the default.
+    Preset {
+        id: "basunanda",
+        name: "Basunanda",
+        light: seeds(0xf7f0e1, 0x2a1c10, 0xb3271e),
+        dark: seeds(0x171026, 0xf3e7d3, 0xe0a83c),
+    },
     Preset {
         id: "zephium",
         name: "Zephium",
@@ -213,16 +221,13 @@ fn resolve(
     contrast: u8,
     raised_contrast: bool,
 ) -> Option<(Theme, u8)> {
-    let themed = contrast != DEFAULT_CONTRAST || raised_contrast;
     let resolved = match theme {
         CUSTOM => custom.and_then(parse_custom),
-        id => preset(id)
-            .filter(|preset| preset.id != DEFAULT || themed)
-            .map(|preset| Theme {
-                light: preset.light,
-                dark: preset.dark,
-                from: None,
-            }),
+        id => preset(id).or_else(|| preset(DEFAULT)).map(|preset| Theme {
+            light: preset.light,
+            dark: preset.dark,
+            from: None,
+        }),
     }?;
     Some((
         resolved,
@@ -234,9 +239,12 @@ fn resolve(
     ))
 }
 
-/// Whether the stored theme leaves the interface as graphite, the default.
+/// Whether the stored theme leaves the interface unthemed. Basunanda's
+/// house theme is the default and paints its own ladder, so nothing is
+/// unthemed any more; kept for the native ground callers.
 pub fn is_default(theme: &str, custom: Option<&str>, contrast: u8, raised_contrast: bool) -> bool {
-    resolve(theme, custom, contrast, raised_contrast).is_none()
+    let _ = (theme, custom, contrast, raised_contrast);
+    false
 }
 
 /// The window's chrome rung for the stored theme. The untouched default is
@@ -416,20 +424,17 @@ mod tests {
     }
 
     #[test]
-    fn the_default_ground_is_unchanged_graphite() {
-        assert_eq!(chrome("zephium", None, D, false, false), [31, 31, 34]);
-        assert_eq!(chrome("zephium", None, D, false, true), [230, 230, 233]);
-        assert_eq!(
-            chrome("custom", Some("not json"), D, false, true),
-            [230, 230, 233]
-        );
-        assert!(is_default("zephium", None, D, false));
-        assert!(!is_default("zephium", None, D, true));
-        assert!(!is_default("zephium", None, 70, false));
-        assert!(!is_default("custom", Some(NORD), D, false));
-        // Derived from Zephium's own seeds it lands where graphite is.
-        let derived = chrome("zephium", None, D, true, false);
-        assert!(derived[0].abs_diff(31) <= 5, "{derived:?}");
+    fn the_default_ground_is_basunanda() {
+        // House theme: indigo night ground, warm ivory by day, and an
+        // unknown or broken selection falls back to it.
+        let dark = chrome(DEFAULT, None, D, false, false);
+        assert!(dark[2] > dark[0], "indigo night: {dark:?}");
+        let light = chrome(DEFAULT, None, D, false, true);
+        assert!(light[0] > light[2], "warm ivory: {light:?}");
+        assert_eq!(chrome("nope", None, D, false, false), dark);
+        assert!(!is_default(DEFAULT, None, D, false));
+        // The upstream graphite preset stays available for migrated users.
+        assert!(theme_allowed("zephium"));
     }
 
     #[test]
@@ -466,8 +471,8 @@ mod tests {
     fn exported_presets_carry_seeds_and_grounds() {
         let json: serde_json::Value = serde_json::from_str(&presets_json()).unwrap();
         assert_eq!(json.as_array().unwrap().len(), PRESETS.len());
-        assert_eq!(json[0]["id"], "zephium");
-        assert_eq!(json[0]["ground"]["dark"], "#1f1f22");
-        assert_eq!(json[4]["dark"]["accent"], "#88c0d0");
+        assert_eq!(json[0]["id"], "basunanda");
+        assert_eq!(json[0]["dark"]["accent"], "#e0a83c");
+        assert_eq!(json[5]["dark"]["accent"], "#88c0d0");
     }
 }

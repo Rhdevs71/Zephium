@@ -4059,5 +4059,13 @@
   "translate_show_original": "Show original",
   "translate_error": "Translation failed. The original page is unchanged.",
   "settings_translate_offer": "Offer to translate pages",
-  "settings_translate_offer_desc": "When a page is in another language, offer to translate it. Page text is sent to the translation provider only after you accept."
+  "settings_translate_offer_desc": "When a page is in another language, offer to translate it. Page text is sent to the translation provider only after you accept.",
+  "about_group_licenses": "Licenses",
+  "about_licenses_adaptation": "Basunanda is an independent adaptation of the Zephium browser. It is not an official Zephium release.",
+  "about_licenses_zephium": "Zephium is free software under the Mozilla Public License 2.0. The full license text ships with this app, and modified MPL files remain MPL with source available.",
+  "about_licenses_blocker_title": "Blocker lists",
+  "about_licenses_blocker": "Filter lists are used under CC BY-SA 3.0 and GPL-3.0; their license texts and notices ship with this app.",
+  "ntp_gradient_basunanda": "Basunanda",
+  "ntp_wallpaper_basunanda": "Basunanda wallpaper",
+  "look_accent_basunanda": "Basunanda accent"
 }
