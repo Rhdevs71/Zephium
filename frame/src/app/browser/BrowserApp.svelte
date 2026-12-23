@@ -32,6 +32,7 @@
   import { findInPage } from "$features/address";
   import { acceleratorFrom } from "$shared/lib/accelerator";
   import { applyLanguage } from "$shared/lib/locale.svelte";
+  import { fullscreen } from "$shared/lib/fullscreen.svelte";
   import { applySpaceTheme, spaceThemeValues } from "$features/tabs";
   import * as m from "$shared/i18n/messages";
   import Shell from "./Shell.svelte";
@@ -41,9 +42,83 @@
   // not-yet-saved old value, bouncing the column back and forth and cutting
   // the page's slide short.
   $effect(() => {
-    const mode = preferences.value("sidebar.mode");
+    theme.applyIdentity({
+      "data-style": preferences.value("ui.style"),
+      "data-shell-mode": preferences.value("ui.shell-mode"),
+      "data-cursor": preferences.value("ui.cursor"),
+      "data-sidebar-position": preferences.value("sidebar.position"),
+      "data-sidebar-shape": preferences.value("sidebar.shape"),
+      "data-sidebar-labels": preferences.value("sidebar.labels"),
+      "data-sidebar-material": preferences.value("sidebar.material"),
+      "data-sidebar-icon-size": preferences.value("sidebar.icon-size"),
+      "data-window-inset": preferences.value("ui.window-inset"),
+      "data-address-position": preferences.value("ui.address-position"),
+      "data-chrome-layout": preferences.value("ui.chrome-layout"),
+      "data-tab-layout": preferences.value("ui.tab-layout"),
+      "data-fullscreen-style": preferences.value("ui.fullscreen-style"),
+      "data-fullscreen": String(fullscreen()),
+    });
+    const root = document.documentElement;
+    root.style.setProperty(
+      "--window-inset-margin",
+      `${preferences.value("ui.window-inset-margin")}px`,
+    );
+    root.style.setProperty(
+      "--window-inset-radius",
+      `${preferences.value("ui.window-inset-radius")}px`,
+    );
+  });
+
+  $effect(() => {
+    const behavior = preferences.value("sidebar.behavior");
+    // Each behaviour is its own shape: always keeps the chosen column,
+    // hover keeps the compact rail in view, and auto-hide / hidden (or the
+    // full-page window mode) put the chrome away. Auto-hide returns on
+    // the edge peek; hidden stays away until a tool or shortcut asks.
+    const mode =
+      preferences.value("ui.shell-mode") === "app-full" ||
+      behavior === "auto-hide" ||
+      behavior === "hidden"
+        ? "hidden"
+        : behavior === "hover"
+          ? "compact"
+          : preferences.value("sidebar.mode");
     if (mode === "default" || mode === "compact" || mode === "hidden")
       untrack(() => sidebar.adoptMode(mode));
+  });
+
+  // Native geometry follows the chosen layout: sidebar side, top tab
+  // strip, and the floating margin. Fullscreen decides the margin by its
+  // own style; outside it, the floating-window setting does.
+  let sentLayout = "";
+  $effect(() => {
+    const margin = Math.max(
+      0,
+      Math.min(64, Number(preferences.value("ui.window-inset-margin")) || 0),
+    );
+    const inset = fullscreen()
+      ? preferences.value("ui.fullscreen-style") === "floating"
+        ? margin
+        : 0
+      : preferences.value("ui.window-inset") === "true"
+        ? margin
+        : 0;
+    const layout = {
+      sidebarRight: preferences.value("sidebar.position") === "right",
+      topTabs:
+        preferences.value("ui.tab-layout") === "top" ||
+        preferences.value("ui.tab-layout") === "horizontal",
+      inset,
+    };
+    const key = JSON.stringify(layout);
+    if (key === sentLayout) return;
+    sentLayout = key;
+    void commands.chromeSetLayout(layout.sidebarRight, layout.topTabs, layout.inset);
+  });
+
+  $effect(() => {
+    const width = Number(preferences.value("sidebar.width"));
+    if (width >= 180 && width <= 460) untrack(() => sidebar.applyDragWidth(width));
   });
 
   $effect(() => {
