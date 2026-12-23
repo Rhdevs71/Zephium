@@ -3,7 +3,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render } from "vitest-browser-svelte";
 import "$styles/global.css";
 import "$shared/ui/Menu/surface.css";
-import type { SitePermissionKindView, SitePermissionsView } from "$shared/ipc/bindings";
+import type {
+  SiteInstallOutcome,
+  SitePermissionKindView,
+  SitePermissionsView,
+} from "$shared/ipc/bindings";
 import { clearRequest } from "$domain/site-data";
 import SiteDetails from "../components/SiteDetails.svelte";
 import type { SitePage } from "../lib/address-model";
@@ -11,6 +15,7 @@ import type { SitePage } from "../lib/address-model";
 const native = vi.hoisted(() => ({
   list: vi.fn<(origin?: string) => Promise<SitePermissionsView | null>>(),
   set: vi.fn(async (..._args: unknown[]) => true),
+  install: vi.fn<(name: string, url: string) => Promise<SiteInstallOutcome>>(),
   commands: [] as string[],
 }));
 vi.mock("$domain/tabs", () => ({ tabs: { profile: () => ({ id: "profile" }) } }));
@@ -20,6 +25,7 @@ vi.mock("$domain/permissions", () => ({
 vi.mock("$shared/ipc/bindings", async () => {
   const { mockBindings } = await import("$shared/testing/bindings");
   return mockBindings({
+    siteInstallApp: (name: string, url: string) => native.install(name, url),
     runCommand: async (id: string) => {
       native.commands.push(id);
       return { accepted: true, operation_id: null };
@@ -40,6 +46,7 @@ function view(
 function pageOf(over: Partial<SitePage> = {}): SitePage {
   return {
     url: MEET,
+    title: "Meet",
     security: "secure",
     warning: null,
     capture: null,
@@ -53,6 +60,7 @@ function pageOf(over: Partial<SitePage> = {}): SitePage {
 beforeEach(() => {
   native.commands = [];
   native.list.mockResolvedValue(view());
+  native.install.mockResolvedValue("installed");
 });
 afterEach(() => {
   vi.clearAllMocks();
@@ -361,4 +369,35 @@ test("zoom takes its level as its name, so its controls and Reset share the row"
   const controls = row.querySelector(".controls")!.getBoundingClientRect();
   expect(level.right).toBeLessThanOrEqual(controls.left);
   expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+});
+
+test("installing the site asks native with the page title and address, then says where it went", async () => {
+  const screen = await details();
+  const install = screen.getByRole("button", { name: "Install this site as an app" });
+  await install.click();
+  expect(native.install).toHaveBeenCalledExactlyOnceWith("Meet", MEET);
+  await expect.element(screen.getByText("Added to your Desktop and Start Menu.")).toBeVisible();
+  await expect.element(install).toBeDisabled();
+});
+
+test("an unsupported system and a failed install are said plainly, and a failure can be retried", async () => {
+  native.install.mockResolvedValueOnce("unsupported").mockResolvedValueOnce("failed");
+  const screen = await details();
+  const install = screen.getByRole("button", { name: "Install this site as an app" });
+  await install.click();
+  await expect
+    .element(screen.getByText("Installing apps isn't supported on this system yet."))
+    .toBeVisible();
+  await install.click();
+  await expect.element(screen.getByText("Couldn't install this app. Try again.")).toBeVisible();
+  await expect.element(install).toBeEnabled();
+});
+
+test("a private window offers no install, so its address never reaches the Desktop", async () => {
+  const screen = await details({ page: pageOf({ privateWindow: true }) });
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  await expect
+    .element(screen.getByRole("button", { name: "Install this site as an app" }))
+    .not.toBeInTheDocument();
+  expect(native.install).not.toHaveBeenCalled();
 });

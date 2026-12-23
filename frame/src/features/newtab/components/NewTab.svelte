@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { onMount, untrack, type Snippet } from "svelte";
+  import { onDestroy, onMount, untrack, type Snippet } from "svelte";
   import { accountFoot, accountSession } from "$domain/account";
   import {
     CheckListIcon,
     Clock01Icon,
+    Image01Icon,
     Settings01Icon,
     Shield01Icon,
   } from "@hugeicons/core-free-icons";
@@ -11,7 +12,7 @@
   import { commands } from "$shared/ipc/bindings";
   import { events } from "$shared/ipc/native-events";
   import { preferences } from "$domain/preferences";
-  import { newTabImage, imageFailed } from "$session/newtab-background.svelte";
+  import { newTabImage, imageFailed, retryImage } from "$session/newtab-background.svelte";
   import { taskCounts } from "$domain/resources";
   import { tabs } from "$domain/tabs";
   import Icon from "$shared/ui/Icon";
@@ -73,6 +74,65 @@
   // The name beside the picture only where the page is wide enough to spare it.
   let named = $derived(width >= 1100);
   let profile = $derived(tabs.profile()?.id ?? null);
+  // The wallpaper can be changed from the page itself, beside its settings;
+  // a private window imports nothing it would have to keep.
+  let showWallpaper = $derived(!incognito && profile !== null);
+  let importing = $state(false);
+  let wallpaperFailure = $state("");
+  let wallpaperBusy = $derived(
+    importing || preferences.saving() || preferences.unread("ui.newtab-image"),
+  );
+  let live = true;
+  onDestroy(() => {
+    live = false;
+  });
+
+  function confirmWallpaperPreference(key: preferences.PreferenceKey, expected: string) {
+    if (preferences.saveFailed()) return false;
+    if (preferences.value(key) === expected) return true;
+    // A skipped write while another preference is saving sets no save error.
+    wallpaperFailure = m.settings_save_error();
+    return false;
+  }
+
+  // The same import the settings page runs: the picker admits the image into
+  // this profile, then the choice is recorded and shown at once.
+  async function importWallpaper() {
+    const owner = profile;
+    if (!owner || wallpaperBusy) return;
+    importing = true;
+    wallpaperFailure = "";
+    try {
+      const result = await commands.mediaImport(owner);
+      if (!live || tabs.profile()?.id !== owner) return;
+      if (result.status !== "ok") {
+        wallpaperFailure = m.ntp_image_failed();
+        return;
+      }
+      if (result.data.kind === "cancelled") return;
+      if (result.data.kind !== "imported") {
+        wallpaperFailure = m.ntp_image_failed();
+        return;
+      }
+      const content = result.data.record.draft.content;
+      if (content.kind !== "media" || content.asset.kind !== "image") {
+        wallpaperFailure = m.ntp_image_failed();
+        return;
+      }
+      await preferences.set("ui.newtab-image", content.asset.digest);
+      if (!live || tabs.profile()?.id !== owner) return;
+      if (!confirmWallpaperPreference("ui.newtab-image", content.asset.digest)) return;
+      retryImage();
+      await preferences.set("ui.newtab-background", "image");
+      if (!live || tabs.profile()?.id !== owner) return;
+      confirmWallpaperPreference("ui.newtab-background", "image");
+    } catch {
+      if (live) wallpaperFailure = m.ntp_image_failed();
+    } finally {
+      importing = false;
+    }
+  }
+
   let picture = $derived(newTabImage());
   // A gradient preset is painted by CSS alone: no picture, no sky print.
   let gradient = $derived.by(() => {
@@ -196,10 +256,13 @@
       live = false;
     };
   });
+  // Left to right: the account, the wallpaper, then the page's settings
+  // nearest the corner.
   let controls = $derived([
     ...(showAccount
       ? [account.signedIn ? (nameWidth > 0 ? nameWidth + 48 : 32) : Math.max(32, signInWidth)]
       : []),
+    ...(showWallpaper ? [32] : []),
     ...(oncustomize ? [32] : []),
   ]);
   let page = $derived(
@@ -209,6 +272,7 @@
       wordmark: showWordmark,
     }),
   );
+  let wallpaperBox = $derived(showWallpaper ? page.controls[showAccount ? 1 : 0] : undefined);
   // The sky is held quieter behind the name and the time, so they read on
   // cloud as well as on open sky.
   let quiet = $derived.by(() => {
@@ -498,6 +562,24 @@
       <NewTabAccount {account} {onaccount} {named} bind:signInWidth bind:nameWidth />
     </div>
   {/if}
+  {#if wallpaperBox}
+    <div
+      class="control"
+      style={at(wallpaperBox)}
+      style:translate={`0 ${stepDown(wallpaperBox)}px`}
+      style:transition-duration={`${caption.duration}ms`}
+    >
+      <IconButton
+        icon={Image01Icon}
+        label={m.ntp_wallpaper()}
+        shape="circle"
+        size={16}
+        buttonSize={32}
+        disabled={wallpaperBusy}
+        onclick={() => void importWallpaper()}
+      />
+    </div>
+  {/if}
   {#if oncustomize && page.controls.at(-1)}
     <div
       class="control"
@@ -514,6 +596,10 @@
         onclick={oncustomize}
       />
     </div>
+  {/if}
+
+  {#if wallpaperFailure}
+    <p class="wallpaper-failure" role="alert">{wallpaperFailure}</p>
   {/if}
 
   <!-- A private window has no figures; what it promises stands in their place. -->
@@ -841,6 +927,28 @@
     --color-text: var(--sky-ink);
     --color-muted: var(--sky-ink);
     --color-label-secondary: var(--sky-ink);
+  }
+
+  /* A refused wallpaper says so on a capsule of its own, above the figures,
+     readable on the sky and on any picture alike. */
+  .wallpaper-failure {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 0;
+    inset-block-end: 68px;
+    inline-size: fit-content;
+    max-inline-size: calc(100% - 48px);
+    margin: 0 auto;
+    padding: 7px 14px;
+    border-radius: var(--radius-capsule);
+    background: var(--color-surface);
+    box-shadow:
+      inset 0 0 0 0.5px var(--color-border),
+      var(--shadow-float);
+    color: var(--color-danger);
+    font-size: var(--text-label);
+    line-height: 1.5;
+    text-align: center;
   }
 
   .note {
