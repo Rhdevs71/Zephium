@@ -21,6 +21,11 @@ overrides:
   "ws@>=8.0.0 <8.23.0": 8.23.1
   # Keep the parser peers and build pipeline on the same patched release.
   postcss: 8.5.28
+  # postcss-html 2.0.1 pins htmlparser2 ^9.1.0, whose domutils 3.2.2 has
+  # high advisories GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr with no
+  # patched 3.x. htmlparser2 12 resolves domutils 4.1.x. Dev-only path
+  # (stylelint customSyntax); drop this when postcss-html moves up.
+  "postcss-html@2.0.1>htmlparser2": 12.0.0
 
 patchedDependencies:
   braces@3.0.3: patches/braces@3.0.3.patch
