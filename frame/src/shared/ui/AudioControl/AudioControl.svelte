@@ -2,7 +2,7 @@
   import { VolumeHighIcon, VolumeOffIcon } from "@hugeicons/core-free-icons";
   import * as m from "$shared/i18n/messages";
   import Icon from "$shared/ui/Icon";
-  type AudioDisplayState = { muted: boolean; can_mute: boolean };
+  type AudioDisplayState = { muted: boolean; audio_only?: boolean; can_mute: boolean };
 
   let {
     audio,
