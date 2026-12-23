@@ -2201,6 +2201,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             launcher_run,
             sidebar_set_width,
             sidebar_set_hidden,
+            chrome_set_layout,
             sidebar_peek,
             sidebar_resize,
             sidebar_resize_guide,
@@ -6384,6 +6385,35 @@ fn sidebar_set_hidden(caller: WebviewWindow, shell: State<'_, Handle>, hidden: b
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     platform::imp::sidebar_hidden(&caller, hidden);
     shell.dispatch(Command::SetSidebarHidden(hidden));
+}
+
+/// Where the chrome stands: sidebar left or right, the classic top tab
+/// strip, and the floating-window margin. Native geometry follows; the
+/// frame only reports the chosen layout.
+#[tauri::command]
+#[specta::specta]
+fn chrome_set_layout(
+    caller: WebviewWindow,
+    shell: State<'_, Handle>,
+    sidebar_right: bool,
+    top_tabs: bool,
+    inset: f64,
+) {
+    if !authorize(&caller, CallerPolicy::Main, "chrome_set_layout") {
+        return;
+    }
+    let inset = zephium_core::layout::clamp_window_inset(inset);
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    platform::imp::sidebar_edge_side(
+        &caller,
+        edge_reach::EdgeSide::from_layout(sidebar_right, top_tabs),
+        inset,
+    );
+    shell.dispatch(Command::SetChromeLayout {
+        sidebar_right,
+        top_tabs,
+        inset,
+    });
 }
 
 /// Brings a hidden sidebar over the page while the pointer wants it, or puts
