@@ -857,6 +857,12 @@ pub fn sidebar_hidden(window: &WebviewWindow, hidden: bool) {
     });
 }
 
+/// The edge the hidden chrome waits at, and its floating margin.
+pub fn sidebar_edge_side(window: &WebviewWindow, side: crate::edge_reach::EdgeSide, inset: f64) {
+    let owner = window.clone();
+    let _ = window.run_on_main_thread(move || sidebar_edge::edge_side(&owner, side, inset));
+}
+
 /// The column is this wide; the hidden sidebar's card stands round it.
 pub fn sidebar_column_width(window: &WebviewWindow, width: f64) {
     let owner = window.clone();
@@ -885,7 +891,14 @@ impl Chrome for ChromeAdapter {
         } else {
             frame.rect.width
         };
-        let page_left = (!frame.fill_width).then_some(frame.rect.x + edge);
+        // A right-hand column leaves the page starting at the left; the
+        // caption reveal then spans the top instead of starting past the
+        // window.
+        let page_left = (!frame.fill_width).then_some(if frame.rect.x > frame.rect.width {
+            0.0
+        } else {
+            frame.rect.x + edge
+        });
         self.window
             .run_on_main_thread(move || caption::set_page_left(&window, page_left))
             .is_ok()
