@@ -197,8 +197,14 @@ fn exec_timeout_kills_and_stderr_captured() {
     let (mut host, kp, id) = paired_host(dir.path(), Box::new(AllowAll));
     host.set_mode(&id, SecurityMode::FullAccess).unwrap();
     let token = session(&mut host, &kp, &id);
-    let mut req = exec_req("echo ke-stderr 1>&2; sleep 5");
-    req.timeout_secs = Some(1);
+    // Shell Auto di Windows adalah PowerShell: sintaks redirect dan sleep
+    // Unix tidak berlaku di sana, dan startup-nya lebih lambat.
+    let mut req = if cfg!(windows) {
+        exec_req("[Console]::Error.WriteLine('ke-stderr'); Start-Sleep -Seconds 10")
+    } else {
+        exec_req("echo ke-stderr 1>&2; sleep 5")
+    };
+    req.timeout_secs = Some(if cfg!(windows) { 3 } else { 1 });
     let poll = host.exec_run(&token, &req).unwrap();
     assert_eq!(poll.status, JobStatus::TimedOut);
     assert!(poll
@@ -214,12 +220,19 @@ fn exec_streaming_poll_write_kill() {
     host.set_mode(&id, SecurityMode::Trusted).unwrap();
     // Mode 3 belum unlock exec: ditolak. Sesudah unlock: jalan.
     let token = session(&mut host, &kp, &id);
-    assert!(host.exec_start(&token, &exec_req("cat")).is_err());
+    // `cat` di PowerShell adalah alias Get-Content, bukan echo stdin.
+    let echo_stdin = if cfg!(windows) {
+        "while ($line = [Console]::In.ReadLine()) { [Console]::Out.WriteLine($line); [Console]::Out.Flush() }"
+    } else {
+        "cat"
+    };
+    assert!(host.exec_start(&token, &exec_req(echo_stdin)).is_err());
     host.unlock_capability(&id, Capability::ExecRun).unwrap();
-    let job = host.exec_start(&token, &exec_req("cat")).unwrap();
+    let job = host.exec_start(&token, &exec_req(echo_stdin)).unwrap();
     host.exec_write(&token, &job, "ping\n").unwrap();
     let mut seen = String::new();
-    for _ in 0..50 {
+    // Startup PowerShell bisa melewati 1 detik; berhenti begitu terlihat.
+    for _ in 0..250 {
         let poll = host.exec_poll(&token, &job, 0).unwrap();
         seen = poll.chunks.iter().map(|c| c.text.as_str()).collect();
         if seen.contains("ping") {
