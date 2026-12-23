@@ -1312,5 +1312,8 @@
   "about_licenses_blocker": "Daftar filter dipakai di bawah CC BY-SA 3.0 dan GPL-3.0; teks lisensi dan pemberitahuannya disertakan dalam aplikasi ini.",
   "ntp_gradient_basunanda": "Basunanda (caping)",
   "ntp_wallpaper_basunanda": "Basunanda (wallpaper)",
-  "look_accent_basunanda": "Aksen Basunanda"
+  "look_accent_basunanda": "Aksen Basunanda",
+  "translate_page": "Terjemahkan halaman ini",
+  "translate_unknown": "Bahasa halaman ini tidak terdeteksi.",
+  "translate_same": "Halaman ini sudah dalam bahasa {to}."
 }
