@@ -104,7 +104,9 @@ dengan API key milikmu sendiri (BYOK) atau model lokal.
   dari konten yang tidak dipercaya.
 - Profil terisolasi; sesi privat memakai partisi ephemeral sendiri.
 - Izin situs, unduhan, dan extension selalu eksplisit dan bisa dicabut.
-- Tidak ada telemetry first-party; tidak ada akun; secret disimpan di vault OS.
+- Tidak ada telemetry first-party; tidak ada akun dan tidak ada sign-in —
+  sesi yang ditinggalkan build lama dihapus saat startup; secret disimpan
+  di vault OS.
 - Update hanya dari channel fork ini, tidak lagi dari upstream.
 
 ## Arah berikutnya

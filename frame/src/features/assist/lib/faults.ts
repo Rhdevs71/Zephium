@@ -19,7 +19,7 @@ function dailyResetTime(now: Date = new Date()): string {
   return new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(next);
 }
 
-const account = (label: string): FaultFix => ({ label, command: "settings.account" });
+const account = (label: string): FaultFix => ({ label, command: "settings.ai" });
 const models = (label: string): FaultFix => ({ label, command: "settings.ai" });
 
 /** Every way a reply can end early, said as the person can act on it. */

@@ -319,18 +319,18 @@
   const faultFix = $derived.by(() => {
     switch (fault) {
       case "hosted_usage":
-        return { label: m.work_fault_fix_plan(), command: "settings.account" };
+        return { label: m.work_fault_fix_plan(), command: "settings.ai" };
       case "plan_required":
       case "free_usage_paused":
-        return { label: m.work_fault_fix_plans(), command: "settings.account" };
+        return { label: m.work_fault_fix_plans(), command: "settings.ai" };
       case "billing_review":
-        return { label: m.work_fault_fix_account(), command: "settings.account" };
+        return { label: m.work_fault_fix_account(), command: "settings.ai" };
       case "daily_limit":
-        return { label: m.work_fault_fix_limit(), command: "settings.account" };
+        return { label: m.work_fault_fix_limit(), command: "settings.ai" };
       case "hosted_paused":
         return { label: m.work_fault_fix_key(), command: "settings.ai" };
       case "signed_out":
-        return { label: m.work_fault_fix_sign_in(), command: "settings.account" };
+        return { label: m.work_fault_fix_sign_in(), command: "settings.ai" };
       case "missing_key":
       case "key_refused":
       case "provider_credit":

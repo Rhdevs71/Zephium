@@ -17,14 +17,6 @@ const MAX_EMAIL_INPUT_BYTES: usize = 320;
 const MAX_SERVER_INPUT_BYTES: usize = 512;
 const MAX_NAME_INPUT_BYTES: usize = 512;
 const MAX_CURSOR_INPUT_BYTES: usize = 256;
-/// When to read an unconfirmed hosted call's receipt again: soon, then after
-/// the service's recovery has had time to settle or refund it.
-const RECEIPT_CHECKS: [std::time::Duration; 3] = [
-    std::time::Duration::from_secs(3),
-    std::time::Duration::from_secs(30),
-    std::time::Duration::from_secs(180),
-];
-
 static SERVICE: OnceLock<Arc<Service>> = OnceLock::new();
 
 #[derive(Clone, Copy, Debug, Serialize, Deserialize, specta::Type, Eq, PartialEq)]
@@ -392,192 +384,34 @@ fn device_label(app: &tauri::AppHandle) -> String {
     format!("Zephium {} · {system}", app.package_info().version)
 }
 
-/// Creates the account service after the app store exists. A session left in
-/// the vault is refreshed in the background.
+/// This build has no Zephium account: no sign-in, no account server, and
+/// no hosted models. A session or cache an older build left behind is
+/// erased locally at startup and never used; Work runs on the person's
+/// own provider keys and local servers only. The account commands stay
+/// registered and answer unavailable, so the frame contract is unchanged
+/// and restoring the account later is a composition change, not a rewrite.
 pub(crate) fn install(app: &tauri::AppHandle) {
-    let service = match Service::new(
+    match Service::new(
         Arc::new(AppSettings),
         Arc::new(SystemVault),
         &device_label(app),
         &app.package_info().version.to_string(),
     ) {
-        Ok(service) => Arc::new(service),
+        Ok(service) => service.purge_local(),
         Err(error) => {
-            write_diagnostic(format_args!("account: install fault={error:?}"));
-            return;
+            write_diagnostic(format_args!("account: purge fault={error:?}"));
         }
-    };
-    let events = app.clone();
-    service.set_observer(Box::new(move || {
-        emit_to_privileged(
-            &events,
-            MAIN_LABEL,
-            "zephium:account-changed",
-            &AccountChanged { version: 1 },
-        );
-        #[cfg(feature = "work-product")]
-        hosted::account_changed();
-    }));
-    if SERVICE.set(service.clone()).is_err() {
-        return;
     }
-    const SCOPED_KEY: &str = "account.vault.scoped";
-    if AppSettings.get(SCOPED_KEY).is_none() && AppSettings.set(SCOPED_KEY.into(), "1".into()) {
-        std::thread::spawn(|| SystemVault.drop_unscoped());
-    }
+    SystemVault.drop_unscoped();
+    // The hosted model catalog an older build cached goes with the account;
+    // without a cloud session this only clears that cache.
     #[cfg(feature = "work-product")]
-    hosted::install(service.clone());
-    // Nobody who has not chosen an account, or another server, is ever
-    // connected to one: the server is asked only once they have.
-    if !contacted(&service) {
-        return;
-    }
-    tauri::async_runtime::spawn(async move {
-        let _ = service.load_config().await;
-        if let Err(error) = service.refresh(true).await {
-            write_diagnostic(format_args!("account: refresh fault={error:?}"));
-        }
-        // A plan change started before the app closed is followed to its end.
-        if service.plan_change_open() {
-            watch_plan_change(service);
-        }
-    });
+    zephium_app::work_models::cloud_session_changed();
 }
 
 /// Whether the person has chosen to involve an account server.
 fn contacted(service: &Service) -> bool {
     service.signed_in() || service.view().custom_server
-}
-
-/// The signed-in account as Work's hosted model provider.
-#[cfg(feature = "work-product")]
-mod hosted {
-    use super::*;
-    use zephium_agentic::lead::{LeadCloudRecord, LeadCredential, LeadSecret, LeadSecretFuture};
-    use zephium_app::work_models::{self, WorkCallSource, WorkCloudSession};
-    use zephium_core::work::model::WorkModelError;
-
-    static SIGNED_IN: AtomicBool = AtomicBool::new(false);
-
-    struct Hosted(Arc<Service>);
-
-    impl WorkCloudSession for Hosted {
-        fn signed_in(&self) -> bool {
-            self.0.signed_in()
-        }
-        fn plan(&self) -> Option<String> {
-            self.0.plan()
-        }
-        fn base(&self) -> String {
-            self.0.origin()
-        }
-        fn credential(&self) -> Arc<dyn LeadCredential> {
-            Arc::new(Bearer(self.0.clone()))
-        }
-        fn sourced(&self, request_id: &str, source: &WorkCallSource) {
-            self.0.record_call_source(
-                request_id,
-                match source {
-                    WorkCallSource::Task { profile, work } => CallSource::Task {
-                        profile: profile.clone(),
-                        work: work.clone(),
-                    },
-                    WorkCallSource::Voice => CallSource::Voice,
-                    WorkCallSource::Page {
-                        conversation,
-                        reply,
-                    } => {
-                        super::super::page_assist::hosted_sourced(request_id, conversation, *reply);
-                        CallSource::Page
-                    }
-                },
-            );
-        }
-        fn recorded(&self, record: LeadCloudRecord) {
-            self.0.usage_changed();
-            let per_credit =
-                |service: &Service| service.view().usage.and_then(|usage| usage.credit_units());
-            let unsettled = record.unsettled();
-            if let (Some(id), zephium_agentic::lead::LeadCloudAccounting::Settled { charged }) =
-                (&record.request_id, &record.accounting)
-            {
-                super::super::page_assist::hosted_charged(
-                    id,
-                    charged.as_deref().and_then(|units| units.parse().ok()),
-                    per_credit(&self.0),
-                );
-            }
-            let Some(id) = record.request_id.filter(|_| unsettled) else {
-                return;
-            };
-            let service = self.0.clone();
-            // Read the receipt; a hosted call is never sent again on its own.
-            tauri::async_runtime::spawn(async move {
-                for wait in RECEIPT_CHECKS {
-                    tokio::time::sleep(wait).await;
-                    match service.confirm_request(&id).await {
-                        Ok(receipt) if receipt.settled() => {
-                            super::super::page_assist::hosted_charged(
-                                &id,
-                                receipt
-                                    .charged
-                                    .as_deref()
-                                    .and_then(|units| units.parse().ok()),
-                                per_credit(&service),
-                            );
-                            return;
-                        }
-                        Err(AccountError::SignedOut | AccountError::NotFound) => return,
-                        _ => {}
-                    }
-                }
-            });
-        }
-    }
-
-    struct Bearer(Arc<Service>);
-
-    impl LeadCredential for Bearer {
-        fn secret(&self) -> LeadSecretFuture<'_> {
-            let service = self.0.clone();
-            Box::pin(async move {
-                // The first read after launch may touch the vault.
-                let token = tokio::task::spawn_blocking(move || service.bearer())
-                    .await
-                    .map_err(|_| WorkModelError::MissingKey)?
-                    .map_err(|_| WorkModelError::MissingKey)?;
-                LeadSecret::new(token.expose().to_owned())
-                    .map(Arc::new)
-                    .map_err(|_| WorkModelError::MissingKey)
-            })
-        }
-
-        fn rejected(&self) {
-            self.0.bearer_refused();
-        }
-    }
-
-    pub(super) fn install(service: Arc<Service>) {
-        SIGNED_IN.store(service.signed_in(), Ordering::Release);
-        work_models::install_cloud_session(Arc::new(Hosted(service)));
-        refresh_catalog();
-    }
-
-    /// Only a sign-in or sign-out changes what the picker offers.
-    pub(super) fn account_changed() {
-        let Some(service) = super::service() else {
-            return;
-        };
-        let now = service.signed_in();
-        if SIGNED_IN.swap(now, Ordering::AcqRel) != now {
-            work_models::cloud_session_changed();
-            refresh_catalog();
-        }
-    }
-
-    fn refresh_catalog() {
-        tauri::async_runtime::spawn(work_models::refresh_cloud_catalog());
-    }
 }
 
 pub(crate) fn service() -> Option<Arc<Service>> {

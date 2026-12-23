@@ -643,7 +643,7 @@ test("signed out where hosted models exist, Zephium AI is one sign-in away", asy
   await page.getByRole("tab", { name: "Zephium AI, sign in to use" }).click();
   await expect.element(page.getByText("hosted models", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Sign in" }).click();
-  expect(native.command).toHaveBeenCalledWith("settings.account");
+  expect(native.command).toHaveBeenCalledWith("settings.ai");
 });
 
 test("the menu says so when no chosen model can search the web", async () => {
@@ -754,7 +754,7 @@ test("a hosted model the plan leaves out names the plan that opens it and leads 
 
   await row.click();
   expect(native.choose).not.toHaveBeenCalled();
-  expect(native.command).toHaveBeenCalledWith("settings.account");
+  expect(native.command).toHaveBeenCalledWith("settings.ai");
 });
 
 test("a model menu opened in a right-to-left layout reads and anchors that way", async () => {

@@ -1,6 +1,5 @@
 <script lang="ts">
   import { onDestroy, onMount, untrack, type Snippet } from "svelte";
-  import { accountFoot, accountSession } from "$domain/account";
   import {
     CheckListIcon,
     Clock01Icon,
@@ -36,12 +35,10 @@
     type Scene,
   } from "$shared/sky";
   import { IS_WINDOWS } from "$shared/platform";
-  import NewTabAccount from "./NewTabAccount.svelte";
 
   let {
     search,
     oncustomize,
-    onaccount,
     ontasks,
     ontime,
   }: {
@@ -49,8 +46,6 @@
     search: Snippet;
     /** Opens this page's settings. */
     oncustomize?: () => void;
-    /** Opens the account in Settings, or straight onto buying credits. */
-    onaccount?: (intent: "account" | "credits") => void;
     /** Opens Tasks. */
     ontasks?: () => void;
     /** Opens Time. */
@@ -65,14 +60,6 @@
   let focusedBefore = $state(0);
 
   let incognito = $derived(tabs.profile()?.kind === "incognito");
-  const account = accountFoot({ private: () => incognito });
-  // The account is in its own pane beside the page's settings, and the
-  // settings keep the corner, so nothing moves when the account is known.
-  let showAccount = $derived(!!onaccount && account.available);
-  let signInWidth = $state(0);
-  let nameWidth = $state(0);
-  // The name beside the picture only where the page is wide enough to spare it.
-  let named = $derived(width >= 1100);
   let profile = $derived(tabs.profile()?.id ?? null);
   // The wallpaper can be changed from the page itself, beside its settings;
   // a private window imports nothing it would have to keep.
@@ -256,15 +243,8 @@
       live = false;
     };
   });
-  // Left to right: the account, the wallpaper, then the page's settings
-  // nearest the corner.
-  let controls = $derived([
-    ...(showAccount
-      ? [account.signedIn ? (nameWidth > 0 ? nameWidth + 48 : 32) : Math.max(32, signInWidth)]
-      : []),
-    ...(showWallpaper ? [32] : []),
-    ...(oncustomize ? [32] : []),
-  ]);
+  // Left to right: the wallpaper, then the page's settings nearest the corner.
+  let controls = $derived([...(showWallpaper ? [32] : []), ...(oncustomize ? [32] : [])]);
   let page = $derived(
     layout(width, height, {
       controls,
@@ -272,7 +252,7 @@
       wordmark: showWordmark,
     }),
   );
-  let wallpaperBox = $derived(showWallpaper ? page.controls[showAccount ? 1 : 0] : undefined);
+  let wallpaperBox = $derived(showWallpaper ? page.controls[0] : undefined);
   // The sky is held quieter behind the name and the time, so they read on
   // cloud as well as on open sky.
   let quiet = $derived.by(() => {
@@ -285,7 +265,7 @@
   const at = ({ x, y, w, h }: Box) => `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
 
   // On Windows the window's controls come down into the page's top corner on
-  // hover; the account and settings step down out of their way meanwhile, with
+  // hover; the controls step down out of their way meanwhile, with
   // the same timing, and back up as they go.
   let caption = $state({ height: 0, duration: 0 });
   $effect(() => {
@@ -382,11 +362,6 @@
       clearTimeout(timer);
       void listening.then((stop) => stop());
     };
-  });
-
-  onMount(() => {
-    void accountSession.retain();
-    return () => accountSession.release();
   });
 
   onMount(() => {
@@ -552,16 +527,6 @@
   {/if}
 
   <!-- In a narrow pane the controls sit above the field. -->
-  {#if showAccount && onaccount && page.controls[0]}
-    <div
-      class="control"
-      style={at(page.controls[0])}
-      style:translate={`0 ${stepDown(page.controls[0])}px`}
-      style:transition-duration={`${caption.duration}ms`}
-    >
-      <NewTabAccount {account} {onaccount} {named} bind:signInWidth bind:nameWidth />
-    </div>
-  {/if}
   {#if wallpaperBox}
     <div
       class="control"
@@ -921,9 +886,8 @@
     --disc-rim: var(--color-border);
   }
 
-  /* White on the sky for the buttons alone: the account's panel opens from
-     inside the disc and keeps the theme's own ink. */
-  .control :global(:is(.ntp-account, .sign-in, .icon-button)) {
+  /* White on the sky for the buttons alone. */
+  .control :global(.icon-button) {
     --color-text: var(--sky-ink);
     --color-muted: var(--sky-ink);
     --color-label-secondary: var(--sky-ink);
