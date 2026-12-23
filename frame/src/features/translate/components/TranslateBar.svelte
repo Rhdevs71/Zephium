@@ -1,33 +1,42 @@
 <script lang="ts">
   import * as m from "$shared/i18n/messages";
   import type { TranslateOffer } from "../lib/detect";
+  import type { TranslateState } from "../lib/controller.svelte";
 
   let {
     offer,
     state,
+    target,
     onaccept,
     ondismiss,
     onrestore,
   }: {
-    offer: TranslateOffer;
-    state: "offer" | "working" | "done" | "error";
+    /** Null when a manual request could not make an offer; `state` then
+     * says why and `target` carries the language copy needs. */
+    offer: TranslateOffer | null;
+    state: TranslateState;
+    target: string;
     onaccept: () => void;
     ondismiss: () => void;
     onrestore: () => void;
   } = $props();
 
   const languageName = (tag: string) =>
-    new Intl.DisplayNames([offer.to], { type: "language" }).of(tag) ?? tag;
+    new Intl.DisplayNames([offer?.to ?? target], { type: "language" }).of(tag) ?? tag;
 </script>
 
 <div class="translate" role="status" aria-live="polite">
   <span class="text">
-    {#if state === "offer"}
+    {#if state === "offer" && offer}
       {m.translate_offer({ from: languageName(offer.from), to: languageName(offer.to) })}
     {:else if state === "working"}
       {m.translate_working()}
-    {:else if state === "done"}
+    {:else if state === "done" && offer}
       {m.translate_done({ to: languageName(offer.to) })}
+    {:else if state === "unknown"}
+      {m.translate_unknown()}
+    {:else if state === "same"}
+      {m.translate_same({ to: languageName(target) })}
     {:else}
       {m.translate_error()}
     {/if}
@@ -38,7 +47,7 @@
   {:else if state === "done"}
     <button type="button" onclick={onrestore}>{m.translate_show_original()}</button>
     <button type="button" onclick={ondismiss}>{m.translate_dismiss()}</button>
-  {:else if state === "error"}
+  {:else if state === "error" || state === "unknown" || state === "same"}
     <button type="button" onclick={ondismiss}>{m.translate_dismiss()}</button>
   {/if}
 </div>
