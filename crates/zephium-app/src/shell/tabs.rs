@@ -107,7 +107,9 @@ impl Default for TabPreferences {
             archive_after: ArchiveAfter::default(),
             after_close: AfterClose::default(),
             switch_to_open: true,
-            automatic_pip: true,
+            // Picture in picture is the person's to start from the tab;
+            // automatic presentation is opt-in in settings.
+            automatic_pip: false,
             start_with_new_tab: true,
             restore_session: true,
             start_with_pages: false,

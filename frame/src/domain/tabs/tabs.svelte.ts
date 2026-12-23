@@ -139,6 +139,12 @@ const onActive = (fn: (id: string) => void) => () => {
 
 /** Mutes or unmutes a tab; the projected tab says what native applied. */
 export const setMuted = (id: string, muted: boolean) => settle(commands.tabSetMuted(id, muted));
+/** Sound without picture for one tab, or the picture back. */
+export const setAudioOnly = (id: string, audioOnly: boolean) =>
+  settle(commands.tabSetAudioOnly(id, audioOnly));
+/** Puts a tab's media in picture in picture by hand, or takes it back. */
+export const togglePictureInPicture = (id: string) =>
+  settle(commands.mediaPlayer(id, { kind: "picture_in_picture" }));
 export const reloadActive = onActive((id) => void commands.tabsReload(id));
 export const backActive = onActive((id) => void commands.tabsBack(id));
 export const forwardActive = onActive((id) => void commands.tabsForward(id));
@@ -201,6 +207,7 @@ function tabMenuContext(id: string, mediaOnly = false): TabMenuContext {
     others: open.some((candidate) => candidate !== id),
     below: at >= 0 && at < open.length - 1,
     muted: tab?.audio?.muted ?? false,
+    audio_only: tab?.audio?.audio_only ?? false,
     capture: tab?.capture?.navigation_id ?? null,
     media_only: mediaOnly,
     can_unload:

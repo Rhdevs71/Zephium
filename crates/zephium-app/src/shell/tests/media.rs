@@ -154,6 +154,46 @@ fn the_player_acts_only_on_the_tab_it_shows() {
 }
 
 #[test]
+fn picture_in_picture_is_offered_by_hand_on_the_tab_in_front() {
+    let (mut shell, engine, _screen, item) = ready();
+    // Nothing reported yet: no offer, and asking is refused.
+    assert_eq!(shell.pip_view(item), None);
+    let refused = shell.operation_media_player(item, MediaPlayerAction::PictureInPicture);
+    assert_eq!(refused.outcome, OperationOutcome::Rejected);
+    report(&mut shell, item, Some(media("1", true)));
+    // The playing tab is in front, so there is no player; the tab row's
+    // own offer is what carries manual picture in picture.
+    assert_eq!(player(&shell), None);
+    assert_eq!(
+        shell.pip_view(item),
+        Some(zephium_ipc::TabPipView { in_pip: false })
+    );
+    let done = shell.operation_media_player(item, MediaPlayerAction::PictureInPicture);
+    assert_eq!(done.outcome, OperationOutcome::Applied);
+    assert!(engine
+        .calls()
+        .contains(&format!("media {item} PictureInPicture")));
+    // Other player actions still belong to the player alone.
+    let pause = shell.operation_media_player(item, MediaPlayerAction::Pause);
+    assert_eq!(pause.outcome, OperationOutcome::Rejected);
+    // In picture in picture the offer stays, marked, and takes it back.
+    let mut in_pip = media("1", true);
+    in_pip.in_pip = true;
+    report(&mut shell, item, Some(in_pip));
+    assert_eq!(
+        shell.pip_view(item),
+        Some(zephium_ipc::TabPipView { in_pip: true })
+    );
+    // Media that cannot take picture in picture offers nothing.
+    let mut plain = media("1", true);
+    plain.can_pip = false;
+    report(&mut shell, item, Some(plain));
+    assert_eq!(shell.pip_view(item), None);
+    report(&mut shell, item, None);
+    assert_eq!(shell.pip_view(item), None);
+}
+
+#[test]
 fn the_player_mutes_its_tab_and_names_what_plays() {
     let (mut shell, engine, screen, item) = ready();
     let mut song = media("1", true);

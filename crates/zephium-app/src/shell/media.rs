@@ -7,7 +7,7 @@ use super::*;
 use zephium_core::item::TabContent;
 use zephium_core::media::MediaSnapshot;
 use zephium_core::ports::engine::MediaAction;
-use zephium_ipc::{MediaPlayerAction, MediaPlayerView};
+use zephium_ipc::{MediaPlayerAction, MediaPlayerView, TabPipView};
 
 /// WebKit reports the picture-in-picture return button itself, so macOS
 /// hears `MediaReturnRequested` and needs no guess. WebView2 exposes no such
@@ -52,6 +52,17 @@ impl Shell {
         }
     }
 
+    /// The tab row's manual picture-in-picture offer, while the page's
+    /// media can take it or already has.
+    pub(super) fn pip_view(&self, id: ItemId) -> Option<TabPipView> {
+        self.media
+            .get(id)
+            .filter(|media| media.can_pip || media.in_pip)
+            .map(|media| TabPipView {
+                in_pip: media.in_pip,
+            })
+    }
+
     pub(super) fn on_media_changed(&mut self, id: ItemId, media: Option<MediaSnapshot>) {
         let live = self
             .items
@@ -73,8 +84,14 @@ impl Shell {
                 self.on_screen(id) && self.window_focused,
             );
         let was_running = self.keeps_running(id);
+        let pip_before = self.pip_view(id);
         if self.media.observe(id, media, std::time::Instant::now()) {
             self.project_media_player();
+        }
+        // The tab row offers picture in picture by hand; only its own
+        // change reprojects the row, not every position report.
+        if self.pip_view(id) != pip_before {
+            self.project_tab(id);
         }
         self.follow_running(id, was_running);
         if returned {
@@ -101,8 +118,12 @@ impl Shell {
     /// The tab closed, or its page went away with its media.
     pub(super) fn forget_tab_media(&mut self, id: ItemId) {
         self.media_pip_exits.remove(&id);
+        let had_pip = self.pip_view(id).is_some();
         if self.media.forget(id) {
             self.project_media_player();
+        }
+        if had_pip {
+            self.project_tab(id);
         }
     }
 
@@ -167,6 +188,7 @@ impl Shell {
             in_pip: media.in_pip,
             muted: tab.audio.muted,
             can_mute: self.engine.can_mute(),
+            audio_only: tab.audio.audio_only,
         };
         Some((view, at))
     }
@@ -230,7 +252,13 @@ impl Shell {
         id: ItemId,
         action: MediaPlayerAction,
     ) -> OperationDisposition {
-        if self.media_player_tab() != Some(id) {
+        // The player acts on the tab it shows. Manual picture in picture
+        // is also the tab row's offer, so any tab in the focused scope
+        // whose media can take it (or already has) may ask.
+        let manual_pip = action == MediaPlayerAction::PictureInPicture
+            && self.item_in_focused_scope(id)
+            && self.pip_view(id).is_some();
+        if self.media_player_tab() != Some(id) && !manual_pip {
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidScope);
         }
         let action = match action {

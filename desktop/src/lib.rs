@@ -2134,6 +2134,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             page_permission_card_host,
             chrome_modal,
             tab_set_muted,
+            tab_set_audio_only,
             media_player,
             site_permissions,
             site_permission_set,
@@ -2739,6 +2740,7 @@ struct TabMenuTarget(std::sync::Mutex<Option<TabMenuArmed>>);
 type TabMenuArmed = (
     ItemId,
     Option<zephium_core::ports::engine::NavigationPresentationId>,
+    bool,
 );
 
 impl TabMenuTarget {
@@ -2746,10 +2748,11 @@ impl TabMenuTarget {
         &self,
         id: ItemId,
         capture: Option<zephium_core::ports::engine::NavigationPresentationId>,
+        audio_only: bool,
     ) -> bool {
         match self.0.lock() {
             Ok(mut slot) => {
-                *slot = Some((id, capture));
+                *slot = Some((id, capture, audio_only));
                 true
             }
             Err(_) => false,
@@ -3537,6 +3540,22 @@ fn tab_set_muted(
     }
     dispatch_with_id(caller.app_handle(), &shell, &id, |id| {
         Command::SetTabMuted { id, muted }
+    })
+}
+
+#[tauri::command]
+#[specta::specta]
+fn tab_set_audio_only(
+    caller: WebviewWindow,
+    shell: State<'_, Handle>,
+    id: String,
+    audio_only: bool,
+) -> zephium_ipc::OperationAdmission {
+    if !authorize(&caller, CallerPolicy::Main, "tab_set_audio_only") {
+        return rejected_operation();
+    }
+    dispatch_with_id(caller.app_handle(), &shell, &id, |id| {
+        Command::SetTabAudioOnly { id, audio_only }
     })
 }
 
@@ -4560,7 +4579,7 @@ fn execute_tab_menu_action(
     let Some(target) = app.try_state::<TabMenuTarget>() else {
         return rejected_operation();
     };
-    let Some((id, capture)) = target.take() else {
+    let Some((id, capture, audio_only)) = target.take() else {
         return rejected_operation();
     };
     if action == "copyLink" {
@@ -4629,6 +4648,14 @@ fn execute_tab_menu_action(
             Command::SetTabMuted {
                 id,
                 muted: action == "mute",
+            },
+        ),
+        "audioOnly" => dispatch_operation(
+            app,
+            &shell,
+            Command::SetTabAudioOnly {
+                id,
+                audio_only: !audio_only,
             },
         ),
         "unkeep" => dispatch_operation(app, &shell, keep(false)),
@@ -5737,7 +5764,7 @@ fn tab_menu_popup(
     let Some(target) = app.try_state::<TabMenuTarget>() else {
         return false;
     };
-    if !target.arm(item, capture) {
+    if !target.arm(item, capture, context.audio_only) {
         return false;
     }
     let Ok(menu) = build_tab_menu(&app, context) else {
@@ -6830,7 +6857,7 @@ const BOOKMARK_MENU_ACTION_IDS: [&str; 6] = [
     "bookmarkmenu.removeFolder",
 ];
 
-const TAB_MENU_ACTION_IDS: [&str; 17] = [
+const TAB_MENU_ACTION_IDS: [&str; 18] = [
     "tabmenu.reload",
     "tabmenu.duplicate",
     "tabmenu.copyLink",
@@ -6848,11 +6875,13 @@ const TAB_MENU_ACTION_IDS: [&str; 17] = [
     "tabmenu.unload",
     "tabmenu.changeIcon",
     "tabmenu.resetIcon",
+    "tabmenu.audioOnly",
 ];
 const TAB_MENU_CLEAR_SITE_DATA: usize = 13;
 const TAB_MENU_UNLOAD: usize = 14;
 const TAB_MENU_CHANGE_ICON: usize = 15;
 const TAB_MENU_RESET_ICON: usize = 16;
+const TAB_MENU_AUDIO_ONLY: usize = 17;
 
 /// What the tab menu can offer for the tab it opens on, as the sidebar sees
 /// it. Only availability: the shell checks every action again.
@@ -6870,6 +6899,8 @@ struct TabMenuContext {
     below: bool,
     /// The person muted this tab.
     muted: bool,
+    /// Sound without picture is on for this tab.
+    audio_only: bool,
     /// The document whose camera or microphone is in use.
     capture: Option<String>,
     /// Only what acts on the page's camera, microphone and sound, for the
@@ -7090,6 +7121,15 @@ fn build_tab_menu(
             .collect();
         return Menu::with_items(handle, &items);
     }
+    let audio_only = item(
+        TAB_MENU_AUDIO_ONLY,
+        if context.audio_only {
+            "Show Video"
+        } else {
+            "Audio Only"
+        },
+        context.page,
+    )?;
     let unload = item(TAB_MENU_UNLOAD, "Unload Tab", context.can_unload)?;
     let second = PredefinedMenuItem::separator(handle)?;
     let close = item(7, "Close Tab", true)?;
@@ -7121,6 +7161,7 @@ fn build_tab_menu(
     if let Some(stop_capture) = &stop_capture {
         items.push(stop_capture);
     }
+    items.push(&audio_only);
     items.push(&unload);
     items.extend([
         &second as &dyn tauri::menu::IsMenuItem<tauri::Wry>,
@@ -9876,7 +9917,8 @@ mod tests {
                 "tabmenu.clearSiteData",
                 "tabmenu.unload",
                 "tabmenu.changeIcon",
-                "tabmenu.resetIcon"
+                "tabmenu.resetIcon",
+                "tabmenu.audioOnly"
             ]
         );
         assert_eq!(
@@ -9900,8 +9942,8 @@ mod tests {
 
         let id = zephium_core::ids::ItemId::generate();
         let document = zephium_core::ports::engine::NavigationPresentationId::from_raw(7);
-        assert!(target.arm(id, Some(document)));
-        assert_eq!(target.take(), Some((id, Some(document))));
+        assert!(target.arm(id, Some(document), true));
+        assert_eq!(target.take(), Some((id, Some(document), true)));
         // A duplicated or delayed menu event cannot replay against a stale tab.
         assert_eq!(target.take(), None);
     }

@@ -47,7 +47,9 @@ const open = ["a", "b", "c", "d"].map((id) =>
   tabFixture({
     id,
     title: `Tab ${id}`,
-    ...(id === "a" || id === "b" ? { audio: { muted: false, can_mute: true } } : {}),
+    ...(id === "a" || id === "b"
+      ? { audio: { muted: false, audio_only: false, can_mute: true } }
+      : {}),
   }),
 );
 

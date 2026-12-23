@@ -263,7 +263,7 @@ describe("preference observation lifecycle", () => {
     native.get.mockResolvedValueOnce(null);
     await preferences.retryRead(key);
     expect(preferences.unread(key)).toBe(false);
-    expect(preferences.value(key)).toBe("true");
+    expect(preferences.value(key)).toBe("false");
     preferences.dispose();
   });
 

@@ -15,6 +15,10 @@ pub const AUDIO_HOLD: Duration = Duration::from_secs(2);
 pub struct TabAudio {
     /// The person muted this tab. Runtime only, never persisted.
     pub muted: bool,
+    /// The person asked for sound without picture: video segments are
+    /// dropped before decode, audio keeps playing. Runtime only; the
+    /// per-site memory lives in the page origin's own storage.
+    pub audio_only: bool,
     audible: bool,
     quiet_since: Option<Instant>,
 }

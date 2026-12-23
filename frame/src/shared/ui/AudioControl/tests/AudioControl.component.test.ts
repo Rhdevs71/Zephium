@@ -5,7 +5,7 @@ import AudioControl from "../AudioControl.svelte";
 test("a playing tab offers mute and asks for the opposite of what it shows", async () => {
   const onToggle = vi.fn();
   const screen = await render(AudioControl, {
-    audio: { muted: false, can_mute: true },
+    audio: { muted: false, audio_only: false, can_mute: true },
     size: 16,
     onToggle,
   });
@@ -19,7 +19,7 @@ test("a playing tab offers mute and asks for the opposite of what it shows", asy
 test("a muted tab says so and offers unmute", async () => {
   const onToggle = vi.fn();
   const screen = await render(AudioControl, {
-    audio: { muted: true, can_mute: true },
+    audio: { muted: true, audio_only: false, can_mute: true },
     size: 16,
     onToggle,
   });
@@ -33,7 +33,7 @@ test("a muted tab says so and offers unmute", async () => {
 
 test("the badge rests on the favicon's corner and the speaker shows only under the pointer", async () => {
   const screen = await render(AudioControl, {
-    audio: { muted: false, can_mute: true },
+    audio: { muted: false, audio_only: false, can_mute: true },
     size: 16,
     offset: 21,
     onToggle: () => {},
@@ -52,7 +52,7 @@ test("the badge rests on the favicon's corner and the speaker shows only under t
 
 test("without engine mute the badge only informs and never takes the pointer", async () => {
   const screen = await render(AudioControl, {
-    audio: { muted: false, can_mute: false },
+    audio: { muted: false, audio_only: false, can_mute: false },
     size: 16,
     onToggle: () => {},
   });
