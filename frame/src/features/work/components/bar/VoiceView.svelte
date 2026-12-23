@@ -82,7 +82,7 @@
       case "plans":
       case "account":
       case "limit":
-        void commands.runCommand("settings.account");
+        void commands.runCommand("settings.ai");
         return cancel();
       case "microphone":
       case "recognition":
