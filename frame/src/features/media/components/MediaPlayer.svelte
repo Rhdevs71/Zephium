@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     Cancel01Icon,
+    MusicNote01Icon,
     PictureInPictureOnIcon,
     VolumeHighIcon,
     VolumeOffIcon,
@@ -193,6 +194,16 @@
               <span class="media-live">{m.media_live()}</span>
             {/if}
             <span class="media-actions">
+              <button
+                type="button"
+                class="media-control media-small"
+                aria-label={m.tab_audio_only()}
+                aria-pressed={player.audio_only}
+                title={m.tab_audio_only()}
+                onclick={() => void tabs.setAudioOnly(player!.tab_id, !player!.audio_only)}
+              >
+                <Icon icon={MusicNote01Icon} size={14} />
+              </button>
               {#if player.can_pip}<button
                   type="button"
                   class="media-control media-small"
