@@ -110,6 +110,45 @@
     radial-gradient(85% 60% at 50% 112%, rgb(234 88 12 / 60%), transparent 64%),
     radial-gradient(65% 50% at 90% 0%, rgb(220 38 38 / 32%), transparent 60%),
     linear-gradient(180deg, #1a0b06 0%, #431708 58%, #6d2a0c 100%);
+  --newtab-wallpaper-senja:
+    radial-gradient(70% 45% at 50% 78%, rgb(255 170 80 / 75%), transparent 62%),
+    radial-gradient(50% 35% at 78% 18%, rgb(209 73 91 / 45%), transparent 60%),
+    linear-gradient(180deg, #2b1035 0%, #6d214f 48%, #c94f30 78%, #2a1408 100%);
+  --newtab-wallpaper-samudra:
+    radial-gradient(80% 50% at 20% 0%, rgb(53 196 181 / 45%), transparent 60%),
+    radial-gradient(60% 40% at 85% 85%, rgb(14 124 134 / 55%), transparent 62%),
+    linear-gradient(165deg, #04202b 0%, #0a4258 55%, #0e7c86 100%);
+  --newtab-wallpaper-rimba:
+    radial-gradient(65% 45% at 75% 12%, rgb(155 197 61 / 40%), transparent 60%),
+    radial-gradient(80% 55% at 15% 95%, rgb(77 124 15 / 50%), transparent 62%),
+    linear-gradient(170deg, #0d1a0a 0%, #1e3a14 55%, #33511c 100%);
+  --newtab-wallpaper-batik:
+    repeating-radial-gradient(
+      circle at 25% 30%,
+      rgb(201 123 74 / 28%) 0 14px,
+      transparent 14px 42px
+    ),
+    repeating-radial-gradient(
+      circle at 78% 72%,
+      rgb(224 168 60 / 22%) 0 18px,
+      transparent 18px 54px
+    ),
+    linear-gradient(160deg, #20140e 0%, #3d2415 55%, #5a3418 100%);
+  --newtab-wallpaper-kucing:
+    radial-gradient(45% 32% at 50% 38%, rgb(242 166 90 / 55%), transparent 64%),
+    radial-gradient(30% 22% at 18% 78%, rgb(224 122 47 / 40%), transparent 62%),
+    radial-gradient(30% 22% at 84% 80%, rgb(224 122 47 / 35%), transparent 62%),
+    linear-gradient(180deg, #241610 0%, #472a18 60%, #6b3d1e 100%);
+  --newtab-wallpaper-anjing:
+    radial-gradient(50% 34% at 72% 30%, rgb(214 164 110 / 55%), transparent 64%),
+    radial-gradient(36% 26% at 16% 82%, rgb(160 110 70 / 45%), transparent 62%),
+    radial-gradient(28% 20% at 88% 84%, rgb(190 60 50 / 30%), transparent 60%),
+    linear-gradient(180deg, #1c1410 0%, #3d2a1c 58%, #5c4028 100%);
+  --newtab-wallpaper-wayang:
+    radial-gradient(60% 42% at 50% 20%, rgb(224 168 60 / 50%), transparent 62%),
+    radial-gradient(44% 34% at 12% 88%, rgb(179 39 30 / 42%), transparent 60%),
+    radial-gradient(44% 34% at 88% 88%, rgb(179 39 30 / 36%), transparent 60%),
+    linear-gradient(180deg, #170d08 0%, #33200f 55%, #54351a 100%);
   --newtab-gradient-figure: rgb(255 255 255 / 12%);
   --newtab-gradient-figure-hover: rgb(255 255 255 / 20%);
   --newtab-gradient-figure-ink: rgb(245 247 250 / 82%);

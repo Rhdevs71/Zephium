@@ -727,6 +727,12 @@ pub fn sidebar_hidden(window: &WebviewWindow, hidden: bool) {
     });
 }
 
+/// The edge the hidden chrome waits at, and its floating margin.
+pub fn sidebar_edge_side(window: &WebviewWindow, side: crate::edge_reach::EdgeSide, inset: f64) {
+    let owner = window.clone();
+    let _ = window.run_on_main_thread(move || sidebar_edge::edge_side(&owner, side, inset));
+}
+
 /// The hidden sidebar's card shows its window controls, or has begun to
 /// leave and takes them at once. A sidebar in view keeps its own.
 pub fn sidebar_card_lights(window: &WebviewWindow, shown: bool) {
@@ -929,11 +935,27 @@ fn set_chrome_frame(view: &WKWebView, frame: ChromeFrame) -> bool {
         return false;
     };
     let h = sv.bounds().size.height;
+    let w = sv.bounds().size.width;
     let r = frame.rect;
-    // Height follows the window; width either follows (fill) or stays fixed
-    // and pinned left. AppKit applies this in the window's own layout pass.
+    // The chrome pins to the edge it stands at: a left column keeps its
+    // width, a right column keeps its width against the right, the top
+    // strip keeps its height across the top, and a floating margin keeps
+    // both. AppKit applies this in the window's own layout pass.
     let mask = if frame.fill_width {
         Mask::ViewWidthSizable | Mask::ViewHeightSizable
+    } else if r.width >= w - 1.0 {
+        // Top strip: full width, fixed height, pinned to the top.
+        Mask::ViewWidthSizable | Mask::ViewMinYMargin
+    } else if r.x > 1.0 && r.x + r.width >= w - 1.0 {
+        Mask::ViewMinXMargin | Mask::ViewHeightSizable
+    } else if r.x > 1.0 || r.y > 1.0 {
+        // Floating inset: margins on every side share the resize.
+        Mask::ViewWidthSizable
+            | Mask::ViewHeightSizable
+            | Mask::ViewMinXMargin
+            | Mask::ViewMaxXMargin
+            | Mask::ViewMinYMargin
+            | Mask::ViewMaxYMargin
     } else {
         Mask::ViewMaxXMargin | Mask::ViewHeightSizable
     };

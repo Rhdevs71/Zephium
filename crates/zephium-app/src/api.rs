@@ -562,6 +562,13 @@ pub enum Command {
     SetSidebarWidth(f64, bool),
     /// The sidebar is put away, the page taking the window, or brought back.
     SetSidebarHidden(bool),
+    /// Where the chrome stands: sidebar left or right, or the classic top
+    /// tab strip, and the floating-window margin in from every edge.
+    SetChromeLayout {
+        sidebar_right: bool,
+        top_tabs: bool,
+        inset: f64,
+    },
     /// A hidden sidebar comes over the page, or goes back beneath it, sliding
     /// as the card does or at once.
     PeekSidebar {

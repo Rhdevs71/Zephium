@@ -27,7 +27,7 @@ const defaults = {
   "ui.newtab-wordmark": "true",
   "ui.newtab-trackers": "true",
   "ui.newtab-focus": "true",
-  "ui.tab-layout": "vertical",
+  "ui.tab-layout": "sidebar",
   "ai.enabled": "true",
   "work.enabled": "true",
   "work.screenshots": "true",
@@ -63,7 +63,7 @@ const defaults = {
   "performance.memory": "balanced",
   "performance.exceptions": "",
   "updates.auto-check": "true",
-  "ui.theme": "zephium",
+  "ui.theme": "basunanda",
   "ui.theme-custom": "",
   "ui.window-tint": "0",
   "ui.font": "system",
@@ -79,6 +79,24 @@ const defaults = {
   "work.favourite-models": "",
   "zoom.default": "100",
   "privacy.smartscreen": "true",
+  "sidebar.width": "240",
+  "sidebar.position": "left",
+  "sidebar.shape": "panel",
+  "sidebar.labels": "both",
+  "sidebar.material": "theme",
+  "sidebar.behavior": "always",
+  "sidebar.icon-size": "medium",
+  "ui.style": "basunanda",
+  "ui.shell-mode": "browser",
+  "ui.cursor": "system",
+  "ui.loading": "cat",
+  "ui.mascot": "auto",
+  "ui.window-inset": "true",
+  "ui.window-inset-margin": "8",
+  "ui.window-inset-radius": "16",
+  "ui.address-position": "sidebar",
+  "ui.fullscreen-style": "full",
+  "ui.chrome-layout": "standard",
 } as const;
 export type PreferenceKey = keyof typeof defaults;
 // WebKitGTK admits 32 requests per context; lazy modules must not lose that race.
@@ -311,7 +329,7 @@ async function reset(keys: PreferenceKey[]): Promise<boolean> {
   return true;
 }
 
-/** Every preference back to how Zephium ships, one validated write at a time. */
+/** Every preference back to how Basunanda ships, one validated write at a time. */
 export function resetAll(): Promise<boolean> {
   return reset(Object.keys(defaults) as PreferenceKey[]);
 }

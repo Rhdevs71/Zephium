@@ -1,0 +1,396 @@
+/* Basunanda identity axes: style packs, sidebar look, shell mode, cursor.
+   Driven by data attributes the appearance domain writes on the root. */
+
+/* Style packs: one shape language per pack, colours stay with the theme. */
+:root[data-style="wayang"] {
+  --radius-row: 4px;
+  --radius-control: 6px;
+  --radius-control-large: 8px;
+  --radius-card: 8px;
+  --radius-panel: 10px;
+  --content-radius: 6px;
+}
+
+:root[data-style="batik"] {
+  --radius-row: 16px;
+  --radius-control: 18px;
+  --radius-card: 24px;
+  --radius-panel: 28px;
+  --content-radius: 20px;
+}
+
+:root[data-style="senja"] {
+  --radius-row: 14px;
+  --radius-control: 999px;
+  --radius-card: 22px;
+  --radius-panel: 26px;
+  --content-radius: 18px;
+}
+
+:root[data-style="samudra"] {
+  --radius-row: 10px;
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-panel: 20px;
+  --content-radius: 14px;
+}
+
+:root[data-style="rimba"] {
+  --radius-row: 8px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 18px;
+  --content-radius: 10px;
+}
+
+:root[data-style="kucing"] {
+  --radius-row: 18px;
+  --radius-control: 999px;
+  --radius-card: 26px;
+  --radius-panel: 30px;
+  --content-radius: 22px;
+}
+
+:root[data-style="anjing"] {
+  --radius-row: 14px;
+  --radius-control: 16px;
+  --radius-card: 20px;
+  --radius-panel: 24px;
+  --content-radius: 16px;
+}
+
+:root[data-style="minimal"] {
+  --radius-row: 2px;
+  --radius-control: 4px;
+  --radius-card: 4px;
+  --radius-panel: 6px;
+  --content-radius: 4px;
+}
+
+/* Sidebar shape. */
+:root[data-sidebar-shape="floating"] .browser-sidebar {
+  margin: 8px 0 8px 8px;
+  border-radius: var(--radius-panel);
+  background: var(--sidebar-card);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 22%);
+}
+
+:root[data-sidebar-shape="pill"] .browser-sidebar {
+  margin: 10px 0 10px 10px;
+  border-radius: 999px;
+  background: var(--sidebar-card);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 20%);
+}
+
+:root[data-sidebar-shape="minimal"] .browser-sidebar {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Sidebar material. */
+:root[data-sidebar-material="glass"] .browser-sidebar {
+  background: color-mix(in srgb, var(--color-chrome) 55%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+:root[data-sidebar-material="solid"] .browser-sidebar {
+  background: var(--color-chrome);
+  backdrop-filter: none;
+}
+
+:root[data-sidebar-material="accent"] .browser-sidebar {
+  background: color-mix(in srgb, var(--color-accent) 16%, var(--color-chrome));
+}
+
+/* Sidebar labels and icon size. */
+:root[data-sidebar-labels="icons"] .browser-sidebar .tab-label,
+:root[data-sidebar-labels="icons"] .browser-sidebar .folder-row > span:first-of-type {
+  opacity: 0;
+}
+
+:root[data-sidebar-labels="text"] .browser-sidebar .tab-open > :first-child,
+:root[data-sidebar-labels="text"] .browser-sidebar .folder-chevron {
+  display: none;
+}
+
+:root[data-sidebar-icon-size="small"] .browser-sidebar {
+  --sidebar-row-text: 12px;
+}
+
+:root[data-sidebar-icon-size="large"] .browser-sidebar {
+  --sidebar-row-text: 15px;
+  --sidebar-row-gap: 8px;
+}
+
+:root[data-sidebar-icon-size="large"] .browser-sidebar svg {
+  width: 20px;
+  height: 20px;
+}
+
+:root[data-sidebar-icon-size="small"] .browser-sidebar svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Sidebar position: frame-drawn surfaces mirror; native geometry mirrors
+   in zephium-core layout (sidebar_right). */
+:root[data-sidebar-position="right"] .shell {
+  flex-direction: row-reverse;
+}
+
+/* App-full: the page takes the window, chrome floats minimal. */
+:root[data-shell-mode="app-full"] .shell {
+  padding: 0;
+}
+
+:root[data-shell-mode="app-full"] .content-pane {
+  border-radius: 0;
+}
+
+:root[data-shell-mode="app-full"] .browser-sidebar {
+  margin: 10px;
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--color-chrome) 72%, transparent);
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 24%);
+}
+
+:root[data-shell-mode="app-full"] .sidebar-head {
+  display: none;
+}
+
+/* Cursors: own vector marks, drawn as data URIs. */
+:root[data-cursor="basunanda"] body,
+:root[data-cursor="basunanda"] body *:not(input, textarea, [contenteditable="true"]) {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M5 3 L19 12 L12 13 L15 20 L12 21 L9 14 L5 18 Z' fill='%23b3271e' stroke='%23f7f0e1' stroke-width='1.5'/%3E%3C/svg%3E")
+      4 3,
+    auto;
+}
+
+:root[data-cursor="paw"] body,
+:root[data-cursor="paw"] body *:not(input, textarea, [contenteditable="true"]) {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='%23e07a2f' stroke='%233b2416' stroke-width='1'%3E%3Cellipse cx='12' cy='16' rx='5' ry='4'/%3E%3Ccircle cx='5' cy='10' r='2.4'/%3E%3Ccircle cx='9.5' cy='6.5' r='2.6'/%3E%3Ccircle cx='14.5' cy='6.5' r='2.6'/%3E%3Ccircle cx='19' cy='10' r='2.4'/%3E%3C/g%3E%3C/svg%3E")
+      12 12,
+    auto;
+}
+
+:root[data-cursor="ring"] body,
+:root[data-cursor="ring"] body *:not(input, textarea, [contenteditable="true"]) {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23e0a83c' stroke-width='2.5'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23b3271e'/%3E%3C/svg%3E")
+      12 12,
+    auto;
+}
+
+:root[data-cursor="dot"] body,
+:root[data-cursor="dot"] body *:not(input, textarea, [contenteditable="true"]) {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='4' fill='%23b3271e' stroke='%23f7f0e1' stroke-width='1.5'/%3E%3C/svg%3E")
+      8 8,
+    auto;
+}
+
+:root[data-sidebar-shape="floating"][data-sidebar-position="right"] .browser-sidebar {
+  margin: 8px 8px 8px 0;
+}
+
+:root[data-sidebar-shape="pill"][data-sidebar-position="right"] .browser-sidebar {
+  margin: 10px 10px 10px 0;
+}
+
+/* Floating inset window: native stands chrome and page in from every
+   edge by the margin (core layout inset), so the frame only keeps its
+   own gutter. On Windows the chrome document fills the window, so its
+   shell carries the margin itself; on macOS the chrome view is already
+   inset natively and the shell must not add it again. */
+:root {
+  --window-inset-margin: 8px;
+  --window-inset-radius: 16px;
+
+  /* Mirrors TOP_STRIP_HEIGHT in zephium-core layout. */
+  --top-strip-height: 104px;
+}
+
+:root[data-window-inset="true"] .content-pane {
+  border-radius: var(--window-inset-radius);
+}
+
+:root[data-window-inset="true"] .shell[data-caption] {
+  padding: calc(var(--window-inset-margin) + 8px);
+}
+
+:root[data-window-inset="false"] .content-pane {
+  border-radius: 0;
+}
+
+/* Address column position: sidebar keeps it in the tab column; left and
+   right pin that column to a side; top and bottom float it as a bar over
+   the page edge. */
+:root[data-address-position="left"] .shell {
+  flex-direction: row;
+}
+
+:root[data-address-position="right"] .shell {
+  flex-direction: row-reverse;
+}
+
+:root[data-address-position="top"] .browser-sidebar form[role="search"],
+:root[data-address-position="bottom"] .browser-sidebar form[role="search"] {
+  position: fixed;
+  left: 50%;
+  z-index: 60;
+  width: min(720px, 62vw);
+  padding: 6px;
+  border-radius: var(--radius-panel);
+  background: color-mix(in srgb, var(--color-chrome) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 24%);
+  translate: -50% 0;
+}
+
+:root[data-address-position="top"] .browser-sidebar form[role="search"] {
+  top: calc(var(--window-inset-margin) + 8px);
+}
+
+:root[data-address-position="bottom"] .browser-sidebar form[role="search"] {
+  bottom: calc(var(--window-inset-margin) + 8px);
+}
+
+/* Chrome layout: where the pieces of the column sit. */
+:root[data-chrome-layout="address-last"] .sidebar-mode-body form[role="search"] {
+  order: 90;
+  margin-top: auto;
+}
+
+:root[data-chrome-layout="head-hidden"] .sidebar-head {
+  display: none;
+}
+
+:root[data-chrome-layout="status-top"] .sidebar-mode-body > :nth-last-child(-n + 4) {
+  order: -1;
+}
+
+/* Classic top tab strip (Brave/Firefox/Chrome) as a layout choice;
+   sidebar tabs stay the Basunanda default. Native gives the strip
+   --top-strip-height across the top and starts the page beneath it, so
+   the drawn strip keeps exactly that height less the shell gutter. */
+:root[data-tab-layout="top"] .shell,
+:root[data-tab-layout="horizontal"] .shell {
+  flex-direction: column;
+}
+
+:root[data-tab-layout="top"][data-sidebar-shape] .browser-sidebar,
+:root[data-tab-layout="horizontal"][data-sidebar-shape] .browser-sidebar {
+  width: 100%;
+  max-width: none;
+  height: calc(var(--top-strip-height) - 8px);
+  min-height: 0;
+  flex: none;
+}
+
+:root[data-tab-layout="top"] .stage-column,
+:root[data-tab-layout="horizontal"] .stage-column {
+  padding-top: 8px;
+  min-height: 0;
+}
+
+:root[data-tab-layout="top"] .sidebar-mode-body,
+:root[data-tab-layout="horizontal"] .sidebar-mode-body {
+  flex-direction: row;
+  align-items: center;
+  overflow: auto hidden;
+}
+
+:root[data-tab-layout="top"] .tab-scroller,
+:root[data-tab-layout="horizontal"] .tab-scroller {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  overflow: auto hidden;
+}
+
+:root[data-tab-layout="top"] .tab-open,
+:root[data-tab-layout="horizontal"] .tab-open {
+  min-width: 140px;
+  max-width: 220px;
+  border-radius: 10px 10px 0 0;
+}
+
+:root[data-tab-layout="top"] .content-pane,
+:root[data-tab-layout="horizontal"] .content-pane {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Hidden in top mode, the strip is a card across the top that slides
+   down over the page, matching the native hidden card. */
+:root[data-tab-layout="top"] .browser-sidebar[data-hidden],
+:root[data-tab-layout="horizontal"] .browser-sidebar[data-hidden] {
+  inset-block: 8px auto;
+  inset-inline: 8px;
+  width: auto;
+  height: var(--top-strip-height);
+  translate: 0 calc(-100% - 24px);
+}
+
+:root[data-tab-layout="top"] .browser-sidebar[data-hidden][data-peek],
+:root[data-tab-layout="horizontal"] .browser-sidebar[data-hidden][data-peek] {
+  translate: 0 0;
+}
+
+/* A right-hand sidebar: the page's own gutter moves to its right edge,
+   where the column stands. */
+:root[data-sidebar-position="right"] .stage-column main {
+  padding-inline: 0 8px;
+}
+
+/* Fullscreen style, only while the window really is fullscreen: full is
+   edge to edge; floating keeps the rounded inset window with the chrome
+   peeking over the page. Native insets the content the same way, so the
+   frame adds the margin only where its document fills the window. */
+:root[data-fullscreen="true"][data-fullscreen-style="full"] .content-pane {
+  border-radius: 0;
+}
+
+:root[data-fullscreen="true"][data-fullscreen-style="floating"] .content-pane {
+  border-radius: var(--window-inset-radius);
+}
+
+:root[data-fullscreen="true"][data-fullscreen-style="floating"] .shell[data-caption] {
+  padding: calc(var(--window-inset-margin) + 8px);
+}
+
+:root[data-fullscreen="true"][data-fullscreen-style="full"] .shell[data-caption] {
+  padding: 8px;
+}
+
+/* Hidden card on the right side waits past the right edge and slides in
+   from there; the peek state is the same one the left card uses. */
+:root[data-sidebar-position="right"] .browser-sidebar[data-hidden] {
+  inset-inline: auto 8px;
+  translate: calc(100% + 24px) 0;
+}
+
+:root[data-sidebar-position="right"] .browser-sidebar[data-hidden][data-peek] {
+  translate: 0 0;
+}
+
+/* Corner mascot: it stands opposite the sidebar so it never sits on the
+   column or its dock, and inside the floating margin when there is one. */
+:root[data-sidebar-position="right"] .pet {
+  right: auto;
+  left: 20px;
+}
+
+:root[data-window-inset="true"] .pet {
+  right: calc(var(--window-inset-margin) + 20px);
+  bottom: calc(var(--window-inset-margin) + 14px);
+}
+
+:root[data-window-inset="true"][data-sidebar-position="right"] .pet {
+  right: auto;
+  left: calc(var(--window-inset-margin) + 20px);
+}

@@ -261,6 +261,7 @@ pub struct Shell {
     mini: mini::MiniState,
     pending_size: Size,
     pending_metrics: layout::Metrics,
+    pending_mode: layout::Mode,
     favicons: FaviconState,
     history: history::HistoryState,
     bookmarks: bookmarks::BookmarkState,
@@ -543,6 +544,7 @@ impl Shell {
             mini: mini::MiniState::default(),
             pending_size: Size::default(),
             pending_metrics: layout::Metrics::default(),
+            pending_mode: layout::Mode::Sidebar,
             favicons: FaviconState::default(),
             history: history::HistoryState::default(),
             bookmarks: bookmarks::BookmarkState::default(),
@@ -1108,6 +1110,37 @@ impl Shell {
                 let _ = self.engine.hint_stage_motion(id, StageMotion::Slide);
                 let _ = self.relayout_with(true);
             }
+            Command::SetChromeLayout {
+                sidebar_right,
+                top_tabs,
+                inset,
+            } => {
+                let mode = if top_tabs {
+                    layout::Mode::Top
+                } else {
+                    layout::Mode::Sidebar
+                };
+                let inset = layout::clamp_window_inset(inset);
+                self.pending_mode = mode;
+                self.pending_metrics.sidebar_right = sidebar_right;
+                self.pending_metrics.inset = inset;
+                let Some(win) = self.windows.focused_mut() else {
+                    return;
+                };
+                if win.mode == mode
+                    && win.metrics.sidebar_right == sidebar_right
+                    && win.metrics.inset == inset
+                {
+                    return;
+                }
+                win.mode = mode;
+                win.metrics.sidebar_right = sidebar_right;
+                win.metrics.inset = inset;
+                // The card the peek raised stands on the old side; lower it
+                // and let the edge watch raise it where it now lives.
+                self.peek_sidebar(false, false);
+                let _ = self.relayout_with(true);
+            }
             Command::PeekSidebar { peek, slide } => {
                 self.peek_sidebar(peek, slide);
             }
@@ -1128,18 +1161,30 @@ impl Shell {
                             let mut metrics = win.metrics;
                             metrics.sidebar_width =
                                 zephium_core::layout::clamp_sidebar_width(width);
-                            let card = layout::hidden_card(win.size, metrics);
-                            return Rect::new(
-                                (card.x + card.width - 2.0).max(card.x),
-                                card.y,
-                                2.0,
-                                card.height,
-                            );
+                            let card = layout::hidden_card(win.size, win.mode, metrics);
+                            // The guide stands on the card's page-side edge.
+                            let x = if win.metrics.sidebar_right {
+                                card.x
+                            } else {
+                                (card.x + card.width - 2.0).max(card.x)
+                            };
+                            return Rect::new(x, card.y, 2.0, card.height);
                         }
                         let padding = win.metrics.padding;
-                        let x = (padding + zephium_core::layout::clamp_sidebar_width(width) - 2.0)
-                            .min((win.size.width - padding - 2.0).max(padding));
-                        Rect::new(x, padding, 2.0, (win.size.height - 2.0 * padding).max(0.0))
+                        let inset = layout::clamp_window_inset(win.metrics.inset);
+                        let column = zephium_core::layout::clamp_sidebar_width(width);
+                        let x = if win.metrics.sidebar_right {
+                            (win.size.width - inset - padding - column).max(inset + padding)
+                        } else {
+                            (inset + padding + column - 2.0)
+                                .min((win.size.width - inset - padding - 2.0).max(inset + padding))
+                        };
+                        Rect::new(
+                            x,
+                            inset + padding,
+                            2.0,
+                            (win.size.height - 2.0 * (inset + padding)).max(0.0),
+                        )
                     });
                     let _ = self.engine.set_resize_guide(win.id, zone);
                 }

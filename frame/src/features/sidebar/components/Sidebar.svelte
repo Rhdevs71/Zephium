@@ -118,10 +118,15 @@
     holdShown(navigating || inWork);
   });
   // Fullscreen gives the page the whole window: the column goes away and
-  // returns on the left-edge peek, unless the person chose to keep it.
+  // returns on the edge peek, unless the person chose to keep it. The
+  // floating fullscreen style always floats the chrome over the page.
   // Work keeps its rail; its canvas is the destination, not a page.
   $effect(() => {
-    const hide = fullscreen() && !inWork && preferences.value("ui.fullscreen-sidebar") !== "keep";
+    const hide =
+      fullscreen() &&
+      !inWork &&
+      (preferences.value("ui.fullscreen-sidebar") !== "keep" ||
+        preferences.value("ui.fullscreen-style") === "floating");
     untrack(() => setFullscreenHidden(hide));
   });
   onDestroy(() => setFullscreenHidden(false));
@@ -393,11 +398,46 @@
       atEdge = event.detail.near;
       overCard = event.detail.over === true;
       if (!away) return;
-      if (atEdge) peek();
+      if (atEdge && preferences.value("sidebar.behavior") !== "hidden") peek();
       else if ((peeking || chromeRaised) && !pointerIn && !overCard) release();
     };
     window.addEventListener("zephium:sidebar-edge", edge);
     return () => window.removeEventListener("zephium:sidebar-edge", edge);
+  });
+  // The pointer can reach the edge while the column is still being covered
+  // (away lags hidden by the slide): that arrival is remembered in atEdge
+  // and honoured the moment the card exists, instead of being dropped and
+  // the card never coming until the pointer leaves and returns.
+  $effect(() => {
+    if (away && atEdge && preferences.value("sidebar.behavior") !== "hidden") untrack(peek);
+  });
+  // Chrome-drawn surfaces (new tab, internal pages) deliver pointer moves
+  // the native edge watch may not see; only the sidebar's own edge counts.
+  $effect(() => {
+    const move = (event: PointerEvent) => {
+      if (!away) return;
+      const margin =
+        preferences.value("ui.window-inset") === "true"
+          ? Math.max(0, Math.min(64, Number(preferences.value("ui.window-inset-margin")) || 0))
+          : 0;
+      const top =
+        preferences.value("ui.tab-layout") === "top" ||
+        preferences.value("ui.tab-layout") === "horizontal";
+      const near = top
+        ? event.clientY <= margin + 10
+        : preferences.value("sidebar.position") === "right"
+          ? event.clientX >= window.innerWidth - margin - 10
+          : event.clientX <= margin + 10;
+      if (near) {
+        atEdge = true;
+        if (preferences.value("sidebar.behavior") !== "hidden") peek();
+      } else if (atEdge && !pointerIn && !overCard) {
+        atEdge = false;
+        if (peeking || chromeRaised) release();
+      }
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
   });
   // A tool opened while the column is put away comes out on the card, and
   // from then on the card keeps its own rules: it stays while the pointer is

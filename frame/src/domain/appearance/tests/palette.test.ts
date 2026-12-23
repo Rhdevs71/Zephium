@@ -71,7 +71,7 @@ describe("theme storage", () => {
 
   it("shares a theme as one pasteable string", () => {
     const shared = encodeShare({ spec: nord, contrast: 64 });
-    expect(shared).toMatch(/^zephium-theme:v1:[A-Za-z0-9_-]+$/);
+    expect(shared).toMatch(/^basunanda-theme:v1:[A-Za-z0-9_-]+$/);
     expect(decodeShare(`  ${shared}\n`)).toEqual({ spec: nord, contrast: 64 });
     const share = (body: string) => `zephium-theme:v1:${btoa(body)}`;
     expect(decodeShare(share(serializeTheme(nord)))).toBeNull();

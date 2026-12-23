@@ -14,6 +14,7 @@
   import { undoReopensTab } from "$shared/lib/keyboard";
   import { newTabImage } from "$session/newtab-background.svelte";
   import SkyLight from "./SkyLight.svelte";
+  import LoadingCat from "./LoadingCat.svelte";
   import RenderBoundary from "$shared/ui/RenderBoundary";
   import { loadClearSiteData, loadSettings } from "$features/settings";
   import { EssentialIconPicker, EssentialTile } from "$features/essentials";
@@ -255,6 +256,15 @@
   let toolPage = $derived(browserPage.toolPage());
   let besideRail = $derived(paneled || toolPage);
   let incognito = $derived(tabs.profile()?.kind === "incognito");
+  // Corner mascot: automatic follows the animal style packs, and a
+  // private window keeps no pet.
+  let mascotVariant = $derived.by(() => {
+    if (incognito) return "none";
+    const choice = preferences.value("ui.mascot");
+    if (choice !== "auto") return choice;
+    const style = preferences.value("ui.style");
+    return style === "kucing" ? "cat" : style === "anjing" ? "dog" : "none";
+  });
   // The column's body settles in only when the environment changes, never on launch.
   let modeSwitched = $state(false);
   let shownMode: boolean | null = null;
@@ -513,6 +523,13 @@
   data-private={incognito || undefined}
 >
   {#if !newTabImage()}<SkyLight shown={skyShown} />{/if}
+  {#if tabs.activeTab()?.loading && preferences.value("ui.loading") !== "none"}<LoadingCat
+      variant={preferences.value("ui.loading")}
+    />{:else if mascotVariant !== "none"}<LoadingCat
+      variant={mascotVariant}
+      mascot
+      label={m.mascot_pet()}
+    />{/if}
   {#if iconPickerTab}<EssentialIconPicker
       tab={iconPickerTab}
       onclose={() => (iconPickerFor = null)}

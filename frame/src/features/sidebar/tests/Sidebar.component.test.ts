@@ -3,6 +3,7 @@ import { cleanup, render } from "vitest-browser-svelte";
 import { userEvent } from "vitest/browser";
 import { flushSync, tick } from "svelte";
 import * as sidebar from "$session/sidebar-mode.svelte";
+import { preferences } from "$domain/preferences";
 import * as attention from "$session/attention.svelte";
 import * as tools from "$session/tools.svelte";
 import { commands } from "$shared/ipc/bindings";
@@ -16,6 +17,7 @@ vi.mock("$shared/platform", () => {
   return { IS_WINDOWS: windows, IS_MAC: !windows };
 });
 const native = vi.hoisted(() => ({
+  position: "left",
   set: vi.fn(async () => ({ accepted: true, operation_id: null })),
   guide: vi.fn(async (_width: number | null) => true),
 }));
@@ -28,7 +30,8 @@ vi.mock("$shared/lib/motion", async (original) => ({
 vi.mock("$shared/ipc/bindings", async () => {
   const { mockBindings } = await import("$shared/testing/bindings");
   return mockBindings({
-    settingGet: async (key) => (key === "sidebar.mode" ? "hidden" : null),
+    settingGet: async (key) =>
+      key === "sidebar.mode" ? "hidden" : key === "sidebar.position" ? native.position : null,
     settingSet: native.set,
     sidebarPeek: async () => {},
     sidebarSetWidth: async () => {},
@@ -302,3 +305,20 @@ describe(IS_WINDOWS ? "Windows" : "macOS", () => {
     expect(native.mock.calls.filter(([raised]) => !raised)).toHaveLength(windows ? 0 : 1);
   });
 });
+
+test.each(["left", "right"])(
+  "a pointer move at the %s window edge brings the card out without a native edge event",
+  async (side) => {
+    native.position = side;
+    await preferences.init();
+    await preferences.set("sidebar.position", side);
+    await sidebar.init();
+    await render(SidebarHost);
+    const aside = document.querySelector<HTMLElement>(".browser-sidebar")!;
+    const clientX = side === "left" ? 2 : window.innerWidth - 2;
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX }));
+    await expect.poll(() => aside.dataset.peek).toBe("true");
+    await preferences.set("sidebar.position", "left");
+    native.position = "left";
+  },
+);

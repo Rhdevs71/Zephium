@@ -67,7 +67,7 @@ export const customizationKeys = Object.keys(fields) as CustomizationKey[];
  *  stored or projected value at a time. */
 export function customize(key: CustomizationKey, value: string) {
   const next: Customization = customization ?? {
-    theme: "zephium",
+    theme: "basunanda",
     custom: "",
     level: String(DEFAULT_CONTRAST),
     contrast: false,
@@ -112,6 +112,12 @@ function render() {
   root.setAttribute("data-font", customization.font);
   root.setAttribute("data-font-size", customization.fontSize);
   root.setAttribute("data-code-font", customization.codeFont);
+}
+
+/** Basunanda identity axes: style pack, shell mode, sidebar look, cursor. */
+export function applyIdentity(axes: Record<string, string>) {
+  const root = document.documentElement;
+  for (const [name, value] of Object.entries(axes)) root.setAttribute(name, value);
 }
 
 export function applyLayout(axes: {
