@@ -17,6 +17,39 @@ describe("detectPageLanguage", () => {
     expect(detectPageLanguage("fr", "Bonjour")).toBe("fr");
     expect(detectPageLanguage(null, "Bonjour")).toBeNull();
   });
+  it("detects label-heavy English without a declared tag", () => {
+    // Test-tool pages are mostly short noun phrases; stopwords dilute
+    // below the prose ratio but still lead clearly in absolute terms.
+    const labels =
+      "Cosmetic filtering Banner advertisements Pop-up windows Video advertisements " +
+      "Social widgets Tracking scripts Analytics trackers Error tracking " +
+      "Fingerprinting scripts Cryptomining scripts Push notifications Cookie banners " +
+      "Newsletter popups Sponsored content Native advertising Sidebar widgets " +
+      "Header banners Footer banners Interstitial screens Autoplay media ";
+    const sample =
+      "Adblock test results Your score and protection summary " +
+      labels.repeat(8) +
+      "If ads are still visible your blocker is not working when you reload " +
+      "this page and check the settings for more filters";
+    expect(detectPageLanguage(null, sample)).toBe("en");
+  });
+  it("does not pull label-heavy Indonesian toward English", () => {
+    const labels =
+      "Penyaringan kosmetik Iklan spanduk Jendela pop-up Iklan video Widget sosial " +
+      "Skrip pelacak Pelacak analitik Pelacakan kesalahan Skrip sidik jari " +
+      "Skrip penambangan kripto Notifikasi dorong Spanduk kue Buletin pop-up " +
+      "Konten bersponsor Iklan asli Widget bilah samping Spanduk tajuk Spanduk kaki " +
+      "Layar perantara Media putar otomatis ";
+    const sample =
+      "Hasil pengujian pemblokir iklan Skor anda dan ringkasan perlindungan " +
+      labels.repeat(8) +
+      "Jika iklan masih terlihat pemblokir anda tidak bekerja saat anda memuat " +
+      "ulang halaman ini dan memeriksa pengaturan untuk filter lainnya";
+    expect(detectPageLanguage(null, sample)).toBe("id");
+  });
+  it("accepts the og:locale declared form", () => {
+    expect(detectPageLanguage("en_US", "Adblock test")).toBe("en");
+  });
   it("detects scripts", () => {
     expect(detectPageLanguage(null, "これはテストですこれはテストです")).toBe("ja");
   });
