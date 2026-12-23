@@ -175,7 +175,7 @@ test("a hosted take refused for its plan opens the account, not a retry", async 
     .element(page.getByRole("alert"))
     .toHaveTextContent("Dictation needs a different Zephium plan.");
   await page.getByRole("button", { name: "See plans" }).click();
-  expect(native.run).toHaveBeenCalledWith("settings.account");
+  expect(native.run).toHaveBeenCalledWith("settings.ai");
   await screen.unmount();
 });
 
