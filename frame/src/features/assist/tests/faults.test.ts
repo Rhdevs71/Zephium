@@ -7,7 +7,7 @@ const model = (fault: WorkModelFaultV1, retry_after_ms: number | null = null) =>
 
 test("out of credits sends the person to buy more, not to retry", () => {
   const view = model("hosted_usage");
-  expect(view.fix?.command).toBe("settings.account");
+  expect(view.fix?.command).toBe("settings.ai");
   expect(view.retry).toBe("no");
 });
 
@@ -26,7 +26,7 @@ test("a request over the provider plan's per-minute limit is not retried", () =>
 });
 
 test("a plan a model needs and the daily limit point at the account", () => {
-  expect(model("plan_required").fix?.command).toBe("settings.account");
+  expect(model("plan_required").fix?.command).toBe("settings.ai");
   expect(model("daily_limit").message).toContain("resets");
 });
 
