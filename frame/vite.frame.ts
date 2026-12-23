@@ -89,6 +89,16 @@ export function frameConfig(pages: readonly Page[]): UserConfig {
                 tags: ["$initial"],
               },
               {
+                // Small browser-only helpers that lazy destinations also
+                // import. Left alone each is its own startup request; merged
+                // they cost lazy destinations nothing, because every one of
+                // them opens from the browser page that already loaded this
+                // chunk. Panel and mini import none of these.
+                name: "browser-shared",
+                test: /[\\/]src[\\/](?:shared[\\/](?:ui[\\/](?:SegmentedControl|IconButton|LazyView)[\\/]|lib[\\/](?:accelerator|search-shortcuts|icon-look)\.ts)|features[\\/](?:bookmarks[\\/]lib[\\/](?:compose|reveal)\.svelte\.ts|tabs[\\/](?:lib[\\/]space-look\.ts|components[\\/]space-hue\.css)))/u,
+                tags: ["$initial"],
+              },
+              {
                 name: "chrome-shared",
                 priority: 2,
                 // Preferences are read by lazy destinations too; kept here they
