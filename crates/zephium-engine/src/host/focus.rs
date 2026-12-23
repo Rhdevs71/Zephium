@@ -44,6 +44,16 @@ impl EngineHost {
         }
     }
 
+    /// Sound without picture for this document; the document remembers it
+    /// for its site, so later documents start that way on their own.
+    pub(crate) fn set_audio_only(&self, id: ItemId, audio_only: bool) {
+        if let Some(view) = self.views.get(&id) {
+            let _ = view.evaluate_script(&format!(
+                "globalThis.__zephium_audio_only_v1__?.set({audio_only})"
+            ));
+        }
+    }
+
     /// The person's mute for this view; it holds across its navigations.
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub(crate) fn set_muted(&self, id: ItemId, muted: bool) {

@@ -696,6 +696,104 @@ const BACKGROUND_MEDIA_HOLD_JS: &str = r#"(() => {
   }, true);
 })();"#;
 
+// Sound without picture, for listening to music or a talk: the video half
+// of adaptive playback is dropped before it reaches the decoder instead of
+// merely hidden. Video SourceBuffers swallow their segments (firing the
+// update events the player waits for), video segment fetches answer empty
+// so the bytes never cross the network, video tracks are deselected, and
+// the element itself is hidden so nothing composites. Audio buffers,
+// audio fetches, and playback position are untouched. The choice is
+// remembered per origin in the site's own storage, so the next document
+// on that site starts this way; private partitions forget with the
+// session. Turning it off restores tracks and visibility at once; the
+// player refills video from the next segment it requests.
+pub(crate) const AUDIO_ONLY_JS: &str = r#"(() => {
+  'use strict';
+  if (globalThis.__zephium_audio_only_v1__) return;
+  const KEY = 'zephium-audio-only';
+  let enabled = false;
+  try { enabled = localStorage.getItem(KEY) === '1'; } catch (_) {}
+  let hooked = false;
+  const videoBuffers = new WeakSet();
+  const isVideoSegment = url => {
+    try {
+      const text = String(url);
+      return /[?&]mime=(video|video%2F)/i.test(text) || /mime%3Dvideo/i.test(text);
+    } catch (_) { return false; }
+  };
+  const applyToVideos = () => {
+    for (const video of document.querySelectorAll('video')) {
+      try {
+        if (video.videoTracks) {
+          for (const track of video.videoTracks) track.selected = !enabled;
+        }
+      } catch (_) {}
+      video.style.visibility = enabled ? 'hidden' : '';
+    }
+    if (enabled && document.pictureInPictureElement) {
+      document.exitPictureInPicture?.().catch(() => {});
+    }
+  };
+  const hook = () => {
+    if (hooked) return;
+    hooked = true;
+    const mediaSource = globalThis.MediaSource?.prototype;
+    const sourceBuffer = globalThis.SourceBuffer?.prototype;
+    if (mediaSource && sourceBuffer) {
+      const addSourceBuffer = mediaSource.addSourceBuffer;
+      mediaSource.addSourceBuffer = function (type) {
+        const buffer = Reflect.apply(addSourceBuffer, this, [type]);
+        if (/^video\//i.test(String(type))) videoBuffers.add(buffer);
+        return buffer;
+      };
+      const appendBuffer = sourceBuffer.appendBuffer;
+      sourceBuffer.appendBuffer = function (data) {
+        if (enabled && videoBuffers.has(this)) {
+          queueMicrotask(() => {
+            for (const name of ['updatestart', 'update', 'updateend']) {
+              try { this.dispatchEvent(new Event(name)); } catch (_) {}
+            }
+          });
+          return;
+        }
+        return Reflect.apply(appendBuffer, this, [data]);
+      };
+    }
+    if (typeof globalThis.fetch === 'function') {
+      const fetch = globalThis.fetch;
+      globalThis.fetch = function (input, init) {
+        const url = typeof input === 'string' ? input : input?.url;
+        if (enabled && url && isVideoSegment(url)) {
+          return Promise.resolve(new Response(new ArrayBuffer(0), {status: 200}));
+        }
+        return Reflect.apply(fetch, this, [input, init]);
+      };
+    }
+    new MutationObserver(() => { if (enabled) applyToVideos(); })
+      .observe(document.documentElement, {childList: true, subtree: true});
+  };
+  const set = next => {
+    enabled = !!next;
+    try {
+      if (enabled) localStorage.setItem(KEY, '1');
+      else localStorage.removeItem(KEY);
+    } catch (_) {}
+    if (enabled) hook();
+    applyToVideos();
+  };
+  Object.defineProperty(globalThis, '__zephium_audio_only_v1__', {
+    value: Object.freeze({set, get enabled() { return enabled; }}),
+  });
+  if (enabled) {
+    hook();
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', applyToVideos, {once: true});
+    } else {
+      applyToVideos();
+    }
+  }
+})();"#;
+
 fn style_script(style: &UserStyle) -> UserScript {
     // WebView2 runs document-start scripts before <html> exists; WebKit does
     // not. The observer path injects the instant the root appears.
@@ -750,10 +848,15 @@ struct ProtectedScriptSpec {
 }
 
 const PROTECTED_SCRIPT_SPECS: [ProtectedScriptSpec;
-    4 + cfg!(not(target_os = "macos")) as usize + 2 * cfg!(target_os = "windows") as usize] = [
+    5 + cfg!(not(target_os = "macos")) as usize + 2 * cfg!(target_os = "windows") as usize] = [
     ProtectedScriptSpec {
         id: 8,
         source: BACKGROUND_MEDIA_HOLD_JS,
+        all_frames: true,
+    },
+    ProtectedScriptSpec {
+        id: 9,
+        source: AUDIO_ONLY_JS,
         all_frames: true,
     },
     ProtectedScriptSpec {
@@ -1260,6 +1363,90 @@ function fixture(capabilities = true) {
         } else {
             assert!(guard.is_none());
         }
+    }
+
+    #[test]
+    fn audio_only_drops_video_segments_and_restores() {
+        let scripts =
+            UserContentRegistry::default().scripts_for(Partition::Persistent(ProfileId::from(17)));
+        let audio_only = scripts
+            .iter()
+            .find(|script| script.source.as_ref() == AUDIO_ONLY_JS)
+            .expect("content installs the audio-only script");
+        assert_eq!(audio_only.run_at, RunAt::DocumentStart);
+        assert!(audio_only.all_frames);
+
+        let output = std::process::Command::new("node")
+            .arg("-e")
+            .arg(
+                r#"
+const assert = require('node:assert');
+const store = new Map();
+globalThis.localStorage = {
+  getItem: k => store.get(k) ?? null,
+  setItem: (k, v) => store.set(k, v),
+  removeItem: k => store.delete(k),
+};
+class SourceBuffer extends EventTarget {
+  constructor() { super(); this.appended = 0; }
+  appendBuffer() { this.appended++; }
+}
+globalThis.SourceBuffer = SourceBuffer;
+globalThis.MediaSource = class {
+  addSourceBuffer(type) { const buffer = new SourceBuffer(); buffer.type = type; return buffer; }
+};
+const fetched = [];
+globalThis.fetch = async url => { fetched.push(String(url)); return new Response('x'); };
+const video = {style: {}, videoTracks: [{selected: true}]};
+globalThis.document = {
+  readyState: 'complete',
+  pictureInPictureElement: null,
+  querySelectorAll: () => [video],
+  documentElement: {},
+  addEventListener() {},
+};
+globalThis.MutationObserver = class { observe() {} };
+eval(process.argv[1]);
+const api = globalThis.__zephium_audio_only_v1__;
+assert.equal(api.enabled, false);
+api.set(true);
+assert.equal(store.get('zephium-audio-only'), '1');
+assert.equal(video.style.visibility, 'hidden');
+assert.equal(video.videoTracks[0].selected, false);
+const mediaSource = new MediaSource();
+const videoBuffer = mediaSource.addSourceBuffer('video/mp4');
+const audioBuffer = mediaSource.addSourceBuffer('audio/mp4');
+let ended = 0;
+videoBuffer.addEventListener('updateend', () => ended++);
+videoBuffer.appendBuffer(new Uint8Array(10));
+audioBuffer.appendBuffer(new Uint8Array(10));
+assert.equal(videoBuffer.appended, 0);
+assert.equal(audioBuffer.appended, 1);
+(async () => {
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(ended, 1);
+  const blocked = await fetch('https://media.example/videoplayback?mime=video%2Fmp4');
+  assert.equal((await blocked.arrayBuffer()).byteLength, 0);
+  await fetch('https://media.example/videoplayback?mime=audio%2Fmp4');
+  assert.equal(fetched.length, 1);
+  api.set(false);
+  assert.equal(store.has('zephium-audio-only'), false);
+  assert.equal(video.style.visibility, '');
+  assert.equal(video.videoTracks[0].selected, true);
+  videoBuffer.appendBuffer(new Uint8Array(10));
+  assert.equal(videoBuffer.appended, 1);
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"#,
+            )
+            .arg(AUDIO_ONLY_JS)
+            .output()
+            .expect("Node runs the audio-only regression");
+        assert!(
+            output.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
     }
 
     #[test]
