@@ -509,10 +509,14 @@ impl Shell {
     ) -> TabView {
         let mut view = tab_view(id, tab, icon, self.next_projection_revision());
         view.zoom = self.zoom_view(id, tab);
-        view.audio = (tab.audio.muted || tab.audio.shown()).then(|| zephium_ipc::TabAudioView {
-            muted: tab.audio.muted,
-            can_mute: self.engine.can_mute(),
+        view.audio = (tab.audio.muted || tab.audio.audio_only || tab.audio.shown()).then(|| {
+            zephium_ipc::TabAudioView {
+                muted: tab.audio.muted,
+                audio_only: tab.audio.audio_only,
+                can_mute: self.engine.can_mute(),
+            }
         });
+        view.pip = self.pip_view(id);
         if self.crash.presentations.contains(&id) && view.failure.is_none() {
             view.failure = view.url.clone().map(|url| zephium_ipc::TabFailure {
                 url,
@@ -883,5 +887,6 @@ fn tab_view(
         ),
         zoom: None,
         audio: None,
+        pip: None,
     }
 }
