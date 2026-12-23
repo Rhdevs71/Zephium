@@ -17,7 +17,7 @@ const MAX_STATE: u64 = 64 * 1024;
 const MAX_OBJECTS: usize = 32;
 const DAY: u64 = 24 * 60 * 60;
 const HOUR: u64 = 60 * 60;
-const SCHEMA: u32 = 3;
+const SCHEMA: u32 = 5;
 
 /// What a valid copy of one official list looks like, and how often to check it.
 struct Spec {
@@ -29,6 +29,8 @@ struct Spec {
     min_rules: u64,
     /// Lists without a version number are versioned by their modification date.
     dated: bool,
+    /// AdGuard lists carry an ISO `TimeUpdated` instead of a numeric version.
+    time_updated: bool,
     /// Lists that legitimately shrink a lot between updates skip this guard.
     halving_guard: bool,
     /// Checked as often as the list's `Expires` header asks, within bounds.
@@ -48,6 +50,7 @@ fn spec(filter: OfficialFilter) -> Spec {
             min_bytes: 256 * 1024,
             min_rules: 1000,
             dated: false,
+            time_updated: false,
             halving_guard: true,
             follows_expires: false,
         },
@@ -58,6 +61,7 @@ fn spec(filter: OfficialFilter) -> Spec {
             min_bytes: 128 * 1024,
             min_rules: 1000,
             dated: true,
+            time_updated: false,
             halving_guard: true,
             follows_expires: false,
         },
@@ -68,6 +72,7 @@ fn spec(filter: OfficialFilter) -> Spec {
             min_bytes: 8 * 1024,
             min_rules: 50,
             dated: true,
+            time_updated: false,
             halving_guard: false,
             follows_expires: true,
         },
@@ -101,6 +106,26 @@ fn spec(filter: OfficialFilter) -> Spec {
             32 * 1024,
             1000,
         ),
+        OfficialFilter::AdguardMobile => {
+            adguard("! Title: AdGuard Mobile Ads filter", 128 * 1024, 1000)
+        }
+        OfficialFilter::AdguardSocial => {
+            adguard("! Title: AdGuard Social Media filter", 256 * 1024, 1000)
+        }
+        OfficialFilter::AdguardCookieNotices => {
+            adguard("! Title: AdGuard Cookie Notices filter", 256 * 1024, 1000)
+        }
+        OfficialFilter::HageziAmazon => hagezi("! Title: HaGeZi's Amazon Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziApple => hagezi("! Title: HaGeZi's Apple Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziHuawei => hagezi("! Title: HaGeZi's Huawei Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziLgWebos => hagezi("! Title: HaGeZi's LG webOS Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziOppoRealme => hagezi("! Title: HaGeZi's OPPO & Realme Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziRoku => hagezi("! Title: HaGeZi's Roku Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziSamsung => hagezi("! Title: HaGeZi's Samsung Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziTiktok => hagezi("! Title: HaGeZi's TikTok Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziVivo => hagezi("! Title: HaGeZi's Vivo Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziWinoffice => hagezi("! Title: HaGeZi's Microsoft Tracker - blocks built-in trackers from devices, apps, and OSes!"),
+        OfficialFilter::HageziXiaomi => hagezi("! Title: HaGeZi's Xiaomi Tracker - blocks built-in trackers from devices, apps, and OSes!"),
     }
 }
 
@@ -120,6 +145,38 @@ const fn uassets(
         min_bytes,
         min_rules,
         dated: true,
+        time_updated: false,
+        halving_guard: true,
+        follows_expires: false,
+    }
+}
+
+/// One of HaGeZi's native tracker lists, versioned by its modification
+/// date. They are small: a few hundred built-in tracker hosts each.
+const fn hagezi(title: &'static str) -> Spec {
+    Spec {
+        title,
+        homepage: Some("! Homepage: https://github.com/hagezi/dns-blocklists"),
+        adblock_header: true,
+        min_bytes: 1024,
+        min_rules: 20,
+        dated: true,
+        time_updated: false,
+        halving_guard: true,
+        follows_expires: false,
+    }
+}
+
+/// One of AdGuard's lists, versioned by its ISO `TimeUpdated` header.
+const fn adguard(title: &'static str, min_bytes: usize, min_rules: u64) -> Spec {
+    Spec {
+        title,
+        homepage: Some("! Homepage: https://github.com/AdguardTeam/AdGuardFilters"),
+        adblock_header: true,
+        min_bytes,
+        min_rules,
+        dated: false,
+        time_updated: true,
         halving_guard: true,
         follows_expires: false,
     }
@@ -356,19 +413,56 @@ const SCHEMA_2_LISTS: [OfficialFilter; 4] = [
     OfficialFilter::UblockQuickFixes,
 ];
 
-/// A schema-2 record, from before uBlock Origin's other lists: every list it
-/// downloaded that still verifies is kept for reuse, and every list is due now.
-/// Its packages lack five of the lists, so none is current and the bundled
-/// seed stays in use until a refresh commits. Its uBlock filters came from
-/// `filters.txt` without its includes, a smaller list than `filters.min.txt`,
-/// so that copy is never reused. A list's rejected copy stays rejected until
-/// that list is checked past it.
-fn migrate_lists(old: Record, now: u64, intact: impl Fn(&Source) -> bool) -> Record {
+/// The lists a schema-3 record's schedule is in, in its order: every list
+/// before AdGuard's mobile, social and cookie-notice lists were added.
+const SCHEMA_3_LISTS: [OfficialFilter; 9] = [
+    OfficialFilter::EasyList,
+    OfficialFilter::EasyPrivacy,
+    OfficialFilter::UblockFilters,
+    OfficialFilter::UblockQuickFixes,
+    OfficialFilter::UblockLinkShorteners,
+    OfficialFilter::UblockPrivacy,
+    OfficialFilter::UblockResourceAbuse,
+    OfficialFilter::UblockUnbreak,
+    OfficialFilter::UblockBadware,
+];
+
+/// The lists a schema-4 record's schedule is in, in its order: every list
+/// before HaGeZi's native tracker lists were added.
+const SCHEMA_4_LISTS: [OfficialFilter; 12] = [
+    OfficialFilter::EasyList,
+    OfficialFilter::EasyPrivacy,
+    OfficialFilter::UblockFilters,
+    OfficialFilter::UblockQuickFixes,
+    OfficialFilter::UblockLinkShorteners,
+    OfficialFilter::UblockPrivacy,
+    OfficialFilter::UblockResourceAbuse,
+    OfficialFilter::UblockUnbreak,
+    OfficialFilter::UblockBadware,
+    OfficialFilter::AdguardMobile,
+    OfficialFilter::AdguardSocial,
+    OfficialFilter::AdguardCookieNotices,
+];
+
+/// A record from before some official lists existed: every list it
+/// downloaded that still verifies is kept for reuse, and every list is due
+/// now. Its packages lack the new lists, so none is current and the bundled
+/// seed stays in use until a refresh commits. A schema-2 record's uBlock
+/// filters came from `filters.txt` without its includes, a smaller list than
+/// `filters.min.txt`, so that copy is never reused. A list's rejected copy
+/// stays rejected until that list is checked past it.
+fn migrate_lists(
+    old: Record,
+    lists: &[OfficialFilter],
+    now: u64,
+    intact: impl Fn(&Source) -> bool,
+) -> Record {
+    let schema_2 = old.schema == 2;
     let mut record = Record::fresh(old.highest_revision, now);
     record.jitter = old.jitter;
     record.attempted = old.attempted;
     record.verification = old.verification;
-    for (filter, schedule) in SCHEMA_2_LISTS.iter().zip(&old.schedule) {
+    for (filter, schedule) in lists.iter().zip(&old.schedule) {
         if let Some(index) = OfficialFilter::ALL.iter().position(|known| known == filter) {
             record.schedule[index].rejected = schedule.rejected;
         }
@@ -379,7 +473,8 @@ fn migrate_lists(old: Record, now: u64, intact: impl Fn(&Source) -> bool) -> Rec
         .flat_map(|package| package.sources)
         .chain(old.retained)
     {
-        if filter_for(&source.id).is_some_and(|filter| filter != OfficialFilter::UblockFilters)
+        if filter_for(&source.id)
+            .is_some_and(|filter| !schema_2 || filter != OfficialFilter::UblockFilters)
             && !record.retained.iter().any(|kept| kept.id == source.id)
             && intact(&source)
         {
@@ -442,7 +537,21 @@ impl OfficialStore {
             let bytes = read_bounded_regular(path, MAX_STATE)?;
             let (record, migrated) = match serde_json::from_slice::<Record>(&bytes) {
                 Ok(record) if record.schema == 2 => (
-                    migrate_lists(record, now, |source| source_intact(&root, source)),
+                    migrate_lists(record, &SCHEMA_2_LISTS, now, |source| {
+                        source_intact(&root, source)
+                    }),
+                    true,
+                ),
+                Ok(record) if record.schema == 3 => (
+                    migrate_lists(record, &SCHEMA_3_LISTS, now, |source| {
+                        source_intact(&root, source)
+                    }),
+                    true,
+                ),
+                Ok(record) if record.schema == 4 => (
+                    migrate_lists(record, &SCHEMA_4_LISTS, now, |source| {
+                        source_intact(&root, source)
+                    }),
                     true,
                 ),
                 Ok(record) => (record, false),
@@ -799,7 +908,13 @@ fn validate_source(filter: OfficialFilter, text: &str) -> Result<(String, u64, u
         || (spec.adblock_header
             && !matches!(
                 text.lines().next(),
-                Some("[Adblock Plus 1.1]" | "[Adblock Plus 2.0]")
+                Some(
+                    "[Adblock Plus]"
+                        | "[Adblock Plus 1.1]"
+                        | "[Adblock Plus 2.0]"
+                        | "![Adblock Plus 1.1]"
+                        | "![Adblock Plus 2.0]"
+                )
             ))
         || text.contains('\0')
     {
@@ -813,6 +928,8 @@ fn validate_source(filter: OfficialFilter, text: &str) -> Result<(String, u64, u
     let version = if spec.dated {
         field("! Last modified: ")
             .and_then(zephium_update_transport::official_filters::version_from_date)
+    } else if spec.time_updated {
+        field("! TimeUpdated: ").and_then(version_from_time_updated)
     } else {
         field("! Version: ")
             .filter(|s| s.len() == 12 && s.bytes().all(|b| b.is_ascii_digit()))
@@ -836,6 +953,51 @@ fn validate_source(filter: OfficialFilter, text: &str) -> Result<(String, u64, u
     };
     Ok((version, rules, interval))
 }
+/// An AdGuard ISO `TimeUpdated` (`2026-12-23T06:13:01+00:00`) as a 12-digit
+/// UTC version (`YYYYMMDDHHMM`). Only the UTC form AdGuard publishes is
+/// accepted; the offset must be `+00:00`.
+fn version_from_time_updated(value: &str) -> Option<String> {
+    let bytes = value.as_bytes();
+    if bytes.len() != 25
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+        || &value[19..] != "+00:00"
+    {
+        return None;
+    }
+    let digits = |range: std::ops::Range<usize>| {
+        value[range.clone()]
+            .bytes()
+            .all(|b| b.is_ascii_digit())
+            .then(|| &value[range])
+    };
+    let (year, month, day, hour, minute, second) = (
+        digits(0..4)?,
+        digits(5..7)?,
+        digits(8..10)?,
+        digits(11..13)?,
+        digits(14..16)?,
+        digits(17..19)?,
+    );
+    let month_n: u32 = month.parse().ok()?;
+    let day_n: u32 = day.parse().ok()?;
+    let hour_n: u32 = hour.parse().ok()?;
+    let minute_n: u32 = minute.parse().ok()?;
+    let second_n: u32 = second.parse().ok()?;
+    if !(1..=12).contains(&month_n)
+        || !(1..=31).contains(&day_n)
+        || hour_n > 23
+        || minute_n > 59
+        || second_n > 60
+    {
+        return None;
+    }
+    Some(format!("{year}{month}{day}{hour}{minute}"))
+}
+
 /// `8 hours`, `5 days` or `4 days (update frequency)` in seconds.
 fn expires_seconds(value: &str) -> Option<u64> {
     let mut words = value.split_whitespace();
@@ -871,7 +1033,9 @@ pub(super) fn object_name_for_test(hash: &[u8; 32]) -> String {
 pub(super) fn test_list(filter: OfficialFilter) -> Vec<u8> {
     let spec = spec(filter);
     let mut text = String::new();
-    if spec.adblock_header {
+    if spec.time_updated {
+        text.push_str("![Adblock Plus 2.0]\n! TimeUpdated: 2026-09-30T00:01:00+00:00\n");
+    } else if spec.adblock_header {
         text.push_str("[Adblock Plus 2.0]\n! Version: 202609300001\n");
     } else {
         text.push_str("! Last modified: Wed, 30 Sep 2026 00:01:00 +0000\n! Expires: 8 hours\n");

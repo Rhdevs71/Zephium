@@ -18,6 +18,22 @@ terms and without warranty.
 License text: LICENSE-GPL-3.0.txt
 Upstream terms: https://github.com/uBlockOrigin/uAssets/blob/master/LICENSE
 
+AdGuard Mobile Ads filter, AdGuard Social Media filter, AdGuard Cookie Notices filter
+Attribution: AdGuard's AdGuardFilters authors (https://github.com/AdguardTeam/AdGuardFilters)
+License: GNU General Public License, version 3 (GPL-3.0-only)
+These lists are conveyed in source form, unmodified, without additional
+terms and without warranty.
+License text: LICENSE-GPL-3.0.txt
+Upstream terms: https://github.com/AdguardTeam/AdguardFilters/blob/master/LICENSE
+
+HaGeZi's Amazon Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's Apple Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's Huawei Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's LG webOS Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's OPPO & Realme Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's Roku Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's Samsung Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's TikTok Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's Vivo Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's Microsoft Tracker - blocks built-in trackers from devices, apps, and OSes!, HaGeZi's Xiaomi Tracker - blocks built-in trackers from devices, apps, and OSes!
+Attribution: HaGeZi's dns-blocklists authors (https://github.com/hagezi/dns-blocklists)
+License: GNU General Public License, version 3 (GPL-3.0-only)
+These lists are conveyed in source form, unmodified, without additional
+terms and without warranty.
+License text: LICENSE-GPL-3.0.txt
+Upstream terms: https://github.com/hagezi/dns-blocklists/blob/main/LICENSE
+
 EasyList
 Source: https://easylist.to/easylist/easylist.txt
 Version: 202611172310
@@ -64,6 +80,76 @@ uBlock filters – Badware risks
 Source: https://ublockorigin.github.io/uAssets/filters/badware.min.txt
 Version: 202611160536
 Raw SHA-256: efdaff62b66704b7e7534c6aaf3debe37f0603770d16b2b88f73e5be9e0d6483
+
+AdGuard Mobile Ads filter
+Source: https://filters.adtidy.org/extension/ublock/filters/11.txt
+Version: 202612221707
+Raw SHA-256: ceef8f7df238a7f6916b0c55c772338db557b97854dc90d8e04d2a13762e0fa8
+
+AdGuard Social Media filter
+Source: https://filters.adtidy.org/extension/ublock/filters/4.txt
+Version: 202612230614
+Raw SHA-256: cff879c185b70f5e4fdada4a9d556a32be2b40e7b30f82fc94cc533f4577731f
+
+AdGuard Cookie Notices filter
+Source: https://filters.adtidy.org/extension/ublock/filters/18.txt
+Version: 202612230613
+Raw SHA-256: 25b77e19a9f081b62ea809b3daa0514c89f744a9f27ca6f0e75253dc9a9405f2
+
+HaGeZi's Amazon Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt
+Version: 202612182217
+Raw SHA-256: b24783c8445dca321ac397674d19027a79199e31451fbaecf8bd8faa8c614a46
+
+HaGeZi's Apple Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.apple.txt
+Version: 202612182217
+Raw SHA-256: cb45c0d2a27e0929ec7aff12affc62702ac0e32d225fa553151ce950b0051a5c
+
+HaGeZi's Huawei Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.huawei.txt
+Version: 202611272228
+Raw SHA-256: 9c0290796d727d063c7d5d2a86181e3ae0627e6b61ababab2cf47dc85dda13c2
+
+HaGeZi's LG webOS Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.lgwebos.txt
+Version: 202612182218
+Raw SHA-256: 5fb48f6b083e99da037132108923cae90f65563c0e10569497f6a4b06fdcf522
+
+HaGeZi's OPPO & Realme Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.oppo-realme.txt
+Version: 202612182218
+Raw SHA-256: 2440767ec3a68cae336b88bde98e0dc44270e8f41739d9d685befa3c52f663e4
+
+HaGeZi's Roku Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.roku.txt
+Version: 202612112218
+Raw SHA-256: 54c01a89645c10f833d07699bf2bc650ab56901b8c15c2476f61bc90a2c99aa0
+
+HaGeZi's Samsung Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt
+Version: 202612182219
+Raw SHA-256: b639b05c7765a3cba8edc9dee3e9123f33ea83943e97852787ce5bd3ef72e483
+
+HaGeZi's TikTok Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.tiktok.txt
+Version: 202612182218
+Raw SHA-256: dee01b6bff182704b06414b64b57bbcf4851dc5dc5f8bbcca6b58e798df5a3ae
+
+HaGeZi's Vivo Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.vivo.txt
+Version: 202612112218
+Raw SHA-256: 2bdd601d2f2c36d946f1f2f6a7161f0e359e0379f6d1ba6d8625878ad7b5ecd3
+
+HaGeZi's Microsoft Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.winoffice.txt
+Version: 202612182217
+Raw SHA-256: fc73a96c5eda09f48c8fd309501075c0b5000fe48958a4e09a965c2cd010642e
+
+HaGeZi's Xiaomi Tracker - blocks built-in trackers from devices, apps, and OSes!
+Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.xiaomi.txt
+Version: 202612191758
+Raw SHA-256: 590bc0b26d9bcb1ac1cb647a47407942b6307caa5a61b8bc9474b4ada41e246d
 
 The upstream authors do not endorse Zephium. Release engineering must regenerate
 and verify this record with `cargo xtask update-blocker-seed` whenever a

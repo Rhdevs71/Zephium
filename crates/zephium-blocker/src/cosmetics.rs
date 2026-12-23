@@ -9,13 +9,16 @@ use adblock::filters::cosmetic::{CosmeticFilter, CosmeticFilterMask};
 use adblock::{Engine, FilterSet};
 use serde::{Deserialize, Serialize};
 
-const MAX_RULES: usize = 50_000;
+/// The official corpus includes AdGuard's cookie-notice and social lists,
+/// whose rules are mostly cosmetic; the encoded policy stays bounded by
+/// `MAX_POLICY_BYTES` below.
+const MAX_RULES: usize = 100_000;
 const MAX_SELECTOR_BYTES: usize = 4 * 1024;
 const MAX_SCOPE_DOMAINS: usize = 1_024;
-const MAX_SCOPE_PREDICATES: usize = 100_000;
+const MAX_SCOPE_PREDICATES: usize = 200_000;
 const MAX_POLICY_BYTES: usize = 16 * 1024 * 1024;
 const MAX_STYLESHEET_BYTES: usize = 1024 * 1024;
-const MAX_CONTROLS: usize = 4_096;
+const MAX_CONTROLS: usize = 8_192;
 /// The generic-hide matcher's per-regex compile limits.
 const CONTROL_REGEX_SIZE_BYTES: usize = 96 * 1024;
 const CONTROL_REGEX_DFA_SIZE_BYTES: usize = 16 * 1024;

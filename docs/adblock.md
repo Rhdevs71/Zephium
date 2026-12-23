@@ -82,18 +82,39 @@ Desktop builds use these fixed publisher endpoints, in catalog order:
 | uBlock filters – Resource abuse | `https://ublockorigin.github.io/uAssets/filters/resource-abuse.txt` | GPL-3.0-only |
 | uBlock filters – Unbreak | `https://ublockorigin.github.io/uAssets/filters/unbreak.min.txt` | GPL-3.0-only |
 | uBlock filters – Badware risks | `https://ublockorigin.github.io/uAssets/filters/badware.min.txt` | GPL-3.0-only |
+| AdGuard Mobile Ads filter | `https://filters.adtidy.org/extension/ublock/filters/11.txt` | GPL-3.0-only |
+| AdGuard Social Media filter | `https://filters.adtidy.org/extension/ublock/filters/4.txt` | GPL-3.0-only |
+| AdGuard Cookie Notices filter | `https://filters.adtidy.org/extension/ublock/filters/18.txt` | GPL-3.0-only |
+| HaGeZi native Amazon tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.amazon.txt` | GPL-3.0-only |
+| HaGeZi native Apple tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.apple.txt` | GPL-3.0-only |
+| HaGeZi native Huawei tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.huawei.txt` | GPL-3.0-only |
+| HaGeZi native LG webOS tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.lgwebos.txt` | GPL-3.0-only |
+| HaGeZi native OPPO & Realme tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.oppo-realme.txt` | GPL-3.0-only |
+| HaGeZi native Roku tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.roku.txt` | GPL-3.0-only |
+| HaGeZi native Samsung tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.samsung.txt` | GPL-3.0-only |
+| HaGeZi native TikTok tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.tiktok.txt` | GPL-3.0-only |
+| HaGeZi native Vivo tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.vivo.txt` | GPL-3.0-only |
+| HaGeZi native Microsoft tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.winoffice.txt` | GPL-3.0-only |
+| HaGeZi native Xiaomi tracker | `https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/native.xiaomi.txt` | GPL-3.0-only |
 
 HTTPS authenticates the server/transport; these downloads do not have an
 independent publisher signature. The app trusts the official publishers' sites.
-The signed application also embeds the same nine lists as a licensed offline
+The signed application also embeds the same twenty-three lists as a licensed offline
 seed. EasyList lists carry a numeric `Version` and upstream `Commit`; the uBlock
 Origin lists have neither and are versioned by the UTC minute of their
 `Last modified` header; the seed also records that header in full, so a copy
 changed within the same minute is accepted only when it was modified later.
 `filters.min.txt` is uBlock Origin's own build of `filters.txt` with its
 includes (the general filters and one file per year); the `.min` lists carry no
-`Homepage` header. No other `!#include` line is followed, and the mobile
-filters are not used.
+`Homepage` header. No other `!#include` line is followed. AdGuard's lists carry
+a dotted `Version` and an ISO `TimeUpdated`, which versions each list by its
+minute; the mobile, social and cookie-notice lists cover the mobile ad
+networks, social widgets/trackers and consent notices the other lists miss.
+HaGeZi's native tracker lists are versioned by a `Last modified` date in
+`18 Dec 2026 22:17 UTC` form; they cover the built-in OEM and device
+telemetry hosts (Apple, Amazon, Huawei, LG webOS, OPPO/Realme, Roku,
+Samsung, TikTok, Vivo, Microsoft and Xiaomi) the other lists miss. They do
+not date the seed: several change only every few weeks.
 Optional TUF support remains independently tested, but no TUF publication
 infrastructure or signing keys are required by this release design.
 
@@ -106,7 +127,7 @@ Manual refresh coalesces and is rate-limited. Existing application maintenance
 triggers due work; the blocker adds no idle polling timer.
 
 Headers, titles, URLs, lengths, hashes, rule counts and suspicious shrinkage are
-validated. The nine lists form one candidate. The worker prepares the policy,
+validated. The twenty-three lists form one candidate. The worker prepares the policy,
 then macOS preflights the native network artifact before durable
 activation. Static cosmetic syntax and budgets are validated by the compiler. Windows prepares its frozen matcher before publication. Failed
 candidates leave the working policy installed. A runtime candidate must still
@@ -127,22 +148,23 @@ Known limit: the candidate is rejected as a whole, so every list that changed
 in it is withheld, including those that compiled fine. Each recovers when its
 publisher next changes it (quick fixes within about 8 hours, the others daily).
 
-An app that last updated the four lists of earlier releases has no package
-that holds all nine, so after upgrading it uses the bundled seed until its
+An app that last updated fewer lists than the current twenty-three has no package
+that holds all twenty-three, so after upgrading it uses the bundled seed until its
 first refresh commits, even where its own copies were newer. Every list is due
 at once, from six hours after the new seed was built, so the first maintenance
-pass after the upgrade refreshes. It reuses the EasyList, EasyPrivacy and
-quick-fixes copies it kept while their bytes verify. The five new lists and
-uBlock filters, whose `filters.txt` copy lacked its includes, have no copy and
-must all download in one refresh; until they do, as when offline, the seed
-stays in use and the refresh backs off from 15 minutes to a day.
+pass after the upgrade refreshes. It reuses the copies it kept while their
+bytes verify, except a schema-2 uBlock filters copy, whose `filters.txt`
+lacked its includes. The lists it never held have no copy and must all
+download in one refresh; until they do, as when offline, the seed stays in
+use and the refresh backs off from 15 minutes to a day.
 
-The current bundled seed is **202611172316**, 6,236,712 uncompressed bytes.
+The current bundled seed is **202612230615**, 9,377,720 uncompressed bytes.
 `assets/blocker-seed/v1/` contains exact compressed/raw identities, upstream
 attribution, both license texts (`LICENSE-CC-BY-SA-3.0.txt`,
 `LICENSE-GPL-3.0.txt`), and a deterministic quality report. The seed is dated by
 its oldest list, which the release gate allows to be at most 30 days old;
-resource abuse, which changes every few months, does not date it.
+resource abuse and the HaGeZi native lists, which change every few
+weeks or months, do not date it.
 Release tooling and SBOM checks bind those artifacts to the shipping graph
 (`release-bundle` plus `official-https`), rather than claiming downloaded bytes
 are release-signed. Refresh the seed with:

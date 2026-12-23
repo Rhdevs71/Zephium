@@ -297,6 +297,20 @@ fn policy() -> (Arc<WorkerBlocker>, Arc<ContentRules>) {
         "ublock-resource-abuse",
         "ublock-unbreak",
         "ublock-badware",
+        "adguard-mobile",
+        "adguard-social",
+        "adguard-cookie-notices",
+        "hagezi-amazon",
+        "hagezi-apple",
+        "hagezi-huawei",
+        "hagezi-lgwebos",
+        "hagezi-oppo-realme",
+        "hagezi-roku",
+        "hagezi-samsung",
+        "hagezi-tiktok",
+        "hagezi-vivo",
+        "hagezi-winoffice",
+        "hagezi-xiaomi",
     ] {
         let mut text = String::new();
         flate2::read::GzDecoder::new(
