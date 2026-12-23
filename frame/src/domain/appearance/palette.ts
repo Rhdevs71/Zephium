@@ -19,7 +19,8 @@ export const DEFAULT_THEME = "basunanda";
 export const CUSTOM_THEME = "custom";
 export const DEFAULT_CONTRAST = 50;
 const MAX_CUSTOM_BYTES = 320;
-const SHARE_PREFIX = "zephium-theme:v1:";
+const SHARE_PREFIX = "basunanda-theme:v1:";
+const LEGACY_SHARE_PREFIX = "zephium-theme:v1:";
 const HEX = /^#[0-9a-f]{6}$/;
 
 export const presets: readonly Preset[] = presetData;
@@ -101,8 +102,13 @@ export function encodeShare({ spec, contrast }: SharedTheme): string {
 
 export function decodeShare(text: string): SharedTheme | null {
   const trimmed = text.trim();
-  if (!trimmed.startsWith(SHARE_PREFIX)) return null;
-  const body = trimmed.slice(SHARE_PREFIX.length);
+  const prefix = trimmed.startsWith(SHARE_PREFIX)
+    ? SHARE_PREFIX
+    : trimmed.startsWith(LEGACY_SHARE_PREFIX)
+      ? LEGACY_SHARE_PREFIX
+      : null;
+  if (prefix === null) return null;
+  const body = trimmed.slice(prefix.length);
   if (!/^[A-Za-z0-9_-]+$/.test(body)) return null;
   let decoded: string;
   try {
@@ -119,7 +125,7 @@ export function decodeShare(text: string): SharedTheme | null {
 
 export type Resolved = { id: string; spec: ThemeSpec; custom: boolean };
 
-/** The theme the stored pair names. An unknown or broken one is Zephium. */
+/** The theme the stored pair names. An unknown or broken one is Basunanda. */
 export function resolveTheme(id: string, custom: string): Resolved {
   if (id === CUSTOM_THEME) {
     const spec = parseTheme(custom);
