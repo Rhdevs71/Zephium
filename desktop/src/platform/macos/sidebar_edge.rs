@@ -1,5 +1,5 @@
 //! A hidden sidebar waits beneath the page, so the page's own view takes
-//! every pointer move along the window's left edge and the chrome never sees
+//! every pointer move along the window edges and the chrome never sees
 //! the pointer arrive. A tracking area across the whole window follows the
 //! pointer instead: always, whichever window has the keyboard and whichever
 //! view is on top, so coming back from another app needs no click first. The
@@ -10,6 +10,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ptr::null_mut;
 
+use crate::edge_reach::{at_edge, card_reach, edge_distance, EdgeSide};
 use objc2::rc::Retained;
 use objc2::{define_class, msg_send, AllocAnyThread, DefinedClass, MainThreadOnly};
 use objc2_app_kit::{
@@ -18,9 +19,6 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{MainThreadMarker, NSObject, NSPoint, NSPointInRect, NSRect};
 use tauri::{Manager, WebviewWindow};
-use zephium_core::layout::HIDDEN_CARD_INSET;
-
-use crate::edge_reach::at_edge;
 
 pub struct Ivars {
     window: WebviewWindow,
@@ -45,18 +43,22 @@ define_class!(
 
         #[unsafe(method(mouseMoved:))]
         fn mouse_moved(&self, event: &NSEvent) {
-            self.follow(Some(event.locationInWindow().x));
+            let at = event.locationInWindow();
+            let size = self.bounds().size;
+            self.follow(Some((at.x, size.height - at.y)), (size.width, size.height));
         }
 
         #[unsafe(method(mouseEntered:))]
         fn mouse_entered(&self, event: &NSEvent) {
             self.ivars().last.set(None);
-            self.follow(Some(event.locationInWindow().x));
+            let at = event.locationInWindow();
+            let size = self.bounds().size;
+            self.follow(Some((at.x, size.height - at.y)), (size.width, size.height));
         }
 
         #[unsafe(method(mouseExited:))]
         fn mouse_exited(&self, _event: &NSEvent) {
-            self.follow(None);
+            self.follow(None, (0.0, 0.0));
         }
     }
 );
@@ -65,6 +67,8 @@ thread_local! {
     static EDGES: RefCell<Vec<(isize, Retained<Edge>)>> = const { RefCell::new(Vec::new()) };
     /// Each window's column width, which the card stands round.
     static WIDTHS: RefCell<HashMap<String, f64>> = RefCell::new(HashMap::new());
+    /// Each window's waiting edge and floating margin.
+    static SIDES: RefCell<HashMap<String, (EdgeSide, f64)>> = RefCell::new(HashMap::new());
 }
 
 impl Edge {
@@ -95,17 +99,25 @@ impl Edge {
         this
     }
 
-    /// The pointer is at `x` in the window, or has left it.
-    fn follow(&self, x: Option<f64>) {
+    /// The pointer is at a top-left place in the window, or has left it.
+    fn follow(&self, point: Option<(f64, f64)>, size: (f64, f64)) {
         let ivars = self.ivars();
-        let (near, over) = match x {
-            Some(x) => {
-                let step = ivars.last.get().map_or(0.0, |last| x - last);
-                ivars.last.set(Some(x));
+        let (near, over) = match point {
+            Some((x, y)) => {
+                let (side, inset) = SIDES.with(|sides| {
+                    sides
+                        .borrow()
+                        .get(ivars.window.label())
+                        .copied()
+                        .unwrap_or_default()
+                });
+                let distance = edge_distance(side, x, y, size.0, size.1, inset);
+                let step = ivars.last.get().map_or(0.0, |last| distance - last);
+                ivars.last.set(Some(distance));
                 let card = WIDTHS
                     .with(|widths| widths.borrow().get(ivars.window.label()).copied())
-                    .map_or(0.0, |width| width + 3.0 * HIDDEN_CARD_INSET);
-                (at_edge(x, step, ivars.near.get()), x <= card)
+                    .map_or(0.0, |width| card_reach(side, width));
+                (at_edge(distance, step, ivars.near.get()), distance <= card)
             }
             None => {
                 ivars.last.set(None);
@@ -131,7 +143,16 @@ pub fn column_width(window: &WebviewWindow, width: f64) {
     WIDTHS.with(|widths| widths.borrow_mut().insert(window.label().to_owned(), width));
 }
 
-/// Starts or stops watching `window`'s left edge. Runs on the main thread.
+/// The edge this window's hidden chrome waits at. Runs on the main thread.
+pub fn edge_side(window: &WebviewWindow, side: EdgeSide, inset: f64) {
+    SIDES.with(|sides| {
+        sides
+            .borrow_mut()
+            .insert(window.label().to_owned(), (side, inset));
+    });
+}
+
+/// Starts or stops watching `window`'s edge. Runs on the main thread.
 pub fn watch(window: &WebviewWindow, on: bool) {
     let Some(mtm) = MainThreadMarker::new() else {
         return;
@@ -171,7 +192,8 @@ pub fn watch(window: &WebviewWindow, on: bool) {
     // its own button, is where it is from the start.
     let at = ns_window.mouseLocationOutsideOfEventStream();
     if NSPointInRect(at, frame_view.bounds()) {
-        edge.follow(Some(at.x));
+        let size = frame_view.bounds().size;
+        edge.follow(Some((at.x, size.height - at.y)), (size.width, size.height));
     }
     EDGES.with(|edges| edges.borrow_mut().push((number, edge)));
 }
