@@ -16,21 +16,21 @@ pub(super) const LIVE_VIEW_PRESSURE_LIMIT: usize = 24;
 pub(super) const LIVE_VIEW_ABSOLUTE_LIMIT: usize = 64;
 const _: () = assert!(LIVE_VIEW_ABSOLUTE_LIMIT >= LIVE_VIEW_PRESSURE_LIMIT + MAX_VISIBLE_PANES);
 pub(super) const MAX_CONCURRENT_DISCARD_PROBES: usize = 4;
-pub(super) const DISCARD_IDLE_GRACE: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+pub(super) const DISCARD_IDLE_GRACE: std::time::Duration = std::time::Duration::from_secs(15 * 60);
 // Throttle hidden pages briefly before requesting suspension.
-const DORMANT_GRACE: std::time::Duration = std::time::Duration::from_secs(2 * 60);
+const DORMANT_GRACE: std::time::Duration = std::time::Duration::from_secs(30);
 // A system memory warning can last for hours on small machines; a short
 // grace keeps tabs the user is actively switching between from reloading.
 const WARNING_IDLE_GRACE: std::time::Duration = std::time::Duration::from_secs(2 * 60);
 // A few pages hold most of a session's memory. One whose renderer exceeds the
 // heavy threshold sleeps after a short grace, even inside the warm set; only
 // the most recent hidden page stays for instant back-and-forth.
-const HEAVY_PAGE: (u64, std::time::Duration) = (192 << 20, std::time::Duration::from_secs(2 * 60));
+const HEAVY_PAGE: (u64, std::time::Duration) = (160 << 20, std::time::Duration::from_secs(60));
 const MEMORY_SAMPLE_INTERVAL: std::time::Duration = std::time::Duration::from_secs(30);
 // The warm spare saves about 150 ms on the next page a person opens, at the
 // cost of a renderer process. Once browsing has been quiet this long it is let
 // go; the next completed load warms another.
-pub(super) const SPARE_IDLE: std::time::Duration = std::time::Duration::from_secs(3 * 60);
+pub(super) const SPARE_IDLE: std::time::Duration = std::time::Duration::from_secs(90);
 pub(super) const DISCARD_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
 pub(super) const DISCARD_PROTECTED_RETRY: std::time::Duration =
     std::time::Duration::from_secs(5 * 60);
@@ -330,7 +330,7 @@ impl ResidencyState {
                     _ => (WARM_VIEW_LIMIT, LIVE_VIEW_PRESSURE_LIMIT),
                 };
                 self.heavy_page = match value {
-                    "save-memory" => (160 << 20, std::time::Duration::from_secs(60)),
+                    "save-memory" => (128 << 20, std::time::Duration::from_secs(30)),
                     "keep-ready" => (512 << 20, std::time::Duration::from_secs(10 * 60)),
                     _ => HEAVY_PAGE,
                 };
@@ -420,6 +420,11 @@ impl Shell {
 
     /// A completed load in `id`'s partition: warm a spare for the next page.
     pub(super) fn warm_spare_after_load(&mut self, id: ItemId) {
+        // Save-memory keeps no warm views; a spare renderer would contradict
+        // the mode the person chose. Balanced/keep-ready still warm one.
+        if self.residency.preferred_limits.0 == 0 {
+            return;
+        }
         self.engine.warm_spare(self.partition_of(id));
         self.residency.spare_activity = Some(std::time::Instant::now());
     }
@@ -1138,15 +1143,17 @@ impl Shell {
         if self.discard_is_urgent(live_count) {
             return true;
         }
-        let heavy = self
-            .residency
-            .page_bytes
-            .get(&id)
-            .is_some_and(|bytes| *bytes >= self.residency.heavy_page.0);
+        let page_bytes = self.residency.page_bytes.get(&id).copied();
+        let heavy = page_bytes.is_some_and(|bytes| bytes >= self.residency.heavy_page.0);
+        // The most recent hidden page stays instant only while it is merely
+        // heavy; at twice the threshold (a video page at 300+ MB) keeping it
+        // resident costs more than the reload it saves.
+        let very_heavy =
+            page_bytes.is_some_and(|bytes| bytes >= self.residency.heavy_page.0.saturating_mul(2));
         self.residency.sleeping
             && ((!warm.warm.contains(&id) && self.idle_for(id, self.residency.idle_grace()))
                 || (heavy
-                    && warm.instant != Some(id)
+                    && (warm.instant != Some(id) || very_heavy)
                     && self.idle_for(id, self.residency.heavy_grace())))
     }
 

@@ -22,10 +22,13 @@ pub(crate) fn current() -> Option<ProxyServer> {
 }
 
 /// WebView2's browser arguments for a new environment. An environment keeps
-/// them for as long as its browser process runs.
+/// them for as long as its browser process runs. Chromium's own spare
+/// renderer is off: the shell already keeps one warm spare view, and two
+/// spares meant two idle renderer processes for the same 150 ms.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(crate) fn browser_arguments() -> String {
-    let mut arguments = String::from("--disable-features=msWebOOUI,msPdfOOUI");
+    let mut arguments =
+        String::from("--disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess");
     if let Some(proxy) = current() {
         arguments.push(' ');
         arguments.push_str(&proxy.browser_argument());
@@ -49,12 +52,12 @@ mod tests {
         set(None);
         assert_eq!(
             browser_arguments(),
-            "--disable-features=msWebOOUI,msPdfOOUI"
+            "--disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess"
         );
         set(from_settings("socks5", "127.0.0.1:9050"));
         assert_eq!(
             browser_arguments(),
-            "--disable-features=msWebOOUI,msPdfOOUI --proxy-server=socks5://127.0.0.1:9050"
+            "--disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess --proxy-server=socks5://127.0.0.1:9050"
         );
         set(None);
         assert_eq!(current(), None);

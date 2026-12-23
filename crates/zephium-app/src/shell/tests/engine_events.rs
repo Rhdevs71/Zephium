@@ -428,3 +428,17 @@ fn browsing_keeps_a_warm_spare_and_memory_pressure_hands_it_to_the_engine() {
     shell.handle(Command::Tick);
     assert_eq!(engine.release_spare_calls(), 0);
 }
+
+#[test]
+fn save_memory_mode_warms_no_spare_renderer() {
+    let (mut shell, engine, screen) = setup();
+    shell.handle(Command::Bootstrap);
+    let id = active_id(&screen);
+    shell.apply_performance_setting("performance.memory", "save-memory");
+    shell.handle(Command::Navigate {
+        id,
+        input: "example.com".into(),
+    });
+    finish_load(&mut shell, id);
+    assert_eq!(engine.warm_spare_calls(), 0);
+}

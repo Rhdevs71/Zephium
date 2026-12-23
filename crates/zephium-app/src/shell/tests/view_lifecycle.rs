@@ -1159,7 +1159,7 @@ fn heavy_hidden_pages_sleep_early_but_the_last_hidden_page_stays_instant() {
     }
     let (light, recent) = (ids[1], ids[2]);
     let profile = shell.profile_of_item(heavy).unwrap();
-    for (id, bytes) in [(heavy, 200), (light, 50), (recent, 200)] {
+    for (id, bytes) in [(heavy, 150), (light, 50), (recent, 150)] {
         shell.handle(Command::Engine(EngineEvent::PageMemory {
             id,
             profile,
@@ -1175,6 +1175,33 @@ fn heavy_hidden_pages_sleep_early_but_the_last_hidden_page_stays_instant() {
     assert!(
         !shell.residency.discard_probes.contains_key(&recent),
         "the most recent hidden page stays for instant switching"
+    );
+}
+
+#[test]
+fn a_very_heavy_last_hidden_page_sleeps_despite_being_most_recent() {
+    let (mut shell, _engine, screen) = setup();
+    shell.residency.discard_idle_min = std::time::Duration::from_secs(60 * 60);
+    shell.residency.heavy_page = (100, std::time::Duration::ZERO);
+    shell.handle(Command::Bootstrap);
+    let first = active_id(&screen);
+    navigate_and_commit(&mut shell, first, "first.example");
+    shell.handle(Command::Open);
+    let video = active_id(&screen);
+    navigate_and_commit(&mut shell, video, "video.example");
+    shell.handle(Command::Open);
+    let active = active_id(&screen);
+    navigate_and_commit(&mut shell, active, "active.example");
+    let profile = shell.profile_of_item(video).unwrap();
+    shell.handle(Command::Engine(EngineEvent::PageMemory {
+        id: video,
+        profile,
+        bytes: 250,
+    }));
+    shell.handle(Command::Tick);
+    assert!(
+        shell.residency.discard_probes.contains_key(&video),
+        "twice the heavy threshold outweighs instant switching"
     );
 }
 
@@ -1229,7 +1256,7 @@ fn performance_preferences_load_durably_and_pressure_restores_preferred_targets(
     // Suspension keeps its short background grace independent of discard age.
     assert_eq!(
         shell.residency.dormant_min,
-        std::time::Duration::from_secs(2 * 60)
+        std::time::Duration::from_secs(30)
     );
     shell.handle(Command::SetMemoryPressure(MemoryPressure::Critical));
     assert_eq!(shell.residency.warm_view_limit, 0);
@@ -1755,7 +1782,7 @@ mod suspending {
 }
 
 #[test]
-fn default_hidden_tab_suspension_waits_two_minutes() {
+fn default_hidden_tab_suspension_waits_thirty_seconds() {
     let (mut shell, _, screen) = setup();
     shell.handle(Command::Bootstrap);
     let first = active_id(&screen);
@@ -1763,13 +1790,13 @@ fn default_hidden_tab_suspension_waits_two_minutes() {
     shell.handle(Command::Open);
     let second = active_id(&screen);
     navigate_and_commit(&mut shell, second, "second.example");
-    for age in [119, 121] {
+    for age in [29, 31] {
         let at = std::time::Instant::now() - std::time::Duration::from_secs(age);
         shell.residency.last_focus.insert(first, at);
         shell.residency.resident_since.insert(first, at);
         shell.residency.inactive_since.insert(first, at);
         shell.handle(Command::Tick);
-        assert_eq!(shell.residency.dormant_sent.contains(&first), age >= 120);
+        assert_eq!(shell.residency.dormant_sent.contains(&first), age >= 30);
     }
 }
 
