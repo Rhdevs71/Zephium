@@ -226,6 +226,35 @@ pub fn feature_enabled(stored: impl Fn(&str) -> Option<String>, feature: &str) -
     }
 }
 
+macro_rules! cursor_sheet {
+    ($name:ident, $mark:literal) => {
+        const $name: &str = concat!(
+            "html,body,body *:not(input,textarea,select,[contenteditable='true']){cursor:",
+            $mark,
+            ",auto !important}"
+        );
+    };
+}
+cursor_sheet!(BASUNANDA_CURSOR_CSS, "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M5 3 L19 12 L12 13 L15 20 L12 21 L9 14 L5 18 Z' fill='%23b3271e' stroke='%23f7f0e1' stroke-width='1.5'/%3E%3C/svg%3E\") 4 3");
+cursor_sheet!(PAW_CURSOR_CSS, "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cg fill='%23e07a2f' stroke='%233b2416' stroke-width='1'%3E%3Cellipse cx='12' cy='16' rx='5' ry='4'/%3E%3Ccircle cx='5' cy='10' r='2.4'/%3E%3Ccircle cx='9.5' cy='6.5' r='2.6'/%3E%3Ccircle cx='14.5' cy='6.5' r='2.6'/%3E%3Ccircle cx='19' cy='10' r='2.4'/%3E%3C/g%3E%3C/svg%3E\") 12 12");
+cursor_sheet!(RING_CURSOR_CSS, "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23e0a83c' stroke-width='2.5'/%3E%3Ccircle cx='12' cy='12' r='1.8' fill='%23b3271e'/%3E%3C/svg%3E\") 12 12");
+cursor_sheet!(DOT_CURSOR_CSS, "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='4' fill='%23b3271e' stroke='%23f7f0e1' stroke-width='1.5'/%3E%3C/svg%3E\") 8 8");
+
+/// Page CSS for the chosen custom cursor, delivered to content documents
+/// through the browser-owned style slot. The chrome document draws the same
+/// marks from identity.css; without this sheet the pointer over a page stayed
+/// the system cursor, so the choice looked broken. Constant per value: no
+/// page or person input reaches the sheet. Text fields keep their caret.
+pub fn cursor_css(value: &str) -> &'static str {
+    match value {
+        "basunanda" => BASUNANDA_CURSOR_CSS,
+        "paw" => PAW_CURSOR_CSS,
+        "ring" => RING_CURSOR_CSS,
+        "dot" => DOT_CURSOR_CSS,
+        _ => "",
+    }
+}
+
 pub fn value_allowed(key: &str, value: &str) -> bool {
     match key {
         "search.shortcuts" => crate::search::ShortcutRegistry::from_setting(value).is_some(),
@@ -1017,6 +1046,18 @@ mod tests {
             "tabs.new-page",
             &format!("https://example.com/{}", "a".repeat(2048))
         ));
+    }
+
+    #[test]
+    fn every_cursor_choice_has_a_page_sheet_and_system_has_none() {
+        for value in ["basunanda", "paw", "ring", "dot"] {
+            let css = cursor_css(value);
+            assert!(css.contains("data:image/svg+xml"), "{value}");
+            assert!(css.contains("!important"), "{value}");
+            assert!(value_allowed("ui.cursor", value), "{value}");
+        }
+        assert_eq!(cursor_css("system"), "");
+        assert_eq!(cursor_css("anything-else"), "");
     }
 
     #[test]
