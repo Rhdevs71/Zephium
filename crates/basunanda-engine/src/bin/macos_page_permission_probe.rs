@@ -1,6 +1,6 @@
 #[cfg(target_os = "macos")]
 fn main() {
-    if let Err(error) = zephium_engine::run_macos_page_permission_probe() {
+    if let Err(error) = basunanda_engine::run_macos_page_permission_probe() {
         eprintln!("macOS page-permission probe failed: {error}");
         std::process::exit(1);
     }

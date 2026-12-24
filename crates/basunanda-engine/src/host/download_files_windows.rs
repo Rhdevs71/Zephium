@@ -7,6 +7,10 @@ use std::os::windows::fs::{MetadataExt, OpenOptionsExt};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
 
+use basunanda_core::downloads::{
+    valid_filename, DownloadError, DownloadRecord, DownloadWriter, FileIdentity,
+};
+use basunanda_core::ids::DownloadId;
 use windows::core::{PCWSTR, PWSTR};
 use windows::Win32::Foundation::{LocalFree, ERROR_SUCCESS, HANDLE, HLOCAL};
 use windows::Win32::Security::Authorization::{
@@ -32,10 +36,6 @@ use windows::Win32::System::Com::{
 };
 use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows::Win32::UI::Shell::{AttachmentServices, IAttachmentExecute};
-use zephium_core::downloads::{
-    valid_filename, DownloadError, DownloadRecord, DownloadWriter, FileIdentity,
-};
-use zephium_core::ids::DownloadId;
 
 const MAX_ANCESTORS: usize = 128;
 
@@ -394,7 +394,7 @@ impl Destination {
         }) {
             return Err(DownloadError::ChangedFile);
         }
-        let staging_path = parent.join(format!(".zephium-download-{id}"));
+        let staging_path = parent.join(format!(".basunanda-download-{id}"));
         create_private_directory(&staging_path)?;
         // Metadata access alone bypasses share checks. List access enforces the
         // delete-sharing restriction without requesting DELETE from other opens.
@@ -458,7 +458,7 @@ impl Destination {
             .ok_or(DownloadError::Destination)?
             .to_owned();
         for suffix in 0..10000 {
-            let name = zephium_core::downloads::collision_filename(&leaf, suffix);
+            let name = basunanda_core::downloads::collision_filename(&leaf, suffix);
             let path = self
                 .path
                 .parent()
@@ -517,7 +517,7 @@ impl Drop for Apartment {
     }
 }
 fn protect(path: &Path, source: &str, destination: &Path) -> Result<(), DownloadError> {
-    if zephium_core::permissions::PageOrigin::parse_exact(source).is_err() {
+    if basunanda_core::permissions::PageOrigin::parse_exact(source).is_err() {
         return Err(DownloadError::Invalid);
     }
     // This runs on a dedicated file worker, not the UI's COM apartment.
@@ -684,7 +684,7 @@ pub(super) fn recover_staging(record: &DownloadRecord) -> Result<(), DownloadErr
     };
     if !record.state.terminal()
         || path.file_name().and_then(|s| s.to_str())
-            != Some(format!(".zephium-download-{}", record.id).as_str())
+            != Some(format!(".basunanda-download-{}", record.id).as_str())
     {
         return Err(DownloadError::Invalid);
     }
@@ -870,7 +870,7 @@ mod tests {
                     .unwrap()
                     .to_str()
                     .unwrap()
-                    .trim_start_matches(".zephium-download-"),
+                    .trim_start_matches(".basunanda-download-"),
             )
             .unwrap(),
             session: DownloadId::generate(),
@@ -879,7 +879,7 @@ mod tests {
             filename: "file.txt".into(),
             source: "https://example.com".into(),
             source_is_context: false,
-            state: zephium_core::downloads::DownloadState::Interrupted,
+            state: basunanda_core::downloads::DownloadState::Interrupted,
             received: 0,
             total: None,
             error: None,

@@ -1,5 +1,5 @@
-use zephium_core::blocker::scriptlet_program_with_pauses;
-use zephium_core::ids::ProfileId;
+use basunanda_core::blocker::scriptlet_program_with_pauses;
+use basunanda_core::ids::ProfileId;
 
 use super::EngineHost;
 

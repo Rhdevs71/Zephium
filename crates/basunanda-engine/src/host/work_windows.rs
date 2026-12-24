@@ -2,15 +2,15 @@
 use super::{EngineHost, ParentHandle};
 use crate::agent_context_port::WorkResourceGuard;
 use crate::platform::windows::{AgentOwnedProfile, AgentOwnedView, AgentOwnedViewCallbacks};
+use basunanda_agentic::{ContextOwnedViewport, ContextPortFailure, ContextProfileStorageClass};
 use std::sync::Arc;
 use std::time::Instant;
-use zephium_agentic::{ContextOwnedViewport, ContextPortFailure, ContextProfileStorageClass};
 
 pub(super) struct AnonymousWorkEnvironment {
-    pub(super) profile: zephium_core::ids::ProfileId,
-    pub(super) native_profile: zephium_core::ids::ProfileId,
-    pub(super) session: Option<zephium_agentic::WeakWorkBrowserSession>,
-    pub(super) context: Option<zephium_agentic::ContextId>,
+    pub(super) profile: basunanda_core::ids::ProfileId,
+    pub(super) native_profile: basunanda_core::ids::ProfileId,
+    pub(super) session: Option<basunanda_agentic::WeakWorkBrowserSession>,
+    pub(super) context: Option<basunanda_agentic::ContextId>,
     retirement: Option<Arc<crate::erasure::Completion>>,
 }
 impl EngineHost {
@@ -68,7 +68,7 @@ impl EngineHost {
     }
     pub(super) fn prepare_windows_anonymous_erasure(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         completion: Arc<crate::erasure::Completion>,
     ) -> Arc<crate::erasure::Completion> {
         let ids: Vec<_> = self
@@ -104,7 +104,7 @@ impl EngineHost {
     /// this process opened it.
     pub(super) fn prepare_windows_work_store_erasure(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         completion: Arc<crate::erasure::Completion>,
     ) -> Arc<crate::erasure::Completion> {
         let mut completions = crate::erasure::Completion::split(completion, 2);
@@ -122,7 +122,7 @@ impl EngineHost {
     /// the environment runs without a page the answer is false.
     pub(crate) fn clear_work_website_data(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         reply: std::sync::mpsc::Sender<bool>,
     ) {
         if self.erasure_tombstones.contains(&profile) {
@@ -164,7 +164,7 @@ impl EngineHost {
     }
     fn erase_windows_native_environment(
         &mut self,
-        native_profile: zephium_core::ids::ProfileId,
+        native_profile: basunanda_core::ids::ProfileId,
         root: std::path::PathBuf,
         completion: Arc<crate::erasure::Completion>,
     ) {
@@ -198,8 +198,8 @@ impl EngineHost {
     }
     pub(super) fn work_store_cookie_presence(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
-        target: &zephium_agentic::ContextNavigationTarget,
+        profile: basunanda_core::ids::ProfileId,
+        target: &basunanda_agentic::ContextNavigationTarget,
         deadline: Instant,
         remaining_constructions: &mut usize,
     ) -> Result<bool, ()> {
@@ -230,7 +230,7 @@ impl EngineHost {
 
     pub(super) fn selected_work_cookie_presence(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         url: &url::Url,
         deadline: Instant,
         remaining_constructions: &mut usize,
@@ -259,7 +259,7 @@ impl EngineHost {
 
     fn temporary_cookie_presence(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         owned: AgentOwnedProfile,
         url: &url::Url,
         deadline: Instant,
@@ -407,11 +407,12 @@ impl EngineHost {
                     }
                     entry.native_profile
                 } else {
-                    if self.anonymous_work_environments.len() >= zephium_agentic::MAX_LIVE_CONTEXTS
+                    if self.anonymous_work_environments.len()
+                        >= basunanda_agentic::MAX_LIVE_CONTEXTS
                     {
                         return Err(ContextPortFailure::ResourceExhausted);
                     }
-                    let native_profile = zephium_core::ids::ProfileId::generate();
+                    let native_profile = basunanda_core::ids::ProfileId::generate();
                     let retirement = guard
                         .retirement_notification(|| {
                             super::best_effort_with(|host| {
@@ -435,12 +436,12 @@ impl EngineHost {
                     native_profile
                 }
             } else {
-                if self.anonymous_work_environments.len() >= zephium_agentic::MAX_LIVE_CONTEXTS {
+                if self.anonymous_work_environments.len() >= basunanda_agentic::MAX_LIVE_CONTEXTS {
                     return Err(ContextPortFailure::ResourceExhausted);
                 }
-                let native_profile = zephium_core::ids::ProfileId::generate();
+                let native_profile = basunanda_core::ids::ProfileId::generate();
                 self.anonymous_work_environments.insert(
-                    zephium_agentic::ContextRunId::generate(),
+                    basunanda_agentic::ContextRunId::generate(),
                     AnonymousWorkEnvironment {
                         profile,
                         native_profile,
@@ -527,7 +528,7 @@ impl EngineHost {
                     .map_err(|_| ContextPortFailure::ProfileUnavailable)?,
             );
             let target = guard.document().ok_or(ContextPortFailure::NativeRefused)?;
-            let site = zephium_agentic::registrable_site(target)
+            let site = basunanda_agentic::registrable_site(target)
                 .ok_or(ContextPortFailure::NativeRefused)?;
             metadata
                 .record_store(
@@ -827,7 +828,7 @@ impl EngineHost {
 
     pub(super) fn release_work_profile_cookie_source(
         &mut self,
-        context: zephium_agentic::ContextId,
+        context: basunanda_agentic::ContextId,
     ) {
         if self.work_profile_cookie_sources.remove(&context).is_some() {
             self.collect_pending_windows_cleanup_debts();
@@ -837,7 +838,7 @@ impl EngineHost {
     /// Releases every borrowed profile controller, or only one profile's.
     pub(super) fn release_work_profile_cookie_sources(
         &mut self,
-        profile: Option<zephium_core::ids::ProfileId>,
+        profile: Option<basunanda_core::ids::ProfileId>,
     ) {
         let before = self.work_profile_cookie_sources.len();
         self.work_profile_cookie_sources
@@ -970,7 +971,7 @@ fn diagnose_cookie_profile(view: &AgentOwnedView, stage: &'static str) {
 #[cfg(feature = "native-agentic-work-lifetime-diagnostic")]
 pub(super) fn diagnose_work_cookie_before_close(
     view: &AgentOwnedView,
-    target: &zephium_agentic::ContextNavigationTarget,
+    target: &basunanda_agentic::ContextNavigationTarget,
 ) {
     use std::io::Write as _;
     diagnose_cookie_profile(view, "before_close");

@@ -9,7 +9,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentBrowserPort, ContextCancellationSettlement, ContextConstructionSettlement,
     ContextCookieTransferFailure, ContextCookieTransferOutcome, ContextCookieTransferRequest,
     ContextCookieTransferSettlement, ContextDispatch, ContextNativeEvent, ContextNativeRequest,
@@ -21,15 +21,15 @@ use zephium_agentic::{
     MAX_PENDING_NATIVE_CONTEXT_TASKS, MAX_PENDING_SEMANTIC_SCREENSHOTS,
 };
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextJoin, ContextNavigationReplacement, ContextNavigationTarget, ContextOperationKind,
     ContextRendererLoss,
 };
 #[cfg(target_os = "macos")]
-use zephium_agentic::{SemanticScreenshotNativeCapture, SemanticScreenshotNativeFailure};
+use basunanda_agentic::{SemanticScreenshotNativeCapture, SemanticScreenshotNativeFailure};
 
 #[cfg(target_os = "macos")]
-use zephium_agentic::{
+use basunanda_agentic::{
     SemanticActionExecutionInstant, SemanticActionNativeFailure, SemanticActionNativeSettlement,
 };
 
@@ -450,7 +450,7 @@ impl AgentPortAdmission {
     fn native_resources_are_empty(snapshot: ContextNativeResourceSnapshot) -> bool {
         matches!(
             snapshot.counts(),
-            zephium_agentic::ContextNativeResourceCounts {
+            basunanda_agentic::ContextNativeResourceCounts {
                 known_bindings: 0,
                 resident_views: 0,
                 owned_reservations: 0,
@@ -1060,14 +1060,20 @@ fn refusal_event(
                 .map(ContextNativeEvent::ConstructionSettled)
         }
         AgentPendingRequest::Native(ContextNativeRequest::Navigate(request)) => {
-            zephium_agentic::ContextNavigationSettlement::try_new(request.operation(), Err(failure))
-                .ok()
-                .map(ContextNativeEvent::NavigationSettled)
+            basunanda_agentic::ContextNavigationSettlement::try_new(
+                request.operation(),
+                Err(failure),
+            )
+            .ok()
+            .map(ContextNativeEvent::NavigationSettled)
         }
         AgentPendingRequest::Native(ContextNativeRequest::Transition(request)) => {
-            zephium_agentic::ContextTransitionSettlement::try_new(request.operation(), Err(failure))
-                .ok()
-                .map(ContextNativeEvent::TransitionSettled)
+            basunanda_agentic::ContextTransitionSettlement::try_new(
+                request.operation(),
+                Err(failure),
+            )
+            .ok()
+            .map(ContextNativeEvent::TransitionSettled)
         }
         AgentPendingRequest::Native(ContextNativeRequest::Cancel(request)) => {
             Some(ContextNativeEvent::CancellationSettled(
@@ -1175,7 +1181,7 @@ struct AgentLifetimeFactoryState {
 }
 
 struct AgentPortGroup {
-    work: zephium_agentic::WorkId,
+    work: basunanda_agentic::WorkId,
     capacity: usize,
     sealed: AtomicBool,
     members: Mutex<Vec<Arc<AgentPortAdmission>>>,
@@ -1276,7 +1282,7 @@ impl AgentBrowserLifetimeFactory {
     /// auditing still covers every member before another lifetime may begin.
     pub fn begin_work_page(
         &mut self,
-        work: zephium_agentic::WorkId,
+        work: basunanda_agentic::WorkId,
         capacity: u8,
         sink: impl Fn(ContextNativeEvent) + Send + Sync + 'static,
     ) -> Result<Arc<dyn AgentBrowserPort>, ContextPortFailure> {
@@ -1646,17 +1652,17 @@ impl EngineAgentBrowserPort {
 impl AgentBrowserPort for EngineAgentBrowserPort {
     fn work_screenshot_public_candidate(
         &self,
-        lease: &zephium_agentic::WorkBrowserExecutionLease,
-        context: zephium_agentic::ContextJoin,
+        lease: &basunanda_agentic::WorkBrowserExecutionLease,
+        context: basunanda_agentic::ContextJoin,
     ) -> bool {
         self.native_image_public_candidate(lease, context)
     }
 
     fn claim_work_screenshot_source(
         &self,
-        lease: &zephium_agentic::WorkBrowserExecutionLease,
-        image: &zephium_agentic::SemanticScreenshot,
-    ) -> Option<Arc<dyn zephium_agentic::SemanticScreenshotSource>> {
+        lease: &basunanda_agentic::WorkBrowserExecutionLease,
+        image: &basunanda_agentic::SemanticScreenshot,
+    ) -> Option<Arc<dyn basunanda_agentic::SemanticScreenshotSource>> {
         self.claim_native_image_source(lease, image)
     }
 
@@ -1666,8 +1672,8 @@ impl AgentBrowserPort for EngineAgentBrowserPort {
     ))]
     fn latest_work_frame(
         &self,
-        resource: &zephium_agentic::WorkBrowserResourceJoin,
-    ) -> Option<Arc<zephium_agentic::WorkBrowserFrame>> {
+        resource: &basunanda_agentic::WorkBrowserResourceJoin,
+    ) -> Option<Arc<basunanda_agentic::WorkBrowserFrame>> {
         crate::host::work_frames::latest(resource.identity().context())
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -1686,48 +1692,48 @@ impl AgentBrowserPort for EngineAgentBrowserPort {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     fn work_resource_act(
         &self,
-        request: zephium_agentic::WorkBrowserActionRequest,
-        completion: zephium_agentic::WorkBrowserActionCompletionCallback,
-    ) -> zephium_agentic::WorkBrowserActionDispatch {
+        request: basunanda_agentic::WorkBrowserActionRequest,
+        completion: basunanda_agentic::WorkBrowserActionCompletionCallback,
+    ) -> basunanda_agentic::WorkBrowserActionDispatch {
         self.schedule_work_action(request, completion)
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     fn work_resource_navigate(
         &self,
-        request: zephium_agentic::WorkBrowserNavigationRequest,
-        completion: zephium_agentic::WorkBrowserNavigationCompletionCallback,
-    ) -> zephium_agentic::WorkBrowserNavigationDispatch {
+        request: basunanda_agentic::WorkBrowserNavigationRequest,
+        completion: basunanda_agentic::WorkBrowserNavigationCompletionCallback,
+    ) -> basunanda_agentic::WorkBrowserNavigationDispatch {
         self.schedule_work_navigation(request, completion)
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     fn work_resource_back(
         &self,
-        request: zephium_agentic::WorkBrowserHistoryBackRequest,
-        completion: zephium_agentic::WorkBrowserHistoryBackCompletionCallback,
-    ) -> zephium_agentic::WorkBrowserHistoryBackDispatch {
+        request: basunanda_agentic::WorkBrowserHistoryBackRequest,
+        completion: basunanda_agentic::WorkBrowserHistoryBackCompletionCallback,
+    ) -> basunanda_agentic::WorkBrowserHistoryBackDispatch {
         self.schedule_work_history_back(request, completion)
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     fn work_resource_lifecycle(
         &self,
-        request: zephium_agentic::WorkBrowserResourceRequest,
-        completion: zephium_agentic::WorkBrowserResourceCompletionCallback,
-    ) -> zephium_agentic::WorkBrowserResourceDispatch {
+        request: basunanda_agentic::WorkBrowserResourceRequest,
+        completion: basunanda_agentic::WorkBrowserResourceCompletionCallback,
+    ) -> basunanda_agentic::WorkBrowserResourceDispatch {
         self.schedule_work_lifecycle(request, completion)
     }
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     fn work_resource_observe(
         &self,
-        request: zephium_agentic::WorkBrowserObservationRequest,
-        completion: zephium_agentic::WorkBrowserObservationCompletionCallback,
-    ) -> zephium_agentic::WorkBrowserObservationDispatch {
+        request: basunanda_agentic::WorkBrowserObservationRequest,
+        completion: basunanda_agentic::WorkBrowserObservationCompletionCallback,
+    ) -> basunanda_agentic::WorkBrowserObservationDispatch {
         self.schedule_work_observation(request, completion)
     }
     #[cfg(all(target_os = "macos", feature = "native-agentic-foreground-probe"))]
     fn probe_foreground_rendering(
         &self,
-        request: zephium_agentic::ForegroundRenderingProbeRequest,
-        completion: zephium_agentic::ForegroundRenderingProbeCompletion,
+        request: basunanda_agentic::ForegroundRenderingProbeRequest,
+        completion: basunanda_agentic::ForegroundRenderingProbeCompletion,
     ) -> ContextDispatch {
         self.schedule_foreground_probe(request, completion)
     }
@@ -1790,13 +1796,13 @@ impl AgentBrowserPort for EngineAgentBrowserPort {
         {
             if !matches!(
                 request.kind(),
-                zephium_agentic::SemanticActionKind::Click
-                    | zephium_agentic::SemanticActionKind::Fill
-                    | zephium_agentic::SemanticActionKind::Select
-            ) || request.frame().frame() != zephium_agentic::FrameId::MAIN
-                || request.frame().trust() != zephium_agentic::SemanticFrameTrust::SameOrigin
+                basunanda_agentic::SemanticActionKind::Click
+                    | basunanda_agentic::SemanticActionKind::Fill
+                    | basunanda_agentic::SemanticActionKind::Select
+            ) || request.frame().frame() != basunanda_agentic::FrameId::MAIN
+                || request.frame().trust() != basunanda_agentic::SemanticFrameTrust::SameOrigin
                 || request.frame().context().identity().kind()
-                    != zephium_agentic::ContextKind::Owned
+                    != basunanda_agentic::ContextKind::Owned
             {
                 return ContextDispatch::Unsupported;
             }
@@ -1903,19 +1909,19 @@ fn supports_native_request(request: &ContextNativeRequest) -> bool {
         match request {
             ContextNativeRequest::Construct(request) => matches!(
                 request.source(),
-                zephium_agentic::ContextConstructionSource::Owned
+                basunanda_agentic::ContextConstructionSource::Owned
             ),
             ContextNativeRequest::Transition(request) => {
                 supports_owned_transition(request.operation().kind())
                     && request.operation().context().identity().kind()
-                        == zephium_agentic::ContextKind::Owned
+                        == basunanda_agentic::ContextKind::Owned
             }
             ContextNativeRequest::Cancel(request) => {
-                request.current().identity().kind() == zephium_agentic::ContextKind::Owned
+                request.current().identity().kind() == basunanda_agentic::ContextKind::Owned
             }
             ContextNativeRequest::Navigate(request) => {
                 request.operation().context().identity().kind()
-                    == zephium_agentic::ContextKind::Owned
+                    == basunanda_agentic::ContextKind::Owned
             }
         }
     }
@@ -1965,8 +1971,8 @@ const fn supports_cookie_transfer() -> bool {
 fn supports_semantic_invocation(invocation: &SemanticRuntimeInvocation) -> bool {
     #[cfg(target_os = "macos")]
     {
-        invocation.frame().context().identity().kind() == zephium_agentic::ContextKind::Owned
-            && invocation.frame().frame() == zephium_agentic::FrameId::MAIN
+        invocation.frame().context().identity().kind() == basunanda_agentic::ContextKind::Owned
+            && invocation.frame().frame() == basunanda_agentic::FrameId::MAIN
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -1977,7 +1983,7 @@ fn supports_semantic_invocation(invocation: &SemanticRuntimeInvocation) -> bool 
 
 #[cfg(target_os = "macos")]
 fn supports_semantic_screenshot(request: &SemanticScreenshotNativeRequest) -> bool {
-    request.context().identity().kind() == zephium_agentic::ContextKind::Owned
+    request.context().identity().kind() == basunanda_agentic::ContextKind::Owned
 }
 
 #[cfg(test)]
@@ -1985,7 +1991,7 @@ mod tests {
     use super::*;
     use std::sync::atomic::AtomicUsize;
 
-    use zephium_agentic::{
+    use basunanda_agentic::{
         decode_semantic_snapshot, encode_semantic_observation, encode_semantic_runtime_invocation,
         prepare_semantic_screenshot, ContextCapabilities, ContextCapability,
         ContextConstructionProof, ContextConstructionRequest, ContextConstructionSource,
@@ -2003,17 +2009,17 @@ mod tests {
         SemanticTokenCounterError, SemanticTokenMeasurement, SemanticTokenizerRevision,
         SEMANTIC_WIRE_VERSION,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn construction_request() -> ContextNativeRequest {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
             ProfileId::generate(),
-            zephium_agentic::ContextKind::Owned,
+            basunanda_agentic::ContextKind::Owned,
         );
         let capabilities = ContextCapabilities::try_new(
-            zephium_agentic::ContextKind::Owned,
+            basunanda_agentic::ContextKind::Owned,
             &[ContextCapability::Navigate],
         )
         .expect("capabilities");
@@ -2099,10 +2105,10 @@ mod tests {
             ContextId::generate(),
             ContextRunId::generate(),
             ProfileId::generate(),
-            zephium_agentic::ContextKind::Owned,
+            basunanda_agentic::ContextKind::Owned,
         );
         let capabilities = ContextCapabilities::try_new(
-            zephium_agentic::ContextKind::Owned,
+            basunanda_agentic::ContextKind::Owned,
             &[ContextCapability::Observe],
         )
         .expect("capabilities");
@@ -2263,10 +2269,10 @@ mod tests {
             ContextId::generate(),
             ContextRunId::generate(),
             ProfileId::generate(),
-            zephium_agentic::ContextKind::Owned,
+            basunanda_agentic::ContextKind::Owned,
         );
         let capabilities = ContextCapabilities::try_new(
-            zephium_agentic::ContextKind::Owned,
+            basunanda_agentic::ContextKind::Owned,
             &[ContextCapability::Recover],
         )
         .expect("capabilities");
@@ -2282,7 +2288,7 @@ mod tests {
             .settle_construction(
                 identity.id(),
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("construction settlement");
         let prior = registry.join(identity.id()).expect("join");
@@ -2296,7 +2302,7 @@ mod tests {
             )
             .expect("recovery");
         ContextNativeRequest::Transition(
-            zephium_agentic::ContextTransitionRequest::try_new(recovery)
+            basunanda_agentic::ContextTransitionRequest::try_new(recovery)
                 .expect("transition request"),
         )
     }
@@ -2314,7 +2320,7 @@ mod tests {
     }
 
     fn zero_native_snapshot() -> ContextNativeResourceSnapshot {
-        ContextNativeResourceSnapshot::try_new(zephium_agentic::ContextNativeResourceCounts {
+        ContextNativeResourceSnapshot::try_new(basunanda_agentic::ContextNativeResourceCounts {
             known_bindings: 0,
             resident_views: 0,
             owned_reservations: 0,
@@ -2347,7 +2353,7 @@ mod tests {
     fn work_page_factory_caps_members_and_requires_every_original_shutdown_receipt() {
         let slot = AgentContextPortSlot::new(Arc::new(|_| false), Arc::new(|_| {}));
         let mut factory = slot.take_factory().unwrap();
-        let work = zephium_agentic::WorkId::generate();
+        let work = basunanda_agentic::WorkId::generate();
         let ports: Vec<_> = (0..3)
             .map(|_| factory.begin_work_page(work, 3, |_| {}).unwrap())
             .collect();
@@ -2356,7 +2362,7 @@ mod tests {
             Err(ContextPortFailure::ResourceExhausted)
         ));
         assert!(matches!(
-            factory.begin_work_page(zephium_agentic::WorkId::generate(), 3, |_| {}),
+            factory.begin_work_page(basunanda_agentic::WorkId::generate(), 3, |_| {}),
             Err(ContextPortFailure::ProfileBusy)
         ));
         assert!(matches!(
@@ -3410,7 +3416,7 @@ mod tests {
         let guard = AgentContextCallbackGuard { admission, sink };
         guard.emit_renderer_lost(prior);
         let target =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/same-document")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/same-document")
                 .expect("target");
         guard.emit_navigation_replaced(prior, target.clone());
 

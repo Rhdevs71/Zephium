@@ -8,8 +8,8 @@
 
 use std::time::{Duration, Instant};
 
-use zephium_core::ids::ItemId;
-use zephium_core::ports::engine::{
+use basunanda_core::ids::ItemId;
+use basunanda_core::ports::engine::{
     EngineEvent, Partition, StoreButton, StoreButtonState, MAX_STORE_BUTTON_LABEL_CHARS,
 };
 
@@ -91,7 +91,7 @@ fn click_admitted(
 }
 
 impl EngineHost {
-    fn committed_listing(&self, id: ItemId) -> Option<zephium_webext::ExtensionId> {
+    fn committed_listing(&self, id: ItemId) -> Option<basunanda_webext::ExtensionId> {
         if self
             .partitions
             .get(&id)
@@ -100,7 +100,7 @@ impl EngineHost {
             return None;
         }
         let (_, url) = self.views.get(&id)?.navigation.committed_snapshot()?;
-        zephium_webext::store::listing_id(&url)
+        basunanda_webext::store::listing_id(&url)
     }
 
     pub(crate) fn show_store_button(&mut self, id: ItemId, button: StoreButton) {
@@ -160,7 +160,7 @@ impl EngineHost {
         #[cfg(target_os = "windows")]
         let _ = view
             .view
-            .evaluate_script(&format!("window.__zephium_store_v1__?.show({state})"));
+            .evaluate_script(&format!("window.__basunanda_store_v1__?.show({state})"));
     }
 
     fn store_button_clicked(&mut self, id: ItemId, extension: &str) {
@@ -259,7 +259,7 @@ impl EngineHost {
         };
         let (permit, navigation) = (view.event_permit.clone(), view.navigation.clone());
         let polled = view.view.evaluate_script_with_callback(
-            "window.__zephium_store_v1__?.poll() ?? ''",
+            "window.__basunanda_store_v1__?.poll() ?? ''",
             move |result| {
                 let (permit, navigation) = (permit.clone(), navigation.clone());
                 let _ = super::try_with(move |host| {
@@ -287,7 +287,7 @@ impl EngineHost {
     fn store_button_polled(&mut self, id: ItemId, result: &str) {
         match serde_json::from_str::<String>(result).as_deref() {
             Ok("?") => self.send_store_button(id),
-            Ok(extension) if zephium_webext::ExtensionId::parse(extension).is_some() => {
+            Ok(extension) if basunanda_webext::ExtensionId::parse(extension).is_some() => {
                 self.store_button_clicked(id, extension);
             }
             _ => {}

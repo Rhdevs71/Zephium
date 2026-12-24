@@ -6,7 +6,7 @@ use crate::platform::{
     imp::{PresentationState, WorkObservationPresentation},
     work_document_navigation::WorkDocumentStamp,
 };
-use zephium_agentic::{
+use basunanda_agentic::{
     SemanticActionAttemptId, SemanticActionNativeFailure, SemanticActionNativeSettlement,
     WorkBrowserExecutionLease,
 };
@@ -23,7 +23,7 @@ pub(super) struct WorkAction {
     task: Option<WorkActionTask>,
     lease: WorkBrowserExecutionLease,
     attempt: SemanticActionAttemptId,
-    context: zephium_agentic::ContextJoin,
+    context: basunanda_agentic::ContextJoin,
     document: WorkDocumentStamp,
     presentation: Option<WorkObservationPresentation>,
     awaiting_presentation: bool,
@@ -38,7 +38,7 @@ pub(super) struct WorkAction {
     diagnostic_save_window: Option<save_window_probe::SaveWindow>,
     wake: Option<ObservationWake>,
     wakes: u8,
-    follow: Option<zephium_agentic::SemanticActionFollow>,
+    follow: Option<basunanda_agentic::SemanticActionFollow>,
     commits: bool,
     consent: bool,
 }

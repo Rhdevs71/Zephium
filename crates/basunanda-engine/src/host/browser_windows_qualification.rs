@@ -26,7 +26,7 @@ impl Host {
             CreateWindowExW(
                 WS_EX_TOOLWINDOW,
                 windows::core::w!("STATIC"),
-                windows::core::w!("Zephium native qualification"),
+                windows::core::w!("Basunanda native qualification"),
                 WS_OVERLAPPEDWINDOW,
                 0,
                 0,
@@ -143,7 +143,7 @@ fn native_download_staging_and_media_capabilities() {
     }
     let mut context = wry::WebContext::new(Some(profile.path().to_owned()));
     let destination = super::download_files::Destination::prepare(
-        zephium_core::ids::DownloadId::generate(),
+        basunanda_core::ids::DownloadId::generate(),
         output.path().join("fixture.txt"),
         None,
     )
@@ -454,7 +454,7 @@ fn native_resource_save_reaches_broker_only_for_current_foreground_menu() {
             let _ = ShowWindow(host.0, SW_SHOWNOACTIVATE);
         }
         let destination = super::download_files::Destination::prepare(
-            zephium_core::ids::DownloadId::generate(),
+            basunanda_core::ids::DownloadId::generate(),
             output
                 .path()
                 .join(if link { "fixture.txt" } else { "image.png" }),

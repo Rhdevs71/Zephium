@@ -5,8 +5,8 @@ use crate::agent_context_port::resource_witness::{
     Document, Operation as Op, RetentionStamp, Task,
 };
 use crate::platform::imp::ForegroundRenderingLease;
+use basunanda_agentic::ForegroundRenderingState as State;
 use std::{cell::RefCell, rc::Rc, sync::Mutex};
-use zephium_agentic::ForegroundRenderingState as State;
 
 pub(super) struct RenderingHolder {
     lease: Rc<RefCell<ForegroundRenderingLease>>,
@@ -303,7 +303,7 @@ impl EngineHost {
 mod tests {
     use super::*;
     use crate::agent_context_port::resource_witness::fixed_fixture;
-    use zephium_agentic::ContextNavigationTarget;
+    use basunanda_agentic::ContextNavigationTarget;
 
     #[test]
     fn rendering_fixture_keeps_its_original_eight_read_bound() {

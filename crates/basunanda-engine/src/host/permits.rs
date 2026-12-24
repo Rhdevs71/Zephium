@@ -1,9 +1,9 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
-use zephium_core::ids::ItemId;
-use zephium_core::navigation;
-use zephium_core::ports::engine::EngineEvent;
+use basunanda_core::ids::ItemId;
+use basunanda_core::navigation;
+use basunanda_core::ports::engine::EngineEvent;
 
 use crate::navigation_epoch::{NavigationEpoch, NavigationEpochTracker};
 
@@ -84,7 +84,7 @@ impl EventPermit {
     pub(super) fn allows_extension_document_close(&self, target: &str) -> bool {
         self.active_token().is_some()
             && url::Url::parse(target).ok().is_some_and(|url| {
-                zephium_core::navigation::extension_document_id(&url).is_some()
+                basunanda_core::navigation::extension_document_id(&url).is_some()
                     && self.allows_target(target)
             })
     }

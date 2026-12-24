@@ -5,10 +5,10 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use basunanda_core::ports::engine::{FindRequest, MAX_FIND_MATCHES};
 use webkit2gtk::glib::prelude::ObjectExt;
 use webkit2gtk::glib::SignalHandlerId;
 use webkit2gtk::{FindController, FindControllerExt, FindOptions, WebViewExt};
-use zephium_core::ports::engine::{FindRequest, MAX_FIND_MATCHES};
 
 /// Reports `(query, matches, one-based active match)`.
 pub(crate) type FindReport = Box<dyn Fn(String, u32, Option<u32>)>;

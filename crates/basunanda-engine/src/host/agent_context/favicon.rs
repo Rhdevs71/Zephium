@@ -3,9 +3,9 @@
 //! address. Only a fixed 32x32 raster leaves the page, named by the committed
 //! URL. Nothing is polled.
 
-use zephium_agentic::{ContextId, ContextNavigationTarget};
-use zephium_core::icon::{rank, CandidateReport};
-use zephium_core::ports::engine::EngineEvent;
+use basunanda_agentic::{ContextId, ContextNavigationTarget};
+use basunanda_core::icon::{rank, CandidateReport};
+use basunanda_core::ports::engine::EngineEvent;
 
 use super::super::favicon::{rasterize, same_address, watch, MAX_WATCH_RUNS};
 use super::super::EngineHost;

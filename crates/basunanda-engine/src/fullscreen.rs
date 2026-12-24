@@ -5,7 +5,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use zephium_core::ids::ItemId;
+use basunanda_core::ids::ItemId;
 
 /// A view's native fullscreen state, read from the engine at the moment it is
 /// needed rather than remembered.

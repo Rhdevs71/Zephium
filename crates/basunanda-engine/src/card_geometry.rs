@@ -2,7 +2,7 @@
 //! shadow lies in a page's own window. Pure, so the Windows stage and the
 //! tests share one answer.
 
-use zephium_core::geometry::Rect;
+use basunanda_core::geometry::Rect;
 
 /// `(x, y, width, height)` in physical pixels.
 pub(crate) type PixelRect = (i32, i32, i32, i32);

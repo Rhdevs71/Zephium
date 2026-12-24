@@ -11,7 +11,7 @@
 //! executable on non-Windows CI without capturing or retaining page pixels.
 
 #[cfg(feature = "agentic-browser")]
-use zephium_agentic::SemanticScreenshotBudget;
+use basunanda_agentic::SemanticScreenshotBudget;
 
 #[cfg(feature = "agentic-browser")]
 const PNG_SIGNATURE: &[u8; 8] = b"\x89PNG\r\n\x1a\n";

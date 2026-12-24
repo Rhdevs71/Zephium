@@ -1,5 +1,5 @@
 [package]
-name = "zephium-engine"
+name = "basunanda-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -21,8 +21,8 @@ native-agentic-input-probe = [
     "dep:serde",
     "dep:tempfile",
     "dep:windows-probe-sys",
-    "dep:zephium-agentic",
-    "zephium-agentic/probe-harness",
+    "dep:basunanda-agentic",
+    "basunanda-agentic/probe-harness",
 ]
 # Builds the non-shipping platform production semantic-runtime qualifiers.
 # They reuse the production agent-context adapters but add only fixed loopback
@@ -32,7 +32,7 @@ native-agentic-semantic-probe = [
     "agentic-browser",
     "dep:tempfile",
     "dep:windows-probe-sys",
-    "zephium-agentic/probe-harness",
+    "basunanda-agentic/probe-harness",
 ]
 # Actual desktop-lifecycle evidence only; never a product rendering capability.
 native-agentic-foreground-probe = ["native-agentic-semantic-probe"]
@@ -43,7 +43,7 @@ native-agentic-public-resource-probe = ["native-agentic-work-resource-probe"]
 native-agentic-work-lifetime-diagnostic = ["agentic-browser"]
 # Compiles the production, zero-idle agent-browser native port. The feature is
 # intentionally separate from the release-excluded probe vocabulary.
-agentic-browser = ["dep:zephium-agentic", "dep:image"]
+agentic-browser = ["dep:basunanda-agentic", "dep:image"]
 agentic-browser-qa = ["agentic-browser", "objc2-web-kit/WKHTTPCookieStore"]
 # Page script evaluation for the protection QA benchmark driver. Only the
 # desktop `adblock-qa` feature enables it; optimized builds refuse it.
@@ -98,8 +98,8 @@ path = "src/bin/windows_cookie_persistence_control.rs"
 required-features = ["native-agentic-semantic-probe"]
 
 [dependencies]
-zephium-agentic = { workspace = true, optional = true }
-zephium-core.workspace = true
+basunanda-agentic = { workspace = true, optional = true }
+basunanda-core.workspace = true
 wry = { workspace = true, features = ["devtools"] }
 dirs = "7"
 serde_json.workspace = true
@@ -118,12 +118,12 @@ tempfile.workspace = true
 wry = { workspace = true, features = ["windows-cleanup-qualification"] }
 windows = { version = "0.61", features = ["Win32_Graphics_DirectComposition", "Win32_Graphics_Direct2D_Common", "Win32_Graphics_Dxgi_Common"] }
 base64 = "0.22"
-zephium-blocker = { workspace = true, features = ["runtime", "runtime-exact"] }
+basunanda-blocker = { workspace = true, features = ["runtime", "runtime-exact"] }
 flate2 = "=1.1.9"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 base64 = "0.22"
-zephium-webext = { path = "../zephium-webext", version = "=0.1.0" }
+basunanda-webext = { path = "../basunanda-webext", version = "=0.1.0" }
 raw-window-handle.workspace = true
 webview2-com = "0.38"
 windows = { version = "0.61", features = [
@@ -227,5 +227,5 @@ objc2-web-kit = { version = "0.3", default-features = false, features = [
 ] }
 objc2-quartz-core = "0.3"
 raw-window-handle.workspace = true
-zephium-webext = { path = "../zephium-webext", version = "=0.1.0" }
-zephium-webext-macos = { path = "../zephium-webext-macos", version = "=0.1.0" }
+basunanda-webext = { path = "../basunanda-webext", version = "=0.1.0" }
+basunanda-webext-macos = { path = "../basunanda-webext-macos", version = "=0.1.0" }

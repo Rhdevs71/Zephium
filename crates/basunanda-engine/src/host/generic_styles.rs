@@ -7,8 +7,8 @@ mod supported {
     use super::super::dispatch::with_generic_style;
     use super::super::{permits::EventPermit, EngineHost};
     use crate::navigation_epoch::NavigationEpochTracker;
+    use basunanda_core::ids::ItemId;
     use std::sync::{Arc, Mutex};
-    use zephium_core::ids::ItemId;
 
     struct Pull {
         id: ItemId,
@@ -20,7 +20,7 @@ mod supported {
         token: String,
         navigation: NavigationEpochTracker,
         permit: EventPermit,
-        provider: Arc<dyn zephium_core::blocker::DocumentStyleProvider>,
+        provider: Arc<dyn basunanda_core::blocker::DocumentStyleProvider>,
     }
     impl Drop for Pull {
         fn drop(&mut self) {
@@ -151,7 +151,7 @@ mod supported {
                 provider,
             };
             let params = serde_json::json!([pull.token, pull.key.url, pull.fingerprint]);
-            let expression = format!("((p)=>{{const a=globalThis.__zephium_content_style_v1__;return a?a.pullGeneric(p[0],p[1],p[2]):null;}})({params})");
+            let expression = format!("((p)=>{{const a=globalThis.__basunanda_content_style_v1__;return a?a.pullGeneric(p[0],p[1],p[2]):null;}})({params})");
             let pending = Mutex::new(Some(pull));
             // The platform call never blocks its native UI thread. It returns
             // a JSON string only when new bounded tokens exist, or cancellation.
@@ -201,7 +201,7 @@ mod supported {
                     || batch.subscription != pull.fingerprint { return None; }
                 let selectors = pull.provider.generic_selectors(&pull.key.url, &batch.tokens).ok()?;
                 let params = serde_json::json!([pull.token, pull.key.url, pull.fingerprint, batch.serial, selectors]);
-                let script = format!("((p)=>{{const a=globalThis.__zephium_content_style_v1__;return !!a&&a.applyGeneric(p[0],p[1],p[2],p[3],p[4]);}})({params})");
+                let script = format!("((p)=>{{const a=globalThis.__basunanda_content_style_v1__;return !!a&&a.applyGeneric(p[0],p[1],p[2],p[3],p[4]);}})({params})");
                 if script.len() > 2 * 1024 * 1024 { return None; }
                 pull.charged_bytes = super::super::content_styles::charge_script(script.len())?;
                 Some(Box::new(move || { let id = pull.id;
@@ -263,6 +263,6 @@ mod supported {
 }
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 impl super::EngineHost {
-    pub(crate) fn refresh_generic_styles(&mut self, _: zephium_core::ids::ItemId) {}
+    pub(crate) fn refresh_generic_styles(&mut self, _: basunanda_core::ids::ItemId) {}
     pub(crate) fn refresh_visible_generic_styles(&mut self) {}
 }

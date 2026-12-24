@@ -3,7 +3,7 @@
 //! Native engines may overlap navigations and preserve one native identity
 //! across any number of HTTP redirects. URLs are policy inputs and observed
 //! state, never navigation identities. This state machine binds a Wry-native
-//! identity to one non-wrapping Zephium epoch and makes `Committed` the only
+//! identity to one non-wrapping Basunanda epoch and makes `Committed` the only
 //! transition that can authorize rendered content/chrome attribution.
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -11,8 +11,8 @@ use std::sync::{Arc, Mutex};
 
 use wry::{NavigationEvent, NavigationEventPhase, NavigationId};
 
-use zephium_core::navigation;
-use zephium_core::ports::engine::{NavigationPresentationId, NavigationRequestId};
+use basunanda_core::navigation;
+use basunanda_core::ports::engine::{NavigationPresentationId, NavigationRequestId};
 
 #[derive(Clone)]
 pub(crate) struct NavigationEpochTracker {
@@ -31,7 +31,7 @@ struct NavigationEpochState {
     // Provider redirects may advance epochs. Explicit browser actions and
     // native main-frame link/history/reload navigation relinquish cleanup.
     auth_cleanup_owned: bool,
-    auth_cleanup_fence: Option<zephium_core::extensions::AuthTabCleanupPermit>,
+    auth_cleanup_fence: Option<basunanda_core::extensions::AuthTabCleanupPermit>,
 }
 
 // Presentation identities cross the shell timer boundary, where an old wake
@@ -491,7 +491,7 @@ impl NavigationEpochTracker {
     #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) fn attach_auth_cleanup_fence(
         &self,
-        fence: zephium_core::extensions::AuthTabCleanupPermit,
+        fence: basunanda_core::extensions::AuthTabCleanupPermit,
     ) {
         let mut state = self
             .state

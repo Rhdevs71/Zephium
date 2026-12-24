@@ -29,11 +29,11 @@ use wry::dpi::{LogicalPosition, LogicalSize, Position, Size};
 use wry::{DownloadPolicy, WebViewBuilder};
 
 use crate::navigation_epoch::{NavigationEpochTracker, NavigationTransition};
-use zephium_core::geometry::Rect;
-use zephium_core::ids::ItemId;
+use basunanda_core::geometry::Rect;
+use basunanda_core::ids::ItemId;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-use zephium_core::ports::engine::NavigationFailureReason;
-use zephium_core::ports::engine::{EngineEvent, Partition, RunAt, UserScript, World};
+use basunanda_core::ports::engine::NavigationFailureReason;
+use basunanda_core::ports::engine::{EngineEvent, Partition, RunAt, UserScript, World};
 
 #[cfg(target_os = "macos")]
 use objc2::rc::Retained;
@@ -363,7 +363,7 @@ impl EngineHost {
     // cost hides behind the page render.
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     pub(crate) fn ensure_spare(&mut self, partition: Partition) {
-        if self.memory_pressure != zephium_core::ports::engine::MemoryPressure::Normal {
+        if self.memory_pressure != basunanda_core::ports::engine::MemoryPressure::Normal {
             return;
         }
         // Keep at most one warm renderer process. A load in another profile
@@ -602,7 +602,7 @@ impl EngineHost {
     #[cfg(target_os = "windows")]
     fn retain_unattributed_windows_cleanup_debt(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         debt: wry::WebView2CleanupDebt,
     ) {
         let resource = self
@@ -619,7 +619,7 @@ impl EngineHost {
     #[cfg(target_os = "windows")]
     pub(super) fn windows_view_admission_blocked(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
     ) -> bool {
         self.exiting_browser_processes.contains(&profile)
             || self.unverifiable_browser_processes.contains(&profile)
@@ -833,10 +833,10 @@ impl EngineHost {
             Rc::new(
                 move |target: &str,
                       user_gesture: bool,
-                      initiator: zephium_core::navigation::AppLinkSource|
+                      initiator: basunanda_core::navigation::AppLinkSource|
                       -> bool {
-                    use zephium_core::navigation::{app_link_outcome, AppLinkOutcome};
-                    let Some(link) = zephium_core::navigation::external_app_link(target) else {
+                    use basunanda_core::navigation::{app_link_outcome, AppLinkOutcome};
+                    let Some(link) = basunanda_core::navigation::external_app_link(target) else {
                         return false;
                     };
                     let committed = committed_origin(&app_link_navigation);
@@ -1234,14 +1234,14 @@ impl EngineHost {
             .with_back_forward_navigation_gestures(true)
             // WebView2 otherwise enables its address/contact suggestions by
             // default. Raw content should not silently inherit ambient form
-            // data before Zephium has an explicit, profile-scoped autofill
+            // data before Basunanda has an explicit, profile-scoped autofill
             // policy. Wry currently ignores this setting on WebKit platforms.
             .with_general_autofill_enabled(false)
             .with_navigation_handler(move |target| {
                 // WebKitGTK asks here for every frame, WebView2 only for the
                 // top (its frames count in FrameNavigationStarting); macOS
                 // asks the Apple handler below instead.
-                zephium_core::blocker::PageActivity::shared().note_navigation();
+                basunanda_core::blocker::PageActivity::shared().note_navigation();
                 let admitted = navigation_permit.allows_navigation(&target)
                     && policy_navigation.admits_target(&target);
                 // WebView2 may ask here before LaunchingExternalUriScheme; the
@@ -1251,7 +1251,7 @@ impl EngineHost {
                     navigation_app_link(
                         &target,
                         false,
-                        zephium_core::navigation::AppLinkSource::Page,
+                        basunanda_core::navigation::AppLinkSource::Page,
                     );
                 }
                 // WebView2 asks only about top-level loads here; WebKit asks
@@ -1372,12 +1372,12 @@ impl EngineHost {
             let action_refused = navigation_refused.clone();
             builder = builder.with_apple_navigation_action_handler(move |target, action| {
                 // Wry calls only this handler when it is set, for every frame.
-                zephium_core::blocker::PageActivity::shared().note_navigation();
+                basunanda_core::blocker::PageActivity::shared().note_navigation();
                 // A page's own srcdoc, data: and blob: frames (challenge and
                 // payment widgets, editors) load under WebKit's origin rules;
                 // browser policy governs what a tab itself may show.
                 if action.target_is_main_frame == Some(false)
-                    && zephium_core::navigation::is_subframe_document(&target)
+                    && basunanda_core::navigation::is_subframe_document(&target)
                 {
                     return frame_permit.allows_navigation("about:blank")
                         && frame_navigation.admits_target("about:blank");
@@ -1393,7 +1393,7 @@ impl EngineHost {
                         Some(initiator) => action_app_link(&target, gesture, initiator),
                         // A frame whose site cannot be named never opens an
                         // application, so no site's answer stands in for it.
-                        None => zephium_core::navigation::external_app_link(&target).is_some(),
+                        None => basunanda_core::navigation::external_app_link(&target).is_some(),
                     };
                     if handled {
                         return false;
@@ -1502,7 +1502,11 @@ impl EngineHost {
                 // A new window does not say which frame asked, so no kept
                 // answer opens it.
                 if features.user_initiated
-                    && popup_app_link(&url, true, zephium_core::navigation::AppLinkSource::Unknown)
+                    && popup_app_link(
+                        &url,
+                        true,
+                        basunanda_core::navigation::AppLinkSource::Unknown,
+                    )
                 {
                     return wry::NewWindowResponse::Deny;
                 }
@@ -1596,7 +1600,7 @@ impl EngineHost {
         #[cfg(target_os = "windows")]
         {
             builder = builder.with_initialization_script_for_main_only(
-                zephium_webext::windows::PERMISSIONS_SCRIPT,
+                basunanda_webext::windows::PERMISSIONS_SCRIPT,
                 true,
             );
         }
@@ -1630,7 +1634,7 @@ impl EngineHost {
                 .with_scroll_bar_style(wry::ScrollBarStyle::FluentOverlay)
                 // Ctrl and the wheel zoom a person's page; the zoom listener
                 // brings what they do into the site's remembered level. Keys
-                // stay Zephium's own: browser accelerators are off above.
+                // stay Basunanda's own: browser accelerators are off above.
                 .with_hotkeys_zoom(true)
                 // A person's answer to WebView2's own permission prompt is
                 // kept in their profile, as in Edge; a private tab's lasts
@@ -2092,7 +2096,7 @@ impl EngineHost {
                 });
         }
         // Held while this view's main frame loads; list updates wait for quiet.
-        let page_load = Cell::new(None::<zephium_core::blocker::ActivePageLoad>);
+        let page_load = Cell::new(None::<basunanda_core::blocker::ActivePageLoad>);
         builder = builder.with_navigation_event_handler(move |event| {
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             if event.phase == wry::NavigationEventPhase::Committed && event.url != "about:blank" {
@@ -2133,7 +2137,7 @@ impl EngineHost {
                     );
                     if load_navigation.is_current(epoch) {
                         page_load.set(Some(
-                            zephium_core::blocker::PageActivity::shared().begin_load(),
+                            basunanda_core::blocker::PageActivity::shared().begin_load(),
                         ));
                         load_permit
                             .emit(&on_load, EngineEvent::LoadingChanged { id, loading: true });
@@ -2284,7 +2288,7 @@ impl EngineHost {
                 // The environment-completion hook is before controller
                 // construction. If it did not run, Wry never returned an
                 // environment and its construction guard owns any HWND cleanup.
-                // No browser-process identity existed for Zephium to retain.
+                // No browser-process identity existed for Basunanda to retain.
                 if built.is_err() {
                     self.construction_unproven.remove(&profile);
                 } else {
@@ -2340,7 +2344,7 @@ impl EngineHost {
         // Lets Safari's Web Inspector reach tab pages and the content scripts
         // running in them while diagnosing extensions.
         #[cfg(target_os = "macos")]
-        if zephium_webext_macos::tracing() {
+        if basunanda_webext_macos::tracing() {
             unsafe { crate::platform::imp::native_webview(&view).setInspectable(true) };
         }
         // Private windows never get the Ask panel's reader.
@@ -2558,7 +2562,7 @@ impl EngineHost {
             // lets through only a Save As the browser asked for.
             // Tabs a person reads also get WebView2's own page dialogs, which
             // name the origin that asks; agent views keep them denied.
-            // A failed load shows Zephium's explanation, never Edge's page:
+            // A failed load shows Basunanda's explanation, never Edge's page:
             // with the built-in one off, WebView2 commits a blank document.
             if unsafe { view.webview().Settings() }
                 .and_then(|settings| unsafe {
@@ -2574,7 +2578,7 @@ impl EngineHost {
                 return None;
             }
             // WebView2's own password and form autofill, saved in this
-            // profile's data folder, until Zephium has its own manager.
+            // profile's data folder, until Basunanda has its own manager.
             // Private tabs and agent views keep it off.
             if !matches!(partition, Partition::Ephemeral(_))
                 && unsafe { view.webview().Settings() }
@@ -3121,7 +3125,7 @@ pub(super) enum WindowsProfileEnvironmentFailure {
 #[must_use = "a new browser must keep a controller until its first real one attaches"]
 pub(super) struct WindowsEnvironmentBootstrap {
     view: wry::WebView,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     resource: Option<super::resources::NativeResourceLease>,
 }
 #[cfg(all(target_os = "windows", feature = "agentic-browser"))]
@@ -3133,11 +3137,11 @@ impl WindowsEnvironmentBootstrap {
         expected_environment: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment,
     ) -> Result<
         webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2CookieManager,
-        zephium_agentic::ContextCookieTransferFailure,
+        basunanda_agentic::ContextCookieTransferFailure,
     > {
         crate::platform::imp::selected_profile_cookie_manager(&self.view, expected_environment)
     }
-    pub(super) const fn profile(&self) -> zephium_core::ids::ProfileId {
+    pub(super) const fn profile(&self) -> basunanda_core::ids::ProfileId {
         self.profile
     }
 }
@@ -3161,7 +3165,7 @@ impl EngineHost {
     /// the caller drops it once its own first controller is built.
     pub(super) fn ensure_windows_profile_environment_at_path(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         deadline: std::time::Instant,
         path: std::path::PathBuf,
         extensions_enabled: bool,
@@ -3184,7 +3188,7 @@ impl EngineHost {
     )]
     pub(super) fn begin_windows_work_profile_environment(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         deadline: std::time::Instant,
         path: std::path::PathBuf,
         extensions_enabled: bool,
@@ -3200,7 +3204,7 @@ impl EngineHost {
 
     fn ensure_windows_profile_environment_impl(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         deadline: std::time::Instant,
         path: std::path::PathBuf,
         extensions_enabled: bool,
@@ -3497,11 +3501,11 @@ fn download_ask(
 /// person clicked in it. A frame of the tab's own site speaks for the tab.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 fn heard_app_link_source(
-    source: zephium_core::navigation::AppLinkSource,
-    committed: Option<&zephium_core::permissions::PageOrigin>,
+    source: basunanda_core::navigation::AppLinkSource,
+    committed: Option<&basunanda_core::permissions::PageOrigin>,
     user_gesture: bool,
-) -> Option<zephium_core::navigation::AppLinkSource> {
-    use zephium_core::navigation::AppLinkSource;
+) -> Option<basunanda_core::navigation::AppLinkSource> {
+    use basunanda_core::navigation::AppLinkSource;
     match source {
         AppLinkSource::Frame(origin) if committed == Some(&origin) => Some(AppLinkSource::Page),
         AppLinkSource::Frame(_) if !user_gesture => None,
@@ -3514,12 +3518,12 @@ fn heard_app_link_source(
 #[cfg(target_os = "macos")]
 fn apple_app_link_source(
     source: Option<&wry::AppleNavigationSource>,
-) -> Option<zephium_core::navigation::AppLinkSource> {
-    use zephium_core::navigation::AppLinkSource;
+) -> Option<basunanda_core::navigation::AppLinkSource> {
+    use basunanda_core::navigation::AppLinkSource;
     let Some(source) = source else {
         return Some(AppLinkSource::Unknown);
     };
-    match zephium_core::permissions::PageOrigin::from_native_components(
+    match basunanda_core::permissions::PageOrigin::from_native_components(
         &source.scheme,
         &source.host,
         (source.port != 0).then_some(source.port),
@@ -3535,11 +3539,11 @@ fn apple_app_link_source(
 /// the tab's own and is treated as unknown; empty means the browser itself
 /// navigated.
 #[cfg(any(target_os = "windows", test))]
-fn webview2_app_link_source(origin: Option<&str>) -> zephium_core::navigation::AppLinkSource {
-    use zephium_core::navigation::AppLinkSource;
+fn webview2_app_link_source(origin: Option<&str>) -> basunanda_core::navigation::AppLinkSource {
+    use basunanda_core::navigation::AppLinkSource;
     origin
         .and_then(|origin| url::Url::parse(origin).ok())
-        .and_then(|origin| zephium_core::permissions::PageOrigin::from_url(&origin).ok())
+        .and_then(|origin| basunanda_core::permissions::PageOrigin::from_url(&origin).ok())
         .map_or(AppLinkSource::Unknown, AppLinkSource::Frame)
 }
 
@@ -3547,11 +3551,11 @@ fn webview2_app_link_source(origin: Option<&str>) -> zephium_core::navigation::A
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(super) fn committed_origin(
     navigation: &crate::navigation_epoch::NavigationEpochTracker,
-) -> Option<zephium_core::permissions::PageOrigin> {
+) -> Option<basunanda_core::permissions::PageOrigin> {
     navigation
         .committed_snapshot()
         .and_then(|(_, url)| url::Url::parse(&url).ok())
-        .and_then(|url| zephium_core::permissions::PageOrigin::from_url(&url).ok())
+        .and_then(|url| basunanda_core::permissions::PageOrigin::from_url(&url).ok())
 }
 
 pub(super) fn raw_content_permission(kind: wry::PermissionKind) -> wry::PermissionResponse {
@@ -3595,7 +3599,7 @@ fn failure_reason(failure: wry::NavigationFailure) -> NavigationFailureReason {
         wry::NavigationFailure::TimedOut => NavigationFailureReason::TimedOut,
         wry::NavigationFailure::Insecure => NavigationFailureReason::Insecure,
         wry::NavigationFailure::Certificate(problem) => {
-            use zephium_core::certificates::CertificateProblem as Problem;
+            use basunanda_core::certificates::CertificateProblem as Problem;
             NavigationFailureReason::Certificate(match problem {
                 wry::CertificateProblem::Expired => Problem::Expired,
                 wry::CertificateProblem::Untrusted => Problem::Untrusted,
@@ -3605,7 +3609,7 @@ fn failure_reason(failure: wry::NavigationFailure) -> NavigationFailureReason {
             })
         }
         wry::NavigationFailure::Blocked => NavigationFailureReason::Blocked(
-            zephium_core::ports::engine::NavigationBlockReason::FilterLists,
+            basunanda_core::ports::engine::NavigationBlockReason::FilterLists,
         ),
         wry::NavigationFailure::Other => NavigationFailureReason::Other,
     }

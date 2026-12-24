@@ -1,6 +1,6 @@
 use crate::navigation_epoch::{NavigationEpoch, NavigationEpochTracker};
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::ports::engine::{DiscardProbeId, EngineEvent};
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::ports::engine::{DiscardProbeId, EngineEvent};
 
 use super::dispatch::with_discard_observation;
 #[cfg(target_os = "windows")]
@@ -83,7 +83,7 @@ impl ReplaySafety {
 
 #[cfg(target_os = "macos")]
 pub(super) struct DiscardedState {
-    partition: zephium_core::ports::engine::Partition,
+    partition: basunanda_core::ports::engine::Partition,
     url: String,
     state: crate::platform::imp::SessionState,
     // Shown over the tab while this history reloads; dropped first when the
@@ -605,7 +605,7 @@ impl EngineHost {
             .checked_add(state.bytes())
             .is_none_or(|total| total > MAX_NATIVE_RESTORE_BYTES)
             || self.discarded_states.len() + self.prepared_discard_states.len()
-                >= zephium_core::session::MAX_SESSION_ITEMS
+                >= basunanda_core::session::MAX_SESSION_ITEMS
         {
             return false;
         }
@@ -687,7 +687,7 @@ impl EngineHost {
     pub(super) fn restore_discarded_state(
         &mut self,
         id: ItemId,
-        partition: zephium_core::ports::engine::Partition,
+        partition: basunanda_core::ports::engine::Partition,
         url: &str,
         view: &wry::WebView,
         permit: &EventPermit,
@@ -873,10 +873,10 @@ impl EngineHost {
 
     pub(crate) fn set_memory_pressure(
         &mut self,
-        pressure: zephium_core::ports::engine::MemoryPressure,
+        pressure: basunanda_core::ports::engine::MemoryPressure,
     ) {
         self.memory_pressure = pressure;
-        if pressure == zephium_core::ports::engine::MemoryPressure::Normal {
+        if pressure == basunanda_core::ports::engine::MemoryPressure::Normal {
             return;
         }
         self.release_spare();

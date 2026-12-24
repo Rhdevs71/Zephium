@@ -4,7 +4,7 @@
 
 use std::sync::RwLock;
 
-use zephium_core::proxy::ProxyServer;
+use basunanda_core::proxy::ProxyServer;
 
 static PROXY: RwLock<Option<ProxyServer>> = RwLock::new(None);
 
@@ -39,7 +39,7 @@ pub(crate) fn browser_arguments() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::proxy::from_settings;
+    use basunanda_core::proxy::from_settings;
 
     // The proxy is process-wide; tests that set it take turns.
     static SERIAL: std::sync::Mutex<()> = std::sync::Mutex::new(());

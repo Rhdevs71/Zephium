@@ -3,8 +3,8 @@ use std::sync::atomic::AtomicBool;
 #[cfg(target_os = "windows")]
 use std::sync::Arc;
 
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::ports::engine::EngineEvent;
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::ports::engine::EngineEvent;
 
 use super::permits::EventPermit;
 #[cfg(target_os = "windows")]
@@ -77,9 +77,14 @@ fn temporary_page_held(page: Option<(ProfileId, usize)>, spare: Option<ProfileId
 
 /// Whether a page of `owner` holds `profile`'s durable store.
 #[cfg(any(test, target_os = "windows"))]
-fn durable_partition_of(owner: zephium_core::ports::engine::Partition, profile: ProfileId) -> bool {
-    !matches!(owner, zephium_core::ports::engine::Partition::Ephemeral(_))
-        && owner.profile() == profile
+fn durable_partition_of(
+    owner: basunanda_core::ports::engine::Partition,
+    profile: ProfileId,
+) -> bool {
+    !matches!(
+        owner,
+        basunanda_core::ports::engine::Partition::Ephemeral(_)
+    ) && owner.profile() == profile
 }
 
 impl EngineHost {
@@ -142,10 +147,10 @@ impl EngineHost {
     #[cfg(target_os = "windows")]
     pub(super) fn reach_durable_profile<R>(
         &mut self,
-        partition: zephium_core::ports::engine::Partition,
+        partition: basunanda_core::ports::engine::Partition,
         reach: impl Fn(&wry::WebView) -> Option<R>,
     ) -> Option<(R, Option<TemporaryPage>)> {
-        use zephium_core::ports::engine::Partition;
+        use basunanda_core::ports::engine::Partition;
         let profile = partition.profile();
         if matches!(partition, Partition::Ephemeral(_)) {
             return None;
@@ -198,7 +203,7 @@ impl EngineHost {
             id.clone(),
             partition,
             "about:blank",
-            zephium_core::geometry::Rect::default(),
+            basunanda_core::geometry::Rect::default(),
             EventPermit::inactive(),
             super::construction::NativeViewPurpose::WarmSpare,
         )?;

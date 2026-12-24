@@ -8,10 +8,10 @@ use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
-use zephium_core::downloads::{
+use basunanda_core::downloads::{
     collision_filename as collision_name, valid_filename, DownloadError, FileIdentity,
 };
-use zephium_core::ids::DownloadId;
+use basunanda_core::ids::DownloadId;
 
 pub(super) struct Destination {
     pub path: PathBuf,
@@ -51,7 +51,7 @@ impl Destination {
                 return Err(DownloadError::Destination);
             }
         }
-        let stage_name = CString::new(format!(".zephium-download-{id}"))
+        let stage_name = CString::new(format!(".basunanda-download-{id}"))
             .map_err(|_| DownloadError::Destination)?;
         let staging_path = parent_path.join(
             stage_name
@@ -246,7 +246,7 @@ pub(super) fn verify_file(path: &Path, expected: &FileIdentity) -> Result<(), Do
 /// identity. A missing directory is already clean; observed substitution is
 /// rejected. Cleanup removes only the fixed payload and an empty owned folder.
 pub(super) fn recover_staging(
-    record: &zephium_core::downloads::DownloadRecord,
+    record: &basunanda_core::downloads::DownloadRecord,
 ) -> Result<(), DownloadError> {
     let (Some(path), Some(expected)) = (&record.staging, &record.staging_identity) else {
         return Ok(());
@@ -254,7 +254,7 @@ pub(super) fn recover_staging(
     if record.writer.is_some()
         || !record.state.terminal()
         || path.file_name().and_then(|name| name.to_str())
-            != Some(format!(".zephium-download-{}", record.id).as_str())
+            != Some(format!(".basunanda-download-{}", record.id).as_str())
     {
         return Err(DownloadError::Invalid);
     }
@@ -285,7 +285,7 @@ pub(super) fn recover_staging(
     if observed.dev() != metadata.dev() || observed.ino() != metadata.ino() || !observed.is_dir() {
         return Err(DownloadError::ChangedFile);
     }
-    let name = CString::new(format!(".zephium-download-{}", record.id))
+    let name = CString::new(format!(".basunanda-download-{}", record.id))
         .map_err(|_| DownloadError::Invalid)?;
     let removed = unsafe { libc::unlinkat(directory.as_raw_fd(), c"payload".as_ptr(), 0) };
     if removed != 0 && std::io::Error::last_os_error().kind() != std::io::ErrorKind::NotFound {
@@ -361,7 +361,7 @@ fn quarantine_in_pool(path: &Path, source: &str) -> Result<(), DownloadError> {
     }
     let path = path.to_str().ok_or(DownloadError::Destination)?;
     let url = NSURL::fileURLWithPath(&NSString::from_str(path));
-    let agent = NSString::from_str("Zephium");
+    let agent = NSString::from_str("Basunanda");
     let date = NSDate::date();
     let source =
         NSURL::URLWithString(&NSString::from_str(source)).ok_or(DownloadError::Protection)?;
@@ -413,10 +413,10 @@ mod tests {
 
     #[test]
     fn recovery_removes_only_the_journalled_private_stage() {
-        use zephium_core::downloads::{DownloadRecord, DownloadState};
+        use basunanda_core::downloads::{DownloadRecord, DownloadState};
         let root = tempfile::tempdir().unwrap();
         let id = DownloadId::generate();
-        let path = root.path().join(format!(".zephium-download-{id}"));
+        let path = root.path().join(format!(".basunanda-download-{id}"));
         fs::DirBuilder::new().mode(0o700).create(&path).unwrap();
         let staging_identity = identity(&fs::metadata(&path).unwrap());
         // Pin the original inode for the substitution assertion, without

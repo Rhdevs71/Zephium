@@ -1,7 +1,7 @@
 #[cfg(target_os = "macos")]
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    if let Err(error) = zephium_engine::run_macos_page_reader_probe(&arguments) {
+    if let Err(error) = basunanda_engine::run_macos_page_reader_probe(&arguments) {
         eprintln!("page reader probe failed: {error}");
         std::process::exit(1);
     }

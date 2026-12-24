@@ -12,8 +12,8 @@ mod capture {
     use std::path::{Path, PathBuf};
 
     #[cfg(test)]
-    use zephium_agentic::WINDOWS_PHYSICAL_REVIEW_MODES;
-    use zephium_agentic::{evidence_metadata_is_direct_directory, WindowsProbeMode};
+    use basunanda_agentic::WINDOWS_PHYSICAL_REVIEW_MODES;
+    use basunanda_agentic::{evidence_metadata_is_direct_directory, WindowsProbeMode};
 
     const EVIDENCE_DIRECTORY_FLAG: &str = "--evidence-directory";
     const EVIDENCE_DIRECTORY: &str = "eval/agentic-browsing/local-results";
@@ -245,7 +245,7 @@ fn main() {
 
 #[cfg(target_os = "windows")]
 mod windows {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         encode_response_line, qualify_windows_probe_evidence, CaseOutcome, InputEventKind,
         ProbeFailure, ProbeGate, ProbeReply, ProbeResponse, PROBE_PROTOCOL_VERSION,
     };
@@ -269,7 +269,7 @@ mod windows {
             .try_start(1)
             .unwrap_or_else(|_| fail("probe permit admission failed"));
         let evidence =
-            match zephium_engine::run_windows_agentic_input_matrix(1, &matrix, &permit, || {}) {
+            match basunanda_engine::run_windows_agentic_input_matrix(1, &matrix, &permit, || {}) {
                 Ok(evidence) => evidence,
                 Err(failure) => {
                     if !emit_reply(&mut sink, ProbeReply::Rejected(failure)) {

@@ -4,11 +4,11 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
+use basunanda_core::ids::ItemId;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::engine::{UserContent, UserContentGeneration};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use raw_window_handle::RawWindowHandle;
-use zephium_core::ids::ItemId;
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::engine::{UserContent, UserContentGeneration};
 
 use super::permits::Sink;
 use super::resources::{NativeResourceLedger, MAX_NATIVE_VIEW_RESOURCES};
@@ -49,7 +49,7 @@ type HostTask = Box<dyn FnOnce(&mut EngineHost)>;
 
 #[cfg(target_os = "macos")]
 const EXTENSION_BROWSER_REQUEST_TERMINAL_CAPACITY: usize =
-    2 * zephium_core::extensions::MAX_PENDING_EXTENSION_BROWSER_REQUESTS;
+    2 * basunanda_core::extensions::MAX_PENDING_EXTENSION_BROWSER_REQUESTS;
 
 #[cfg(target_os = "macos")]
 type ExtensionBrowserRequestTerminalSlots =
@@ -262,7 +262,7 @@ enum HostTaskKey {
     #[cfg(any(test, target_os = "windows"))]
     TemporarySpare(ProfileId),
     #[cfg(target_os = "windows")]
-    Extension(zephium_core::extensions::ExtensionRuntimeInstance, bool),
+    Extension(basunanda_core::extensions::ExtensionRuntimeInstance, bool),
     #[cfg(target_os = "macos")]
     Scriptlets(ProfileId),
     // A closed page's answer deadline: a full queue of ordinary work must not
@@ -288,7 +288,7 @@ const NORMAL_PENDING_HOST_TASK_CAPACITY: usize = 960;
 const PENDING_HOST_TASK_CAPACITY: usize = 4096;
 const NON_SHUTDOWN_PENDING_HOST_TASK_CAPACITY: usize = PENDING_HOST_TASK_CAPACITY - 1;
 const PROFILE_ERASURE_PENDING_HOST_TASK_CAPACITY: usize =
-    zephium_core::session::MAX_SESSION_PROFILES;
+    basunanda_core::session::MAX_SESSION_PROFILES;
 const NON_PROFILE_ERASURE_PENDING_HOST_TASK_CAPACITY: usize =
     NON_SHUTDOWN_PENDING_HOST_TASK_CAPACITY - PROFILE_ERASURE_PENDING_HOST_TASK_CAPACITY;
 #[cfg(all(
@@ -296,7 +296,7 @@ const NON_PROFILE_ERASURE_PENDING_HOST_TASK_CAPACITY: usize =
     any(target_os = "macos", target_os = "windows")
 ))]
 const AGENT_CONTEXT_TERMINAL_PENDING_HOST_TASK_CAPACITY: usize =
-    2 * zephium_agentic::MAX_LIVE_CONTEXTS;
+    2 * basunanda_agentic::MAX_LIVE_CONTEXTS;
 #[cfg(all(
     feature = "agentic-browser",
     any(target_os = "macos", target_os = "windows")
@@ -312,7 +312,7 @@ const NON_AGENT_CONTEXT_TERMINAL_PENDING_HOST_TASK_CAPACITY: usize =
     NON_PROFILE_ERASURE_PENDING_HOST_TASK_CAPACITY;
 #[cfg(feature = "agentic-browser")]
 const AGENT_CONTEXT_PENDING_HOST_TASK_CAPACITY: usize =
-    zephium_agentic::MAX_PENDING_NATIVE_CONTEXT_TASKS;
+    basunanda_agentic::MAX_PENDING_NATIVE_CONTEXT_TASKS;
 #[cfg(feature = "agentic-browser")]
 const NON_AGENT_CONTEXT_PENDING_HOST_TASK_CAPACITY: usize =
     NON_AGENT_CONTEXT_TERMINAL_PENDING_HOST_TASK_CAPACITY
@@ -344,7 +344,7 @@ pub(crate) fn install(
     >,
     sink: crate::EngineEventIngressSink,
     native_terminal_failure: Arc<dyn Fn(&'static str) + Send + Sync>,
-) -> Result<Option<zephium_core::runtime_security::RuntimeSecurityAdvisory>, String> {
+) -> Result<Option<basunanda_core::runtime_security::RuntimeSecurityAdvisory>, String> {
     let _install_claim = HostInstallClaim::acquire()?;
     let user_content = super::scripts::UserContentRegistry::with_initial_global(
         initial_user_content_generation,
@@ -368,9 +368,9 @@ pub(crate) fn install(
         crate::erasure::canonical_owned_root(&data_root.join("private-scriptlets"))
             .map_err(|error| format!("cannot secure private scriptlet packages: {error}"))?;
     #[cfg(target_os = "windows")]
-    let private_runtime = zephium_core::webview2::RuntimeGeneration::prepare(
+    let private_runtime = basunanda_core::webview2::RuntimeGeneration::prepare(
         &data_root.join("private-runtime"),
-        zephium_core::webview2::RuntimeGenerationKind::RawPrivate,
+        basunanda_core::webview2::RuntimeGenerationKind::RawPrivate,
         &crate::platform::imp::WindowsLeftoverProcesses,
     )
     .map_err(|error| format!("cannot create private WebView2 generation: {error}"))?;
@@ -383,7 +383,7 @@ pub(crate) fn install(
         .report()
         .overdue
         .is_some()
-        .then(zephium_core::runtime_security::RuntimeSecurityAdvisory::cleanup_overdue);
+        .then(basunanda_core::runtime_security::RuntimeSecurityAdvisory::cleanup_overdue);
     #[cfg(not(target_os = "windows"))]
     let cleanup_advisory = None;
     HOST_SEALED.with(|sealed| sealed.set(false));
@@ -494,7 +494,7 @@ pub(crate) fn install(
             #[cfg(not(target_os = "windows"))]
             content_rule_cache_gc_removed_in_cycle: false,
             spare: None,
-            memory_pressure: zephium_core::ports::engine::MemoryPressure::Normal,
+            memory_pressure: basunanda_core::ports::engine::MemoryPressure::Normal,
             #[cfg(target_os = "macos")]
             discarded_states: HashMap::new(),
             #[cfg(target_os = "macos")]
@@ -627,7 +627,7 @@ where
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(super) fn try_open_native_tab(
-    source: zephium_core::ids::ItemId,
+    source: basunanda_core::ids::ItemId,
     permit: &super::permits::EventPermit,
     activity: crate::navigation_epoch::NavigationActivity,
     url: &str,
@@ -665,7 +665,7 @@ pub(crate) fn try_perform_extension_command(event: &objc2_app_kit::NSEvent) -> b
 
 #[cfg(target_os = "windows")]
 pub(super) fn try_open_windows_extension_tab(
-    runtime: zephium_core::extensions::ExtensionRuntimeInstance,
+    runtime: basunanda_core::extensions::ExtensionRuntimeInstance,
     url: &str,
     features: wry::NewWindowFeatures,
 ) -> wry::NewWindowResponse {
@@ -683,7 +683,10 @@ pub(super) fn try_open_windows_extension_tab(
 }
 
 #[cfg(target_os = "windows")]
-pub(super) fn finish_windows_native_tab(child: zephium_core::ids::ItemId, attached: bool) -> bool {
+pub(super) fn finish_windows_native_tab(
+    child: basunanda_core::ids::ItemId,
+    attached: bool,
+) -> bool {
     HOST.with(|slot| {
         let Ok(mut slot) = slot.try_borrow_mut() else {
             return false;
@@ -1214,7 +1217,7 @@ where
 
 #[cfg(target_os = "windows")]
 pub(super) fn with_extension_lifecycle<F>(
-    runtime: zephium_core::extensions::ExtensionRuntimeInstance,
+    runtime: basunanda_core::extensions::ExtensionRuntimeInstance,
     popup: bool,
     f: F,
 ) where
@@ -1721,7 +1724,7 @@ pub(crate) fn shutdown(done: Box<dyn FnOnce(bool) + Send>) {
             // child process and UDF resource has been released. Keep the app
             // shutdown barrier open for one globally bounded proof wait.
             let spawned = std::thread::Builder::new()
-                .name("zephium-webview2-shutdown".into())
+                .name("basunanda-webview2-shutdown".into())
                 .spawn(move || {
                     let finish = |clean: bool| {
                         if !clean {
@@ -2247,7 +2250,7 @@ mod tests {
     fn agent_context_terminals_have_an_independent_exact_band() {
         assert_eq!(
             AGENT_CONTEXT_TERMINAL_PENDING_HOST_TASK_CAPACITY,
-            2 * zephium_agentic::MAX_LIVE_CONTEXTS
+            2 * basunanda_agentic::MAX_LIVE_CONTEXTS
         );
         let mut pending = VecDeque::new();
         for _ in 0..AGENT_CONTEXT_PENDING_HOST_TASK_CAPACITY {

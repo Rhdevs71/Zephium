@@ -1,5 +1,5 @@
-use zephium_core::ids::ItemId;
-use zephium_core::ports::engine::{
+use basunanda_core::ids::ItemId;
+use basunanda_core::ports::engine::{
     EngineEvent, FindRequest, HistoryEntries, HistoryRequestId, ZoomRequestId,
 };
 
@@ -409,7 +409,7 @@ fn fills_the_page_asked_about(
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn resident_unencrypted(url: &str) -> bool {
     url::Url::parse(url).map_or(true, |url| {
-        zephium_core::certificates::crosses_network_unencrypted(&url)
+        basunanda_core::certificates::crosses_network_unencrypted(&url)
     })
 }
 

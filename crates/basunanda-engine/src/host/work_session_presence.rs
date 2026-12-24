@@ -6,11 +6,11 @@
 use std::ptr::NonNull;
 use std::sync::mpsc::Sender;
 
+use basunanda_core::ids::ProfileId;
 #[cfg(target_os = "macos")]
 use objc2_foundation::{MainThreadMarker, NSArray, NSSet, NSUUID};
 #[cfg(target_os = "macos")]
 use objc2_web_kit::{WKWebsiteDataRecord, WKWebsiteDataStore, WKWebsiteDataTypeCookies};
-use zephium_core::ids::ProfileId;
 
 #[cfg(any(target_os = "macos", feature = "agentic-browser"))]
 use super::profiles::ProfilePersistenceClass;
@@ -64,7 +64,7 @@ impl EngineHost {
         if self.erasure_tombstones.contains(&profile)
             || !super::profiles::bind_profile_persistence_class(
                 &mut self.profile_persistence_classes,
-                zephium_core::ports::engine::Partition::Persistent(profile),
+                basunanda_core::ports::engine::Partition::Persistent(profile),
             )
         {
             return 0;
@@ -257,10 +257,11 @@ impl EngineHost {
                 return;
             };
             if !present {
-                let Ok(base) = zephium_agentic::ContextNavigationTarget::parse(url.as_str()) else {
+                let Ok(base) = basunanda_agentic::ContextNavigationTarget::parse(url.as_str())
+                else {
                     return;
                 };
-                let Some(site) = zephium_agentic::registrable_site(&base) else {
+                let Some(site) = basunanda_agentic::registrable_site(&base) else {
                     return;
                 };
                 let Ok(descriptors) = metadata.known_stores(&site) else {
@@ -275,14 +276,15 @@ impl EngineHost {
                     .filter(|resource| resource.profile() == profile && resource.view.is_some())
                 {
                     if let Some(target) = resource.guard().document().filter(|target| {
-                        zephium_agentic::registrable_site(target).as_deref() == Some(site.as_str())
+                        basunanda_agentic::registrable_site(target).as_deref()
+                            == Some(site.as_str())
                     }) {
                         let mut resident = url.clone();
                         if resident.set_scheme(target.as_url().scheme()).is_ok()
                             && resident.set_port(target.as_url().port()).is_ok()
                         {
                             if let Ok(target) =
-                                zephium_agentic::ContextNavigationTarget::parse(resident.as_str())
+                                basunanda_agentic::ContextNavigationTarget::parse(resident.as_str())
                             {
                                 targets.push(target);
                             }
@@ -328,7 +330,7 @@ impl EngineHost {
 fn work_presence_targets(
     base: &url::Url,
     descriptors: Vec<crate::platform::windows::work_seed_metadata::WorkStoreDescriptor>,
-) -> Vec<zephium_agentic::ContextNavigationTarget> {
+) -> Vec<basunanda_agentic::ContextNavigationTarget> {
     let mut targets = Vec::new();
     for descriptor in descriptors {
         let mut url = base.clone();
@@ -338,7 +340,7 @@ fn work_presence_targets(
                 .is_ok()
             && url.set_port(Some(descriptor.port)).is_ok()
         {
-            if let Ok(target) = zephium_agentic::ContextNavigationTarget::parse(url.as_str()) {
+            if let Ok(target) = basunanda_agentic::ContextNavigationTarget::parse(url.as_str()) {
                 targets.push(target);
             }
         }

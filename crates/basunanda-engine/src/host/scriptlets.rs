@@ -13,6 +13,10 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
+use basunanda_core::blocker::ContentPolicyGeneration;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::engine::{BlockerSiteCompletion, Partition};
+use basunanda_webext_macos::PageScript;
 use objc2::rc::Retained;
 use objc2::MainThreadOnly;
 use objc2_web_kit::{
@@ -20,10 +24,6 @@ use objc2_web_kit::{
     WKWebsiteDataStore,
 };
 use sha2::{Digest, Sha256};
-use zephium_core::blocker::ContentPolicyGeneration;
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::engine::{BlockerSiteCompletion, Partition};
-use zephium_webext_macos::PageScript;
 
 use super::dispatch::with_scriptlets_ready;
 use super::EngineHost;
@@ -449,9 +449,9 @@ mod tests {
         let (temp, mut scriptlets) = scriptlets();
         let private = ProfileId::generate();
         let site =
-            zephium_core::blocker::BlockerSite::try_from("paused.example".to_owned()).unwrap();
+            basunanda_core::blocker::BlockerSite::try_from("paused.example".to_owned()).unwrap();
         let program =
-            zephium_core::blocker::scriptlet_program_with_pauses("globalThis.a = 1;", [&site]);
+            basunanda_core::blocker::scriptlet_program_with_pauses("globalThis.a = 1;", [&site]);
         let dir = scriptlets.package(private, true, &program).unwrap();
         assert!(dir.starts_with(temp.path().join("private")));
         use std::os::unix::fs::PermissionsExt;

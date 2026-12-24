@@ -1,5 +1,5 @@
 //! Fixed, bounded probe evidence. Never browser/action authority or page content.
-use zephium_agentic::{SemanticActionAttemptId, SemanticActionKind};
+use basunanda_agentic::{SemanticActionAttemptId, SemanticActionKind};
 
 pub(crate) const SCOPE: u16 = 1;
 pub(crate) const TEXT: u16 = 2;
@@ -56,17 +56,17 @@ fn admitted_mode(public: bool, account: bool, conflicting_variant: bool) -> bool
     public && !account && !conflicting_variant
 }
 pub(crate) fn selection() -> Option<(&'static str, &'static str)> {
-    let conflict = std::env::var("ZEPHIUM_PROBE_MEDIA_DIAGNOSTIC").as_deref() == Ok("1")
-        || std::env::var_os("ZEPHIUM_LOCAL_ISOLATED_FILL_PROBE").is_some()
-        || std::env::var_os("ZEPHIUM_LOCAL_OWNED_SURFACE_PROBE").is_some();
+    let conflict = std::env::var("BASUNANDA_PROBE_MEDIA_DIAGNOSTIC").as_deref() == Ok("1")
+        || std::env::var_os("BASUNANDA_LOCAL_ISOLATED_FILL_PROBE").is_some()
+        || std::env::var_os("BASUNANDA_LOCAL_OWNED_SURFACE_PROBE").is_some();
     if !admitted_mode(
-        std::env::var_os("ZEPHIUM_EVAL_PUBLIC_EXPORT").is_some(),
+        std::env::var_os("BASUNANDA_EVAL_PUBLIC_EXPORT").is_some(),
         std::env::args_os().any(|arg| arg == "--live-account-read"),
         conflict,
     ) {
         return None;
     }
-    target(&std::env::var("ZEPHIUM_EVAL_FORM_ORACLE").ok()?)
+    target(&std::env::var("BASUNANDA_EVAL_FORM_ORACLE").ok()?)
 }
 fn count(value: &mut u16, uncertain: &mut bool) {
     if *value >= LIMIT {

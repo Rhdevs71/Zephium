@@ -6,10 +6,10 @@ use raw_window_handle::RawWindowHandle;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use wry::WebView;
 
-use zephium_core::geometry::Rect;
-use zephium_core::ids::{ItemId, WindowId};
-use zephium_core::ports::engine::{EngineEvent, StageMotion};
-use zephium_core::split::Pane;
+use basunanda_core::geometry::Rect;
+use basunanda_core::ids::{ItemId, WindowId};
+use basunanda_core::ports::engine::{EngineEvent, StageMotion};
+use basunanda_core::split::Pane;
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use super::dispatch::seal_ingress;
@@ -378,7 +378,7 @@ impl EngineHost {
     pub(crate) fn set_drop_indicator(
         &mut self,
         window: WindowId,
-        preview: Option<zephium_core::ports::engine::DropPreview>,
+        preview: Option<basunanda_core::ports::engine::DropPreview>,
     ) {
         if let Some(stage) = self.ensure_stage(window) {
             stage.set_drop_indicator(preview);
@@ -524,7 +524,7 @@ impl EngineHost {
     pub(crate) fn set_drop_indicator(
         &mut self,
         window: WindowId,
-        preview: Option<zephium_core::ports::engine::DropPreview>,
+        preview: Option<basunanda_core::ports::engine::DropPreview>,
     ) {
         if let Some(stage) = self.ensure_stage(window) {
             stage.set_drop_indicator(preview);

@@ -1,7 +1,7 @@
 //! Native allocation lineage, never a screenshot or account permission.
+use basunanda_agentic::{WeakWorkBrowserSession, WorkBrowserSession};
 use std::sync::{Arc, Mutex, Weak};
 use std::task::{Context, Poll, Waker};
-use zephium_agentic::{WeakWorkBrowserSession, WorkBrowserSession};
 
 #[derive(Clone)]
 pub(crate) struct FreshNativeStore(Arc<Lineage>);

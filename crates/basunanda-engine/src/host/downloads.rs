@@ -24,10 +24,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use zephium_core::downloads::*;
-use zephium_core::ids::{DownloadId, ProfileId};
-use zephium_core::permissions::PageOrigin;
-use zephium_core::ports::{engine::Partition, store::Store};
+use basunanda_core::downloads::*;
+use basunanda_core::ids::{DownloadId, ProfileId};
+use basunanda_core::permissions::PageOrigin;
+use basunanda_core::ports::{engine::Partition, store::Store};
 
 #[cfg(target_os = "macos")]
 use super::download_files::verify_file;
@@ -108,7 +108,9 @@ impl DecisionDeadline {
                 };
             }
             DecisionPhase::KeepDecision => Duration::from_secs(60 * 60),
-            DecisionPhase::SitePermission => zephium_core::permissions::DOWNLOAD_PERMISSION_TIMEOUT,
+            DecisionPhase::SitePermission => {
+                basunanda_core::permissions::DOWNLOAD_PERMISSION_TIMEOUT
+            }
         };
         Self {
             phase,
@@ -264,7 +266,7 @@ pub(crate) struct Downloads {
     extension_admission: Cell<bool>,
     /// What each profile keeps per site, true to allow and false to block.
     sites: RefCell<
-        HashMap<ProfileId, HashMap<PageOrigin, zephium_core::permissions::DownloadSiteDecision>>,
+        HashMap<ProfileId, HashMap<PageOrigin, basunanda_core::permissions::DownloadSiteDecision>>,
     >,
     prompts: RefCell<HashMap<u32, site::Prompt>>,
     next_prompt: Cell<u32>,
@@ -377,7 +379,7 @@ impl Downloads {
         self.work.set(self.work.get() + 1);
         let sender = self.sender.clone();
         if std::thread::Builder::new()
-            .name("zephium-download-destination".into())
+            .name("basunanda-download-destination".into())
             .spawn(move || {
                 let result = Destination::prepare(id, path, expected_directory);
                 let _ = sender.send(Message::Prepared(id, result));
@@ -531,7 +533,7 @@ impl Downloads {
         self.work.set(self.work.get() + 1);
         let sender = self.sender.clone();
         if std::thread::Builder::new()
-            .name("zephium-download-publish".into())
+            .name("basunanda-download-publish".into())
             .spawn(move || {
                 let _ = sender.send(Message::Finalized(
                     id,
@@ -884,7 +886,7 @@ impl Downloads {
         self.work.set(self.work.get() + 1);
         let sender = self.sender.clone();
         if std::thread::Builder::new()
-            .name("zephium-download-cleanup".into())
+            .name("basunanda-download-cleanup".into())
             .spawn(move || {
                 drop(destination);
                 let _ = sender.send(Message::Cleaned);

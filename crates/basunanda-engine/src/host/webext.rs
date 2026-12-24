@@ -8,15 +8,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use objc2::rc::Retained;
-use objc2::{MainThreadMarker, Message};
-use objc2_app_kit::{NSMenu, NSMenuItem, NSPopoverBehavior, NSView};
-use objc2_foundation::{NSPoint, NSRect, NSRectEdge, NSSize, NSString};
-use objc2_web_kit::{WKWebExtensionAction, WKWebView, WKWebViewConfiguration, WKWebsiteDataStore};
-use zephium_core::extension_data::{
+use basunanda_core::extension_data::{
     ExtensionDataCall, ExtensionDataChange, ExtensionDataInterest, ExtensionDataReply,
 };
-use zephium_core::extensions::{
+use basunanda_core::extensions::{
     ExtensionActionRejection, ExtensionActionRequest, ExtensionActionRevision,
     ExtensionActionScope, ExtensionActionSettlement, ExtensionActionSnapshot,
     ExtensionActionSnapshotSettlement, ExtensionActionState, ExtensionBrowserRequest,
@@ -24,13 +19,18 @@ use zephium_core::extensions::{
     ExtensionBrowserRequestSettlement, ExtensionBrowserSurface, ExtensionBrowserSurfaceGeneration,
     ExtensionButtonMenuRow, ExtensionRuntimeGeneration, ExtensionRuntimeInstance,
 };
-use zephium_core::geometry::Rect;
-use zephium_core::ids::{ExtensionInstallId, ItemId, ProfileId, WindowId};
-use zephium_core::ports::engine::{EngineEvent, WebExtensionLoad, WebExtensionLoaded};
-use zephium_webext_macos::{
+use basunanda_core::geometry::Rect;
+use basunanda_core::ids::{ExtensionInstallId, ItemId, ProfileId, WindowId};
+use basunanda_core::ports::engine::{EngineEvent, WebExtensionLoad, WebExtensionLoaded};
+use basunanda_webext_macos::{
     DownloadRequest, ExtensionSpec, Grants, Host, LogLevel, Runtime, TabRequest, TabRequestDone,
     TabSnapshot, WindowSnapshot,
 };
+use objc2::rc::Retained;
+use objc2::{MainThreadMarker, Message};
+use objc2_app_kit::{NSMenu, NSMenuItem, NSPopoverBehavior, NSView};
+use objc2_foundation::{NSPoint, NSRect, NSRectEdge, NSSize, NSString};
+use objc2_web_kit::{WKWebExtensionAction, WKWebView, WKWebViewConfiguration, WKWebsiteDataStore};
 
 use objc2::runtime::ProtocolObject;
 use objc2::{DefinedClass, MainThreadOnly};
@@ -85,7 +85,7 @@ struct ProfileRuntime {
     downloads: Rc<RefCell<super::webext_downloads::DownloadNumbers>>,
     installs: HashMap<ExtensionInstallId, Install>,
     surface: Option<ExtensionBrowserSurface>,
-    page_script: Option<zephium_webext_macos::PageScript>,
+    page_script: Option<basunanda_webext_macos::PageScript>,
 }
 
 impl ProfileRuntime {
@@ -121,7 +121,7 @@ impl WebextHost {
         if self.unsupported {
             return false;
         }
-        zephium_webext_macos::supported()
+        basunanda_webext_macos::supported()
     }
 
     pub(super) fn downloads_runtime(
@@ -154,7 +154,7 @@ impl WebextHost {
             // SAFETY: configuration was made on the main thread here; the NSString outlives the call.
             unsafe {
                 configuration.setApplicationNameForUserAgent(Some(&NSString::from_str(
-                    zephium_webext_macos::application_name(),
+                    basunanda_webext_macos::application_name(),
                 )));
             }
         }
@@ -166,11 +166,11 @@ impl WebextHost {
     pub(super) fn page_script(
         &self,
         profile: ProfileId,
-    ) -> Option<&zephium_webext_macos::PageScript> {
+    ) -> Option<&basunanda_webext_macos::PageScript> {
         self.profiles.get(&profile)?.page_script.as_ref()
     }
 
-    pub(super) fn page_scripts(&self) -> impl Iterator<Item = &zephium_webext_macos::PageScript> {
+    pub(super) fn page_scripts(&self) -> impl Iterator<Item = &basunanda_webext_macos::PageScript> {
         self.profiles
             .values()
             .filter_map(|entry| entry.page_script.as_ref())
@@ -206,9 +206,9 @@ impl WebextHost {
             *bridge.self_weak.borrow_mut() = Rc::downgrade(&bridge);
             let runtime =
                 supported.then(|| Runtime::new(mtm, &store, Some(&identifier), bridge.clone()));
-            let page_script = runtime
-                .as_ref()
-                .map(|runtime| zephium_webext_macos::PageScript::new(runtime.controller(), false));
+            let page_script = runtime.as_ref().map(|runtime| {
+                basunanda_webext_macos::PageScript::new(runtime.controller(), false)
+            });
             ProfileRuntime {
                 runtime,
                 store,
@@ -469,7 +469,7 @@ impl WebextHost {
                     .filter(|page| page.profile == surface.profile())
                     .map(|page| page.view.clone())
             });
-            if zephium_webext_macos::tracing() {
+            if basunanda_webext_macos::tracing() {
                 eprintln!(
                     "webext-trace: publish tab {id} resident={} view={} url={:?}",
                     tab.resident(),
@@ -488,8 +488,8 @@ impl WebextHost {
     pub(crate) fn auth_required(
         &self,
         profile: ProfileId,
-        details: zephium_webext_macos::AuthDetails,
-        done: Box<dyn FnOnce(Option<zephium_webext_macos::AuthAnswer>)>,
+        details: basunanda_webext_macos::AuthDetails,
+        done: Box<dyn FnOnce(Option<basunanda_webext_macos::AuthAnswer>)>,
     ) {
         match self
             .profiles
@@ -571,7 +571,7 @@ impl WebextHost {
             let runtime = ExtensionRuntimeInstance::new(profile, *install_id, install.generation);
             let badge = truncate(
                 &badge,
-                zephium_core::extensions::MAX_EXTENSION_ACTION_BADGE_BYTES,
+                basunanda_core::extensions::MAX_EXTENSION_ACTION_BADGE_BYTES,
             );
             // WebKit keeps the unread flag after an extension clears its badge.
             let unread = unsafe { action.hasUnreadBadgeText() } && !badge.is_empty();
@@ -581,7 +581,7 @@ impl WebextHost {
                 revision,
                 truncate(
                     &label,
-                    zephium_core::extensions::MAX_EXTENSION_ACTION_LABEL_BYTES,
+                    basunanda_core::extensions::MAX_EXTENSION_ACTION_LABEL_BYTES,
                 ),
                 badge,
                 icon,
@@ -939,7 +939,7 @@ impl WebextHost {
 /// Private windows run no extensions, as the snapshot WebKit gets leaves them
 /// out, so a shortcut pressed there does nothing.
 fn shortcut_tab(
-    windows: &[zephium_core::extensions::ExtensionBrowserWindow],
+    windows: &[basunanda_core::extensions::ExtensionBrowserWindow],
     focused: Option<WindowId>,
 ) -> Option<ItemId> {
     windows
@@ -954,7 +954,7 @@ const ACTION_MENU_TOP_LEVEL_LIMIT: usize = 6;
 objc2::define_class!(
     #[unsafe(super(objc2::runtime::NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumExtensionMenuTarget"]
+    #[name = "BasunandaExtensionMenuTarget"]
     #[ivars = Cell<Option<usize>>]
     struct ExtensionMenuTarget;
 
@@ -1320,7 +1320,7 @@ struct AuthFlow {
     profile: ProfileId,
     extension: String,
     initial_url: Arc<str>,
-    cleanup: zephium_core::extensions::AuthTabCleanupPermit,
+    cleanup: basunanda_core::extensions::AuthTabCleanupPermit,
     tab: Rc<Cell<Option<ItemId>>>,
     generation: Option<std::sync::Weak<AtomicBool>>,
     bridge: std::rc::Weak<Bridge>,
@@ -1397,7 +1397,7 @@ fn auth_cleanup_matches(initial: &str, current: &str, completed: bool) -> bool {
     let (Ok(initial), Ok(current)) = (url::Url::parse(initial), url::Url::parse(current)) else {
         return false;
     };
-    zephium_core::navigation::is_browser_target(&current)
+    basunanda_core::navigation::is_browser_target(&current)
         && current.as_str() != "about:blank"
         && (completed || initial.origin() == current.origin())
 }
@@ -1509,7 +1509,7 @@ impl AuthFlowRegistry {
         url: &str,
     ) -> Option<AuthFlow> {
         let url = url::Url::parse(url).ok()?;
-        if !zephium_core::navigation::is_allowed(&url) || url.scheme() != "https" {
+        if !basunanda_core::navigation::is_allowed(&url) || url.scheme() != "https" {
             return None;
         }
         let index = self.pending.iter().position(|flow| {
@@ -1657,7 +1657,7 @@ impl Host for Bridge {
     fn access_removed(&self, extension: &str, permissions: &[String], patterns: &[String]) {
         self.sink
             .emit(EngineEvent::WebExtensionAccessRemoved(Box::new(
-                zephium_core::ports::engine::WebExtensionAccessRemoval {
+                basunanda_core::ports::engine::WebExtensionAccessRemoval {
                     profile: self.profile,
                     extension_id: extension.to_owned(),
                     permissions: permissions.to_vec(),
@@ -1668,7 +1668,7 @@ impl Host for Bridge {
 
     fn prompt_access(
         &self,
-        request: zephium_webext_macos::AccessRequest,
+        request: basunanda_webext_macos::AccessRequest,
         done: Box<dyn FnOnce(bool)>,
     ) {
         let number = self.next_request.get();
@@ -1676,7 +1676,7 @@ impl Host for Bridge {
         self.access.borrow_mut().insert(number, done);
         self.sink
             .emit(EngineEvent::WebExtensionAccessRequested(Box::new(
-                zephium_core::ports::engine::WebExtensionAccessRequest {
+                basunanda_core::ports::engine::WebExtensionAccessRequest {
                     profile: self.profile,
                     request: number,
                     extension_id: request.extension,
@@ -1699,7 +1699,7 @@ impl Host for Bridge {
         self.data.borrow_mut().insert(number, done);
         self.sink
             .emit(EngineEvent::WebExtensionDataRequested(Box::new(
-                zephium_core::ports::engine::WebExtensionDataRequest {
+                basunanda_core::ports::engine::WebExtensionDataRequest {
                     profile: self.profile,
                     request: number,
                     call,
@@ -1870,14 +1870,14 @@ impl Host for Bridge {
             TabRequest::Zoom { tab: id, factor } => {
                 let percent = factor.map(|factor| (factor * 100.0).round());
                 if percent.is_some_and(|percent| {
-                    !(f64::from(zephium_core::zoom::MIN_PERCENT)
-                        ..=f64::from(zephium_core::zoom::MAX_PERCENT))
+                    !(f64::from(basunanda_core::zoom::MIN_PERCENT)
+                        ..=f64::from(basunanda_core::zoom::MAX_PERCENT))
                         .contains(&percent)
                 }) {
                     return done(Err(format!(
                         "Zoom factor must be between {} and {}.",
-                        zephium_core::zoom::scale(zephium_core::zoom::MIN_PERCENT),
-                        zephium_core::zoom::scale(zephium_core::zoom::MAX_PERCENT)
+                        basunanda_core::zoom::scale(basunanda_core::zoom::MIN_PERCENT),
+                        basunanda_core::zoom::scale(basunanda_core::zoom::MAX_PERCENT)
                     )));
                 }
                 match tab(id) {
@@ -1913,8 +1913,8 @@ impl Host for Bridge {
         if !self.auth_enabled.get() || !self.auth_extensions.borrow().contains(extension) {
             return done(Err("The sign-in runtime is no longer available.".into()));
         }
-        if !zephium_core::navigation::is_allowed_str(url)
-            || url.len() > zephium_core::extensions::MAX_EXTENSION_BROWSER_REQUEST_URL_BYTES
+        if !basunanda_core::navigation::is_allowed_str(url)
+            || url.len() > basunanda_core::extensions::MAX_EXTENSION_BROWSER_REQUEST_URL_BYTES
             || url == "about:blank"
             || extension_of(&format!("chrome-extension://{extension}/")).is_none()
         {
@@ -1941,7 +1941,7 @@ impl Host for Bridge {
                 profile: self.profile,
                 extension: extension.to_owned(),
                 initial_url: Arc::from(initial_url.as_str()),
-                cleanup: zephium_core::extensions::AuthTabCleanupPermit::default(),
+                cleanup: basunanda_core::extensions::AuthTabCleanupPermit::default(),
                 tab,
                 generation: None,
                 bridge: self.self_weak.borrow().clone(),
@@ -2141,7 +2141,7 @@ struct PageIvars {
 objc2::define_class!(
     #[unsafe(super(objc2::runtime::NSObject))]
     #[thread_kind = objc2::MainThreadOnly]
-    #[name = "ZephiumWebExtPageDelegate"]
+    #[name = "BasunandaWebExtPageDelegate"]
     #[ivars = PageIvars]
     struct PageDelegate;
 
@@ -2294,7 +2294,7 @@ impl PageDelegate {
         ivars.sink.emit(EngineEvent::ExtensionPageChanged {
             profile: *ivars.profile,
             id: *ivars.tab,
-            title: zephium_core::item::sanitize_page_title(&title),
+            title: basunanda_core::item::sanitize_page_title(&title),
             loading: unsafe { view.isLoading() },
             can_go_back: unsafe { view.canGoBack() },
             can_go_forward: unsafe { view.canGoForward() },
@@ -2326,7 +2326,7 @@ mod tests {
 
     #[test]
     fn unsupported_load_and_action_settle_without_a_runtime() {
-        use zephium_core::extensions::{ExtensionActionRequestId, ExtensionPopupAnchor};
+        use basunanda_core::extensions::{ExtensionActionRequestId, ExtensionPopupAnchor};
 
         let events = Arc::new(std::sync::Mutex::new(Vec::new()));
         let observed = events.clone();
@@ -2400,7 +2400,7 @@ mod tests {
 
     #[test]
     fn an_action_shortcut_acts_on_the_focused_window_unless_it_is_private() {
-        use zephium_core::extensions::{ExtensionBrowserTab, ExtensionBrowserWindow};
+        use basunanda_core::extensions::{ExtensionBrowserTab, ExtensionBrowserWindow};
         let window = |id: WindowId, private: bool, tab: u128| {
             let item = ItemId::from(tab);
             let tab = ExtensionBrowserTab::from_snapshot(
@@ -2439,7 +2439,7 @@ mod tests {
             profile,
             extension: AUTH_EXTENSION.to_owned(),
             initial_url: Arc::from(AUTH_START),
-            cleanup: zephium_core::extensions::AuthTabCleanupPermit::default(),
+            cleanup: basunanda_core::extensions::AuthTabCleanupPermit::default(),
             tab: Rc::new(Cell::new(Some(tab))),
             generation: None,
             bridge: std::rc::Weak::new(),

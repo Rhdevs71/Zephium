@@ -18,7 +18,7 @@
 /// answer, and a newer watch of the same document cancels this one.
 pub(super) const FAVICON_WATCH_JS: &str = r#"(function(last){
   'use strict';
-  var STOP = '__zephium_favicon_stop__';
+  var STOP = '__basunanda_favicon_stop__';
   var SELECTOR = 'link[rel~="icon"],link[rel~="apple-touch-icon"],' +
       'link[rel~="apple-touch-icon-precomposed"],link[rel~="mask-icon"]';
   var WINDOW_MS = 1500, HARD_MS = 30000;
@@ -195,7 +195,7 @@ pub(super) fn watch_expression(last: Option<&str>) -> String {
 }
 
 pub(super) fn raster_expression(url: &str) -> Option<String> {
-    if url.len() > zephium_core::icon::MAX_CANDIDATE_URL_BYTES {
+    if url.len() > basunanda_core::icon::MAX_CANDIDATE_URL_BYTES {
         return None;
     }
     let literal = serde_json::to_string(url).ok()?;
@@ -222,10 +222,10 @@ pub(super) const MAX_WATCH_RUNS: u8 = 6;
 mod supported {
     use super::*;
     use crate::host::EngineHost;
-    use zephium_core::icon::{parse_report, CandidateReport};
-    use zephium_core::ids::ItemId;
-    use zephium_core::navigation as navigation_policy;
-    use zephium_core::ports::engine::EngineEvent;
+    use basunanda_core::icon::{parse_report, CandidateReport};
+    use basunanda_core::ids::ItemId;
+    use basunanda_core::navigation as navigation_policy;
+    use basunanda_core::ports::engine::EngineEvent;
 
     /// One watch of `view`'s document. `done` runs on the native callback
     /// thread with the page's report, or `None` when it was cancelled, the
@@ -254,7 +254,7 @@ mod supported {
             done(
                 result
                     .as_deref()
-                    .and_then(zephium_core::icon::decode_rgba32),
+                    .and_then(basunanda_core::icon::decode_rgba32),
             )
         })
     }
@@ -412,8 +412,8 @@ pub(super) use supported::{rasterize, watch};
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 impl super::EngineHost {
-    pub(crate) fn discover_favicon(&mut self, _id: zephium_core::ids::ItemId) {}
-    pub(crate) fn rasterize_favicon(&mut self, _id: zephium_core::ids::ItemId, _url: String) {}
+    pub(crate) fn discover_favicon(&mut self, _id: basunanda_core::ids::ItemId) {}
+    pub(crate) fn rasterize_favicon(&mut self, _id: basunanda_core::ids::ItemId, _url: String) {}
 }
 
 #[cfg(test)]
@@ -440,7 +440,7 @@ mod tests {
         assert!(!expression.contains("__URL__"));
         let long = format!(
             "https://a.example/{}",
-            "a".repeat(zephium_core::icon::MAX_CANDIDATE_URL_BYTES)
+            "a".repeat(basunanda_core::icon::MAX_CANDIDATE_URL_BYTES)
         );
         assert!(raster_expression(&long).is_none());
     }

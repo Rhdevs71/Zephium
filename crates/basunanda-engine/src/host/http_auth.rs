@@ -11,13 +11,13 @@ use std::rc::Rc;
 #[cfg(target_os = "macos")]
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use url::Url;
-use zephium_core::http_auth::{
+use basunanda_core::http_auth::{
     Admission, AuthChallenge, AuthOrigin, HttpAuthPrompt, HttpAuthSession, HttpCredentials,
     MainFrame, HTTP_AUTH_TIMEOUT,
 };
-use zephium_core::ids::ItemId;
-use zephium_core::ports::engine::EngineEvent;
+use basunanda_core::ids::ItemId;
+use basunanda_core::ports::engine::EngineEvent;
+use url::Url;
 
 use super::permits::{EventPermit, Sink};
 use super::EngineHost;
@@ -133,7 +133,7 @@ impl HttpAuthBroker {
                 let origin = &challenge.origin;
                 format!("{}://{}:{}/", origin.scheme(), origin.host(), origin.port())
             });
-            let details = zephium_webext_macos::AuthDetails {
+            let details = basunanda_webext_macos::AuthDetails {
                 request_id: format!("{item}-{}", prompt.request),
                 url,
                 scheme: "basic".into(),
@@ -322,13 +322,13 @@ impl EngineHost {
         item: ItemId,
         generation: u64,
         prompt: HttpAuthPrompt,
-        mut details: zephium_webext_macos::AuthDetails,
+        mut details: basunanda_webext_macos::AuthDetails,
     ) {
         let profile = match self.partitions.get(&item) {
-            Some(zephium_core::ports::engine::Partition::Ephemeral(_)) | None => None,
+            Some(basunanda_core::ports::engine::Partition::Ephemeral(_)) | None => None,
             Some(partition) => Some(partition.profile()),
         };
-        let settle = move |answer: Option<zephium_webext_macos::AuthAnswer>| {
+        let settle = move |answer: Option<basunanda_webext_macos::AuthAnswer>| {
             let _ = super::dispatch::try_with(move |host| {
                 host.settle_http_auth_offer(item, generation, prompt, answer)
             });
@@ -349,7 +349,7 @@ impl EngineHost {
         item: ItemId,
         generation: u64,
         prompt: HttpAuthPrompt,
-        answer: Option<zephium_webext_macos::AuthAnswer>,
+        answer: Option<basunanda_webext_macos::AuthAnswer>,
     ) {
         let Some(view) = self.views.get(&item) else {
             return;
@@ -358,7 +358,7 @@ impl EngineHost {
             return;
         }
         match answer {
-            Some(zephium_webext_macos::AuthAnswer::Credentials { username, password }) => {
+            Some(basunanda_webext_macos::AuthAnswer::Credentials { username, password }) => {
                 match HttpCredentials::new(username, password) {
                     Some(credentials) => {
                         view.http_auth.answer(prompt.request, Some(credentials));
@@ -366,7 +366,7 @@ impl EngineHost {
                     None => view.http_auth.show(prompt),
                 }
             }
-            Some(zephium_webext_macos::AuthAnswer::Cancel) => {
+            Some(basunanda_webext_macos::AuthAnswer::Cancel) => {
                 view.http_auth.answer(prompt.request, None);
             }
             None => view.http_auth.show(prompt),

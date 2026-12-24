@@ -175,15 +175,15 @@ fn failed_profile_erasure_stays_tombstoned_and_is_retryable() {
         duplicate_rx
             .recv_timeout(std::time::Duration::from_millis(100))
             .unwrap(),
-        zephium_core::ports::engine::ProfileDataErasureOutcome::Failed
+        basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed
     );
 
-    first.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+    first.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
     assert_eq!(
         first_rx
             .recv_timeout(std::time::Duration::from_millis(100))
             .unwrap(),
-        zephium_core::ports::engine::ProfileDataErasureOutcome::Failed
+        basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed
     );
     assert!(tombstones.contains(&profile));
 
@@ -196,7 +196,7 @@ fn failed_profile_erasure_stays_tombstoned_and_is_retryable() {
         &retry
     ));
     assert!(tombstones.contains(&profile));
-    retry.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Verified);
+    retry.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Verified);
 }
 
 #[test]
@@ -214,11 +214,11 @@ fn caller_timeout_before_host_dispatch_still_tombstones_and_blocks_retry() {
         Arc::new(AtomicBool::new(true)),
     );
 
-    delayed.report_unsettled(zephium_core::ports::engine::ProfileDataErasureOutcome::TimedOut);
+    delayed.report_unsettled(basunanda_core::ports::engine::ProfileDataErasureOutcome::TimedOut);
     assert_eq!(
         rx.recv_timeout(std::time::Duration::from_millis(100))
             .unwrap(),
-        zephium_core::ports::engine::ProfileDataErasureOutcome::TimedOut
+        basunanda_core::ports::engine::ProfileDataErasureOutcome::TimedOut
     );
     assert!(admit_profile_erasure(
         &mut tombstones,
@@ -237,7 +237,7 @@ fn caller_timeout_before_host_dispatch_still_tombstones_and_blocks_retry() {
         &retry
     ));
 
-    delayed.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Verified);
+    delayed.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Verified);
     let settled_retry =
         crate::erasure::Completion::start(Box::new(|_| {}), Arc::new(AtomicBool::new(true)));
     assert!(admit_profile_erasure(
@@ -246,7 +246,7 @@ fn caller_timeout_before_host_dispatch_still_tombstones_and_blocks_retry() {
         profile,
         &settled_retry
     ));
-    settled_retry.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Verified);
+    settled_retry.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Verified);
 }
 
 #[test]
@@ -255,7 +255,7 @@ fn host_erasure_proof_maps_reject_new_profiles_at_profile_bound() {
 
     let mut tombstones = HashSet::new();
     let mut attempts = HashMap::new();
-    for value in 0..zephium_core::session::MAX_SESSION_PROFILES {
+    for value in 0..basunanda_core::session::MAX_SESSION_PROFILES {
         let profile = ProfileId::from(value as u128 + 1);
         tombstones.insert(profile);
         attempts.insert(profile, Arc::new(AtomicBool::new(false)));
@@ -275,13 +275,16 @@ fn host_erasure_proof_maps_reject_new_profiles_at_profile_bound() {
     assert_eq!(
         rx.recv_timeout(std::time::Duration::from_millis(100))
             .unwrap(),
-        zephium_core::ports::engine::ProfileDataErasureOutcome::Failed
+        basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed
     );
     assert_eq!(
         tombstones.len(),
-        zephium_core::session::MAX_SESSION_PROFILES
+        basunanda_core::session::MAX_SESSION_PROFILES
     );
-    assert_eq!(attempts.len(), zephium_core::session::MAX_SESSION_PROFILES);
+    assert_eq!(
+        attempts.len(),
+        basunanda_core::session::MAX_SESSION_PROFILES
+    );
 }
 
 #[test]

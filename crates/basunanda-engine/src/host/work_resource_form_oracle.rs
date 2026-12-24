@@ -55,7 +55,7 @@ pub(super) struct Pending {
 }
 
 fn admission_current(
-    session: Option<&zephium_agentic::WorkBrowserSession>,
+    session: Option<&basunanda_agentic::WorkBrowserSession>,
     healthy: bool,
     ready: bool,
     isolated_public: bool,
@@ -65,7 +65,7 @@ fn admission_current(
         && ready
         && isolated_public
         && !work_website_data
-        && session.is_some_and(zephium_agentic::WorkBrowserSession::is_current)
+        && session.is_some_and(basunanda_agentic::WorkBrowserSession::is_current)
 }
 #[derive(Debug, PartialEq)]
 struct Receipt {
@@ -351,9 +351,9 @@ mod tests {
     use super::*;
     #[test]
     fn revoked_or_expired_session_cannot_sample_a_healthy_ready_page() {
-        let session = zephium_agentic::WorkBrowserSession::new(
-            zephium_core::ids::ProfileId::generate(),
-            zephium_agentic::WorkId::generate(),
+        let session = basunanda_agentic::WorkBrowserSession::new(
+            basunanda_core::ids::ProfileId::generate(),
+            basunanda_agentic::WorkId::generate(),
             Instant::now() + Duration::from_secs(10),
         );
         assert!(admission_current(Some(&session), true, true, true, false));
@@ -367,9 +367,9 @@ mod tests {
         );
         session.close();
         assert!(!admission_current(Some(&session), true, true, true, false));
-        let expired = zephium_agentic::WorkBrowserSession::new(
-            zephium_core::ids::ProfileId::generate(),
-            zephium_agentic::WorkId::generate(),
+        let expired = basunanda_agentic::WorkBrowserSession::new(
+            basunanda_core::ids::ProfileId::generate(),
+            basunanda_agentic::WorkId::generate(),
             Instant::now(),
         );
         assert!(!admission_current(Some(&expired), true, true, true, false));

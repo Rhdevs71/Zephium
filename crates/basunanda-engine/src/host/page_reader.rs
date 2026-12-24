@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::RwLock;
 use std::time::{Duration, Instant};
 
-use zephium_core::ids::ItemId;
+use basunanda_core::ids::ItemId;
 
 use super::EngineHost;
 use crate::page_reader::{
@@ -426,7 +426,7 @@ impl EngineHost {
         id: ItemId,
         epoch: u64,
         read: u64,
-        proposal: zephium_agentic::SemanticActionProposal,
+        proposal: basunanda_agentic::SemanticActionProposal,
         done: Box<dyn FnOnce(Result<(), PageActFailure>) + Send>,
     ) {
         let url = match self.reader_target(id, epoch) {
@@ -438,9 +438,9 @@ impl EngineHost {
         // on a timeout/refusal after beforeinput. Keep that document resident.
         if matches!(
             proposal.intent().kind(),
-            zephium_agentic::SemanticActionKind::Fill
-                | zephium_agentic::SemanticActionKind::Select
-                | zephium_agentic::SemanticActionKind::Press
+            basunanda_agentic::SemanticActionKind::Fill
+                | basunanda_agentic::SemanticActionKind::Select
+                | basunanda_agentic::SemanticActionKind::Press
         ) && !self
             .views
             .get(&id)

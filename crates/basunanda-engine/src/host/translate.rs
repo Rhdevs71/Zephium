@@ -1,9 +1,9 @@
 //! Bounded host-initiated page translation. Only a committed web document
 //! in the named profile/site is scripted; pages receive no IPC bridge.
 use super::{try_with, EngineHost};
-use zephium_core::blocker::BlockerSite;
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::translate::{parse_result, script, TranslateCompletion, TranslateRequest};
+use basunanda_core::blocker::BlockerSite;
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::translate::{parse_result, script, TranslateCompletion, TranslateRequest};
 
 impl EngineHost {
     pub(crate) fn translate_page(

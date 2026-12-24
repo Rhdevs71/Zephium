@@ -18,18 +18,18 @@ use crate::agent_context_port::{
 };
 #[cfg(feature = "native-agentic-work-lifetime-diagnostic")]
 use crate::WorkResourceFailureCause as ResourceFailureCause;
-use std::sync::atomic::Ordering;
-use std::sync::Arc;
-use std::time::{Duration, Instant};
 #[cfg(target_os = "macos")]
-use zephium_agentic::ContextOwnedViewport;
-use zephium_agentic::{
+use basunanda_agentic::ContextOwnedViewport;
+use basunanda_agentic::{
     ContextId, ContextPortFailure, ContextProfileStorageClass, SemanticRuntimeCorrelation,
     SemanticRuntimePortFailure, SemanticSnapshot, WorkBrowserLeaseNativeDebt,
     WorkBrowserResourceNativeOutcome as Outcome, WorkBrowserResourceOperation as Operation,
     MAX_EXECUTING_CONTEXTS, MAX_LIVE_CONTEXTS,
 };
-use zephium_core::{ids::ProfileId, ports::engine::Partition};
+use basunanda_core::{ids::ProfileId, ports::engine::Partition};
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 const DRAIN_BUDGET: Duration = Duration::from_secs(5);
 // Web pages may perform a bounded same-document URL finalization shortly after
@@ -50,7 +50,7 @@ struct DocumentFinalizationWake {
 
 enum DocumentFinalizationProgress {
     Pending,
-    Ready(zephium_agentic::ContextNavigationTarget),
+    Ready(basunanda_agentic::ContextNavigationTarget),
     WakeUnavailable,
     Refused,
 }
@@ -81,9 +81,9 @@ pub(crate) mod visual_store;
 
 #[cfg(target_os = "macos")]
 pub(super) struct AnonymousWorkStore {
-    session: zephium_agentic::WeakWorkBrowserSession,
+    session: basunanda_agentic::WeakWorkBrowserSession,
     visual: Option<visual_store::FreshNativeStore>,
-    pub(super) profile: zephium_core::ids::ProfileId,
+    pub(super) profile: basunanda_core::ids::ProfileId,
     pub(super) store: crate::platform::imp::WebsiteDataStore,
 }
 
@@ -91,7 +91,7 @@ pub(super) struct AnonymousWorkStore {
 impl EngineHost {
     pub(super) fn anonymous_work_store(
         &mut self,
-        session: &zephium_agentic::WorkBrowserSession,
+        session: &basunanda_agentic::WorkBrowserSession,
     ) -> Result<crate::platform::imp::WebsiteDataStore, ContextPortFailure> {
         self.anonymous_work_stores.retain(|_, entry| {
             entry.session.is_current() || self.erasure_tombstones.contains(&entry.profile)
@@ -189,14 +189,17 @@ pub(super) struct WorkNativeResource {
     construction_presentation: Option<crate::platform::imp::WorkObservationPresentation>,
     human_presentation: Option<crate::platform::imp::WorkHumanPresentation>,
     human_wake: Option<crate::platform::imp::ContentPolicyTimeout>,
-    human_progress: Option<zephium_agentic::WorkBrowserHumanProgress>,
+    human_progress: Option<basunanda_agentic::WorkBrowserHumanProgress>,
     /// Handed over without a presentation, for a decision made elsewhere.
     human_unpresented: bool,
     /// A continued sign-in waiting for its site's cookies to reach the
     /// person's profile; the page goes idle only after that copy, so the
     /// copy never runs under the page's own suspension.
     #[cfg(target_os = "windows")]
-    pub(super) human_return: Option<(WorkLifecycleTask, zephium_agentic::ContextNavigationTarget)>,
+    pub(super) human_return: Option<(
+        WorkLifecycleTask,
+        basunanda_agentic::ContextNavigationTarget,
+    )>,
     revocation: Option<WorkLifecycleTask>,
     destruction: Option<WorkLifecycleTask>,
     watchdog: Option<crate::platform::imp::ContentPolicyTimeout>,
@@ -846,7 +849,7 @@ impl WorkNativeResource {
                 if let Some((width, height, png)) = encoded {
                     super::work_frames::store(
                         id,
-                        zephium_agentic::WorkBrowserFrame {
+                        basunanda_agentic::WorkBrowserFrame {
                             generation,
                             width,
                             height,
@@ -982,20 +985,20 @@ pub(crate) fn notify_work_resource(guard: Arc<WorkResourceGuard>) {
 #[derive(Clone)]
 struct LifecycleDeadline {
     operation: Operation,
-    lease: Option<zephium_agentic::WorkBrowserExecutionLease>,
+    lease: Option<basunanda_agentic::WorkBrowserExecutionLease>,
 }
 impl LifecycleDeadline {
     fn from_task(task: &WorkLifecycleTask) -> Option<Self> {
         let request = task.request()?;
         Some(Self::from_request(request))
     }
-    fn from_request(request: &zephium_agentic::WorkBrowserResourceRequest) -> Self {
+    fn from_request(request: &basunanda_agentic::WorkBrowserResourceRequest) -> Self {
         Self {
             operation: request.operation(),
             lease: request.lease().cloned(),
         }
     }
-    fn matches_request(&self, request: &zephium_agentic::WorkBrowserResourceRequest) -> bool {
+    fn matches_request(&self, request: &basunanda_agentic::WorkBrowserResourceRequest) -> bool {
         request.operation() == self.operation && request.lease() == self.lease.as_ref()
     }
     fn matches(&self, task: &WorkLifecycleTask) -> bool {
@@ -2020,11 +2023,11 @@ impl EngineHost {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Mutex;
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentPolicyInstant, ContextNavigationTarget, ContextRunId, WorkBrowserResourceId,
         WorkBrowserResources, WorkId,
     };
+    use std::sync::Mutex;
     #[test]
     fn overtaking_destroy_retains_no_view_owner_until_constructor_and_barrier_drain() {
         destroy_construction_schedule(false);
@@ -2047,8 +2050,8 @@ mod tests {
     }
     fn destroy_revocation_schedule(tracked: bool, read_before_wake: bool) {
         use super::super::resources::NativeResourceLedger;
+        use basunanda_agentic::{WorkBrowserObservationEvent, WorkBrowserResourceEvent};
         use std::sync::atomic::{AtomicU8, Ordering};
-        use zephium_agentic::{WorkBrowserObservationEvent, WorkBrowserResourceEvent};
 
         let tick = AgentPolicyInstant::from_millis;
         let rows = Arc::new(Mutex::new(WorkBrowserResources::new(
@@ -2080,7 +2083,7 @@ mod tests {
                     .lock()
                     .unwrap()
                     .push(rows.lock().unwrap().settle_at(completion, tick(1)).unwrap());
-            }) as zephium_agentic::WorkBrowserResourceCompletionCallback
+            }) as basunanda_agentic::WorkBrowserResourceCompletionCallback
         };
         let queued = queue.clone();
         let construction = WorkLifecycleTask::construction_for_test(
@@ -2246,7 +2249,7 @@ mod tests {
     }
     fn destroy_construction_schedule(constructor_at_host: bool) {
         use super::super::resources::NativeResourceLedger;
-        use zephium_agentic::WorkBrowserResourceEvent;
+        use basunanda_agentic::WorkBrowserResourceEvent;
 
         let tick = AgentPolicyInstant::from_millis;
         let rows = Arc::new(Mutex::new(WorkBrowserResources::new(
@@ -2275,7 +2278,7 @@ mod tests {
                     .lock()
                     .unwrap()
                     .push(rows.lock().unwrap().settle_at(completion, tick(1)).unwrap());
-            }) as zephium_agentic::WorkBrowserResourceCompletionCallback
+            }) as basunanda_agentic::WorkBrowserResourceCompletionCallback
         };
         let queued = queue.clone();
         let construction = WorkLifecycleTask::construction_for_test(

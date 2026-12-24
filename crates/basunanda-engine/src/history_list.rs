@@ -3,7 +3,7 @@
 //! browser's own record: it follows every way a page moves through history,
 //! which events observed from outside cannot tell apart.
 
-use zephium_core::ports::engine::MAX_HISTORY_SIDE;
+use basunanda_core::ports::engine::MAX_HISTORY_SIDE;
 
 const MAX_RESPONSE_BYTES: usize = 1 << 20;
 const MAX_ENTRIES: usize = 1024;

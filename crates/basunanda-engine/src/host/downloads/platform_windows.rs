@@ -141,7 +141,7 @@ fn operation_uri(operation: &ICoreWebView2DownloadOperation) -> Option<String> {
         drop(TaskMemory(text));
         return Some("data:".into());
     }
-    take_string(text, zephium_core::navigation::MAX_URL_BYTES)
+    take_string(text, basunanda_core::navigation::MAX_URL_BYTES)
 }
 fn current_origin(controller: &ICoreWebView2Controller) -> Option<PageOrigin> {
     let core = unsafe { controller.CoreWebView2() }.ok()?;
@@ -149,17 +149,17 @@ fn current_origin(controller: &ICoreWebView2Controller) -> Option<PageOrigin> {
     unsafe { core.Source(&mut value) }.ok()?;
     let url = url::Url::parse(&take_string(
         value,
-        zephium_core::navigation::MAX_URL_BYTES,
+        basunanda_core::navigation::MAX_URL_BYTES,
     )?)
     .ok()?;
     PageOrigin::from_url(&url).ok()
 }
 fn source_origin(uri: &str, controller: &ICoreWebView2Controller) -> Option<PageOrigin> {
-    if zephium_core::navigation::is_allowed_str(uri) {
+    if basunanda_core::navigation::is_allowed_str(uri) {
         return PageOrigin::from_url(&url::Url::parse(uri).ok()?).ok();
     }
     if let Some(blob) = uri.strip_prefix("blob:") {
-        if zephium_core::navigation::is_allowed_str(blob) {
+        if basunanda_core::navigation::is_allowed_str(blob) {
             return PageOrigin::from_url(&url::Url::parse(blob).ok()?).ok();
         }
     }
@@ -964,7 +964,7 @@ impl Downloads {
         };
         let dialog = match dialog(
             true,
-            "Choose where Zephium saves downloads",
+            "Choose where Basunanda saves downloads",
             preferences.directory.as_deref().map(Path::new),
             None,
         ) {
@@ -1005,7 +1005,7 @@ impl Downloads {
         self.work.set(self.work.get() + 1);
         let sender = self.sender.clone();
         if std::thread::Builder::new()
-            .name("zephium-download-directory".into())
+            .name("basunanda-download-directory".into())
             .spawn(move || {
                 let result = super::super::download_files::select_directory(path);
                 let _ = sender.send(Message::DirectorySelected(request, preferences, result));

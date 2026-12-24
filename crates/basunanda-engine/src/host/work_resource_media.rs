@@ -4,13 +4,13 @@ use crate::platform::{
     record_media::{self, Crop, FrameCapture, NativeMediaResult},
     work_document_navigation::WorkDocumentNavigation,
 };
+use basunanda_agentic::{
+    SemanticRecordMediaOutcome, SemanticRecordMediaPlan, WorkBrowserMediaProgress,
+    WorkBrowserRecordImage,
+};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-};
-use zephium_agentic::{
-    SemanticRecordMediaOutcome, SemanticRecordMediaPlan, WorkBrowserMediaProgress,
-    WorkBrowserRecordImage,
 };
 
 macro_rules! media_stage {
@@ -31,9 +31,9 @@ pub(super) struct Batch {
     task: RefCell<Option<WorkLifecycleTask>>,
     guard: Arc<WorkResourceGuard>,
     progress: WorkBrowserMediaProgress,
-    deadline: zephium_agentic::AgentPolicyInstant,
+    deadline: basunanda_agentic::AgentPolicyInstant,
     plans: Vec<SemanticRecordMediaPlan>,
-    fetch_mode: zephium_agentic::WorkBrowserMediaFetchMode,
+    fetch_mode: basunanda_agentic::WorkBrowserMediaFetchMode,
     cursor: Cell<usize>,
     images: RefCell<Vec<WorkBrowserRecordImage>>,
     public_asset: RefCell<Option<PendingPublicAsset>>,
@@ -45,7 +45,7 @@ pub(super) struct Batch {
 struct PendingPublicAsset {
     plan: SemanticRecordMediaPlan,
     url: String,
-    reply: zephium_agentic::WorkBrowserPublicAssetReply,
+    reply: basunanda_agentic::WorkBrowserPublicAssetReply,
     window: Rc<RefCell<record_media::MediaRetryWindow>>,
 }
 impl Batch {
@@ -97,7 +97,7 @@ impl Batch {
         let window = Rc::new(RefCell::new(record_media::MediaRetryWindow::new(
             started,
             Duration::from_millis(self.deadline.millis().saturating_sub(now.millis())),
-            self.fetch_mode == zephium_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry,
+            self.fetch_mode == basunanda_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry,
         )));
         let initial = window.borrow_mut().initial(started);
         let Some(fetch) = initial else {
@@ -130,7 +130,8 @@ impl Batch {
                 }
                 // Renderer dispatch/callback delay never extends the original
                 // public-asset window. Its callback still drains before discard.
-                if batch.fetch_mode == zephium_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry
+                if batch.fetch_mode
+                    == basunanda_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry
                     && !window.borrow().active(Instant::now())
                 {
                     batch.next();
@@ -151,7 +152,7 @@ impl Batch {
                         let now = work_browser_monotonic_now();
                         let remaining = window.borrow().remaining(Instant::now());
                         let reply = now.zip(remaining).and_then(|(now, remaining)| {
-                            let deadline = zephium_agentic::AgentPolicyInstant::from_millis(
+                            let deadline = basunanda_agentic::AgentPolicyInstant::from_millis(
                                 now.millis().checked_add(u64::from(remaining))?,
                             );
                             batch
@@ -312,11 +313,11 @@ impl Batch {
             probe,
             move |reply| {
                 if !capture.crop_current(&capture_plan) {
-                    return Err(zephium_agentic::SemanticScreenshotNativeFailure::Cancelled);
+                    return Err(basunanda_agentic::SemanticScreenshotNativeFailure::Cancelled);
                 }
                 if !capture_plan.begin_local_crop(Instant::now()) {
                     return Err(
-                        zephium_agentic::SemanticScreenshotNativeFailure::ResourceExhausted,
+                        basunanda_agentic::SemanticScreenshotNativeFailure::ResourceExhausted,
                     );
                 }
                 let capture_started = Instant::now();
@@ -329,13 +330,13 @@ impl Batch {
                             reply(
                                 if capture_started.elapsed()
                                     > Duration::from_millis(
-                                        zephium_agentic::MAX_SEMANTIC_SCREENSHOT_CAPTURE_MILLIS,
+                                        basunanda_agentic::MAX_SEMANTIC_SCREENSHOT_CAPTURE_MILLIS,
                                     )
                                 {
-                                    Err(zephium_agentic::SemanticScreenshotNativeFailure::TimedOut)
+                                    Err(basunanda_agentic::SemanticScreenshotNativeFailure::TimedOut)
                                 } else {
                                     frame.ok_or(
-                                        zephium_agentic::SemanticScreenshotNativeFailure::NotReady,
+                                        basunanda_agentic::SemanticScreenshotNativeFailure::NotReady,
                                     )
                                 },
                             );
@@ -343,7 +344,7 @@ impl Batch {
                     }),
                 );
                 if !dispatched && pending.borrow().is_some() {
-                    Err(zephium_agentic::SemanticScreenshotNativeFailure::NotReady)
+                    Err(basunanda_agentic::SemanticScreenshotNativeFailure::NotReady)
                 } else {
                     Ok(())
                 }

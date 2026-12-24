@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
-use zephium_core::blocker::{
+use basunanda_core::blocker::{
     ContentPolicyGeneration, ContentRuleApplyFailure, ContentRules, ContentRulesPayload,
 };
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::engine::{
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::engine::{
     ContentRuleSettlement, ContentRuleValidationOutcome, EngineEvent,
 };
 
@@ -21,12 +21,12 @@ use super::{
 };
 
 #[cfg(not(target_os = "windows"))]
-const MAX_SHARED_NATIVE_CONTENT_POLICIES: usize = zephium_core::session::MAX_SESSION_PROFILES * 2;
+const MAX_SHARED_NATIVE_CONTENT_POLICIES: usize = basunanda_core::session::MAX_SESSION_PROFILES * 2;
 #[cfg(not(target_os = "windows"))]
 const MAX_DECLARATIVE_CONTENT_POLICY_JOBS: usize = 2;
 #[cfg(not(target_os = "windows"))]
 const MAX_RESIDENT_DECLARATIVE_CONTENT_POLICY_BYTES: usize =
-    zephium_core::blocker::MAX_DECLARATIVE_RULE_BYTES * 2;
+    basunanda_core::blocker::MAX_DECLARATIVE_RULE_BYTES * 2;
 #[cfg(not(target_os = "windows"))]
 // The guarded host-boundary formatter cold-compiles the September release
 // corpus in about 2.2 seconds on the qualification Mac. Keep a finite safety
@@ -38,7 +38,7 @@ const CONTENT_RULE_CACHE_GC_TIMEOUT: std::time::Duration = std::time::Duration::
 #[cfg(not(target_os = "windows"))]
 const MAX_CONTENT_RULE_CACHE_GC_CANDIDATES: usize = 8;
 #[cfg(not(target_os = "windows"))]
-const CONTENT_RULE_IDENTIFIER_PREFIX: &str = "app.zephium.rules.v1.";
+const CONTENT_RULE_IDENTIFIER_PREFIX: &str = "app.basunanda.rules.v1.";
 
 impl EngineHost {
     /// Validate a source candidate through the same bounded native compiler
@@ -46,7 +46,7 @@ impl EngineHost {
     pub(crate) fn validate_content_rules(
         &mut self,
         rules: Arc<ContentRules>,
-        completion: zephium_core::ports::engine::ContentRuleValidationCompletion,
+        completion: basunanda_core::ports::engine::ContentRuleValidationCompletion,
     ) {
         if matches!(rules.payload(), ContentRulesPayload::AllowAll) {
             completion.finish(ContentRuleValidationOutcome::Rejected(
@@ -75,7 +75,7 @@ impl EngineHost {
             else {
                 return;
             };
-            if *format != zephium_core::blocker::DeclarativeRuleFormat::WebKitContentBlockerV1 {
+            if *format != basunanda_core::blocker::DeclarativeRuleFormat::WebKitContentBlockerV1 {
                 return;
             }
             self.validate_declarative_artifact(
@@ -89,9 +89,9 @@ impl EngineHost {
     #[cfg(not(target_os = "windows"))]
     fn validate_declarative_artifact(
         &mut self,
-        encoded: Arc<dyn zephium_core::blocker::DeclarativeRuleText>,
+        encoded: Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
         digest: [u8; 32],
-        completion: zephium_core::ports::engine::ContentRuleValidationCompletion,
+        completion: basunanda_core::ports::engine::ContentRuleValidationCompletion,
     ) {
         if self.content_rule_preflight.is_some() || self.shutdown_completion.is_some() {
             return;
@@ -123,7 +123,7 @@ impl EngineHost {
     #[cfg(not(target_os = "windows"))]
     pub(super) fn queue_native_artifact(
         &mut self,
-        encoded: Arc<dyn zephium_core::blocker::DeclarativeRuleText>,
+        encoded: Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
         digest: [u8; 32],
     ) -> bool {
         if self
@@ -196,7 +196,7 @@ impl EngineHost {
             return;
         }
         let is_new = !self.content_policies.contains_key(&profile);
-        if is_new && self.content_policies.len() >= zephium_core::session::MAX_SESSION_PROFILES {
+        if is_new && self.content_policies.len() >= basunanda_core::session::MAX_SESSION_PROFILES {
             self.emit_content_policy_settlement(
                 profile,
                 generation,
@@ -304,7 +304,8 @@ impl EngineHost {
                 artifact_digest,
                 encoded,
             } => {
-                if *format != zephium_core::blocker::DeclarativeRuleFormat::WebKitContentBlockerV1 {
+                if *format != basunanda_core::blocker::DeclarativeRuleFormat::WebKitContentBlockerV1
+                {
                     self.finish_content_policy_compilation(
                         profile,
                         generation,
@@ -345,7 +346,7 @@ impl EngineHost {
                         .as_ref()
                         .and_then(active_compilation)
                         .is_some_and(|active| active.digest == digest && active.timed_out);
-                    if timed_out || waiters.len() >= zephium_core::session::MAX_SESSION_PROFILES {
+                    if timed_out || waiters.len() >= basunanda_core::session::MAX_SESSION_PROFILES {
                         self.finish_content_policy_compilation(
                             profile,
                             generation,
@@ -1370,7 +1371,7 @@ impl EngineHost {
     fn rollback_content_policy_cohort(
         &mut self,
         registrations: Vec<(
-            zephium_core::ids::ItemId,
+            basunanda_core::ids::ItemId,
             crate::platform::imp::ContentPolicyRegistration,
         )>,
         spare: Option<crate::platform::imp::ContentPolicyRegistration>,
@@ -1415,7 +1416,7 @@ impl EngineHost {
     fn rollback_agent_content_policy_cohort(
         &mut self,
         registrations: Vec<(
-            zephium_agentic::ContextId,
+            basunanda_agentic::ContextId,
             crate::platform::imp::ContentPolicyRegistration,
         )>,
     ) -> bool {
@@ -1461,7 +1462,11 @@ impl EngineHost {
 
     /// The person opened a refused page anyway; its host stays open in the
     /// item's profile until the app quits.
-    pub(crate) fn allow_blocked_navigation(&mut self, item: zephium_core::ids::ItemId, url: &str) {
+    pub(crate) fn allow_blocked_navigation(
+        &mut self,
+        item: basunanda_core::ids::ItemId,
+        url: &str,
+    ) {
         if let Some(view) = self.views.get(&item) {
             view.site_scope.allow_navigation(url);
         }
@@ -1785,7 +1790,7 @@ pub(super) fn policy_generation_is_applied(state: Option<&ProfileContentPolicy>)
     state.is_some_and(|state| state.applied.is_some())
 }
 
-type NavigationPolicy = Arc<dyn zephium_core::blocker::NetworkRequestPolicy>;
+type NavigationPolicy = Arc<dyn basunanda_core::blocker::NetworkRequestPolicy>;
 
 #[cfg(test)]
 mod tests {
@@ -1851,7 +1856,7 @@ mod tests {
             queued: Some(QueuedContentPolicy {
                 generation: queued,
                 rules: ContentRules::allow_all(
-                    zephium_core::blocker::ContentRuleDigest::from_bytes([0; 32]),
+                    basunanda_core::blocker::ContentRuleDigest::from_bytes([0; 32]),
                 ),
             }),
             #[cfg(not(target_os = "windows"))]
@@ -1899,7 +1904,7 @@ mod tests {
             None
         );
         assert_eq!(
-            parse_content_rule_identifier("app.zephium.rules.v1.not-a-digest"),
+            parse_content_rule_identifier("app.basunanda.rules.v1.not-a-digest"),
             None
         );
         assert_eq!(
@@ -2040,7 +2045,7 @@ mod tests {
         );
         assert_eq!(
             MAX_RESIDENT_DECLARATIVE_CONTENT_POLICY_BYTES,
-            zephium_core::blocker::MAX_DECLARATIVE_RULE_BYTES * 2
+            basunanda_core::blocker::MAX_DECLARATIVE_RULE_BYTES * 2
         );
         let source = include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),

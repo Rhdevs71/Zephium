@@ -12,8 +12,8 @@ mod capture {
     use std::path::{Path, PathBuf};
 
     #[cfg(test)]
-    use zephium_agentic::WINDOWS_SEMANTIC_PHYSICAL_REVIEW_MODES;
-    use zephium_agentic::{evidence_metadata_is_direct_directory, WindowsSemanticProbeMode};
+    use basunanda_agentic::WINDOWS_SEMANTIC_PHYSICAL_REVIEW_MODES;
+    use basunanda_agentic::{evidence_metadata_is_direct_directory, WindowsSemanticProbeMode};
 
     const EVIDENCE_DIRECTORY_FLAG: &str = "--evidence-directory";
     const EVIDENCE_DIRECTORY: &str = "eval/agentic-browsing/local-results";
@@ -174,7 +174,7 @@ fn main() {
 
 #[cfg(target_os = "windows")]
 mod windows {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         encode_windows_semantic_probe_response, qualify_windows_semantic_probe_evidence,
         WindowsSemanticProbeFailure, WindowsSemanticProbeReply, WindowsSemanticProbeResponse,
         WINDOWS_SEMANTIC_PROBE_PROTOCOL_VERSION,
@@ -191,7 +191,7 @@ mod windows {
         let mut sink = invocation
             .prepare_sink()
             .unwrap_or_else(|_| fail("evidence output preflight failed"));
-        let evidence = match zephium_engine::run_windows_agentic_semantic_probe(1, mode) {
+        let evidence = match basunanda_engine::run_windows_agentic_semantic_probe(1, mode) {
             Ok(evidence) => evidence,
             Err(failure) => {
                 if !emit_reply(&mut sink, WindowsSemanticProbeReply::Rejected(failure)) {

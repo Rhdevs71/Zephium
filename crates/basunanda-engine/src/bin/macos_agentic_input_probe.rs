@@ -20,7 +20,7 @@ mod macos {
     use std::thread::JoinHandle;
     use std::time::Duration;
 
-    use zephium_agentic::{
+    use basunanda_agentic::{
         encode_response_line, CancelledReply, CaseOutcome, FixtureCase, HelloReply, InputBackend,
         InputEventKind, PresentationState, ProbeAdmissionError, ProbeCommand, ProbeFailure,
         ProbeFailureCode, ProbeGate, ProbeReply, ProbeRequest, ProbeResponse, ProbeStage,
@@ -120,9 +120,9 @@ mod macos {
         let output_failed = std::cell::Cell::new(false);
         let shutdown_request = std::cell::Cell::new(None::<u64>);
         let run = if owned_view {
-            zephium_engine::run_macos_owned_input_matrix
+            basunanda_engine::run_macos_owned_input_matrix
         } else {
-            zephium_engine::run_macos_agentic_input_matrix
+            basunanda_engine::run_macos_agentic_input_matrix
         };
         let result = run(run_request_id, &matrix, &permit, || {
             while let Ok(request) = reader.try_recv() {
@@ -238,7 +238,7 @@ mod macos {
             backends: vec![InputBackend::FixedDomRecipe],
             presentation: PresentationState::Hidden,
         };
-        let evidence = zephium_engine::run_macos_agentic_input_matrix(1, &matrix, &permit, || {})
+        let evidence = basunanda_engine::run_macos_agentic_input_matrix(1, &matrix, &permit, || {})
             .unwrap_or_else(|failure| fail_probe("CI hidden fixed-DOM matrix failed", failure));
         if !evidence.teardown.view_closed
             || !evidence.teardown.work_drained
@@ -381,7 +381,7 @@ mod macos {
             let worker_stop = Arc::clone(&stop);
             let worker_failed = Arc::clone(&failed);
             let worker = std::thread::Builder::new()
-                .name("zephium-agentic-probe-control".to_owned())
+                .name("basunanda-agentic-probe-control".to_owned())
                 .spawn(move || read_stdin(sender, &worker_stop, &worker_failed, stop_reader))
                 .map_err(|_| ())?;
             Ok(Self {
@@ -566,7 +566,7 @@ mod macos {
         sender: &mpsc::SyncSender<ProbeRequest>,
         failed: &AtomicBool,
     ) -> bool {
-        let request = match zephium_agentic::decode_request_line(line) {
+        let request = match basunanda_agentic::decode_request_line(line) {
             Ok(request) => request,
             Err(_) => {
                 failed.store(true, Ordering::Release);

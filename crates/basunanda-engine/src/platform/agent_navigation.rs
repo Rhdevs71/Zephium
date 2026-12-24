@@ -14,7 +14,7 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextNavigationRedirectPolicy, ContextNavigationTarget, ContextOperationJoin,
     ContextOperationKind, ContextPortFailure, MAX_CONTEXT_NAVIGATION_REDIRECTS,
 };
@@ -142,32 +142,32 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
 
-    use zephium_agentic::{
+    use basunanda_agentic::{
         ContextCapabilities, ContextId, ContextIdentity, ContextOperationId, ContextRegistry,
         ContextRunId,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn operation(
-        kind: zephium_agentic::ContextOperationKind,
-    ) -> zephium_agentic::ContextOperationJoin {
+        kind: basunanda_agentic::ContextOperationKind,
+    ) -> basunanda_agentic::ContextOperationJoin {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
             ProfileId::from(44),
-            zephium_agentic::ContextKind::Owned,
+            basunanda_agentic::ContextKind::Owned,
         );
         let capability = match kind {
-            zephium_agentic::ContextOperationKind::Navigate => {
-                zephium_agentic::ContextCapability::Navigate
+            basunanda_agentic::ContextOperationKind::Navigate => {
+                basunanda_agentic::ContextCapability::Navigate
             }
-            zephium_agentic::ContextOperationKind::Recover => {
-                zephium_agentic::ContextCapability::Recover
+            basunanda_agentic::ContextOperationKind::Recover => {
+                basunanda_agentic::ContextCapability::Recover
             }
             _ => panic!("test helper supports only page-load operations"),
         };
         let capabilities =
-            ContextCapabilities::try_new(zephium_agentic::ContextKind::Owned, &[capability])
+            ContextCapabilities::try_new(basunanda_agentic::ContextKind::Owned, &[capability])
                 .expect("capabilities");
         let mut registry = ContextRegistry::new();
         registry.reserve(identity, capabilities).expect("reserve");
@@ -181,17 +181,17 @@ mod tests {
             .settle_construction(
                 identity.id(),
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("settle construction");
         match kind {
-            zephium_agentic::ContextOperationKind::Navigate => registry
+            basunanda_agentic::ContextOperationKind::Navigate => registry
                 .begin_navigation(
                     identity.id(),
                     ContextOperationId::new(2).expect("operation"),
                 )
                 .expect("navigation"),
-            zephium_agentic::ContextOperationKind::Recover => {
+            basunanda_agentic::ContextOperationKind::Recover => {
                 let prior = registry.join(identity.id()).expect("join");
                 registry
                     .renderer_lost(identity.id(), prior)
@@ -239,9 +239,10 @@ mod tests {
     #[test]
     fn native_cancellation_settles_only_its_exact_navigation_once() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
         let target =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/exact").unwrap();
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/exact")
+                .unwrap();
         gate.arm(operation, target.clone(), Arc::new(AtomicBool::new(false)))
             .unwrap();
         gate.observe(event(
@@ -269,7 +270,7 @@ mod tests {
         assert_eq!(terminal.operation(), operation);
         assert_eq!(
             terminal.into_outcome(),
-            Err(zephium_agentic::ContextPortFailure::NativeRefused)
+            Err(basunanda_agentic::ContextPortFailure::NativeRefused)
         );
         assert!(gate
             .observe(event(
@@ -284,9 +285,10 @@ mod tests {
     #[test]
     fn armed_navigation_matches_exact_target_and_native_id_once() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
-        let target = zephium_agentic::ContextNavigationTarget::parse("https://example.test/exact")
-            .expect("target");
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
+        let target =
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/exact")
+                .expect("target");
         gate.arm(operation, target.clone(), Arc::new(AtomicBool::new(false)))
             .expect("arm");
         assert!(gate.allows(target.as_url().as_str()));
@@ -333,14 +335,15 @@ mod tests {
     #[test]
     fn redirect_scope_commits_the_authoritative_final_target_under_one_native_id() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
-        let requested = zephium_agentic::ContextNavigationTarget::parse("https://start.test/path")
-            .expect("requested");
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
+        let requested =
+            basunanda_agentic::ContextNavigationTarget::parse("https://start.test/path")
+                .expect("requested");
         let final_target =
-            zephium_agentic::ContextNavigationTarget::parse("https://final.test/landing")
+            basunanda_agentic::ContextNavigationTarget::parse("https://final.test/landing")
                 .expect("final");
-        let policy = zephium_agentic::ContextNavigationRedirectPolicy::try_new(vec![
-            zephium_agentic::SemanticOrigin::parse("https://final.test/").expect("origin"),
+        let policy = basunanda_agentic::ContextNavigationRedirectPolicy::try_new(vec![
+            basunanda_agentic::SemanticOrigin::parse("https://final.test/").expect("origin"),
         ])
         .expect("policy");
         gate.arm_with_redirect_policy(
@@ -399,14 +402,15 @@ mod tests {
     #[test]
     fn macos_style_redirect_observations_use_identity_and_final_commit_url() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
-        let requested = zephium_agentic::ContextNavigationTarget::parse("https://start.test/path")
-            .expect("requested");
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
+        let requested =
+            basunanda_agentic::ContextNavigationTarget::parse("https://start.test/path")
+                .expect("requested");
         let final_target =
-            zephium_agentic::ContextNavigationTarget::parse("https://final.test/landing")
+            basunanda_agentic::ContextNavigationTarget::parse("https://final.test/landing")
                 .expect("final");
-        let policy = zephium_agentic::ContextNavigationRedirectPolicy::try_new(vec![
-            zephium_agentic::SemanticOrigin::parse("https://final.test/").expect("origin"),
+        let policy = basunanda_agentic::ContextNavigationRedirectPolicy::try_new(vec![
+            basunanda_agentic::SemanticOrigin::parse("https://final.test/").expect("origin"),
         ])
         .expect("policy");
         gate.arm_with_redirect_policy(
@@ -449,9 +453,10 @@ mod tests {
     #[test]
     fn redirect_without_scope_or_beyond_hard_limit_is_refused_once() {
         let gate = super::AgentNavigationController::default();
-        let exact_operation = operation(zephium_agentic::ContextOperationKind::Navigate);
-        let target = zephium_agentic::ContextNavigationTarget::parse("https://example.test/start")
-            .expect("target");
+        let exact_operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
+        let target =
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/start")
+                .expect("target");
         gate.arm(
             exact_operation,
             target.clone(),
@@ -474,7 +479,7 @@ mod tests {
             .expect("terminal");
         assert_eq!(
             refusal.into_outcome(),
-            Err(zephium_agentic::ContextPortFailure::NativeRefused)
+            Err(basunanda_agentic::ContextPortFailure::NativeRefused)
         );
         assert!(gate
             .observe(event(
@@ -487,9 +492,9 @@ mod tests {
         assert!(gate.disarm(exact_operation));
 
         let bounded = super::AgentNavigationController::default();
-        let bounded_operation = operation(zephium_agentic::ContextOperationKind::Navigate);
-        let policy =
-            zephium_agentic::ContextNavigationRedirectPolicy::same_origin(&target).expect("policy");
+        let bounded_operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
+        let policy = basunanda_agentic::ContextNavigationRedirectPolicy::same_origin(&target)
+            .expect("policy");
         bounded
             .arm_with_redirect_policy(
                 bounded_operation,
@@ -505,7 +510,7 @@ mod tests {
                 target.as_url().as_str(),
             ))
             .expect("bounded start");
-        for hop in 0..zephium_agentic::MAX_CONTEXT_NAVIGATION_REDIRECTS {
+        for hop in 0..basunanda_agentic::MAX_CONTEXT_NAVIGATION_REDIRECTS {
             assert!(bounded
                 .observe(event(
                     84,
@@ -530,24 +535,24 @@ mod tests {
                 .expect("probe audit");
             assert_eq!(
                 audit.redirects_observed(),
-                zephium_agentic::MAX_CONTEXT_NAVIGATION_REDIRECTS as u8
+                basunanda_agentic::MAX_CONTEXT_NAVIGATION_REDIRECTS as u8
             );
             assert!(audit.limit_refused());
         }
         assert_eq!(
             overflow.into_outcome(),
-            Err(zephium_agentic::ContextPortFailure::NativeRefused)
+            Err(basunanda_agentic::ContextPortFailure::NativeRefused)
         );
     }
 
     #[test]
     fn changed_commit_without_identity_bearing_redirect_is_refused() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
         let requested =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/start")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/start")
                 .expect("requested");
-        let policy = zephium_agentic::ContextNavigationRedirectPolicy::same_origin(&requested)
+        let policy = basunanda_agentic::ContextNavigationRedirectPolicy::same_origin(&requested)
             .expect("policy");
         gate.arm_with_redirect_policy(
             operation,
@@ -572,16 +577,16 @@ mod tests {
             .expect("terminal");
         assert_eq!(
             terminal.into_outcome(),
-            Err(zephium_agentic::ContextPortFailure::NativeRefused)
+            Err(basunanda_agentic::ContextPortFailure::NativeRefused)
         );
     }
 
     #[test]
     fn committed_navigation_retains_one_content_free_finished_fact() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
         let target =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/finished")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/finished")
                 .expect("target");
         gate.arm(operation, target.clone(), Arc::new(AtomicBool::new(false)))
             .expect("arm");
@@ -621,8 +626,8 @@ mod tests {
     #[test]
     fn timeout_claim_blocks_a_late_native_commit() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
-        let target = zephium_agentic::ContextNavigationTarget::parse("https://example.test/late")
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
+        let target = basunanda_agentic::ContextNavigationTarget::parse("https://example.test/late")
             .expect("target");
         let claimed = Arc::new(AtomicBool::new(false));
         gate.arm(operation, target.clone(), claimed.clone())
@@ -648,9 +653,9 @@ mod tests {
     #[test]
     fn recovery_requires_loss_and_failed_recovery_restores_loss() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Recover);
+        let operation = operation(basunanda_agentic::ContextOperationKind::Recover);
         let target =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/recover")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/recover")
                 .expect("target");
         assert!(gate
             .arm_recovery(
@@ -685,7 +690,7 @@ mod tests {
             .expect("terminal");
         assert_eq!(
             terminal.into_outcome(),
-            Err(zephium_agentic::ContextPortFailure::NativeRefused)
+            Err(basunanda_agentic::ContextPortFailure::NativeRefused)
         );
         assert!(gate.settle_recovery(operation, false));
         assert!(gate.matches_for_audit(None, true));
@@ -694,9 +699,9 @@ mod tests {
     #[test]
     fn finished_document_coalesces_location_signals_until_exact_rejoin() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
         let target =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/history-start")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/history-start")
                 .expect("target");
         gate.arm(operation, target.clone(), Arc::new(AtomicBool::new(false)))
             .expect("arm");
@@ -746,9 +751,9 @@ mod tests {
     fn committed_is_not_ready_and_revocation_fences_late_native_failure() {
         for sealed in [false, true] {
             let gate = super::AgentNavigationController::default();
-            let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
+            let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
             let target =
-                zephium_agentic::ContextNavigationTarget::parse("https://example.test/ready")
+                basunanda_agentic::ContextNavigationTarget::parse("https://example.test/ready")
                     .expect("target");
             gate.arm(operation, target.clone(), Arc::new(AtomicBool::new(false)))
                 .expect("arm");
@@ -794,10 +799,11 @@ mod tests {
     #[test]
     fn foreground_readiness_distinguishes_exact_commit_finish_and_location_reconciliation() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
         let context = operation.context();
         let target =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/render").unwrap();
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/render")
+                .unwrap();
         assert_eq!(gate.rendering_document_ready(context), None);
         gate.arm(operation, target.clone(), Arc::new(AtomicBool::new(false)))
             .unwrap();
@@ -850,7 +856,7 @@ mod tests {
         gate.finish_location_check(false).unwrap();
         assert_eq!(gate.rendering_document_ready(context), Some(true));
         assert!(gate.location_stable_for_result());
-        let foreign = self::operation(zephium_agentic::ContextOperationKind::Navigate).context();
+        let foreign = self::operation(basunanda_agentic::ContextOperationKind::Navigate).context();
         assert_eq!(gate.rendering_document_ready(foreign), None);
         gate.request_location_check().unwrap();
         gate.finish_location_check(true).unwrap();
@@ -866,9 +872,9 @@ mod tests {
     fn foreground_readiness_never_waits_through_cancellation_or_renderer_loss() {
         for cancel in [true, false] {
             let gate = super::AgentNavigationController::default();
-            let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
+            let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
             let target =
-                zephium_agentic::ContextNavigationTarget::parse("https://example.test/render")
+                basunanda_agentic::ContextNavigationTarget::parse("https://example.test/render")
                     .unwrap();
             gate.arm(operation, target.clone(), Arc::new(AtomicBool::new(false)))
                 .unwrap();
@@ -907,9 +913,9 @@ mod tests {
     #[test]
     fn location_check_can_defer_without_creating_a_second_queue_entry() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
         let target =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/deferred")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/deferred")
                 .expect("target");
         gate.arm(operation, target.clone(), Arc::new(AtomicBool::new(false)))
             .expect("arm");
@@ -946,8 +952,8 @@ mod tests {
     #[test]
     fn renderer_loss_preserves_only_an_emitted_rejoin_barrier() {
         let gate = super::AgentNavigationController::default();
-        let operation = operation(zephium_agentic::ContextOperationKind::Navigate);
-        let target = zephium_agentic::ContextNavigationTarget::parse(
+        let operation = operation(basunanda_agentic::ContextOperationKind::Navigate);
+        let target = basunanda_agentic::ContextNavigationTarget::parse(
             "https://example.test/replacement-before-loss",
         )
         .expect("target");
@@ -1649,7 +1655,7 @@ impl AgentNavigationController {
     #[cfg(all(target_os = "macos", feature = "native-agentic-foreground-probe"))]
     pub(crate) fn rendering_document_ready(
         &self,
-        context: zephium_agentic::ContextJoin,
+        context: basunanda_agentic::ContextJoin,
     ) -> Option<bool> {
         let state = self.state.lock().ok()?;
         if state.renderer_lost

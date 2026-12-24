@@ -2,10 +2,10 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use zephium_core::ids::{ItemId, ProfileId};
+use basunanda_core::ids::{ItemId, ProfileId};
 #[cfg(target_os = "windows")]
-use zephium_core::ports::engine::EngineEvent;
-use zephium_core::ports::engine::Partition;
+use basunanda_core::ports::engine::EngineEvent;
+use basunanda_core::ports::engine::Partition;
 
 #[cfg(target_os = "windows")]
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment;
@@ -23,7 +23,7 @@ use super::EngineHost;
 use super::MAX_WINDOWS_CLEANUP_DEBTS;
 
 #[cfg(all(unix, not(target_os = "macos")))]
-const MAX_LINUX_RETAINED_DATA_MANAGERS: usize = zephium_core::session::MAX_SESSION_PROFILES * 2;
+const MAX_LINUX_RETAINED_DATA_MANAGERS: usize = basunanda_core::session::MAX_SESSION_PROFILES * 2;
 
 // A distinct WebView2 environment/UDF owns its own browser/network process
 // group. This is separate from the 64-profile persistence format limit and
@@ -187,18 +187,18 @@ fn admit_profile_erasure(
         .get(&profile)
         .is_some_and(|active| active.load(Ordering::Acquire))
     {
-        completion.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+        completion.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
         return false;
     }
     if (!tombstones.contains(&profile)
-        && tombstones.len() >= zephium_core::session::MAX_SESSION_PROFILES)
+        && tombstones.len() >= basunanda_core::session::MAX_SESSION_PROFILES)
         || (!attempts.contains_key(&profile)
-            && attempts.len() >= zephium_core::session::MAX_SESSION_PROFILES)
+            && attempts.len() >= basunanda_core::session::MAX_SESSION_PROFILES)
     {
         // Never evict an old process-lifetime proof to admit an arbitrary new
         // identifier. The outer gate has already globally sealed access when
         // its matching bound is reached.
-        completion.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+        completion.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
         return false;
     }
     tombstones.insert(profile);
@@ -213,7 +213,7 @@ pub(super) enum ProfilePersistenceClass {
 }
 
 pub(super) const MAX_PROFILE_PERSISTENCE_BINDINGS: usize =
-    zephium_core::session::MAX_SESSION_PROFILES;
+    basunanda_core::session::MAX_SESSION_PROFILES;
 
 fn profile_persistence_class(partition: Partition) -> ProfilePersistenceClass {
     match partition {
@@ -619,7 +619,7 @@ impl EngineHost {
     ) {
         let folder = crate::platform::imp::environment_user_data_folder(environment)
             .ok_or_else(|| std::io::Error::other("its user data folder could not be read"))
-            .and_then(|folder| zephium_core::webview2::canonical_user_data_directory(&folder));
+            .and_then(|folder| basunanda_core::webview2::canonical_user_data_directory(&folder));
         let recorded = match folder {
             Ok(folder) if !folder.starts_with(self.private_runtime.root()) => return,
             Ok(_) => crate::platform::imp::browser_process_record(process_id)
@@ -856,16 +856,18 @@ impl EngineHost {
                 Some(profile),
                 Box::new(move |clean| {
                     if !clean {
-                        completion
-                            .finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+                        completion.finish(
+                            basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed,
+                        );
                         return;
                     }
                     let rejected = completion.clone();
                     if !super::dispatch::try_with_profile_erasure(move |host| {
                         host.erase_profile_data(profile, completion)
                     }) {
-                        rejected
-                            .finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+                        rejected.finish(
+                            basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed,
+                        );
                     }
                 }),
             );
@@ -889,7 +891,7 @@ impl EngineHost {
             // native caller bypassing it still cannot clear storage out from
             // under an owned context. Preserve the process-lifetime tombstone
             // and every exact native obligation for an orderly close + retry.
-            completion.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+            completion.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
             return;
         }
         #[cfg(all(target_os = "windows", feature = "agentic-browser"))]
@@ -1321,7 +1323,7 @@ impl EngineHost {
         recovery.extend(ids);
         recovery.sort();
         recovery.dedup();
-        if recovery.len() > zephium_core::session::MAX_SESSION_ITEMS {
+        if recovery.len() > basunanda_core::session::MAX_SESSION_ITEMS {
             // This cannot occur through an admitted session, but a native
             // lifecycle inconsistency must not become an unbounded queue or an
             // incomplete recreation authorization.
@@ -1466,7 +1468,7 @@ mod tests;
 #[cfg(target_os = "windows")]
 #[must_use]
 pub(super) fn expect_private_browser(
-    private_runtime: &zephium_core::webview2::RuntimeGeneration,
+    private_runtime: &basunanda_core::webview2::RuntimeGeneration,
     folder: &std::path::Path,
 ) -> bool {
     if !folder.starts_with(private_runtime.root()) {

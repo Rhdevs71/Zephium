@@ -1,16 +1,16 @@
 //! Native messaging on Windows: discovery of the desktop companions
 //! extensions talk to (download managers, password managers), through the
 //! registry registrations those applications already made for Chrome and
-//! other Chromium browsers. Zephium registers nothing of its own and never
+//! other Chromium browsers. Basunanda registers nothing of its own and never
 //! writes these keys; it reads the same manifest paths Chrome would, then
-//! `zephium_webext::native_host` decides which registration admits the
+//! `basunanda_webext::native_host` decides which registration admits the
 //! extension and owns the process.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use basunanda_webext::native_host::{HostError, HostEvent, NativeHost};
 use serde_json::Value;
-use zephium_webext::native_host::{HostError, HostEvent, NativeHost};
 
 /// Sessions one extension may hold at once, as on macOS.
 pub(super) const MAX_NATIVE_SESSIONS: usize = 8;
@@ -65,7 +65,7 @@ const BROWSER_KEYS: &[&str] = &[
 /// Manifest paths registered for `host`, in lookup order. An invalid host
 /// name never reaches the registry.
 pub(super) fn candidate_manifests(host: &str) -> Vec<PathBuf> {
-    if !zephium_webext::native_host::valid_host_name(host) {
+    if !basunanda_webext::native_host::valid_host_name(host) {
         return Vec::new();
     }
     let mut candidates = Vec::new();
@@ -151,7 +151,7 @@ pub(super) fn open_host(
     on_event: impl Fn(HostEvent) + Send + 'static,
 ) -> Result<NativeHost, HostError> {
     let candidates = candidate_manifests(host);
-    let path = zephium_webext::native_host::resolve_host(&candidates, host, extension)?;
+    let path = basunanda_webext::native_host::resolve_host(&candidates, host, extension)?;
     NativeHost::spawn(&path, extension, on_event).map_err(|_| HostError::Exited)
 }
 

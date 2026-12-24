@@ -4,7 +4,7 @@
 use std::sync::mpsc::Sender;
 use std::sync::Mutex;
 
-use zephium_core::ids::ItemId;
+use basunanda_core::ids::ItemId;
 
 use super::EngineHost;
 

@@ -352,8 +352,8 @@ impl Downloads {
             request_url
                 .as_ref()
                 .and_then(|url| url.absoluteString())
-                .and_then(|url| bounded(&url, zephium_core::navigation::MAX_URL_BYTES))
-                .filter(|url| zephium_core::navigation::is_allowed_str(url))
+                .and_then(|url| bounded(&url, basunanda_core::navigation::MAX_URL_BYTES))
+                .filter(|url| basunanda_core::navigation::is_allowed_str(url))
                 .and_then(|url| url::Url::parse(&url).ok())
         } else {
             None
@@ -428,7 +428,7 @@ impl Downloads {
                     .view
                     .URL()
                     .and_then(|url| url.absoluteString())
-                    .and_then(|url| bounded(&url, zephium_core::navigation::MAX_URL_BYTES))
+                    .and_then(|url| bounded(&url, basunanda_core::navigation::MAX_URL_BYTES))
                     .and_then(|url| url::Url::parse(&url).ok())
                     .and_then(|url| PageOrigin::from_url(&url).ok())
             }
@@ -625,7 +625,7 @@ impl Downloads {
                 response
                     .URL()
                     .and_then(|url| url.absoluteString())
-                    .and_then(|url| bounded(&url, zephium_core::navigation::MAX_URL_BYTES))
+                    .and_then(|url| bounded(&url, basunanda_core::navigation::MAX_URL_BYTES))
                     .as_deref(),
             );
             let completion = completion.copy();
@@ -869,7 +869,7 @@ impl Downloads {
         panel.setCanChooseFiles(false);
         panel.setAllowsMultipleSelection(false);
         panel.setMessage(Some(&NSString::from_str(
-            "Choose where Zephium saves downloads",
+            "Choose where Basunanda saves downloads",
         )));
         if self.stopping.get()
             || self.retired.borrow().contains(&partition.profile())
@@ -913,7 +913,7 @@ impl Downloads {
                 let sender = manager.sender.clone();
                 let preferences = preferences.clone();
                 if std::thread::Builder::new()
-                    .name("zephium-download-directory".into())
+                    .name("basunanda-download-directory".into())
                     .spawn(move || {
                         let result =
                             super::super::download_files::select_directory(PathBuf::from(path));
@@ -1161,8 +1161,8 @@ define_class!(
             let allowed = request
                 .URL()
                 .and_then(|url| url.absoluteString())
-                .and_then(|url| bounded(&url, zephium_core::navigation::MAX_URL_BYTES))
-                .is_some_and(|url| zephium_core::navigation::is_allowed_str(&url));
+                .and_then(|url| bounded(&url, basunanda_core::navigation::MAX_URL_BYTES))
+                .is_some_and(|url| basunanda_core::navigation::is_allowed_str(&url));
             completion.call((if allowed {
                 WKDownloadRedirectPolicy::Allow
             } else {

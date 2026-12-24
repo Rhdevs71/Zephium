@@ -2,9 +2,9 @@
 use super::EngineHost;
 use crate::fullscreen::NativeFullscreen;
 use crate::navigation_epoch::NavigationEpochTracker;
+use basunanda_core::ids::ItemId;
 use std::cell::Cell;
 use std::rc::Rc;
-use zephium_core::ids::ItemId;
 
 const SCRIPT: &str = include_str!("../platform/automatic_pip.js");
 

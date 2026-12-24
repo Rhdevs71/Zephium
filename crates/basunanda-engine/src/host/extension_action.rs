@@ -1,10 +1,10 @@
 //! Product action projection at the authenticated runtime/controller/tab join.
 
-use zephium_core::extensions::{
+use basunanda_core::extensions::{
     ExtensionActionRequest, ExtensionActionSettlement, ExtensionActionSnapshotSettlement,
     ExtensionBrowserSurfaceGeneration,
 };
-use zephium_core::ids::{ItemId, ProfileId};
+use basunanda_core::ids::{ItemId, ProfileId};
 
 use objc2::rc::Retained;
 use objc2_app_kit::NSView;

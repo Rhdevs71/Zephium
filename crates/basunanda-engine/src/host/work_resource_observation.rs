@@ -5,11 +5,11 @@ use crate::platform::{
     imp::{PresentationState, WorkObservationPresentation},
     work_document_navigation::WorkDocumentStamp,
 };
+use basunanda_agentic::WorkBrowserExecutionLease;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Mutex,
 };
-use zephium_agentic::WorkBrowserExecutionLease;
 
 const OBSERVATION_BUDGET: Duration = Duration::from_secs(5);
 /// A document's first look: a heavy app (Gmail, Calendar) can hold its main
@@ -30,8 +30,8 @@ fn max_wakes(duration: Duration) -> u16 {
 type Result = std::result::Result<SemanticSnapshot, SemanticRuntimePortFailure>;
 type WakeAction = Box<dyn FnOnce() + Send>;
 
-fn current_scope(scope: &zephium_agentic::SemanticScope, last_invocation: u64) -> bool {
-    use zephium_agentic::SemanticScope;
+fn current_scope(scope: &basunanda_agentic::SemanticScope, last_invocation: u64) -> bool {
+    use basunanda_agentic::SemanticScope;
     match scope {
         SemanticScope::Initial => true,
         SemanticScope::Region(anchor)
@@ -681,8 +681,8 @@ impl EngineHost {
     }
 }
 
-fn admitted_observation_budget(budget: zephium_agentic::SemanticRuntimeBudget) -> bool {
-    use zephium_agentic::SemanticRuntimeBudget as Budget;
+fn admitted_observation_budget(budget: basunanda_agentic::SemanticRuntimeBudget) -> bool {
+    use basunanda_agentic::SemanticRuntimeBudget as Budget;
     [Budget::INITIAL_FILTERED, Budget::WHOLE_PAGE]
         .into_iter()
         .any(|profile| budget == profile || budget == profile.with_link_url_state())
@@ -698,7 +698,7 @@ fn presentation_failure(state: PresentationState) -> SemanticRuntimePortFailure 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_agentic::*;
+    use basunanda_agentic::*;
     #[test]
     fn retained_engine_accepts_only_closed_observation_budget_profiles() {
         assert!(admitted_observation_budget(
@@ -794,7 +794,7 @@ mod tests {
             SemanticExpansionKind::Subtree,
             SemanticExpansionKind::SurroundingText(SemanticTextWindow::try_new(0, 1024).unwrap()),
             SemanticExpansionKind::TextSearch(
-                zephium_agentic::SemanticTextSearch::try_new("width depth".into()).unwrap(),
+                basunanda_agentic::SemanticTextSearch::try_new("width depth".into()).unwrap(),
             ),
         ] {
             let request = observed

@@ -1,14 +1,14 @@
 //! Release-excluded lifecycle discriminator. No mutation or independent timer.
 
+use basunanda_agentic::SemanticActionNativeFailure;
 use std::time::{Duration, Instant};
-use zephium_agentic::SemanticActionNativeFailure;
 
 const WINDOW: Duration = Duration::from_secs(3);
 const RETIREMENT_MARGIN: Duration = Duration::from_millis(100);
 
 fn diagnostics_selected() -> bool {
-    std::env::var("ZEPHIUM_LOCAL_NOTION_SAVE_WINDOW_PROBE").as_deref() == Ok("1")
-        && std::env::var("ZEPHIUM_LOCAL_OWNED_SURFACE_PROBE").as_deref()
+    std::env::var("BASUNANDA_LOCAL_NOTION_SAVE_WINDOW_PROBE").as_deref() == Ok("1")
+        && std::env::var("BASUNANDA_LOCAL_OWNED_SURFACE_PROBE").as_deref()
             == Ok("isolated-fill-normal")
 }
 
@@ -48,10 +48,10 @@ impl SaveWindow {
         deadline: Instant,
     ) -> Option<Self> {
         if !Self::selected(
-            std::env::var("ZEPHIUM_LOCAL_NOTION_SAVE_WINDOW_PROBE")
+            std::env::var("BASUNANDA_LOCAL_NOTION_SAVE_WINDOW_PROBE")
                 .ok()
                 .as_deref(),
-            std::env::var("ZEPHIUM_LOCAL_OWNED_SURFACE_PROBE")
+            std::env::var("BASUNANDA_LOCAL_OWNED_SURFACE_PROBE")
                 .ok()
                 .as_deref(),
             failure,

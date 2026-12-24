@@ -8,6 +8,16 @@ mod popup;
 use native_messaging::{NativeSession, NativeSessions, SessionKind};
 
 use super::resources::{NativeResourceClass, NativeResourceLease};
+use basunanda_core::extensions::{
+    ExtensionActionIcon, ExtensionActionRejection, ExtensionActionRevision, ExtensionActionScope,
+    ExtensionActionSnapshot, ExtensionActionSnapshotSettlement, ExtensionActionState,
+    ExtensionBrowserSurfaceGeneration,
+};
+use basunanda_core::extensions::{ExtensionActionRequest, ExtensionActionSettlement};
+use basunanda_core::extensions::{ExtensionRuntimeGeneration, ExtensionRuntimeInstance};
+use basunanda_core::ids::ItemId;
+use basunanda_core::ids::{ExtensionInstallId, ProfileId};
+use basunanda_core::ports::engine::{EngineEvent, WebExtensionLoad, WebExtensionLoaded};
 use serde_json::{json, Value};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -18,16 +28,6 @@ use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows::core::{Interface, PWSTR};
 use windows::Win32::Foundation::E_ACCESSDENIED;
 use wry::{WebViewBuilderExtWindows, WebViewExtWindows};
-use zephium_core::extensions::{
-    ExtensionActionIcon, ExtensionActionRejection, ExtensionActionRevision, ExtensionActionScope,
-    ExtensionActionSnapshot, ExtensionActionSnapshotSettlement, ExtensionActionState,
-    ExtensionBrowserSurfaceGeneration,
-};
-use zephium_core::extensions::{ExtensionActionRequest, ExtensionActionSettlement};
-use zephium_core::extensions::{ExtensionRuntimeGeneration, ExtensionRuntimeInstance};
-use zephium_core::ids::ItemId;
-use zephium_core::ids::{ExtensionInstallId, ProfileId};
-use zephium_core::ports::engine::{EngineEvent, WebExtensionLoad, WebExtensionLoaded};
 
 struct ExtensionView {
     crash_observer: Option<crate::platform::imp::CrashObserver>,
@@ -322,7 +322,7 @@ impl super::EngineHost {
         let url = format!(
             "chrome-extension://{}/{}/host.html",
             install.id,
-            zephium_webext::windows::HOST_DIRECTORY
+            basunanda_webext::windows::HOST_DIRECTORY
         );
         if install.bridge.view.load_url(&url).is_err() {
             self.extension_host_crashed(runtime);
@@ -456,7 +456,7 @@ impl super::EngineHost {
                 .installs
                 .contains_key(&(profile, load.install))
         {
-            return Err(zephium_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE.into());
+            return Err(basunanda_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE.into());
         }
         let path = crate::erasure::prepare_profile_directory(&self.profiles_root, profile)
             .map_err(|e| e.to_string())?;
@@ -468,10 +468,10 @@ impl super::EngineHost {
                 true,
             )
             .map_err(|error| format!("Extension profile startup failed: {error:?}"))?;
-        zephium_webext::ExtensionId::parse(&load.extension_id)
+        basunanda_webext::ExtensionId::parse(&load.extension_id)
             .ok_or("Invalid extension identity.")?;
         let manifest =
-            zephium_webext::manifest::Manifest::load(&load.root).map_err(|e| e.to_string())?;
+            basunanda_webext::manifest::Manifest::load(&load.root).map_err(|e| e.to_string())?;
         let next = self
             .windows_extensions
             .generation
@@ -529,7 +529,7 @@ impl super::EngineHost {
                     .load_url(&format!(
                         "chrome-extension://{}/{}/host.html",
                         load.extension_id,
-                        zephium_webext::windows::HOST_DIRECTORY
+                        basunanda_webext::windows::HOST_DIRECTORY
                     ))
                     .map_err(|error| error.to_string())
             })();
@@ -740,7 +740,7 @@ impl super::EngineHost {
         let sink = self.sink.clone();
         let url = format!(
             "chrome-extension://{extension}/{}/host.html",
-            zephium_webext::windows::HOST_DIRECTORY
+            basunanda_webext::windows::HOST_DIRECTORY
         );
         let expected = url.clone();
         let navigation_url = url.clone();
@@ -792,7 +792,7 @@ impl super::EngineHost {
                 // snapshots stay on their original tight bound below.
                 if !callback_alive.get()
                     || message.uri().to_string() != expected
-                    || message.body().len() > zephium_webext::native_host::MAX_TO_HOST + 65536
+                    || message.body().len() > basunanda_webext::native_host::MAX_TO_HOST + 65536
                 {
                     return;
                 }
@@ -970,7 +970,7 @@ impl super::EngineHost {
                 let _ = install
                     .bridge
                     .view
-                    .evaluate_script(&format!("window.__zephiumRefresh?.({window})"));
+                    .evaluate_script(&format!("window.__basunandaRefresh?.({window})"));
             }
             ExtensionActionSnapshot::new(profile, tab, generation, states)
                 .map_err(|_| ExtensionActionRejection::InvalidRequest)
@@ -1052,13 +1052,13 @@ impl super::EngineHost {
             let _ = popup
                 .view
                 .view
-                .evaluate_script("window.__zephiumPopupShown?.()");
+                .evaluate_script("window.__basunandaPopupShown?.()");
         }
     }
 
     pub(super) fn reconcile_windows_extension_popup(
         &mut self,
-        surface: &zephium_core::extensions::ExtensionBrowserSurface,
+        surface: &basunanda_core::extensions::ExtensionBrowserSurface,
     ) {
         let Some(popup) = &self.windows_extensions.popup else {
             return;
@@ -1277,7 +1277,7 @@ impl super::EngineHost {
             install
                 .bridge
                 .view
-                .evaluate_script(&format!("window.__zephiumClick?.({native_tab})"))
+                .evaluate_script(&format!("window.__basunandaClick?.({native_tab})"))
                 .map_err(|_| ExtensionActionRejection::NativeAdmissionFailed)?;
             return Ok(ExtensionActionSettlement::Dispatched);
         };
@@ -1342,8 +1342,8 @@ impl super::EngineHost {
             .get(&profile)
             .cloned()
             .ok_or(ExtensionActionRejection::RuntimeUnavailable)?;
-        let initialization = zephium_webext::windows::POPUP_TARGET_SCRIPT.replace(
-            "__ZEPHIUM_BINDING__",
+        let initialization = basunanda_webext::windows::POPUP_TARGET_SCRIPT.replace(
+            "__BASUNANDA_BINDING__",
             &json!({"extensionId":extension_id,"tabId":native_tab,"windowId":window_id})
                 .to_string(),
         );
@@ -1372,8 +1372,8 @@ impl super::EngineHost {
             })
             .with_browser_extension_startup_gate(move |env, core| startup.authenticate(env, core))
             .with_initialization_script(&initialization)
-            .with_initialization_script(zephium_webext::windows::PERMISSIONS_SCRIPT)
-            .with_initialization_script(zephium_webext::windows::POPUP_SIZE_SCRIPT)
+            .with_initialization_script(basunanda_webext::windows::PERMISSIONS_SCRIPT)
+            .with_initialization_script(basunanda_webext::windows::POPUP_SIZE_SCRIPT)
             .with_url("about:blank")
             .with_background_color(window.background())
             .with_visible(true)
@@ -1619,7 +1619,7 @@ fn handle_native_ipc(
                 }
                 let timeout_dispatch = main_dispatch.clone();
                 std::thread::Builder::new()
-                    .name("zephium-native-host-timeout".into())
+                    .name("basunanda-native-host-timeout".into())
                     .spawn(move || {
                         std::thread::sleep(native_messaging::SEND_TIMEOUT);
                         let dispatch = timeout_dispatch.clone();
@@ -1691,14 +1691,14 @@ impl super::EngineHost {
         let _ = install
             .bridge
             .view
-            .evaluate_script(&format!("window.__zephiumNativeReply?.({payload})"));
+            .evaluate_script(&format!("window.__basunandaNativeReply?.({payload})"));
     }
 
     fn native_host_event(
         &mut self,
         runtime: ExtensionRuntimeInstance,
         id: u64,
-        event: zephium_webext::native_host::HostEvent,
+        event: basunanda_webext::native_host::HostEvent,
     ) {
         let Some(install) = self
             .windows_extensions
@@ -1715,7 +1715,7 @@ impl super::EngineHost {
             };
             let kind = session.kind;
             let terminal = kind == SessionKind::Send
-                || matches!(event, zephium_webext::native_host::HostEvent::Closed(_));
+                || matches!(event, basunanda_webext::native_host::HostEvent::Closed(_));
             if terminal {
                 if let Some(session) = state.sessions.remove(&id) {
                     session.host.close();

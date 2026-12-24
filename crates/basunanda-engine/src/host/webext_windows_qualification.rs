@@ -2,6 +2,11 @@
 //! Not compiled into the browser. Results and packages remain local.
 use super::*;
 use base64::Engine as _;
+use basunanda_core::blocker::{
+    BlockerSite, ContentPolicyGeneration, ContentRuleDigest, ContentRules, PreparedBlockerSites,
+};
+use basunanda_core::geometry::Rect;
+use basunanda_core::ports::engine::{Partition, UserContent, UserContentGeneration};
 use raw_window_handle::{
     HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle,
 };
@@ -13,11 +18,6 @@ use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use wry::{WebView, WebViewBuilder};
-use zephium_core::blocker::{
-    BlockerSite, ContentPolicyGeneration, ContentRuleDigest, ContentRules, PreparedBlockerSites,
-};
-use zephium_core::geometry::Rect;
-use zephium_core::ports::engine::{Partition, UserContent, UserContentGeneration};
 type Task = Box<dyn FnOnce() + Send>;
 thread_local! { static TASKS: RefCell<Option<mpsc::Receiver<Task>>> = const { RefCell::new(None) }; }
 thread_local! { static TOKENS: RefCell<Vec<Arc<AtomicBool>>> = const { RefCell::new(Vec::new()) }; }
@@ -35,7 +35,7 @@ impl Host {
             let class = WNDCLASSW {
                 lpfnWndProc: Some(window_proc),
                 hInstance: module.into(),
-                lpszClassName: windows_core::w!("ZephiumRuntimeQualification"),
+                lpszClassName: windows_core::w!("BasunandaRuntimeQualification"),
                 ..Default::default()
             };
             RegisterClassW(&class);
@@ -43,7 +43,7 @@ impl Host {
                 CreateWindowExW(
                     WS_EX_TOOLWINDOW,
                     class.lpszClassName,
-                    windows_core::w!("Zephium Protection Qualification"),
+                    windows_core::w!("Basunanda Protection Qualification"),
                     WS_OVERLAPPEDWINDOW,
                     0,
                     0,
@@ -147,9 +147,9 @@ fn crash(view: &WebView) {
 }
 fn package(root: &Path, index: u128) -> WebExtensionLoad {
     let source =
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../zephium-webext-windows/fixtures/storage");
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../basunanda-webext-windows/fixtures/storage");
     let dir = root.join(format!("package-{index}"));
-    zephium_webext::archive::copy_dir(&source, &dir, &Default::default()).unwrap();
+    basunanda_webext::archive::copy_dir(&source, &dir, &Default::default()).unwrap();
     let path = dir.join("manifest.json");
     let mut manifest: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     let mut key = base64::engine::general_purpose::STANDARD
@@ -161,10 +161,10 @@ fn package(root: &Path, index: u128) -> WebExtensionLoad {
         .encode(&key)
         .into();
     std::fs::write(path, serde_json::to_vec(&manifest).unwrap()).unwrap();
-    zephium_webext::windows::prepare(&dir, None).unwrap();
+    basunanda_webext::windows::prepare(&dir, None).unwrap();
     WebExtensionLoad {
         install: ExtensionInstallId::from(index),
-        extension_id: zephium_webext::ExtensionId::from_public_key(&key).to_string(),
+        extension_id: basunanda_webext::ExtensionId::from_public_key(&key).to_string(),
         root: dir,
         permissions: vec![],
         external_native_messaging: false,
@@ -186,7 +186,7 @@ fn native_windows_runtime_recovery() {
         .unwrap();
     }
     let window = Host::new();
-    let restart = std::env::var_os("ZEPHIUM_QUALIFICATION_RESTART_ROOT");
+    let restart = std::env::var_os("BASUNANDA_QUALIFICATION_RESTART_ROOT");
     let root = if let Some(path) = &restart {
         let path = PathBuf::from(path).canonicalize().unwrap();
         assert_eq!(
@@ -197,10 +197,10 @@ fn native_windows_runtime_recovery() {
             .file_name()
             .unwrap()
             .to_string_lossy()
-            .starts_with("zephium-runtime-"));
+            .starts_with("basunanda-runtime-"));
         path
     } else {
-        std::env::temp_dir().join(format!("zephium-runtime-{}", ProfileId::generate()))
+        std::env::temp_dir().join(format!("basunanda-runtime-{}", ProfileId::generate()))
     };
     std::fs::create_dir_all(&root).unwrap();
     let (tx, rx) = mpsc::channel::<Box<dyn FnOnce() + Send>>();
@@ -257,7 +257,8 @@ fn native_windows_runtime_recovery() {
     }
     let mut shutdown = Shutdown(false);
     let profile = if restart.is_some() {
-        ProfileId::parse(&std::env::var("ZEPHIUM_QUALIFICATION_RESTART_PROFILE").unwrap()).unwrap()
+        ProfileId::parse(&std::env::var("BASUNANDA_QUALIFICATION_RESTART_PROFILE").unwrap())
+            .unwrap()
     } else {
         ProfileId::generate()
     };
@@ -270,7 +271,7 @@ fn native_windows_runtime_recovery() {
             .unwrap();
         WebExtensionLoad {
             install: ExtensionInstallId::from(1),
-            extension_id: zephium_webext::ExtensionId::from_public_key(&key).to_string(),
+            extension_id: basunanda_webext::ExtensionId::from_public_key(&key).to_string(),
             root: dir,
             permissions: vec![],
             external_native_messaging: false,
@@ -327,7 +328,7 @@ fn native_windows_runtime_recovery() {
             host(move |h| {
                 evaluate(
                     &h.windows_extensions.installs[&key].bridge.view,
-                    "typeof window.__zephiumRefresh",
+                    "typeof window.__basunandaRefresh",
                 ) == "function"
             })
         },
@@ -370,7 +371,7 @@ fn native_windows_runtime_recovery() {
             host(move |h| {
                 evaluate(
                     &h.windows_extensions.installs[&key].bridge.view,
-                    "typeof window.__zephiumRefresh === 'function' && typeof preCrash === 'undefined'",
+                    "typeof window.__basunandaRefresh === 'function' && typeof preCrash === 'undefined'",
                 ) == true
             })
         },
@@ -419,7 +420,7 @@ fn native_windows_runtime_recovery() {
     host(move |h| {
         evaluate(
             &h.windows_extensions.installs[&key].bridge.view,
-            "globalThis.qaSnapshots=0;globalThis.qaReports=0;globalThis.qaError=null;const send=chrome.runtime.sendMessage;chrome.runtime.sendMessage=function(...args){if(args[0]?.__zephiumActionSnapshot)qaSnapshots++;return Reflect.apply(send,this,args)};const post=chrome.webview.postMessage.bind(chrome.webview);chrome.webview.postMessage=function(message){if(JSON.parse(message).kind==='action')qaReports++;else qaError=message;post(message)};true",
+            "globalThis.qaSnapshots=0;globalThis.qaReports=0;globalThis.qaError=null;const send=chrome.runtime.sendMessage;chrome.runtime.sendMessage=function(...args){if(args[0]?.__basunandaActionSnapshot)qaSnapshots++;return Reflect.apply(send,this,args)};const post=chrome.webview.postMessage.bind(chrome.webview);chrome.webview.postMessage=function(message){if(JSON.parse(message).kind==='action')qaReports++;else qaError=message;post(message)};true",
         );
     });
     println!("RUNTIME_STEP native window identities {windows:?}");
@@ -429,7 +430,7 @@ fn native_windows_runtime_recovery() {
             h.windows_extensions.installs[&key]
                 .bridge
                 .view
-                .evaluate_script(&format!("window.__zephiumRefresh({window})"))
+                .evaluate_script(&format!("window.__basunandaRefresh({window})"))
                 .unwrap();
         });
         until(
@@ -469,11 +470,11 @@ fn native_windows_runtime_recovery() {
     host(move |h| {
         evaluate(
             &h.windows_extensions.installs[&key].bridge.view,
-            "qaSnapshots=0;qaReports=0;globalThis.qaNotification=null;chrome.runtime.onMessage.addListener((message,sender)=>{qaNotification={message,senderId:sender.id}});const sendBroken=chrome.runtime.sendMessage;chrome.runtime.sendMessage=function(...args){const result=Reflect.apply(sendBroken,this,args);return args[0]?.__zephiumActionSnapshot?result.catch(()=>null).then(()=>({icon:{path:'missing-qualification.png'},perTabIcons:false})):result};true",
+            "qaSnapshots=0;qaReports=0;globalThis.qaNotification=null;chrome.runtime.onMessage.addListener((message,sender)=>{qaNotification={message,senderId:sender.id}});const sendBroken=chrome.runtime.sendMessage;chrome.runtime.sendMessage=function(...args){const result=Reflect.apply(sendBroken,this,args);return args[0]?.__basunandaActionSnapshot?result.catch(()=>null).then(()=>({icon:{path:'missing-qualification.png'},perTabIcons:false})):result};true",
         );
         assert_eq!(evaluate(
             &h.views[&tab],
-            "(()=>{try{globalThis.qaSignal='pending';chrome.runtime.sendMessage({__zephiumActionChanged:true}).then(()=>qaSignal='sent',error=>qaSignal=String(error));return true}catch(error){return String(error)}})()",
+            "(()=>{try{globalThis.qaSignal='pending';chrome.runtime.sendMessage({__basunandaActionChanged:true}).then(()=>qaSignal='sent',error=>qaSignal=String(error));return true}catch(error){return String(error)}})()",
         ), true, "extension notification injection failed");
     });
     let notification_deadline = Instant::now() + Duration::from_secs(8);
@@ -506,7 +507,7 @@ fn native_windows_runtime_recovery() {
             h.windows_extensions.installs[&key]
                 .bridge
                 .view
-                .evaluate_script(&format!("window.__zephiumRefresh({window})"))
+                .evaluate_script(&format!("window.__basunandaRefresh({window})"))
                 .unwrap();
         });
         until(
@@ -549,7 +550,7 @@ fn native_windows_runtime_recovery() {
     host(move |h| h.close(tab));
     // Replace the installed package, then construct a tab without any opener.
     let rebuilt_root = root.join("rebuilt-package");
-    zephium_webext::archive::copy_dir(&load.root, &rebuilt_root, &Default::default()).unwrap();
+    basunanda_webext::archive::copy_dir(&load.root, &rebuilt_root, &Default::default()).unwrap();
     let mut rebuilt = load.clone();
     rebuilt.root = rebuilt_root;
     host(move |h| h.load_windows_extension(profile, rebuilt)).unwrap();
@@ -777,7 +778,7 @@ fn native_windows_runtime_recovery() {
     let blocked = ninth.clone();
     assert_eq!(
         host(move |h| h.load_windows_extension(profile, blocked)).unwrap_err(),
-        zephium_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE
+        basunanda_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE
     );
     // A disabled native package has no manager; removal uses the reserved slot.
     let extra = ninth.clone();
@@ -820,8 +821,11 @@ fn native_windows_runtime_recovery() {
             "--nocapture",
             "--test-threads=1",
         ])
-        .env("ZEPHIUM_QUALIFICATION_RESTART_ROOT", &root)
-        .env("ZEPHIUM_QUALIFICATION_RESTART_PROFILE", profile.to_string())
+        .env("BASUNANDA_QUALIFICATION_RESTART_ROOT", &root)
+        .env(
+            "BASUNANDA_QUALIFICATION_RESTART_PROFILE",
+            profile.to_string(),
+        )
         .status()
         .unwrap();
     assert!(

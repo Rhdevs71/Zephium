@@ -1,7 +1,7 @@
 //! Debug-only diagnostic uses the ordinary native port's bounded permit.
 
 use super::*;
-use zephium_agentic::{
+use basunanda_agentic::{
     ForegroundRenderingProbeCompletion, ForegroundRenderingProbeRequest, ForegroundRenderingState,
 };
 
@@ -133,7 +133,7 @@ fn dispatch_to_host(task: AgentForegroundProbeTask) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_agentic::{
+    use basunanda_agentic::{
         ContextCapabilities, ContextCapability, ContextId, ContextIdentity, ContextKind,
         ContextRegistry, ContextRunId, ForegroundRenderingProbeOperation,
     };
@@ -142,7 +142,7 @@ mod tests {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
-            zephium_core::ids::ProfileId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
             ContextKind::Owned,
         );
         let mut registry = ContextRegistry::new();
@@ -156,14 +156,14 @@ mod tests {
         let construction = registry
             .begin_context(
                 identity.id(),
-                zephium_agentic::ContextOperationId::new(1).unwrap(),
+                basunanda_agentic::ContextOperationId::new(1).unwrap(),
             )
             .unwrap();
         registry
             .settle_construction(
                 identity.id(),
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .unwrap();
         ForegroundRenderingProbeRequest::new(

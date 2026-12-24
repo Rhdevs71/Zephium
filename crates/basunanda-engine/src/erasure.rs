@@ -9,8 +9,8 @@ use std::time::Duration;
 mod windows;
 
 #[cfg(any(not(target_os = "macos"), test))]
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::engine::ProfileDataErasureOutcome;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::engine::ProfileDataErasureOutcome;
 
 const ERASURE_TIMEOUT: Duration = Duration::from_secs(8);
 #[cfg(any(not(target_os = "macos"), test))]
@@ -171,7 +171,7 @@ impl Completion {
             watchdog.watchdog_exited.store(true, Ordering::Release);
         };
         if let Err(error) = std::thread::Builder::new()
-            .name("zephium-erasure-watchdog".into())
+            .name("basunanda-erasure-watchdog".into())
             .spawn(watchdog_task)
         {
             // Without the watchdog there is no bounded proof that a native
@@ -325,7 +325,7 @@ impl Completion {
         self.record_terminal(outcome);
         if let Some(done) = done {
             let _ = std::thread::Builder::new()
-                .name("zephium-erasure-completion".into())
+                .name("basunanda-erasure-completion".into())
                 .spawn(move || done(outcome));
         }
     }
@@ -492,7 +492,7 @@ fn remove_one_profile_directory(root: &Path, profile: ProfileId) -> bool {
 /// Exercise exact root-removal identity and durability behavior independently
 /// of a platform runtime manager. Production profile erasure deletes only
 /// typed profile children; Windows runtime-generation roots are now owned by
-/// `zephium_core::webview2::RuntimeGeneration` and use its provenance gate.
+/// `basunanda_core::webview2::RuntimeGeneration` and use its provenance gate.
 #[cfg(test)]
 pub(crate) fn remove_owned_root_once(root: &Path) -> io::Result<bool> {
     match direct_directory_identity(root) {

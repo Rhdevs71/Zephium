@@ -23,7 +23,7 @@ pub(super) const MAX_NATIVE_TEARDOWN_DEBTS: usize = 8;
 #[cfg(feature = "agentic-browser")]
 pub(super) const MAX_AGENT_CONTEXT_RESOURCES: usize = 8;
 #[cfg(feature = "agentic-browser")]
-const _: () = assert!(MAX_AGENT_CONTEXT_RESOURCES == zephium_agentic::MAX_LIVE_CONTEXTS);
+const _: () = assert!(MAX_AGENT_CONTEXT_RESOURCES == basunanda_agentic::MAX_LIVE_CONTEXTS);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum NativeResourceClass {

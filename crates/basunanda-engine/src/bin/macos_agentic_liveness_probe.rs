@@ -1,12 +1,13 @@
 #[cfg(target_os = "macos")]
 fn main() -> std::process::ExitCode {
-    use zephium_engine::{LivenessSite, LivenessStage};
+    use basunanda_engine::{LivenessSite, LivenessStage};
     let args = std::env::args().skip(1).collect::<Vec<_>>();
     #[cfg(feature = "native-agentic-semantic-probe")]
     if args.as_slice() == ["--human-takeover-fixture"]
         || args.as_slice() == ["--human-input-fixture"]
     {
-        return match zephium_engine::run_human_takeover_probe(args[0] == "--human-input-fixture") {
+        return match basunanda_engine::run_human_takeover_probe(args[0] == "--human-input-fixture")
+        {
             Ok(()) => std::process::ExitCode::SUCCESS,
             Err(reason) => {
                 eprintln!("human_probe failure={reason}");
@@ -15,7 +16,7 @@ fn main() -> std::process::ExitCode {
         };
     }
     if args.is_empty() || args.as_slice() == ["--interactive-government"] {
-        return match zephium_engine::run_interactive_government_probe() {
+        return match basunanda_engine::run_interactive_government_probe() {
             Ok(()) => std::process::ExitCode::SUCCESS,
             Err(reason) => {
                 eprintln!("liveness_probe failure={reason}");
@@ -27,7 +28,7 @@ fn main() -> std::process::ExitCode {
     if args.as_slice() == ["--construction-fixture"]
         || args.as_slice() == ["--construction-timeout-fixture"]
     {
-        return match zephium_engine::run_construction_liveness_probe(
+        return match basunanda_engine::run_construction_liveness_probe(
             args[0] == "--construction-timeout-fixture",
         ) {
             Ok(()) => std::process::ExitCode::SUCCESS,
@@ -62,7 +63,7 @@ fn main() -> std::process::ExitCode {
     if args.len() != 2 {
         return std::process::ExitCode::from(2);
     }
-    match zephium_engine::run_liveness_probe(site, stage) {
+    match basunanda_engine::run_liveness_probe(site, stage) {
         Ok(()) => std::process::ExitCode::SUCCESS,
         Err(reason) => {
             eprintln!("liveness_probe failure={reason}");

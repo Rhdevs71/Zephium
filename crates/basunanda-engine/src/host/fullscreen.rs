@@ -2,8 +2,8 @@
 //! the ledger, the shell hears one owner at a time, and every layout that
 //! stops showing the owner asks it to leave.
 
-use zephium_core::ids::{ItemId, WindowId};
-use zephium_core::ports::engine::EngineEvent;
+use basunanda_core::ids::{ItemId, WindowId};
+use basunanda_core::ports::engine::EngineEvent;
 
 use super::permits::EventPermit;
 use super::EngineHost;

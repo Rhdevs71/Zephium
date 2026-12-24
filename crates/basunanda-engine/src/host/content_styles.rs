@@ -5,20 +5,20 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use sha2::{Digest, Sha256};
-use zephium_core::blocker::{
+use basunanda_core::blocker::{
     BlockerSite, ContentRuleDigest, NetworkDecision, NetworkRequest, NetworkRequestPolicy,
     NetworkRequestSourceKind, NetworkResourceType,
 };
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::ports::engine::NavigationBlockReason;
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::ports::engine::NavigationBlockReason;
+use sha2::{Digest, Sha256};
 
 use super::dispatch::with_document_style;
 use super::permits::EventPermit;
 use super::EngineHost;
 
 pub(super) type SitePreferencesSlot =
-    Rc<RefCell<Option<Arc<zephium_core::blocker::PreparedBlockerSites>>>>;
+    Rc<RefCell<Option<Arc<basunanda_core::blocker::PreparedBlockerSites>>>>;
 
 /// What judges a profile's pages and frames before they load.
 pub(super) type NavigationSlot = Rc<RefCell<NavigationGuard>>;
@@ -207,7 +207,7 @@ impl ViewSiteScope {
 }
 use crate::navigation_epoch::{NavigationEpoch, NavigationEpochTracker};
 
-const INSPECT: &str = "(()=>{const a=globalThis.__zephium_content_style_v1__;return a&&a.version===1?a.inspectEncoded():null})()";
+const INSPECT: &str = "(()=>{const a=globalThis.__basunanda_content_style_v1__;return a&&a.version===1?a.inspectEncoded():null})()";
 const MAX_DELIVERY_BYTES: usize = 64 * 1024 * 1024;
 static DELIVERY_BYTES: AtomicUsize = AtomicUsize::new(0);
 
@@ -328,7 +328,7 @@ struct Delivery {
     key: StyleKey,
     navigation: NavigationEpochTracker,
     permit: EventPermit,
-    provider: Option<Arc<dyn zephium_core::blocker::DocumentStyleProvider>>,
+    provider: Option<Arc<dyn basunanda_core::blocker::DocumentStyleProvider>>,
     personal: Arc<str>,
     page_style: Arc<str>,
     cursor: Arc<str>,
@@ -399,11 +399,11 @@ impl EngineHost {
     pub(crate) fn set_blocker_site_preferences(
         &mut self,
         profile: ProfileId,
-        preferences: Arc<zephium_core::blocker::PreparedBlockerSites>,
+        preferences: Arc<basunanda_core::blocker::PreparedBlockerSites>,
     ) -> bool {
         if self.erasure_tombstones.contains(&profile)
             || (!self.blocker_sites.contains_key(&profile)
-                && self.blocker_sites.len() >= zephium_core::session::MAX_SESSION_PROFILES)
+                && self.blocker_sites.len() >= basunanda_core::session::MAX_SESSION_PROFILES)
         {
             return false;
         }
@@ -644,7 +644,7 @@ impl EngineHost {
                 .transpose()
             {
                 Ok(Some(plan)) => plan,
-                Ok(None) => zephium_core::blocker::DocumentStylePlan::empty(),
+                Ok(None) => basunanda_core::blocker::DocumentStylePlan::empty(),
                 Err(_) => return None,
             };
             let fingerprint = plan.fingerprint().as_bytes().iter().fold(
@@ -768,7 +768,7 @@ fn document_style_script(
     identity: &DocumentIdentity,
     sequence: u64,
     fingerprint: &str,
-    plan: &zephium_core::blocker::DocumentStylePlan,
+    plan: &basunanda_core::blocker::DocumentStylePlan,
     sheets: DocumentStyleSheets<'_>,
     reuse: bool,
 ) -> String {
@@ -810,7 +810,7 @@ fn document_style_script(
         "a.subscription(p[0],p[1],p[2],p[3],p[4],p[5],p[6])"
     };
     format!(
-        "((p)=>{{const a=globalThis.__zephium_content_style_v1__;if(!a)return false;const s={subscription};const u=a.apply('personal',p[0],p[1],p[2],p[7],p[8]);const v=a.apply('page-style',p[0],p[1],p[2],p[9],p[10]);const w=a.apply('cursor',p[0],p[1],p[2],p[11],p[12]);return s===true&&u===true&&v===true&&w===true;}})({arguments})"
+        "((p)=>{{const a=globalThis.__basunanda_content_style_v1__;if(!a)return false;const s={subscription};const u=a.apply('personal',p[0],p[1],p[2],p[7],p[8]);const v=a.apply('page-style',p[0],p[1],p[2],p[9],p[10]);const w=a.apply('cursor',p[0],p[1],p[2],p[11],p[12]);return s===true&&u===true&&v===true&&w===true;}})({arguments})"
     )
 }
 
@@ -870,7 +870,7 @@ mod tests {
         String,
         Option<String>,
         NetworkResourceType,
-        zephium_core::blocker::NetworkAttribution,
+        basunanda_core::blocker::NetworkAttribution,
     );
     struct Refuses(Mutex<Vec<Judged>>);
 
@@ -894,7 +894,7 @@ mod tests {
     fn navigations_are_judged_by_the_profile_policy_except_on_a_paused_site() {
         let paused = BlockerSite::from_url("https://paused.example/").unwrap();
         let preferences: SitePreferencesSlot = Rc::new(RefCell::new(
-            zephium_core::blocker::PreparedBlockerSites::new(1, [(paused, true, Arc::from(""))]),
+            basunanda_core::blocker::PreparedBlockerSites::new(1, [(paused, true, Arc::from(""))]),
         ));
         let navigation: NavigationSlot = Rc::default();
         let scope = ViewSiteScope::new(preferences, navigation.clone(), "https://news.example/");
@@ -924,13 +924,13 @@ mod tests {
                     "https://scam.example/".to_owned(),
                     Some("https://scam.example/".to_owned()),
                     NetworkResourceType::Document,
-                    zephium_core::blocker::NetworkAttribution::Exact,
+                    basunanda_core::blocker::NetworkAttribution::Exact,
                 ),
                 (
                     "https://scam.example/ad".to_owned(),
                     Some("https://news.example/".to_owned()),
                     NetworkResourceType::Subdocument,
-                    zephium_core::blocker::NetworkAttribution::TopLevelApproximation,
+                    basunanda_core::blocker::NetworkAttribution::TopLevelApproximation,
                 ),
             ]
         );
@@ -959,7 +959,7 @@ mod tests {
     fn popups_are_judged_against_the_opener_as_popups() {
         let paused = BlockerSite::from_url("https://paused.example/").unwrap();
         let preferences: SitePreferencesSlot = Rc::new(RefCell::new(
-            zephium_core::blocker::PreparedBlockerSites::new(1, [(paused, true, Arc::from(""))]),
+            basunanda_core::blocker::PreparedBlockerSites::new(1, [(paused, true, Arc::from(""))]),
         ));
         let navigation: NavigationSlot = Rc::default();
         let scope = ViewSiteScope::new(preferences, navigation.clone(), "https://news.example/");
@@ -992,7 +992,7 @@ mod tests {
     #[test]
     fn a_view_opened_at_a_refused_address_starts_blank_and_says_why() {
         let preferences: SitePreferencesSlot = Rc::new(RefCell::new(
-            zephium_core::blocker::PreparedBlockerSites::new(1, std::iter::empty()),
+            basunanda_core::blocker::PreparedBlockerSites::new(1, std::iter::empty()),
         ));
         let navigation: NavigationSlot = Rc::default();
         let first = |url| first_navigation(preferences.clone(), navigation.clone(), url);
@@ -1035,7 +1035,7 @@ mod tests {
     #[test]
     fn the_badware_list_names_a_page_before_the_other_lists() {
         let preferences: SitePreferencesSlot = Rc::new(RefCell::new(
-            zephium_core::blocker::PreparedBlockerSites::new(1, std::iter::empty()),
+            basunanda_core::blocker::PreparedBlockerSites::new(1, std::iter::empty()),
         ));
         let navigation: NavigationSlot = Rc::default();
         let scope = ViewSiteScope::new(preferences, navigation.clone(), "https://news.example/");
@@ -1052,7 +1052,7 @@ mod tests {
     }
     #[test]
     fn reuse_does_not_encode_the_subscription_payload() {
-        let plan = zephium_core::blocker::DocumentStylePlan {
+        let plan = basunanda_core::blocker::DocumentStylePlan {
             css: Arc::from(".site-ad{display:none!important}"),
             generic_index: Arc::from("x".repeat(487_107)),
             generic_index_digest: ContentRuleDigest::from_bytes(

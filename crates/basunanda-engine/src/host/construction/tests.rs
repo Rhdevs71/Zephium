@@ -2,9 +2,9 @@ use super::*;
 
 #[test]
 fn wry_document_start_selection_preserves_protected_order_and_frame_policy() {
-    use zephium_core::ids::ScriptId;
-    use zephium_core::injection::MatchSet;
-    use zephium_core::ports::engine::ScriptOwner;
+    use basunanda_core::ids::ScriptId;
+    use basunanda_core::injection::MatchSet;
+    use basunanda_core::ports::engine::ScriptOwner;
 
     let script = |id, run_at, all_frames| UserScript {
         id: ScriptId::from(id),
@@ -230,9 +230,9 @@ fn only_tabs_a_person_reads_sign_in_or_get_certificate_exceptions() {
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 #[test]
 fn an_app_link_from_another_site_is_heard_only_after_a_click() {
-    use zephium_core::navigation::AppLinkSource;
-    let tab = zephium_core::permissions::PageOrigin::parse_exact("https://news.example").unwrap();
-    let ad = zephium_core::permissions::PageOrigin::parse_exact("https://ads.example").unwrap();
+    use basunanda_core::navigation::AppLinkSource;
+    let tab = basunanda_core::permissions::PageOrigin::parse_exact("https://news.example").unwrap();
+    let ad = basunanda_core::permissions::PageOrigin::parse_exact("https://ads.example").unwrap();
     assert_eq!(
         heard_app_link_source(AppLinkSource::Frame(tab.clone()), Some(&tab), false),
         Some(AppLinkSource::Page)
@@ -254,7 +254,7 @@ fn an_app_link_from_another_site_is_heard_only_after_a_click() {
 #[cfg(target_os = "macos")]
 #[test]
 fn a_frame_whose_site_cannot_be_named_never_speaks_for_the_tab() {
-    use zephium_core::navigation::AppLinkSource;
+    use basunanda_core::navigation::AppLinkSource;
     let source = |is_main_frame, scheme: &str, host: &str| wry::AppleNavigationSource {
         is_main_frame,
         scheme: scheme.into(),
@@ -278,14 +278,14 @@ fn a_frame_whose_site_cannot_be_named_never_speaks_for_the_tab() {
     assert_eq!(
         apple_app_link_source(Some(&source(false, "https", "widget.example"))),
         Some(AppLinkSource::Frame(
-            zephium_core::permissions::PageOrigin::parse_exact("https://widget.example").unwrap()
+            basunanda_core::permissions::PageOrigin::parse_exact("https://widget.example").unwrap()
         ))
     );
 }
 
 #[test]
 fn a_webview2_origin_that_is_no_site_is_unknown_rather_than_the_tab() {
-    use zephium_core::navigation::AppLinkSource;
+    use basunanda_core::navigation::AppLinkSource;
     assert_eq!(webview2_app_link_source(None), AppLinkSource::Unknown);
     assert_eq!(
         webview2_app_link_source(Some("zoommtg://")),
@@ -298,7 +298,7 @@ fn a_webview2_origin_that_is_no_site_is_unknown_rather_than_the_tab() {
     assert_eq!(
         webview2_app_link_source(Some("https://widget.example")),
         AppLinkSource::Frame(
-            zephium_core::permissions::PageOrigin::parse_exact("https://widget.example").unwrap()
+            basunanda_core::permissions::PageOrigin::parse_exact("https://widget.example").unwrap()
         )
     );
 }
@@ -439,7 +439,9 @@ fn notification_grant_source_exists_only_for_windows_human_views() {
         raw_content_permission_on(wry::PermissionKind::Notifications, true),
         wry::PermissionResponse::Prompt
     ));
-    assert!(zephium_core::permissions::SitePermissionKind::Notifications
-        .page()
-        .is_none());
+    assert!(
+        basunanda_core::permissions::SitePermissionKind::Notifications
+            .page()
+            .is_none()
+    );
 }

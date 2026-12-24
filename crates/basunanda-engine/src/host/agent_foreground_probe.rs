@@ -5,11 +5,11 @@ use crate::{
     agent_context_port::AgentForegroundProbeTask, platform::imp::ForegroundRenderingLease,
     ForegroundFailurePredicate as P,
 };
-use std::{cell::RefCell, rc::Rc};
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextCapability, ForegroundRenderingProbeOperation as Operation,
     ForegroundRenderingState as State,
 };
+use std::{cell::RefCell, rc::Rc};
 
 // At most one check per normal driver reply; a fixed count also bounds a
 // pathological fast caller independently from the original five-second clock.
@@ -147,7 +147,7 @@ pub(super) fn semantic_ready(
 impl AgentOwnedContext {
     pub(super) fn admit_foreground_probe_semantic(
         &mut self,
-        invocation: &zephium_agentic::SemanticRuntimeInvocation,
+        invocation: &basunanda_agentic::SemanticRuntimeInvocation,
     ) -> bool {
         self.rendering_probe.as_mut().is_none_or(|probe| {
             if probe.lease().is_none()
@@ -394,12 +394,12 @@ impl EngineHost {
 
 fn sample_admitted(
     samples: u8,
-    scope: zephium_agentic::SemanticRuntimeScopeClass,
-    budget: zephium_agentic::SemanticRuntimeBudget,
+    scope: basunanda_agentic::SemanticRuntimeScopeClass,
+    budget: basunanda_agentic::SemanticRuntimeBudget,
 ) -> bool {
     samples < 8
-        && scope == zephium_agentic::SemanticRuntimeScopeClass::Initial
-        && budget == zephium_agentic::SemanticRuntimeBudget::INITIAL_FILTERED
+        && scope == basunanda_agentic::SemanticRuntimeScopeClass::Initial
+        && budget == basunanda_agentic::SemanticRuntimeBudget::INITIAL_FILTERED
 }
 
 fn fixed_fixture_target(target: &ContextNavigationTarget) -> bool {
@@ -451,8 +451,8 @@ mod tests {
         assert!(attempted);
     }
 
-    fn context() -> (zephium_agentic::ContextRegistry, ContextJoin) {
-        use zephium_agentic::*;
+    fn context() -> (basunanda_agentic::ContextRegistry, ContextJoin) {
+        use basunanda_agentic::*;
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
@@ -528,7 +528,7 @@ mod tests {
 
     #[test]
     fn foreground_early_refusal_and_pending_cancel_have_exact_no_native_retirement() {
-        use zephium_agentic::*;
+        use basunanda_agentic::*;
         for predicate in [
             None,
             Some(P::SoleCohort),
@@ -613,7 +613,7 @@ mod tests {
         let successor = registry
             .begin_navigation(
                 context.identity().id(),
-                zephium_agentic::ContextOperationId::new(3).unwrap(),
+                basunanda_agentic::ContextOperationId::new(3).unwrap(),
             )
             .unwrap()
             .context();
@@ -651,7 +651,7 @@ mod tests {
         ] {
             assert!(!fixed_fixture_target(&parse(url)));
         }
-        use zephium_agentic::{
+        use basunanda_agentic::{
             SemanticRuntimeBudget as Budget, SemanticRuntimeScopeClass as Scope,
         };
         assert!(sample_admitted(7, Scope::Initial, Budget::INITIAL_FILTERED));

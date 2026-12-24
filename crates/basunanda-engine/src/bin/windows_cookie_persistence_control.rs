@@ -21,7 +21,7 @@ fn main() -> std::process::ExitCode {
         );
         return std::process::ExitCode::FAILURE;
     }
-    match zephium_engine::run_windows_cookie_persistence_control() {
+    match basunanda_engine::run_windows_cookie_persistence_control() {
         Ok(()) => {
             let _ = writeln!(
                 std::io::stderr().lock(),

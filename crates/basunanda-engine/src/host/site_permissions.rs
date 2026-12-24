@@ -1,10 +1,10 @@
 //! The decisions a person saved through WebView2's own permission prompt,
 //! read and changed through the human profile that holds them.
 
-use zephium_core::ids::ProfileId;
+use basunanda_core::ids::ProfileId;
 #[cfg(target_os = "windows")]
-use zephium_core::permissions::SitePermission;
-use zephium_core::permissions::{
+use basunanda_core::permissions::SitePermission;
+use basunanda_core::permissions::{
     PageOrigin, RememberedPagePermission, SitePermissionKind, SitePermissionSetDone,
     SitePermissionsDone,
 };
@@ -98,7 +98,7 @@ fn decision(state: COREWEBVIEW2_PERMISSION_STATE) -> Option<RememberedPagePermis
 }
 
 /// WebView2 reports origins with a trailing slash; only a canonical tuple
-/// origin Zephium itself could have prompted for is listed.
+/// origin Basunanda itself could have prompted for is listed.
 #[cfg(target_os = "windows")]
 fn listed(
     origin: &str,
@@ -116,7 +116,7 @@ fn listed(
 
 #[cfg(any(target_os = "windows", test))]
 fn permission_read_limit(count: u32, complete: bool) -> Option<u32> {
-    let max = zephium_core::permissions::MAX_SITE_PERMISSIONS as u32;
+    let max = basunanda_core::permissions::MAX_SITE_PERMISSIONS as u32;
     if complete && count > max {
         None
     } else {
@@ -156,7 +156,9 @@ impl EngineHost {
             }
             let view = self.views.iter().find_map(|(id, view)| {
                 (self.partitions.get(id)
-                    == Some(&zephium_core::ports::engine::Partition::Ephemeral(profile)))
+                    == Some(&basunanda_core::ports::engine::Partition::Ephemeral(
+                        profile,
+                    )))
                 .then_some(view)
             })?;
             let native = crate::platform::imp::extensions::profile(&view.webview())
@@ -165,7 +167,7 @@ impl EngineHost {
                 .ok()?;
             return Some((native, None));
         }
-        let partition = zephium_core::ports::engine::Partition::Persistent(profile);
+        let partition = basunanda_core::ports::engine::Partition::Persistent(profile);
         super::browsing_data::admitted_profile(
             partition,
             &mut self.profile_persistence_classes,
@@ -261,7 +263,7 @@ impl EngineHost {
                             // SAFETY: native getter initializes its owned output;
                             // copy/free it even when the getter reports failure.
                             let received = unsafe { setting.PermissionOrigin(&mut origin) };
-                            let bound = zephium_core::permissions::MAX_PAGE_ORIGIN_BYTES + 1;
+                            let bound = basunanda_core::permissions::MAX_PAGE_ORIGIN_BYTES + 1;
                             let origin =
                                 crate::platform::imp::take_pwstr_bounded(origin, bound, bound);
                             received?;
@@ -381,7 +383,7 @@ mod tests {
         assert_eq!(entry.kind, SitePermissionKind::Camera);
         assert_eq!(
             entry.decision,
-            zephium_core::permissions::SitePermissionDecision::Allow
+            basunanda_core::permissions::SitePermissionDecision::Allow
         );
         assert!(listed(
             "https://meet.example/",
@@ -403,7 +405,7 @@ mod snapshot_tests {
     use super::*;
     #[test]
     fn filtering_or_truncation_cannot_establish_a_complete_negative_snapshot() {
-        let over = zephium_core::permissions::MAX_SITE_PERMISSIONS as u32 + 1;
+        let over = basunanda_core::permissions::MAX_SITE_PERMISSIONS as u32 + 1;
         assert!(
             permission_read_limit(over, true).is_none(),
             "native Count is checked before unsupported rows are filtered"

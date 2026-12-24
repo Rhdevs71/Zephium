@@ -74,7 +74,7 @@ compile_error!("agent browser QA is forbidden in optimized builds");
 
 #[cfg(all(
     feature = "blocker-bench",
-    not(any(debug_assertions, zephium_protection_qa_profile))
+    not(any(debug_assertions, basunanda_protection_qa_profile))
 ))]
 compile_error!(
     "the blocker benchmark driver is forbidden in optimized builds outside protection-qa"
@@ -121,7 +121,7 @@ impl WebviewEngine {
     #[doc(hidden)]
     pub fn work_resource_failure_cause(
         &self,
-        resource: &zephium_agentic::WorkBrowserResourceJoin,
+        resource: &basunanda_agentic::WorkBrowserResourceJoin,
     ) -> Option<WorkResourceFailureCause> {
         self.agent_context_port
             .work_resource_failure_cause(resource)
@@ -131,7 +131,7 @@ impl WebviewEngine {
     #[doc(hidden)]
     pub fn work_resource_frame_capture_pending(
         &self,
-        resource: &zephium_agentic::WorkBrowserResourceJoin,
+        resource: &basunanda_agentic::WorkBrowserResourceJoin,
     ) -> Option<bool> {
         self.agent_context_port
             .work_resource_frame_capture_pending(resource)
@@ -143,7 +143,7 @@ impl WebviewEngine {
     #[doc(hidden)]
     pub fn work_resource_on_frame_capture_dispatched(
         &self,
-        resource: &zephium_agentic::WorkBrowserResourceJoin,
+        resource: &basunanda_agentic::WorkBrowserResourceJoin,
         callback: Box<dyn FnOnce() + Send>,
     ) -> bool {
         self.agent_context_port
@@ -223,10 +223,10 @@ pub(crate) use diagnostic;
 #[doc(hidden)]
 pub fn run_macos_agentic_input_matrix(
     request_id: u64,
-    matrix: &zephium_agentic::RunMatrixRequest,
-    permit: &zephium_agentic::ProbeRunPermit,
+    matrix: &basunanda_agentic::RunMatrixRequest,
+    permit: &basunanda_agentic::ProbeRunPermit,
     poll_control: impl FnMut(),
-) -> Result<zephium_agentic::RunEvidence, zephium_agentic::ProbeFailure> {
+) -> Result<basunanda_agentic::RunEvidence, basunanda_agentic::ProbeFailure> {
     platform::macos::run_agentic_input_matrix(request_id, matrix, permit, false, poll_control)
 }
 
@@ -236,10 +236,10 @@ pub fn run_macos_agentic_input_matrix(
 #[doc(hidden)]
 pub fn run_macos_owned_input_matrix(
     request_id: u64,
-    matrix: &zephium_agentic::RunMatrixRequest,
-    permit: &zephium_agentic::ProbeRunPermit,
+    matrix: &basunanda_agentic::RunMatrixRequest,
+    permit: &basunanda_agentic::ProbeRunPermit,
     poll_control: impl FnMut(),
-) -> Result<zephium_agentic::RunEvidence, zephium_agentic::ProbeFailure> {
+) -> Result<basunanda_agentic::RunEvidence, basunanda_agentic::ProbeFailure> {
     platform::macos::run_agentic_input_matrix(request_id, matrix, permit, true, poll_control)
 }
 
@@ -318,9 +318,9 @@ pub use platform::macos::{MacosAgenticRenderingOpportunityReport, RenderingOppor
 #[doc(hidden)]
 pub fn run_macos_agentic_semantic_model_click_probe(
     prepare: impl FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
 ) -> Result<MacosAgenticSemanticModelClickTerminal, &'static str> {
     platform::macos::run_agentic_semantic_model_click_probe(prepare)
 }
@@ -336,9 +336,9 @@ pub fn run_macos_agentic_semantic_model_click_probe(
 #[doc(hidden)]
 pub fn run_macos_agentic_semantic_model_public_fill_probe(
     prepare: impl FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
 ) -> Result<MacosAgenticSemanticModelActionTerminal, &'static str> {
     platform::macos::run_agentic_semantic_model_public_fill_probe(prepare)
 }
@@ -356,20 +356,20 @@ pub fn run_macos_agentic_semantic_model_public_fill_probe(
 pub fn run_macos_agentic_semantic_model_two_action_probe(
     scenario: MacosAgenticSemanticTwoActionScenario,
     prepare_initial: impl FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
     prepare_continuation: impl FnMut(
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticActionNativeSettlement,
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticSettleInstant,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticActionNativeSettlement,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticSettleInstant,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
     verify_final: impl FnMut(
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticActionNativeSettlement,
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticSettleInstant,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticActionNativeSettlement,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticSettleInstant,
     ) -> Result<(), ()>,
 ) -> Result<(), &'static str> {
     platform::macos::run_agentic_semantic_model_two_action_probe(
@@ -421,7 +421,7 @@ pub use platform::macos::agentic_decision_probe::DecisionObservationSite;
 #[doc(hidden)]
 pub fn run_macos_decision_observation_probe(
     site: DecisionObservationSite,
-    capture: impl FnMut(zephium_agentic::SemanticObservation) -> Result<(), &'static str> + 'static,
+    capture: impl FnMut(basunanda_agentic::SemanticObservation) -> Result<(), &'static str> + 'static,
 ) -> Result<(), &'static str> {
     platform::macos::agentic_decision_probe::run(site, capture)
 }
@@ -434,7 +434,7 @@ pub fn run_macos_decision_observation_probe(
 ))]
 #[doc(hidden)]
 pub fn use_macos_decision_observation_content_rules(
-    rules: std::sync::Arc<zephium_core::blocker::ContentRules>,
+    rules: std::sync::Arc<basunanda_core::blocker::ContentRules>,
 ) -> bool {
     platform::macos::agentic_decision_probe::use_content_rules(rules)
 }
@@ -443,10 +443,10 @@ pub fn use_macos_decision_observation_content_rules(
 #[cfg(all(target_os = "macos", feature = "native-agentic-semantic-probe"))]
 #[doc(hidden)]
 pub fn run_macos_agentic_work_actor_probe(
-    profile: zephium_core::ids::ProfileId,
-    sink: impl Fn(zephium_agentic::ContextNativeEvent) + Send + Sync + 'static,
+    profile: basunanda_core::ids::ProfileId,
+    sink: impl Fn(basunanda_agentic::ContextNativeEvent) + Send + Sync + 'static,
     start: impl FnOnce(
-        std::sync::Arc<dyn zephium_agentic::AgentBrowserPort>,
+        std::sync::Arc<dyn basunanda_agentic::AgentBrowserPort>,
     ) -> Result<MacosAgentWorkProbePoll, &'static str>,
 ) -> Result<(), &'static str> {
     platform::macos::run_agentic_work_actor_probe(profile, sink, start)
@@ -456,7 +456,7 @@ pub fn run_macos_agentic_work_actor_probe(
 #[cfg(all(target_os = "macos", feature = "native-agentic-semantic-probe"))]
 #[doc(hidden)]
 pub fn run_macos_agentic_work_application_probe(
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     start: impl FnOnce(std::sync::Arc<WebviewEngine>) -> Result<MacosAgentWorkProbePoll, &'static str>,
 ) -> Result<(), &'static str> {
     platform::macos::run_agentic_work_application_probe(profile, start)
@@ -478,7 +478,7 @@ pub enum MacosWorkProbeInput {
 #[cfg(all(target_os = "macos", feature = "native-agentic-semantic-probe"))]
 #[doc(hidden)]
 pub fn run_macos_work_application_with_events_probe(
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     timeout: std::time::Duration,
     events: impl Fn(EngineEvent) + Send + Sync + 'static,
     start: impl FnOnce(std::sync::Arc<WebviewEngine>) -> Result<MacosAgentWorkProbePoll, &'static str>,
@@ -495,7 +495,7 @@ pub fn run_macos_work_application_with_events_probe(
 #[cfg(all(target_os = "macos", feature = "native-agentic-semantic-probe"))]
 #[doc(hidden)]
 pub fn run_macos_work_application_with_input_probe(
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     input: MacosWorkProbeInput,
     timeout: std::time::Duration,
     events: impl Fn(EngineEvent) + Send + Sync + 'static,
@@ -512,17 +512,17 @@ pub fn run_macos_work_application_with_input_probe(
 #[doc(hidden)]
 pub fn run_macos_agentic_semantic_model_workflow_probe(
     initial: impl FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-        zephium_agentic::ContextAutomationState,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+        basunanda_agentic::ContextAutomationState,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
     next: impl FnMut(
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticActionNativeSettlement,
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticSettleInstant,
-        zephium_agentic::ContextAutomationState,
-    ) -> Result<Option<zephium_agentic::SemanticActionNativeRequest>, ()>,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticActionNativeSettlement,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticSettleInstant,
+        basunanda_agentic::ContextAutomationState,
+    ) -> Result<Option<basunanda_agentic::SemanticActionNativeRequest>, ()>,
 ) -> Result<(), &'static str> {
     platform::macos::run_agentic_semantic_model_workflow_probe(initial, next)
 }
@@ -536,10 +536,10 @@ pub fn run_macos_agentic_semantic_model_workflow_probe(
 #[doc(hidden)]
 pub fn run_windows_agentic_input_matrix(
     request_id: u64,
-    matrix: &zephium_agentic::RunMatrixRequest,
-    permit: &zephium_agentic::ProbeRunPermit,
+    matrix: &basunanda_agentic::RunMatrixRequest,
+    permit: &basunanda_agentic::ProbeRunPermit,
     poll_control: impl FnMut(),
-) -> Result<zephium_agentic::RunEvidence, zephium_agentic::ProbeFailure> {
+) -> Result<basunanda_agentic::RunEvidence, basunanda_agentic::ProbeFailure> {
     platform::windows::run_agentic_input_matrix(request_id, matrix, permit, poll_control)
 }
 
@@ -552,10 +552,10 @@ pub fn run_windows_agentic_input_matrix(
 #[doc(hidden)]
 pub fn run_windows_agentic_semantic_probe(
     request_id: u64,
-    mode: zephium_agentic::WindowsSemanticProbeMode,
+    mode: basunanda_agentic::WindowsSemanticProbeMode,
 ) -> Result<
-    zephium_agentic::WindowsSemanticProbeEvidence,
-    zephium_agentic::WindowsSemanticProbeFailure,
+    basunanda_agentic::WindowsSemanticProbeEvidence,
+    basunanda_agentic::WindowsSemanticProbeFailure,
 > {
     platform::windows::run_agentic_semantic_probe(request_id, mode)
 }
@@ -605,27 +605,27 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 
+use basunanda_core::blocker::{ContentPolicyGeneration, ContentRules};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-use raw_window_handle::RawWindowHandle;
-use zephium_core::blocker::{ContentPolicyGeneration, ContentRules};
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-use zephium_core::extensions::{
+use basunanda_core::extensions::{
     ExtensionActionRejection, ExtensionActionSettlement, ExtensionActionSnapshotSettlement,
 };
-use zephium_core::extensions::{
+use basunanda_core::extensions::{
     ExtensionActionRequest, ExtensionBrowserRequestId, ExtensionBrowserRequestSettlement,
     ExtensionBrowserSurface, ExtensionBrowserSurfaceGeneration,
 };
-use zephium_core::geometry::Rect;
-use zephium_core::ids::{ItemId, ProfileId, WindowId};
-use zephium_core::permissions::{PagePermissionRequestId, PagePermissionRequestSettlement};
-use zephium_core::ports::engine::{
+use basunanda_core::geometry::Rect;
+use basunanda_core::ids::{ItemId, ProfileId, WindowId};
+use basunanda_core::permissions::{PagePermissionRequestId, PagePermissionRequestSettlement};
+use basunanda_core::ports::engine::{
     ContentScope, DiscardProbeId, Engine, EngineEvent, HistoryRequestId, NativeDispatch,
     NavigationPresentationId, NavigationRequestId, Partition, ProfileDataErasureOutcome, Shortcut,
     StageMotion, UserContent, UserContentGeneration, ZoomRequestId,
 };
-use zephium_core::runtime_security::RuntimeSecurityAdvisories;
-use zephium_core::split::Pane;
+use basunanda_core::runtime_security::RuntimeSecurityAdvisories;
+use basunanda_core::split::Pane;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+use raw_window_handle::RawWindowHandle;
 
 /// Runs a closure on the main thread (where the webviews live). Provided by the
 /// composition root over the event loop, so this crate stays Tauri-free.
@@ -680,11 +680,11 @@ pub const PAGE_PRINT_DENY_SCRIPT: &str = r#"(function(){
   } catch (_) {}
 })()"#;
 
-const MAX_TRACKED_ITEMS: usize = zephium_core::session::MAX_SESSION_ITEMS;
+const MAX_TRACKED_ITEMS: usize = basunanda_core::session::MAX_SESSION_ITEMS;
 // Deleting more profiles than there can be live items in one process is not a
 // normal browser workload. Saturation must still fail closed: switching to a
 // global retirement bit preserves every tombstone without unbounded memory.
-const MAX_RETIRED_PROFILE_TOMBSTONES: usize = zephium_core::session::MAX_SESSION_PROFILES;
+const MAX_RETIRED_PROFILE_TOMBSTONES: usize = basunanda_core::session::MAX_SESSION_PROFILES;
 
 thread_local! {
     static EVENT_DELIVERY_DEPTH: Cell<usize> = const { Cell::new(0) };
@@ -1092,7 +1092,7 @@ impl RetirementGate {
             return ErasureAdmission::Duplicate;
         }
         if !self.erasure_attempts.contains_key(&profile)
-            && self.erasure_attempts.len() >= zephium_core::session::MAX_SESSION_PROFILES
+            && self.erasure_attempts.len() >= basunanda_core::session::MAX_SESSION_PROFILES
         {
             self.seal_all_profiles();
             return ErasureAdmission::TerminalCapacity;
@@ -1174,7 +1174,7 @@ impl RetirementGate {
                 .then(|| EngineEvent::ExtensionPageChanged {
                     profile,
                     id,
-                    title: zephium_core::item::sanitize_page_title(&title),
+                    title: basunanda_core::item::sanitize_page_title(&title),
                     loading,
                     can_go_back,
                     can_go_forward,
@@ -1471,7 +1471,7 @@ fn dispatch_erasure_done(
     outcome: ProfileDataErasureOutcome,
 ) {
     let _ = std::thread::Builder::new()
-        .name("zephium-erasure-caller".into())
+        .name("basunanda-erasure-caller".into())
         .spawn(move || done(outcome));
 }
 
@@ -1528,11 +1528,11 @@ impl NativeOpenAuthority {
         &self,
         child: ItemId,
         token: Arc<AtomicBool>,
-    ) -> zephium_core::ports::engine::NativeTabAdoption {
+    ) -> basunanda_core::ports::engine::NativeTabAdoption {
         let retirement = self.retirement.clone();
         let dispatch = self.dispatch.clone();
         let fatal = self.fatal.clone();
-        zephium_core::ports::engine::NativeTabAdoption::new(move |accepted| {
+        basunanda_core::ports::engine::NativeTabAdoption::new(move |accepted| {
             if !token.load(Ordering::Acquire) {
                 return;
             }
@@ -1610,7 +1610,8 @@ impl UserContentDispatchGate {
             || state.active.contains_key(&scope)
             || state.active.len() >= MAX_IN_FLIGHT_USER_CONTENT_REQUESTS
             || (new_profile_scope
-                && state.known_profile_scopes.len() >= zephium_core::session::MAX_SESSION_PROFILES)
+                && state.known_profile_scopes.len()
+                    >= basunanda_core::session::MAX_SESSION_PROFILES)
             || retained_bytes > MAX_IN_FLIGHT_USER_CONTENT_BYTES
             || state
                 .retained_bytes
@@ -1883,7 +1884,7 @@ impl WebviewEngine {
     /// Installs the profile-scoped download service before raw views are made.
     pub fn initialize_downloads(
         &self,
-        store: Arc<dyn zephium_core::ports::store::Store + Send + Sync>,
+        store: Arc<dyn basunanda_core::ports::store::Store + Send + Sync>,
         notify: impl Fn(ProfileId) + Send + Sync + 'static,
     ) -> bool {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -1924,8 +1925,8 @@ impl WebviewEngine {
     #[must_use]
     pub fn take_agent_browser_port(
         &self,
-        sink: impl Fn(zephium_agentic::ContextNativeEvent) + Send + Sync + 'static,
-    ) -> Option<Arc<dyn zephium_agentic::AgentBrowserPort>> {
+        sink: impl Fn(basunanda_agentic::ContextNativeEvent) + Send + Sync + 'static,
+    ) -> Option<Arc<dyn basunanda_agentic::AgentBrowserPort>> {
         self.agent_context_port.take(Arc::new(sink))
     }
 
@@ -2022,7 +2023,7 @@ impl WebviewEngine {
         tab: ItemId,
         epoch: u64,
         read: u64,
-        proposal: zephium_agentic::SemanticActionProposal,
+        proposal: basunanda_agentic::SemanticActionProposal,
         done: impl FnOnce(Result<(), page_reader::PageActFailure>) + Send + 'static,
     ) {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
@@ -2187,7 +2188,7 @@ impl WebviewEngine {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub fn work_sessions_present(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         hosts: Vec<String>,
     ) -> std::sync::mpsc::Receiver<Vec<bool>> {
         let (reply, answer) = std::sync::mpsc::channel();
@@ -2202,7 +2203,7 @@ impl WebviewEngine {
     #[cfg(all(feature = "agentic-browser", target_os = "macos"))]
     pub fn work_store_sessions_present(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         hosts: Vec<String>,
     ) -> std::sync::mpsc::Receiver<Vec<bool>> {
         let (reply, answer) = std::sync::mpsc::channel();
@@ -2221,7 +2222,7 @@ impl WebviewEngine {
     ))]
     pub fn clear_work_website_data(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
     ) -> std::sync::mpsc::Receiver<bool> {
         let (reply, answer) = std::sync::mpsc::channel();
         self.run(move || {
@@ -2237,7 +2238,7 @@ impl WebviewEngine {
     #[doc(hidden)]
     pub fn visit_in_profile(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         urls: Vec<String>,
     ) -> std::sync::mpsc::Receiver<usize> {
         let (reply, answer) = std::sync::mpsc::channel();
@@ -2317,7 +2318,7 @@ impl WebviewEngine {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     pub fn work_site_loads(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         site: String,
     ) -> std::sync::mpsc::Receiver<u64> {
         let (reply, answer) = std::sync::mpsc::channel();
@@ -2431,7 +2432,7 @@ impl Engine for WebviewEngine {
         );
     }
 
-    fn set_focus_gate(&self, gate: Option<zephium_core::time::FocusGate>) {
+    fn set_focus_gate(&self, gate: Option<basunanda_core::time::FocusGate>) {
         let _ = self.run(move || {
             let _ = host::try_with(move |host| host.set_focus_gate(gate));
         });
@@ -2444,7 +2445,7 @@ impl Engine for WebviewEngine {
     fn set_blocker_statistics(
         &self,
         profile: ProfileId,
-        counter: zephium_core::blocker::BlockedLoadCounter,
+        counter: basunanda_core::blocker::BlockedLoadCounter,
     ) {
         let _ = self.run(move || {
             let _ = host::try_with(move |host| host.set_blocker_statistics(profile, counter));
@@ -2467,7 +2468,7 @@ impl Engine for WebviewEngine {
     fn validate_content_rules(
         &self,
         rules: Arc<ContentRules>,
-        completion: zephium_core::ports::engine::ContentRuleValidationCompletion,
+        completion: basunanda_core::ports::engine::ContentRuleValidationCompletion,
     ) {
         let _ = self.run(move || {
             let _ = host::try_with(move |host| host.validate_content_rules(rules, completion));
@@ -2478,9 +2479,9 @@ impl Engine for WebviewEngine {
         &self,
         profile: ProfileId,
         id: ItemId,
-        site: zephium_core::blocker::BlockerSite,
-        request: zephium_core::blocker::ElementPickerRequest,
-        completion: zephium_core::blocker::ElementPickerCompletion,
+        site: basunanda_core::blocker::BlockerSite,
+        request: basunanda_core::blocker::ElementPickerRequest,
+        completion: basunanda_core::blocker::ElementPickerCompletion,
     ) {
         let _ = self.run(move || {
             let _ = host::try_with(move |host| {
@@ -2493,9 +2494,9 @@ impl Engine for WebviewEngine {
         &self,
         profile: ProfileId,
         id: ItemId,
-        site: zephium_core::blocker::BlockerSite,
-        request: zephium_core::translate::TranslateRequest,
-        completion: zephium_core::translate::TranslateCompletion,
+        site: basunanda_core::blocker::BlockerSite,
+        request: basunanda_core::translate::TranslateRequest,
+        completion: basunanda_core::translate::TranslateCompletion,
     ) {
         let _ = self.run(move || {
             let _ = host::try_with(move |host| {
@@ -2507,8 +2508,8 @@ impl Engine for WebviewEngine {
     fn set_blocker_site_preferences(
         &self,
         profile: ProfileId,
-        preferences: Arc<zephium_core::blocker::PreparedBlockerSites>,
-        completion: zephium_core::ports::engine::BlockerSiteCompletion,
+        preferences: Arc<basunanda_core::blocker::PreparedBlockerSites>,
+        completion: basunanda_core::ports::engine::BlockerSiteCompletion,
     ) {
         let _ = self.run(move || {
             let _ = host::try_with(move |host| {
@@ -2530,7 +2531,7 @@ impl Engine for WebviewEngine {
     fn set_popup_sites(
         &self,
         profile: ProfileId,
-        origins: Vec<zephium_core::permissions::PageOrigin>,
+        origins: Vec<basunanda_core::permissions::PageOrigin>,
     ) {
         let _ = self.run(move || {
             let _ = host::try_with(move |host| host.set_popup_sites(profile, origins));
@@ -2543,8 +2544,8 @@ impl Engine for WebviewEngine {
         &self,
         profile: ProfileId,
         sites: Vec<(
-            zephium_core::permissions::PageOrigin,
-            zephium_core::permissions::DownloadSiteDecision,
+            basunanda_core::permissions::PageOrigin,
+            basunanda_core::permissions::DownloadSiteDecision,
         )>,
     ) {
         let _ = self.run(move || {
@@ -2554,7 +2555,7 @@ impl Engine for WebviewEngine {
     fn site_permissions(
         &self,
         profile: ProfileId,
-        done: zephium_core::permissions::SitePermissionsDone,
+        done: basunanda_core::permissions::SitePermissionsDone,
     ) {
         self.answer_on_host(
             done,
@@ -2565,7 +2566,7 @@ impl Engine for WebviewEngine {
     fn site_permission_snapshot(
         &self,
         profile: ProfileId,
-        done: zephium_core::permissions::SitePermissionsDone,
+        done: basunanda_core::permissions::SitePermissionsDone,
     ) {
         self.answer_on_host(
             done,
@@ -2576,10 +2577,10 @@ impl Engine for WebviewEngine {
     fn set_site_permission(
         &self,
         profile: ProfileId,
-        origin: zephium_core::permissions::PageOrigin,
-        kind: zephium_core::permissions::SitePermissionKind,
-        decision: Option<zephium_core::permissions::RememberedPagePermission>,
-        done: zephium_core::permissions::SitePermissionSetDone,
+        origin: basunanda_core::permissions::PageOrigin,
+        kind: basunanda_core::permissions::SitePermissionKind,
+        decision: Option<basunanda_core::permissions::RememberedPagePermission>,
+        done: basunanda_core::permissions::SitePermissionSetDone,
     ) {
         self.answer_on_host(
             done,
@@ -2600,14 +2601,14 @@ impl Engine for WebviewEngine {
     fn browsing_data_call(
         &self,
         partition: Partition,
-        call: zephium_core::browsing_data::EngineDataCall,
-        completion: zephium_core::browsing_data::EngineDataCompletion,
+        call: basunanda_core::browsing_data::EngineDataCall,
+        completion: basunanda_core::browsing_data::EngineDataCompletion,
     ) {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         {
             if !lock_retirement_gate(&self.retirement).profile_is_active(partition.profile()) {
-                completion.finish(zephium_core::browsing_data::EngineDataReply::Failed(
-                    zephium_core::browsing_data::EngineDataFailure::Unavailable,
+                completion.finish(basunanda_core::browsing_data::EngineDataReply::Failed(
+                    basunanda_core::browsing_data::EngineDataFailure::Unavailable,
                 ));
                 return;
             }
@@ -2622,16 +2623,16 @@ impl Engine for WebviewEngine {
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         {
             let _ = (partition, call);
-            completion.finish(zephium_core::browsing_data::EngineDataReply::Failed(
-                zephium_core::browsing_data::EngineDataFailure::Unsupported,
+            completion.finish(basunanda_core::browsing_data::EngineDataReply::Failed(
+                basunanda_core::browsing_data::EngineDataFailure::Unsupported,
             ));
         }
     }
     fn download_call(
         &self,
         partition: Partition,
-        call: zephium_core::downloads::DownloadCall,
-        done: zephium_core::downloads::DownloadCompletion,
+        call: basunanda_core::downloads::DownloadCall,
+        done: basunanda_core::downloads::DownloadCompletion,
     ) -> bool {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         {
@@ -2640,8 +2641,8 @@ impl Engine for WebviewEngine {
                     if let Some(downloads) = &host.downloads {
                         downloads.call(partition, call, done);
                     } else {
-                        done.finish(zephium_core::downloads::DownloadResponse::Error {
-                            error: zephium_core::downloads::DownloadError::Unavailable,
+                        done.finish(basunanda_core::downloads::DownloadResponse::Error {
+                            error: basunanda_core::downloads::DownloadError::Unavailable,
                         });
                     }
                 });
@@ -2650,8 +2651,8 @@ impl Engine for WebviewEngine {
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         {
             let _ = (partition, call);
-            done.finish(zephium_core::downloads::DownloadResponse::Error {
-                error: zephium_core::downloads::DownloadError::Unsupported,
+            done.finish(basunanda_core::downloads::DownloadResponse::Error {
+                error: basunanda_core::downloads::DownloadError::Unsupported,
             });
             true
         }
@@ -2750,7 +2751,7 @@ impl Engine for WebviewEngine {
         let _ = ids;
     }
 
-    fn set_memory_pressure(&self, pressure: zephium_core::ports::engine::MemoryPressure) {
+    fn set_memory_pressure(&self, pressure: basunanda_core::ports::engine::MemoryPressure) {
         self.run(move || {
             host::best_effort_with(move |host| host.set_memory_pressure(pressure));
         });
@@ -2833,7 +2834,7 @@ impl Engine for WebviewEngine {
     fn load_web_extension(
         &self,
         profile: ProfileId,
-        load: zephium_core::ports::engine::WebExtensionLoad,
+        load: basunanda_core::ports::engine::WebExtensionLoad,
     ) -> NativeDispatch {
         if !lock_retirement_gate(&self.retirement).profile_is_active(profile) {
             return NativeDispatch::Rejected;
@@ -2847,7 +2848,7 @@ impl Engine for WebviewEngine {
     fn unload_web_extension(
         &self,
         profile: ProfileId,
-        install: zephium_core::ids::ExtensionInstallId,
+        install: basunanda_core::ids::ExtensionInstallId,
     ) -> NativeDispatch {
         NativeDispatch::from_scheduled(self.run(move || {
             host::best_effort_with(move |host| host.unload_web_extension(profile, install));
@@ -2886,7 +2887,7 @@ impl Engine for WebviewEngine {
         &self,
         profile: ProfileId,
         request: u64,
-        reply: zephium_core::extension_data::ExtensionDataReply,
+        reply: basunanda_core::extension_data::ExtensionDataReply,
     ) -> NativeDispatch {
         NativeDispatch::from_scheduled(self.run(move || {
             host::best_effort_with(move |host| {
@@ -2899,7 +2900,7 @@ impl Engine for WebviewEngine {
     fn web_extension_data_changed(
         &self,
         profile: ProfileId,
-        change: zephium_core::extension_data::ExtensionDataChange,
+        change: basunanda_core::extension_data::ExtensionDataChange,
     ) -> NativeDispatch {
         NativeDispatch::from_scheduled(self.run(move || {
             host::best_effort_with(move |host| host.web_extension_data_changed(profile, change));
@@ -2910,7 +2911,7 @@ impl Engine for WebviewEngine {
     fn remove_web_extension(
         &self,
         profile: ProfileId,
-        load: zephium_core::ports::engine::WebExtensionLoad,
+        load: basunanda_core::ports::engine::WebExtensionLoad,
     ) -> NativeDispatch {
         NativeDispatch::from_scheduled(self.run(move || {
             host::best_effort_with(move |host| host.remove_web_extension(profile, load));
@@ -3022,13 +3023,13 @@ impl Engine for WebviewEngine {
         settlement: ExtensionBrowserRequestSettlement,
         first_url_after_reply: Option<(
             std::sync::Arc<str>,
-            zephium_core::ports::engine::NavigationRequestId,
+            basunanda_core::ports::engine::NavigationRequestId,
         )>,
     ) -> NativeDispatch {
         #[cfg(target_os = "macos")]
         {
             let page = match settlement {
-                ExtensionBrowserRequestSettlement::Applied(zephium_core::extensions::ExtensionBrowserRequestResult::ExtensionPageAuthorized { tab, .. }) => Some(tab),
+                ExtensionBrowserRequestSettlement::Applied(basunanda_core::extensions::ExtensionBrowserRequestResult::ExtensionPageAuthorized { tab, .. }) => Some(tab),
                 _ => None,
             };
             let token = page
@@ -3036,7 +3037,7 @@ impl Engine for WebviewEngine {
             if page.is_some() && token.is_none() {
                 self.run(move || {
                     let _ = host::with_extension_browser_request_terminal(move |host| {
-                        let _ = host.settle_extension_browser_request(profile, request, ExtensionBrowserRequestSettlement::Rejected(zephium_core::extensions::ExtensionBrowserRequestRejection::NativeAdmissionFailed), None, None);
+                        let _ = host.settle_extension_browser_request(profile, request, ExtensionBrowserRequestSettlement::Rejected(basunanda_core::extensions::ExtensionBrowserRequestRejection::NativeAdmissionFailed), None, None);
                     });
                 });
                 return NativeDispatch::Rejected;
@@ -3049,7 +3050,7 @@ impl Engine for WebviewEngine {
                     !lock_retirement_gate(&retirement).allows_reserved_item(id, profile, token)
                 }) {
                     ExtensionBrowserRequestSettlement::Rejected(
-                        zephium_core::extensions::ExtensionBrowserRequestRejection::InvalidContext,
+                        basunanda_core::extensions::ExtensionBrowserRequestRejection::InvalidContext,
                     )
                 } else {
                     settlement
@@ -3136,7 +3137,7 @@ impl Engine for WebviewEngine {
         &self,
         item: ItemId,
         request: u32,
-        credentials: Option<zephium_core::http_auth::HttpCredentials>,
+        credentials: Option<basunanda_core::http_auth::HttpCredentials>,
     ) -> NativeDispatch {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         {
@@ -3171,11 +3172,11 @@ impl Engine for WebviewEngine {
         }
     }
 
-    fn fullscreen_presentation(&self) -> zephium_core::ports::engine::FullscreenPresentation {
+    fn fullscreen_presentation(&self) -> basunanda_core::ports::engine::FullscreenPresentation {
         if cfg!(target_os = "windows") {
-            zephium_core::ports::engine::FullscreenPresentation::FillHostWindow
+            basunanda_core::ports::engine::FullscreenPresentation::FillHostWindow
         } else {
-            zephium_core::ports::engine::FullscreenPresentation::OwnWindow
+            basunanda_core::ports::engine::FullscreenPresentation::OwnWindow
         }
     }
 
@@ -3213,7 +3214,7 @@ impl Engine for WebviewEngine {
     fn stop_media_capture(
         &self,
         id: ItemId,
-        navigation: zephium_core::ports::engine::NavigationPresentationId,
+        navigation: basunanda_core::ports::engine::NavigationPresentationId,
     ) -> NativeDispatch {
         #[cfg(target_os = "macos")]
         {
@@ -3457,7 +3458,7 @@ impl Engine for WebviewEngine {
     fn set_drop_indicator(
         &self,
         window: WindowId,
-        preview: Option<zephium_core::ports::engine::DropPreview>,
+        preview: Option<basunanda_core::ports::engine::DropPreview>,
     ) -> NativeDispatch {
         let queued_retirement = self.retirement.clone();
         let queued_delivery = self.event_delivery.clone();
@@ -3573,9 +3574,9 @@ impl Engine for WebviewEngine {
     fn media_action(
         &self,
         id: ItemId,
-        action: zephium_core::ports::engine::MediaAction,
+        action: basunanda_core::ports::engine::MediaAction,
     ) -> NativeDispatch {
-        if matches!(action, zephium_core::ports::engine::MediaAction::Seek(seconds) if !seconds.is_finite() || seconds < 0.0)
+        if matches!(action, basunanda_core::ports::engine::MediaAction::Seek(seconds) if !seconds.is_finite() || seconds < 0.0)
         {
             return NativeDispatch::Rejected;
         }
@@ -3593,11 +3594,11 @@ impl Engine for WebviewEngine {
     fn find(
         &self,
         id: ItemId,
-        request: Option<zephium_core::ports::engine::FindRequest>,
+        request: Option<basunanda_core::ports::engine::FindRequest>,
     ) -> NativeDispatch {
         if request.as_ref().is_some_and(|request| {
             request.query.is_empty()
-                || request.query.len() > zephium_core::ports::engine::MAX_FIND_QUERY_BYTES
+                || request.query.len() > basunanda_core::ports::engine::MAX_FIND_QUERY_BYTES
         }) {
             return NativeDispatch::Rejected;
         }
@@ -3608,7 +3609,7 @@ impl Engine for WebviewEngine {
         NativeDispatch::Unsupported
     }
 
-    fn show_store_button(&self, id: ItemId, button: zephium_core::ports::engine::StoreButton) {
+    fn show_store_button(&self, id: ItemId, button: basunanda_core::ports::engine::StoreButton) {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         let _ = self.run_for_active_item(id, move |h| h.show_store_button(id, button));
         #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -3651,7 +3652,7 @@ impl Engine for WebviewEngine {
     }
 
     fn rasterize_favicon(&self, id: ItemId, url: &str) -> NativeDispatch {
-        if url.len() > zephium_core::icon::MAX_CANDIDATE_URL_BYTES {
+        if url.len() > basunanda_core::icon::MAX_CANDIDATE_URL_BYTES {
             return NativeDispatch::Rejected;
         }
         let url = url.to_owned();
@@ -3818,7 +3819,7 @@ impl Engine for WebviewEngine {
     }
 
     fn open_external_app(&self, url: &str) -> NativeDispatch {
-        if zephium_core::navigation::external_app_link(url).is_none() {
+        if basunanda_core::navigation::external_app_link(url).is_none() {
             return NativeDispatch::Rejected;
         }
         let url = url.to_owned();
@@ -3877,7 +3878,7 @@ impl Engine for WebviewEngine {
         NativeDispatch::from_scheduled(dispatched)
     }
 
-    fn set_proxy(&self, proxy: Option<zephium_core::proxy::ProxyServer>) {
+    fn set_proxy(&self, proxy: Option<basunanda_core::proxy::ProxyServer>) {
         network::set(proxy);
     }
 
@@ -4105,7 +4106,7 @@ pub fn run_macos_anonymous_work_session_probe() -> Result<(), &'static str> {
 #[cfg(all(target_os = "windows", feature = "native-agentic-semantic-probe"))]
 #[doc(hidden)]
 pub fn run_windows_work_application_with_input_probe(
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     input: MacosWorkProbeInput,
     timeout: std::time::Duration,
     events: impl Fn(EngineEvent) + Send + Sync + 'static,
@@ -4130,7 +4131,7 @@ pub fn run_windows_cookie_persistence_control() -> Result<(), &'static str> {
 #[doc(hidden)]
 pub fn run_windows_semantic_action_guard_probe(
     request_id: u64,
-) -> Result<[bool; 5], zephium_agentic::WindowsSemanticProbeFailure> {
+) -> Result<[bool; 5], basunanda_agentic::WindowsSemanticProbeFailure> {
     platform::windows::run_semantic_action_guard_probe(request_id)
 }
 
@@ -4271,7 +4272,7 @@ mod tests {
         let id = ItemId::from(901);
         let request = ExtensionBrowserRequestId::new(1).unwrap();
         let settlement = ExtensionBrowserRequestSettlement::Applied(
-            zephium_core::extensions::ExtensionBrowserRequestResult::ExtensionPageAuthorized {
+            basunanda_core::extensions::ExtensionBrowserRequestResult::ExtensionPageAuthorized {
                 tab: id,
                 window: 1,
             },
@@ -4371,7 +4372,7 @@ mod tests {
         let gate = Arc::new(UserContentDispatchGate::default());
         let generation = UserContentGeneration::new(1).unwrap();
 
-        for value in 1..=zephium_core::session::MAX_SESSION_PROFILES as u128 {
+        for value in 1..=basunanda_core::session::MAX_SESSION_PROFILES as u128 {
             let mut permit = gate
                 .reserve(ContentScope::Profile(ProfileId::from(value)), generation, 1)
                 .unwrap();
@@ -4742,7 +4743,7 @@ mod tests {
         assert_eq!(
             engine.find(
                 id,
-                Some(zephium_core::ports::engine::FindRequest {
+                Some(basunanda_core::ports::engine::FindRequest {
                     query: "secret".into(),
                     forward: true,
                 })
@@ -4780,13 +4781,13 @@ mod tests {
             ),
             NativeDispatch::Rejected
         );
-        let rules = zephium_core::blocker::ContentRules::allow_all(
-            zephium_core::blocker::ContentRuleDigest::from_bytes([0; 32]),
+        let rules = basunanda_core::blocker::ContentRules::allow_all(
+            basunanda_core::blocker::ContentRuleDigest::from_bytes([0; 32]),
         );
         assert_eq!(
             engine.install_content_rules(
                 profile,
-                zephium_core::blocker::ContentPolicyGeneration::new(1).unwrap(),
+                basunanda_core::blocker::ContentPolicyGeneration::new(1).unwrap(),
                 rules,
             ),
             NativeDispatch::Rejected
@@ -4875,7 +4876,7 @@ mod tests {
         sink(EngineEventIngress::for_item(
             EngineEvent::NativeActionFailed {
                 id: failed,
-                action: zephium_core::ports::engine::NativeAction::Reload,
+                action: basunanda_core::ports::engine::NativeAction::Reload,
             },
             failed_token.clone(),
         ));
@@ -4987,7 +4988,7 @@ mod tests {
                 EngineEvent::ContentRulesSettled {
                     profile,
                     requested: generation,
-                    settlement: zephium_core::ports::engine::ContentRuleSettlement::Applied {
+                    settlement: basunanda_core::ports::engine::ContentRuleSettlement::Applied {
                         generation,
                     },
                 },
@@ -5105,7 +5106,7 @@ mod tests {
             },
             EngineEvent::NativeActionFailed {
                 id,
-                action: zephium_core::ports::engine::NativeAction::GoBack,
+                action: basunanda_core::ports::engine::NativeAction::GoBack,
             },
             EngineEvent::LoadingChanged { id, loading: true },
             EngineEvent::ContentProtectionChanged {
@@ -5116,7 +5117,7 @@ mod tests {
             EngineEvent::FaviconPixels {
                 id,
                 page_url: "https://late.invalid".into(),
-                rgba: vec![0; zephium_core::icon::RGBA32_BYTES],
+                rgba: vec![0; basunanda_core::icon::RGBA32_BYTES],
             },
             EngineEvent::FaviconRasterFailed {
                 id,
@@ -5162,15 +5163,15 @@ mod tests {
             EngineEvent::PermissionRequested {
                 id,
                 profile,
-                navigation: zephium_core::ports::engine::NavigationPresentationId::from_raw(1),
-                request: zephium_core::permissions::PagePermissionRequest {
-                    id: zephium_core::permissions::PagePermissionRequestId::new(1).unwrap(),
-                    origin: zephium_core::permissions::PageOrigin::parse_exact(
+                navigation: basunanda_core::ports::engine::NavigationPresentationId::from_raw(1),
+                request: basunanda_core::permissions::PagePermissionRequest {
+                    id: basunanda_core::permissions::PagePermissionRequestId::new(1).unwrap(),
+                    origin: basunanda_core::permissions::PageOrigin::parse_exact(
                         "https://late.invalid",
                     )
                     .unwrap(),
-                    kind: zephium_core::permissions::PagePermissionRequestKind::Single(
-                        zephium_core::ports::engine::PermissionKind::Camera,
+                    kind: basunanda_core::permissions::PagePermissionRequestKind::Single(
+                        basunanda_core::ports::engine::PermissionKind::Camera,
                     ),
                     blocked_by_system: false,
                 },
@@ -5677,7 +5678,7 @@ mod tests {
             ErasureAdmission::Admitted(_)
         ));
 
-        for value in 1..zephium_core::session::MAX_SESSION_PROFILES {
+        for value in 1..basunanda_core::session::MAX_SESSION_PROFILES {
             assert!(matches!(
                 gate.admit_erasure_attempt(ProfileId::from(value as u128 + 10_000)),
                 ErasureAdmission::Admitted(_)
@@ -5685,7 +5686,7 @@ mod tests {
         }
         assert_eq!(
             gate.erasure_attempts.len(),
-            zephium_core::session::MAX_SESSION_PROFILES
+            basunanda_core::session::MAX_SESSION_PROFILES
         );
         assert!(matches!(
             gate.admit_erasure_attempt(ProfileId::from(99_999)),
@@ -5694,7 +5695,7 @@ mod tests {
         assert!(gate.retire_all_profiles);
         assert_eq!(
             gate.erasure_attempts.len(),
-            zephium_core::session::MAX_SESSION_PROFILES
+            basunanda_core::session::MAX_SESSION_PROFILES
         );
     }
 }

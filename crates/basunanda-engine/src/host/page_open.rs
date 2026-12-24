@@ -2,6 +2,9 @@
 //! request/configuration; shell owns the logical tab and never replays its URL.
 use super::{construction::NativeViewPurpose, permits::EventPermit, EngineHost};
 use crate::navigation_epoch::NavigationActivity;
+use basunanda_core::geometry::Rect;
+use basunanda_core::ids::ItemId;
+use basunanda_core::ports::engine::EngineEvent;
 #[cfg(target_os = "macos")]
 use objc2::DefinedClass as _;
 #[cfg(target_os = "macos")]
@@ -12,9 +15,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
 use wry::{NewWindowFeatures, NewWindowResponse};
-use zephium_core::geometry::Rect;
-use zephium_core::ids::ItemId;
-use zephium_core::ports::engine::EngineEvent;
 
 #[cfg(target_os = "windows")]
 mod windows_save;
@@ -418,7 +418,7 @@ fn windows_menu_target_address(
     let mut has_link = windows::core::BOOL::default();
     if unsafe { target.HasLinkUri(&mut has_link) }.is_ok() && has_link.as_bool() {
         let url = read(&|value| unsafe { target.LinkUri(value) })?;
-        return zephium_core::navigation::is_allowed(&url::Url::parse(&url).ok()?)
+        return basunanda_core::navigation::is_allowed(&url::Url::parse(&url).ok()?)
             .then_some((url, false));
     }
     let mut kind = Default::default();
@@ -432,7 +432,7 @@ fn windows_menu_target_address(
         return None;
     }
     let url = read(&|value| unsafe { target.SourceUri(value) })?;
-    zephium_core::navigation::is_allowed(&url::Url::parse(&url).ok()?).then_some((url, true))
+    basunanda_core::navigation::is_allowed(&url::Url::parse(&url).ok()?).then_some((url, true))
 }
 
 /// Puts "Open link in new tab" and "Open link in background tab" (or the
@@ -584,7 +584,7 @@ struct BlockElementMenuIvars {
 objc2::define_class!(
     #[unsafe(super(objc2::runtime::NSObject))]
     #[thread_kind = objc2::MainThreadOnly]
-    #[name = "ZephiumBlockElementMenuTarget"]
+    #[name = "BasunandaBlockElementMenuTarget"]
     #[ivars = BlockElementMenuIvars]
     struct BlockElementMenuTarget;
 

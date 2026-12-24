@@ -185,7 +185,7 @@ impl WorkNativeResource {
     pub(crate) fn finish_human_continue(
         &mut self,
         task: WorkLifecycleTask,
-        document: zephium_agentic::ContextNavigationTarget,
+        document: basunanda_agentic::ContextNavigationTarget,
     ) {
         #[cfg(target_os = "windows")]
         if let Some(view) = self.view.as_ref() {
@@ -438,7 +438,7 @@ mod wall_survey_wire_tests {
 impl EngineHost {
     pub(crate) fn navigate_human_fixture(
         &mut self,
-        resource: &zephium_agentic::WorkBrowserResourceJoin,
+        resource: &basunanda_agentic::WorkBrowserResourceJoin,
     ) -> bool {
         let Some(resource) = self
             .work_resources

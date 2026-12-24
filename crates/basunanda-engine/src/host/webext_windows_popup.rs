@@ -1,4 +1,5 @@
 //! Owned, non-resizable extension popover. Coordinates at this boundary are physical.
+use basunanda_core::geometry::Rect;
 use raw_window_handle::{
     HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle,
 };
@@ -17,7 +18,6 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
-use zephium_core::geometry::Rect;
 
 pub(super) const BACKGROUND_DARK: (u8, u8, u8, u8) = (26, 26, 29, 255);
 pub(super) const BACKGROUND_LIGHT: (u8, u8, u8, u8) = (255, 255, 255, 255);
@@ -58,7 +58,7 @@ impl PopupWindow {
                 lpfnWndProc: Some(window_proc),
                 hInstance: module.into(),
                 hbrBackground: HBRUSH(GetStockObject(BLACK_BRUSH).0),
-                lpszClassName: w!("ZephiumExtensionPopup"),
+                lpszClassName: w!("BasunandaExtensionPopup"),
                 ..Default::default()
             };
             RegisterClassW(&class);
@@ -81,7 +81,7 @@ impl PopupWindow {
             let hwnd = CreateWindowExW(
                 WS_EX_TOOLWINDOW,
                 class.lpszClassName,
-                w!("Extension — Zephium"),
+                w!("Extension — Basunanda"),
                 WS_POPUP | WS_THICKFRAME,
                 top.x,
                 top.y,

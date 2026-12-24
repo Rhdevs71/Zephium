@@ -8,7 +8,7 @@
 //!
 //! This module is deliberately a separate identity island. An owned context
 //! never enters ordinary tab, session, stage, or extension registries. The
-//! shell-facing port carries only the closed `zephium-agentic` vocabulary;
+//! shell-facing port carries only the closed `basunanda-agentic` vocabulary;
 //! this owner retains every native and profile obligation until exact close
 //! or process shutdown.
 
@@ -25,13 +25,13 @@ use std::sync::Arc;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use std::time::{Duration, Instant};
 
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextNativeEvent, ContextNativeResourceCounts, ContextNativeResourceSnapshot,
     ContextPortFailure, SemanticOrigin,
 };
 
 #[cfg(target_os = "windows")]
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextCancellationSettlement, ContextCapabilities, ContextConstructionProof,
     ContextConstructionRequest, ContextConstructionSettlement, ContextConstructionSource,
     ContextCookieTransferDirection, ContextCookieTransferFailure, ContextCookieTransferId,
@@ -43,7 +43,7 @@ use zephium_agentic::{
     MAX_LIVE_CONTEXTS, MAX_PENDING_COOKIE_TRANSFERS,
 };
 #[cfg(target_os = "macos")]
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextCancellationSettlement, ContextCapabilities, ContextConstructionProof,
     ContextConstructionRequest, ContextConstructionSettlement, ContextConstructionSource,
     ContextId, ContextJoin, ContextNativeRequest, ContextNavigationRedirectPolicy,
@@ -56,7 +56,7 @@ use zephium_agentic::{
     SemanticSnapshotGeneration, MAX_LIVE_CONTEXTS,
 };
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-use zephium_core::ports::engine::Partition;
+use basunanda_core::ports::engine::Partition;
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 use super::profiles::bind_profile_persistence_class;
@@ -276,7 +276,7 @@ impl AgentOwnedContext {
         }
     }
 
-    pub(super) fn profile(&self) -> zephium_core::ids::ProfileId {
+    pub(super) fn profile(&self) -> basunanda_core::ids::ProfileId {
         self.join.identity().profile()
     }
 
@@ -487,7 +487,7 @@ struct AgentPendingSuspend {
 pub(super) struct AgentPendingCookieTransfer {
     id: ContextCookieTransferId,
     destination: ContextId,
-    destination_profile: zephium_core::ids::ProfileId,
+    destination_profile: basunanda_core::ids::ProfileId,
     watchdog: crate::platform::imp::ContentPolicyTimeout,
     transfer: crate::platform::imp::WindowsAgentCookieTransfer,
     task: AgentContextTask,
@@ -600,7 +600,7 @@ pub(super) struct AgentOwnedContext {
     content_policy_registration: Option<crate::platform::imp::ContentPolicyRegistration>,
     event_emitter: crate::agent_context_port::AgentContextCallbackGuard,
     view: crate::platform::imp::AgentOwnedView,
-    cleanup_profile: zephium_core::ids::ProfileId,
+    cleanup_profile: basunanda_core::ids::ProfileId,
     native_close_attempted: bool,
     native_terminal_failure: Arc<dyn Fn(&'static str) + Send + Sync>,
     native_resource: Option<NativeResourceLease>,
@@ -652,7 +652,7 @@ impl AgentOwnedContext {
         }
     }
 
-    pub(super) fn profile(&self) -> zephium_core::ids::ProfileId {
+    pub(super) fn profile(&self) -> basunanda_core::ids::ProfileId {
         self.join.identity().profile()
     }
 
@@ -1283,7 +1283,7 @@ impl EngineHost {
     fn settle_agent_context_audit(
         &mut self,
         task: AgentContextTask,
-        _audit: zephium_agentic::ContextResourceAuditId,
+        _audit: basunanda_agentic::ContextResourceAuditId,
     ) {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         let binding_count = u8::try_from(self.agent_contexts.len()).ok();
@@ -1525,7 +1525,7 @@ impl EngineHost {
         if self.agent_contexts.len() + self.work_resources.len() >= MAX_LIVE_CONTEXTS
             || (!self.work_resources.is_empty()
                 && self.agent_contexts.len() + self.work_execution_reservations()
-                    >= zephium_agentic::MAX_EXECUTING_CONTEXTS)
+                    >= basunanda_agentic::MAX_EXECUTING_CONTEXTS)
         {
             return Err(ContextPortFailure::ResourceExhausted);
         }
@@ -1633,7 +1633,7 @@ impl EngineHost {
         let content_policy_registration =
             crate::platform::imp::install_content_policy_on_view(view.view(), &content_policy)
                 .map_err(|failure| {
-                    if failure == zephium_core::blocker::ContentRuleApplyFailure::NativeCleanup {
+                    if failure == basunanda_core::blocker::ContentRuleApplyFailure::NativeCleanup {
                         self.fail_content_policy_retirement();
                     }
                     ContextPortFailure::NativeRefused
@@ -1719,7 +1719,7 @@ impl EngineHost {
             Some(binding)
                 if !binding
                     .capabilities
-                    .contains(zephium_agentic::ContextCapability::Observe) =>
+                    .contains(basunanda_agentic::ContextCapability::Observe) =>
             {
                 Some(SemanticRuntimePortFailure::Unsupported)
             }
@@ -1874,7 +1874,7 @@ impl EngineHost {
             task.refuse(SemanticActionNativeFailure::TimedOut);
             return;
         }
-        if !zephium_agentic::AGENT_BROWSER_SNAPSHOT_ACTION_KINDS.contains(&request.kind()) {
+        if !basunanda_agentic::AGENT_BROWSER_SNAPSHOT_ACTION_KINDS.contains(&request.kind()) {
             task.refuse(SemanticActionNativeFailure::UnsupportedInteraction);
             return;
         }
@@ -1932,7 +1932,7 @@ impl EngineHost {
             Some(binding)
                 if !binding
                     .capabilities
-                    .contains(zephium_agentic::ContextCapability::Act) =>
+                    .contains(basunanda_agentic::ContextCapability::Act) =>
             {
                 Some(SemanticActionNativeFailure::UnsupportedInteraction)
             }
@@ -2004,7 +2004,7 @@ impl EngineHost {
     fn timeout_owned_agent_action(
         &mut self,
         id: ContextId,
-        attempt: zephium_agentic::SemanticActionAttemptId,
+        attempt: basunanda_agentic::SemanticActionAttemptId,
     ) {
         let matched = self
             .agent_contexts
@@ -2105,7 +2105,7 @@ impl EngineHost {
             Some(binding)
                 if !binding
                     .capabilities
-                    .contains(zephium_agentic::ContextCapability::Observe) =>
+                    .contains(basunanda_agentic::ContextCapability::Observe) =>
             {
                 Some(SemanticScreenshotNativeFailure::Unsupported)
             }
@@ -2263,7 +2263,7 @@ impl EngineHost {
         task: AgentContextTask,
         request: ContextNavigationRequest,
     ) {
-        if request.document_policy() != zephium_agentic::WorkBrowserDocumentPolicy::Exact {
+        if request.document_policy() != basunanda_agentic::WorkBrowserDocumentPolicy::Exact {
             task.refuse(ContextPortFailure::Unsupported);
             return;
         }
@@ -2293,7 +2293,7 @@ impl EngineHost {
             Some(binding)
                 if !binding
                     .capabilities
-                    .contains(zephium_agentic::ContextCapability::Navigate) =>
+                    .contains(basunanda_agentic::ContextCapability::Navigate) =>
             {
                 Some(ContextPortFailure::Unsupported)
             }
@@ -2429,7 +2429,7 @@ impl EngineHost {
             Some(binding)
                 if !binding
                     .capabilities
-                    .contains(zephium_agentic::ContextCapability::Recover) =>
+                    .contains(basunanda_agentic::ContextCapability::Recover) =>
             {
                 Some(ContextPortFailure::Unsupported)
             }
@@ -3030,7 +3030,7 @@ impl EngineHost {
     fn complete_agent_construction(
         &mut self,
         task: AgentContextTask,
-        operation: zephium_agentic::ContextOperationJoin,
+        operation: basunanda_agentic::ContextOperationJoin,
         outcome: Result<ContextConstructionProof, ContextPortFailure>,
     ) {
         match ContextConstructionSettlement::try_new(operation, outcome) {
@@ -3084,7 +3084,7 @@ impl EngineHost {
     #[cfg(target_os = "macos")]
     pub(super) fn has_agent_context_for_profile(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
     ) -> bool {
         self.agent_contexts
             .values()
@@ -3335,7 +3335,7 @@ impl EngineHost {
             Ok(registration) => registration,
             Err(failure) => {
                 self.close_unpublished_windows_agent_view(profile, &mut view, &mut native_resource);
-                if failure == zephium_core::blocker::ContentRuleApplyFailure::NativeCleanup {
+                if failure == basunanda_core::blocker::ContentRuleApplyFailure::NativeCleanup {
                     self.fail_content_policy_retirement();
                 }
                 return Err(ContextPortFailure::NativeRefused);
@@ -3466,7 +3466,7 @@ impl EngineHost {
                     && binding.profile_lease == request.destination_profile_lease()
                     && binding
                         .capabilities
-                        .contains(zephium_agentic::ContextCapability::ImportCookies)
+                        .contains(basunanda_agentic::ContextCapability::ImportCookies)
                     && binding.committed_target.is_none()
                     && binding.pending_navigation.is_none()
                     && binding.pending_recovery.is_none()
@@ -3749,7 +3749,7 @@ impl EngineHost {
 
     fn close_unpublished_windows_agent_view(
         &mut self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         view: &mut crate::platform::imp::AgentOwnedView,
         native_resource: &mut Option<NativeResourceLease>,
     ) -> bool {
@@ -3779,7 +3779,7 @@ impl EngineHost {
         task: AgentContextTask,
         request: ContextNavigationRequest,
     ) {
-        if request.document_policy() != zephium_agentic::WorkBrowserDocumentPolicy::Exact {
+        if request.document_policy() != basunanda_agentic::WorkBrowserDocumentPolicy::Exact {
             task.refuse(ContextPortFailure::Unsupported);
             return;
         }
@@ -3816,7 +3816,7 @@ impl EngineHost {
             Some(binding)
                 if !binding
                     .capabilities
-                    .contains(zephium_agentic::ContextCapability::Navigate) =>
+                    .contains(basunanda_agentic::ContextCapability::Navigate) =>
             {
                 Some(ContextPortFailure::Unsupported)
             }
@@ -3949,7 +3949,7 @@ impl EngineHost {
             Some(binding)
                 if !binding
                     .capabilities
-                    .contains(zephium_agentic::ContextCapability::Recover) =>
+                    .contains(basunanda_agentic::ContextCapability::Recover) =>
             {
                 Some(ContextPortFailure::Unsupported)
             }
@@ -4062,7 +4062,7 @@ impl EngineHost {
             Some(binding)
                 if !binding
                     .capabilities
-                    .contains(zephium_agentic::ContextCapability::Suspend) =>
+                    .contains(basunanda_agentic::ContextCapability::Suspend) =>
             {
                 Some(ContextPortFailure::Unsupported)
             }
@@ -4359,7 +4359,7 @@ impl EngineHost {
             Some(binding)
                 if !binding
                     .capabilities
-                    .contains(zephium_agentic::ContextCapability::Suspend) =>
+                    .contains(basunanda_agentic::ContextCapability::Suspend) =>
             {
                 Some(ContextPortFailure::Unsupported)
             }
@@ -4996,7 +4996,7 @@ impl EngineHost {
 
     pub(super) fn has_agent_context_for_profile(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
     ) -> bool {
         self.has_windows_agent_view_or_transfer_for_profile(profile)
             || self
@@ -5007,7 +5007,7 @@ impl EngineHost {
 
     pub(super) fn has_windows_agent_view_or_transfer_for_profile(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
     ) -> bool {
         self.agent_contexts
             .values()
@@ -5253,30 +5253,30 @@ fn same_or_full_successor(prior: ContextJoin, current: ContextJoin) -> bool {
 mod tests {
     #[cfg(target_os = "macos")]
     fn owned_context() -> (
-        zephium_agentic::ContextRegistry,
-        zephium_agentic::ContextId,
-        zephium_agentic::ContextOperationJoin,
+        basunanda_agentic::ContextRegistry,
+        basunanda_agentic::ContextId,
+        basunanda_agentic::ContextOperationJoin,
     ) {
-        let identity = zephium_agentic::ContextIdentity::new(
-            zephium_agentic::ContextId::generate(),
-            zephium_agentic::ContextRunId::generate(),
-            zephium_core::ids::ProfileId::from(3),
-            zephium_agentic::ContextKind::Owned,
+        let identity = basunanda_agentic::ContextIdentity::new(
+            basunanda_agentic::ContextId::generate(),
+            basunanda_agentic::ContextRunId::generate(),
+            basunanda_core::ids::ProfileId::from(3),
+            basunanda_agentic::ContextKind::Owned,
         );
-        let capabilities = zephium_agentic::ContextCapabilities::try_new(
-            zephium_agentic::ContextKind::Owned,
+        let capabilities = basunanda_agentic::ContextCapabilities::try_new(
+            basunanda_agentic::ContextKind::Owned,
             &[
-                zephium_agentic::ContextCapability::Navigate,
-                zephium_agentic::ContextCapability::Recover,
+                basunanda_agentic::ContextCapability::Navigate,
+                basunanda_agentic::ContextCapability::Recover,
             ],
         )
         .expect("capabilities");
-        let mut registry = zephium_agentic::ContextRegistry::new();
+        let mut registry = basunanda_agentic::ContextRegistry::new();
         registry.reserve(identity, capabilities).expect("reserve");
         let construction = registry
             .begin_context(
                 identity.id(),
-                zephium_agentic::ContextOperationId::new(1).expect("operation"),
+                basunanda_agentic::ContextOperationId::new(1).expect("operation"),
             )
             .expect("context");
         (registry, identity.id(), construction)
@@ -5413,7 +5413,7 @@ mod tests {
             .settle_construction(
                 id,
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("construction");
         let prior = ready.join(id).expect("join");
@@ -5424,7 +5424,7 @@ mod tests {
         let close = ready
             .begin_close(
                 id,
-                zephium_agentic::ContextOperationId::new(2).expect("operation"),
+                basunanda_agentic::ContextOperationId::new(2).expect("operation"),
             )
             .expect("close");
         assert!(super::full_successor(cancelled, close.context()));
@@ -5434,14 +5434,14 @@ mod tests {
             .settle_construction(
                 id,
                 construction,
-                zephium_agentic::ContextSettlement::Refused,
+                basunanda_agentic::ContextSettlement::Refused,
             )
             .expect("refused construction");
         let prior = faulted.join(id).expect("join");
         let close = faulted
             .begin_close(
                 id,
-                zephium_agentic::ContextOperationId::new(3).expect("operation"),
+                basunanda_agentic::ContextOperationId::new(3).expect("operation"),
             )
             .expect("fault cleanup");
         assert_eq!(prior, close.context());
@@ -5457,14 +5457,14 @@ mod tests {
             .settle_construction(
                 id,
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("construction");
         let prior = registry.join(id).expect("join");
         let navigation = registry
             .begin_navigation(
                 id,
-                zephium_agentic::ContextOperationId::new(7).expect("operation"),
+                basunanda_agentic::ContextOperationId::new(7).expect("operation"),
             )
             .expect("navigation");
         assert!(super::navigation_successor(prior, navigation.context()));
@@ -5485,7 +5485,7 @@ mod tests {
             .settle_construction(
                 id,
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("construction");
         let prior = registry.join(id).expect("join");
@@ -5500,7 +5500,7 @@ mod tests {
         let navigation = registry
             .begin_navigation(
                 id,
-                zephium_agentic::ContextOperationId::new(8).expect("operation"),
+                basunanda_agentic::ContextOperationId::new(8).expect("operation"),
             )
             .expect("navigation");
         assert!(super::replacement_rejoin_matches(
@@ -5519,7 +5519,7 @@ mod tests {
             .settle_construction(
                 id,
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("construction");
         let prior = registry.join(id).expect("join");
@@ -5542,17 +5542,17 @@ mod tests {
     #[test]
     fn page_location_replacement_is_limited_to_the_committed_origin() {
         let prior =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test:8443/start")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test:8443/start")
                 .expect("prior");
-        let same = zephium_agentic::ContextNavigationTarget::parse(
+        let same = basunanda_agentic::ContextNavigationTarget::parse(
             "https://example.test:8443/history?step=2#done",
         )
         .expect("same origin");
         let port_change =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test:9443/history")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test:9443/history")
                 .expect("different port");
         let scheme_change =
-            zephium_agentic::ContextNavigationTarget::parse("http://example.test:8443/history")
+            basunanda_agentic::ContextNavigationTarget::parse("http://example.test:8443/history")
                 .expect("different scheme");
         assert!(super::navigation_targets_share_origin(&prior, &same));
         assert!(!super::navigation_targets_share_origin(
@@ -5573,7 +5573,7 @@ mod tests {
             .settle_construction(
                 id,
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("construction");
         let prior = registry.join(id).expect("join");
@@ -5584,7 +5584,7 @@ mod tests {
         let close = registry
             .begin_close(
                 id,
-                zephium_agentic::ContextOperationId::new(9).expect("operation"),
+                basunanda_agentic::ContextOperationId::new(9).expect("operation"),
             )
             .expect("close after loss");
         assert!(super::double_full_successor(prior, close.context()));
@@ -5599,7 +5599,7 @@ mod tests {
             .settle_construction(
                 id,
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("construction");
         let prior = registry.join(id).expect("join");
@@ -5607,7 +5607,7 @@ mod tests {
         let recovery = registry
             .begin_recovery(
                 id,
-                zephium_agentic::ContextOperationId::new(10).expect("operation"),
+                basunanda_agentic::ContextOperationId::new(10).expect("operation"),
             )
             .expect("recovery");
         assert!(super::full_successor(prior, lost));

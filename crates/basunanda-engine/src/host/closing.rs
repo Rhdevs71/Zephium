@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use zephium_core::ids::ProfileId;
+use basunanda_core::ids::ProfileId;
 
 use super::EngineHost;
 

@@ -10,13 +10,13 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
+use basunanda_core::permissions::PageOrigin;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSModalResponse, NSModalResponseOK, NSOpenPanel, NSWindow};
 use objc2_foundation::{MainThreadMarker, NSString};
 use objc2_web_kit::WKWebView;
 use wry::{FileUploadRequest, FileUploadResponder};
-use zephium_core::permissions::PageOrigin;
 
 use super::permits::EventPermit;
 use crate::navigation_epoch::{NavigationActivity, NavigationEpoch, NavigationEpochTracker};

@@ -2,13 +2,13 @@
 use super::permits::{navigation_callback_matches, EventPermit};
 use super::{try_with, EngineHost};
 use crate::navigation_epoch::{NavigationEpoch, NavigationEpochTracker};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
-use zephium_core::blocker::{
+use basunanda_core::blocker::{
     BlockerSite, ElementPickerCompletion, ElementPickerRequest, ElementPickerResult,
     ElementSelection,
 };
-use zephium_core::ids::{ItemId, ProfileId};
+use basunanda_core::ids::{ItemId, ProfileId};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 static IN_FLIGHT: AtomicUsize = AtomicUsize::new(0);
 pub(super) struct PickerSession {
@@ -90,7 +90,7 @@ impl EngineHost {
                 ) {
                     let args = serde_json::json!([token, old.url]);
                     let _ = view.evaluate_script(&format!(
-                        "((p)=>globalThis.__zephium_content_style_v1__?.stopPicker(...p))({args})"
+                        "((p)=>globalThis.__basunanda_content_style_v1__?.stopPicker(...p))({args})"
                     ));
                 }
             }
@@ -134,7 +134,7 @@ impl EngineHost {
         let hex = format!("{:016x}", session.session);
         let script = if matches!(request, ElementPickerRequest::Start) {
             format!(
-                "globalThis.__zephium_content_style_v1__?.beginEncoded({})",
+                "globalThis.__basunanda_content_style_v1__?.beginEncoded({})",
                 serde_json::json!(hex)
             )
         } else {
@@ -149,13 +149,13 @@ impl EngineHost {
             let args = serde_json::json!([token, session.url, hex]);
             match request {
                 ElementPickerRequest::Read { .. } => format!(
-                    "((p)=>globalThis.__zephium_content_style_v1__?.pickerEncoded(...p))({args})"
+                    "((p)=>globalThis.__basunanda_content_style_v1__?.pickerEncoded(...p))({args})"
                 ),
                 ElementPickerRequest::Preview { enabled, .. } => format!(
-                    "((p)=>{{const a=globalThis.__zephium_content_style_v1__;return a?.preview(...p,{enabled})?a.pickerEncoded(...p):null;}})({args})"
+                    "((p)=>{{const a=globalThis.__basunanda_content_style_v1__;return a?.preview(...p,{enabled})?a.pickerEncoded(...p):null;}})({args})"
                 ),
                 ElementPickerRequest::Stop { .. } => format!(
-                    "((p)=>{{const a=globalThis.__zephium_content_style_v1__;return a?.stopPicker(p[0],p[1])?a.pickerEncoded(...p):null;}})({args})"
+                    "((p)=>{{const a=globalThis.__basunanda_content_style_v1__;return a?.stopPicker(p[0],p[1])?a.pickerEncoded(...p):null;}})({args})"
                 ),
                 ElementPickerRequest::Start => unreachable!(),
             }

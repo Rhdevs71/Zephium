@@ -8,7 +8,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use zephium_core::ids::ItemId;
+use basunanda_core::ids::ItemId;
 
 /// An sRGB colour.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -334,9 +334,9 @@ pub enum PageActFailure {
 pub struct PageRead {
     id: u64,
     epoch: u64,
-    observation: zephium_agentic::SemanticObservation,
-    frame: zephium_agentic::SemanticFrameJoin,
-    references: Vec<(u16, zephium_agentic::SemanticReferenceId)>,
+    observation: basunanda_agentic::SemanticObservation,
+    frame: basunanda_agentic::SemanticFrameJoin,
+    references: Vec<(u16, basunanda_agentic::SemanticReferenceId)>,
 }
 
 impl PageRead {
@@ -351,17 +351,17 @@ impl PageRead {
     }
 
     /// The observation the passages came from.
-    pub fn observation(&self) -> &zephium_agentic::SemanticObservation {
+    pub fn observation(&self) -> &basunanda_agentic::SemanticObservation {
         &self.observation
     }
 
     /// Its main frame's authority.
-    pub fn frame(&self) -> &zephium_agentic::SemanticFrameJoin {
+    pub fn frame(&self) -> &basunanda_agentic::SemanticFrameJoin {
         &self.frame
     }
 
     /// The observed node behind passage `rN`.
-    pub fn reference(&self, passage: u16) -> Option<zephium_agentic::SemanticReferenceId> {
+    pub fn reference(&self, passage: u16) -> Option<basunanda_agentic::SemanticReferenceId> {
         self.references
             .iter()
             .find(|(id, _)| *id == passage)
@@ -414,7 +414,7 @@ pub(crate) mod read {
     //! policy: public content only, the standard budget, verbatim only when
     //! exact, and never a password's value.
 
-    use zephium_agentic::{
+    use basunanda_agentic::{
         read_semantic_observation, ContextCapabilities, ContextCapability, ContextId,
         ContextIdentity, ContextJoin, ContextKind, ContextOperationId, ContextRegistry,
         ContextRunId, ContextSettlement, FrameId, SemanticCaptureInstant, SemanticFrameJoin,
@@ -483,7 +483,7 @@ pub(crate) mod read {
             context,
             SemanticObservationBudget::WHOLE_PAGE,
         );
-        let invocation = zephium_agentic::encode_semantic_runtime_invocation(
+        let invocation = basunanda_agentic::encode_semantic_runtime_invocation(
             &request,
             frame.clone(),
             SemanticInvocationId::new(sequence)?,
@@ -491,9 +491,9 @@ pub(crate) mod read {
             SemanticRuntimeBudget::WHOLE_PAGE.with_link_url_state(),
         )
         .ok()?;
-        let site = zephium_agentic::ContextNavigationTarget::parse(url)
+        let site = basunanda_agentic::ContextNavigationTarget::parse(url)
             .ok()
-            .and_then(|target| zephium_agentic::registrable_site(&target));
+            .and_then(|target| basunanda_agentic::registrable_site(&target));
         Some((
             invocation,
             PendingRead {
@@ -504,8 +504,10 @@ pub(crate) mod read {
         ))
     }
 
-    fn same_site(site: Option<&str>, target: &zephium_agentic::ContextNavigationTarget) -> bool {
-        site.is_some_and(|site| zephium_agentic::registrable_site(target).as_deref() == Some(site))
+    fn same_site(site: Option<&str>, target: &basunanda_agentic::ContextNavigationTarget) -> bool {
+        site.is_some_and(|site| {
+            basunanda_agentic::registrable_site(target).as_deref() == Some(site)
+        })
     }
 
     /// Projects one runtime snapshot into passages in reading order.
@@ -527,7 +529,7 @@ pub(crate) mod read {
             SemanticReadBudget::EXTRACTION,
         )
         .map_err(|_| PageReadFailure::Unavailable)?;
-        let mut passages: Vec<(PagePassage, zephium_agentic::SemanticReferenceId)> = Vec::new();
+        let mut passages: Vec<(PagePassage, basunanda_agentic::SemanticReferenceId)> = Vec::new();
         for fragment in read.fragments() {
             let reference = fragment.provenance().reference();
             let Ok(node) = observation.resolve_node(reference, &pending.frame) else {
@@ -613,7 +615,7 @@ pub(crate) mod read {
                 _ => {}
             }
         }
-        let mut passages: Vec<(PagePassage, zephium_agentic::SemanticReferenceId)> = passages
+        let mut passages: Vec<(PagePassage, basunanda_agentic::SemanticReferenceId)> = passages
             .into_iter()
             .filter(|(passage, _)| {
                 !passage.text.is_empty() || passage.value.is_some() || control(passage.role)
@@ -637,7 +639,7 @@ pub(crate) mod read {
         ))
     }
 
-    fn page_role(node: &zephium_agentic::SemanticNode, site: Option<&str>) -> PageRole {
+    fn page_role(node: &basunanda_agentic::SemanticNode, site: Option<&str>) -> PageRole {
         match node.role() {
             SemanticRole::Heading => {
                 PageRole::Heading(node.heading_level().map_or(2, |level| level.get()))
@@ -694,9 +696,9 @@ pub(crate) mod read {
     /// nothing to say about (an empty field the page left unnamed), in
     /// document order, under ids past the read's own.
     fn add_unread_fields(
-        observation: &zephium_agentic::SemanticObservation,
+        observation: &basunanda_agentic::SemanticObservation,
         site: Option<&str>,
-        passages: &mut Vec<(PagePassage, zephium_agentic::SemanticReferenceId)>,
+        passages: &mut Vec<(PagePassage, basunanda_agentic::SemanticReferenceId)>,
     ) {
         let Some(frame) = observation.frames().first() else {
             return;
@@ -725,7 +727,7 @@ pub(crate) mod read {
             }
             let role = page_role(node, site);
             if !control(role)
-                || node.sensitivity() != zephium_agentic::SemanticSensitivity::Public
+                || node.sensitivity() != basunanda_agentic::SemanticSensitivity::Public
                 || node.states().contains(SemanticState::Disabled)
                 || read.contains(&node.reference())
             {
@@ -750,7 +752,7 @@ pub(crate) mod read {
 
     /// A link's destination as a tab may be opened to it: the observed
     /// public address, `http` or `https` only, user information removed.
-    fn link_href(node: &zephium_agentic::SemanticNode) -> Option<String> {
+    fn link_href(node: &basunanda_agentic::SemanticNode) -> Option<String> {
         if node.role() != SemanticRole::Link {
             return None;
         }
@@ -798,7 +800,7 @@ pub(crate) mod read {
                 .observation
                 .resolve_node(reference, &stored.frame)
                 .ok()?;
-            let owned = |text: Option<&zephium_agentic::SemanticText>| {
+            let owned = |text: Option<&basunanda_agentic::SemanticText>| {
                 text.map(|text| text.as_str().to_owned())
                     .filter(|text| !text.is_empty())
             };
@@ -837,19 +839,19 @@ pub(crate) mod read {
     pub(crate) fn person_action(
         stored: &super::PageRead,
         current: &SemanticSnapshot,
-        proposal: zephium_agentic::SemanticActionProposal,
+        proposal: basunanda_agentic::SemanticActionProposal,
         attempt: u64,
         requested_at_ms: u64,
     ) -> Result<
         (
-            zephium_agentic::PersonDirectedAction,
-            zephium_agentic::SemanticActionNativeRequest,
+            basunanda_agentic::PersonDirectedAction,
+            basunanda_agentic::SemanticActionNativeRequest,
         ),
         super::PageActFailure,
     > {
         use super::PageActFailure;
-        let batch = zephium_agentic::SemanticActionBatch::bind(
-            zephium_agentic::SemanticActionBatchId::new(attempt).ok_or(PageActFailure::Failed)?,
+        let batch = basunanda_agentic::SemanticActionBatch::bind(
+            basunanda_agentic::SemanticActionBatchId::new(attempt).ok_or(PageActFailure::Failed)?,
             &stored.observation,
             std::slice::from_ref(&stored.frame),
             vec![proposal],
@@ -861,10 +863,11 @@ pub(crate) mod read {
             .ok_or(PageActFailure::Failed)?
             .prepare(current)
             .map_err(|_| PageActFailure::Unsuitable)?;
-        zephium_agentic::PersonDirectedAction::prepare(
+        basunanda_agentic::PersonDirectedAction::prepare(
             &prepared,
-            zephium_agentic::SemanticActionAttemptId::new(attempt).ok_or(PageActFailure::Failed)?,
-            zephium_agentic::SemanticActionExecutionInstant::from_millis(requested_at_ms),
+            basunanda_agentic::SemanticActionAttemptId::new(attempt)
+                .ok_or(PageActFailure::Failed)?,
+            basunanda_agentic::SemanticActionExecutionInstant::from_millis(requested_at_ms),
         )
         .map_err(|_| PageActFailure::Failed)
     }
@@ -872,11 +875,11 @@ pub(crate) mod read {
     /// Return in a field: a step whose taking may be the document leaving,
     /// as a form submits. Once it was handed to the page, that navigation
     /// is its effect, not a changed page.
-    pub(crate) fn submits(proposal: &zephium_agentic::SemanticActionProposal) -> bool {
+    pub(crate) fn submits(proposal: &basunanda_agentic::SemanticActionProposal) -> bool {
         matches!(
             proposal.intent(),
-            zephium_agentic::SemanticActionIntent::Press {
-                key: zephium_agentic::SemanticPressKey::Enter,
+            basunanda_agentic::SemanticActionIntent::Press {
+                key: basunanda_agentic::SemanticPressKey::Enter,
                 ..
             }
         )
@@ -884,9 +887,9 @@ pub(crate) mod read {
 
     /// Why a prepared step did not take.
     pub(crate) fn act_failure(
-        failure: zephium_agentic::SemanticActionFailure,
+        failure: basunanda_agentic::SemanticActionFailure,
     ) -> super::PageActFailure {
-        use zephium_agentic::SemanticActionFailure as Failure;
+        use basunanda_agentic::SemanticActionFailure as Failure;
         match failure {
             Failure::CredentialBoundary | Failure::BlockedOrigin => super::PageActFailure::Refused,
             Failure::TargetChanged
@@ -901,7 +904,7 @@ pub(crate) mod read {
     #[cfg(test)]
     mod tests {
         use super::*;
-        use zephium_agentic::{decode_semantic_snapshot, SemanticDecodeContext};
+        use basunanda_agentic::{decode_semantic_snapshot, SemanticDecodeContext};
 
         fn snapshot(pending: &PendingRead, invocation: u64, wire: &str) -> SemanticSnapshot {
             decode_semantic_snapshot(
@@ -991,7 +994,7 @@ pub(crate) mod read {
         #[test]
         fn a_plan_stays_bound_to_its_own_read() {
             let context = reader_context().expect("context");
-            let tab = zephium_core::ids::ItemId::generate();
+            let tab = basunanda_core::ids::ItemId::generate();
             let publish = |sequence: u64, text: &str| {
                 let (invocation, pending) =
                     super::invocation(context, "https://news.example.com/", sequence)
@@ -1061,13 +1064,14 @@ pub(crate) mod read {
         #[test]
         fn links_know_their_site_and_internal_pages_are_never_read() {
             let site = Some("example.co.uk");
-            let url =
-                |value: &str| zephium_agentic::ContextNavigationTarget::parse(value).expect("url");
+            let url = |value: &str| {
+                basunanda_agentic::ContextNavigationTarget::parse(value).expect("url")
+            };
             assert!(same_site(site, &url("https://example.co.uk/a")));
             assert!(same_site(site, &url("https://shop.example.co.uk/")));
             assert!(!same_site(site, &url("https://other.co.uk/")));
             let context = reader_context().expect("context");
-            for refused in ["about:blank", "file:///etc/hosts", "zephium://settings"] {
+            for refused in ["about:blank", "file:///etc/hosts", "basunanda://settings"] {
                 assert!(
                     super::invocation(context, refused, 1).is_none(),
                     "{refused}"

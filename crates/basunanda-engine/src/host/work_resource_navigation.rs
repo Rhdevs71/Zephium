@@ -3,7 +3,7 @@
 use super::*;
 use crate::agent_context_port::WorkHistoryBackTask;
 use crate::agent_context_port::WorkNavigationTask;
-use zephium_agentic::ContextOperationJoin;
+use basunanda_agentic::ContextOperationJoin;
 
 const NAVIGATION_BUDGET: Duration = Duration::from_secs(30);
 /// Time a committed page that never finished loading has to settle.
@@ -16,7 +16,7 @@ pub(super) struct WorkNavigation {
     stage: WorkNavigationStage,
     /// The site-session document this load departs from, until a failed
     /// load has gone back to it once.
-    departure: Option<zephium_agentic::ContextNavigationTarget>,
+    departure: Option<basunanda_agentic::ContextNavigationTarget>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -64,9 +64,9 @@ impl WorkNativeResource {
     fn settle_successor_gate(
         &mut self,
         gate: &crate::platform::work_document_navigation::WorkDocumentNavigation,
-        native: &zephium_agentic::ContextNavigationRequest,
+        native: &basunanda_agentic::ContextNavigationRequest,
         operation: ContextOperationJoin,
-    ) -> Option<Result<zephium_agentic::ContextNavigationTarget, ContextPortFailure>> {
+    ) -> Option<Result<basunanda_agentic::ContextNavigationTarget, ContextPortFailure>> {
         if gate.finalization_pending() {
             match self.progress_document_finalization(gate) {
                 super::DocumentFinalizationProgress::Pending => return None,
@@ -116,7 +116,7 @@ impl WorkNativeResource {
                 return Some(Err(failure));
             }
         };
-        if native.document_policy() != zephium_agentic::WorkBrowserDocumentPolicy::Exact {
+        if native.document_policy() != basunanda_agentic::WorkBrowserDocumentPolicy::Exact {
             if gate.ready(Some(target.as_url().as_str())) {
                 #[cfg(target_os = "macos")]
                 if self.view.as_mut().is_none_or(|view| {
@@ -610,7 +610,7 @@ impl WorkNativeResource {
                 // within its document; it is still the page Back loaded.
                 let arrived = expected.filter(|expected| {
                     outcome.as_ref().is_ok_and(|target| {
-                        target == expected || zephium_agentic::same_work_site(expected, target)
+                        target == expected || basunanda_agentic::same_work_site(expected, target)
                     })
                 });
                 if actual != operation || arrived.is_none() {
@@ -654,7 +654,7 @@ impl WorkNativeResource {
 
     fn finish_history_back(
         &mut self,
-        outcome: Result<zephium_agentic::ContextNavigationTarget, ContextPortFailure>,
+        outcome: Result<basunanda_agentic::ContextNavigationTarget, ContextPortFailure>,
     ) {
         if outcome.is_err() {
             self.guard.fail();

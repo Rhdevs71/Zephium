@@ -7,11 +7,11 @@
 
 use std::collections::{HashMap, HashSet};
 
-use zephium_core::browsing_data::{
+use basunanda_core::browsing_data::{
     EngineDataCall, EngineDataCompletion, EngineDataFailure, EngineDataReply,
 };
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::engine::Partition;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::engine::Partition;
 
 use super::profiles::{bind_profile_persistence_class, ProfilePersistenceClass};
 use super::EngineHost;

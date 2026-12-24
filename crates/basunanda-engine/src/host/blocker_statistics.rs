@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::blocker::BlockedLoadCounter;
+use basunanda_core::blocker::BlockedLoadCounter;
 
 impl EngineHost {
     pub(crate) fn set_blocker_statistics(
@@ -8,7 +8,7 @@ impl EngineHost {
         counter: BlockedLoadCounter,
     ) {
         if self.erasure_tombstones.contains(&profile)
-            || self.blocker_statistics.len() >= zephium_core::session::MAX_SESSION_PROFILES
+            || self.blocker_statistics.len() >= basunanda_core::session::MAX_SESSION_PROFILES
         {
             return;
         }

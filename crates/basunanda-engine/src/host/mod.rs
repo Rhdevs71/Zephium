@@ -151,10 +151,10 @@ use raw_window_handle::{HandleError, HasWindowHandle, RawWindowHandle, WindowHan
 use wry::WebView;
 
 use crate::navigation_epoch::{NavigationEpoch, NavigationEpochTracker};
-use zephium_core::blocker::ContentPolicyGeneration;
-use zephium_core::extensions::ExtensionBrowserSurface;
-use zephium_core::ids::{ItemId, ProfileId, WindowId};
-use zephium_core::ports::engine::{Partition, Shortcut};
+use basunanda_core::blocker::ContentPolicyGeneration;
+use basunanda_core::extensions::ExtensionBrowserSurface;
+use basunanda_core::ids::{ItemId, ProfileId, WindowId};
+use basunanda_core::ports::engine::{Partition, Shortcut};
 #[cfg(target_os = "macos")]
 use {crate::platform::imp::ContentStage, objc2::rc::Retained};
 
@@ -468,7 +468,7 @@ struct NavigationSnapshot {
 
 struct AppliedContentPolicy {
     generation: ContentPolicyGeneration,
-    cosmetics: Option<Arc<dyn zephium_core::blocker::DocumentStyleProvider>>,
+    cosmetics: Option<Arc<dyn basunanda_core::blocker::DocumentStyleProvider>>,
     native: Rc<crate::platform::imp::NativeContentPolicy>,
     #[cfg(not(target_os = "windows"))]
     digest: Option<[u8; 32]>,
@@ -476,21 +476,21 @@ struct AppliedContentPolicy {
 
 struct CompilingContentPolicy {
     generation: ContentPolicyGeneration,
-    cosmetics: Option<Arc<dyn zephium_core::blocker::DocumentStyleProvider>>,
-    navigation: Option<Arc<dyn zephium_core::blocker::NetworkRequestPolicy>>,
-    lists: Option<Arc<dyn zephium_core::blocker::NetworkRequestPolicy>>,
+    cosmetics: Option<Arc<dyn basunanda_core::blocker::DocumentStyleProvider>>,
+    navigation: Option<Arc<dyn basunanda_core::blocker::NetworkRequestPolicy>>,
+    lists: Option<Arc<dyn basunanda_core::blocker::NetworkRequestPolicy>>,
     superseded: bool,
 }
 
 struct QueuedContentPolicy {
     generation: ContentPolicyGeneration,
-    rules: Arc<zephium_core::blocker::ContentRules>,
+    rules: Arc<basunanda_core::blocker::ContentRules>,
 }
 
 #[cfg(not(target_os = "windows"))]
 struct DeclarativeContentPolicyJob {
     digest: [u8; 32],
-    encoded: Arc<dyn zephium_core::blocker::DeclarativeRuleText>,
+    encoded: Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
     encoded_bytes: usize,
 }
 
@@ -549,7 +549,7 @@ pub(crate) struct EngineHost {
     #[cfg(not(target_os = "windows"))]
     content_rule_cache: PathBuf,
     #[cfg(target_os = "windows")]
-    private_runtime: zephium_core::webview2::RuntimeGeneration,
+    private_runtime: basunanda_core::webview2::RuntimeGeneration,
     views: HashMap<ItemId, ObservedView>,
     // Run-owned agent pages are intentionally absent from ordinary tab,
     // session, stage, navigation-snapshot, and extension-principal maps. The
@@ -558,18 +558,18 @@ pub(crate) struct EngineHost {
         feature = "agentic-browser",
         any(target_os = "macos", target_os = "windows")
     ))]
-    agent_contexts: HashMap<zephium_agentic::ContextId, agent_context::AgentOwnedContext>,
+    agent_contexts: HashMap<basunanda_agentic::ContextId, agent_context::AgentOwnedContext>,
     #[cfg(all(
         feature = "agentic-browser",
         any(target_os = "macos", target_os = "windows")
     ))]
-    work_resources: HashMap<zephium_agentic::ContextId, work_resource::WorkNativeResource>,
+    work_resources: HashMap<basunanda_agentic::ContextId, work_resource::WorkNativeResource>,
     // Native cookie callbacks retain their exact port task and deadline owner
     // outside the context map. At most two exist and each destination context
     // carries the matching id, so navigation/lifecycle cannot race mutation.
     #[cfg(all(feature = "agentic-browser", target_os = "windows"))]
     agent_cookie_transfers: HashMap<
-        zephium_agentic::ContextCookieTransferId,
+        basunanda_agentic::ContextCookieTransferId,
         agent_context::AgentPendingCookieTransfer,
     >,
     // An unproven cleanup quarantines only the stable automation subprofile;
@@ -600,7 +600,7 @@ pub(crate) struct EngineHost {
     #[cfg(not(target_os = "windows"))]
     content_rule_preflight: Option<(
         [u8; 32],
-        zephium_core::ports::engine::ContentRuleValidationCompletion,
+        basunanda_core::ports::engine::ContentRuleValidationCompletion,
     )>,
     #[cfg(not(target_os = "windows"))]
     preflight_cache_digests: std::collections::VecDeque<[u8; 32]>,
@@ -608,7 +608,7 @@ pub(crate) struct EngineHost {
     /// update checked in an earlier run, kept through cache collection.
     #[cfg(not(target_os = "windows"))]
     retained_cache_digests: Vec<[u8; 32]>,
-    blocker_statistics: HashMap<ProfileId, zephium_core::blocker::BlockedLoadCounter>,
+    blocker_statistics: HashMap<ProfileId, basunanda_core::blocker::BlockedLoadCounter>,
     /// Read by every view's navigation policy, so a focus change reaches
     /// views already open without touching them.
     focus_gate: focus::SharedFocusGate,
@@ -654,7 +654,7 @@ pub(crate) struct EngineHost {
     #[cfg(not(target_os = "windows"))]
     content_rule_cache_gc_removed_in_cycle: bool,
     spare: Option<Spare>,
-    memory_pressure: zephium_core::ports::engine::MemoryPressure,
+    memory_pressure: basunanda_core::ports::engine::MemoryPressure,
     #[cfg(target_os = "macos")]
     discarded_states: HashMap<ItemId, discard::DiscardedState>,
     #[cfg(target_os = "macos")]
@@ -667,7 +667,7 @@ pub(crate) struct EngineHost {
     restore_snapshots: HashMap<
         ItemId,
         (
-            zephium_core::ports::engine::Partition,
+            basunanda_core::ports::engine::Partition,
             String,
             crate::platform::imp::PageSnapshot,
         ),
@@ -712,7 +712,7 @@ pub(crate) struct EngineHost {
     macos_ephemeral_data_stores: HashMap<ProfileId, crate::platform::imp::WebsiteDataStore>,
     #[cfg(all(target_os = "macos", feature = "agentic-browser"))]
     anonymous_work_stores:
-        HashMap<zephium_agentic::ContextRunId, work_resource::AnonymousWorkStore>,
+        HashMap<basunanda_agentic::ContextRunId, work_resource::AnonymousWorkStore>,
     /// Work's own persistent store per durable profile, shared by every Work
     /// page that opens without the person's session. Never removed on page
     /// teardown; profile erasure and clearing own its data.
@@ -782,10 +782,10 @@ pub(crate) struct EngineHost {
     /// while no tab of that profile is open; released when the sync ends.
     #[cfg(all(target_os = "windows", feature = "agentic-browser"))]
     work_profile_cookie_sources:
-        HashMap<zephium_agentic::ContextId, construction::WindowsEnvironmentBootstrap>,
+        HashMap<basunanda_agentic::ContextId, construction::WindowsEnvironmentBootstrap>,
     #[cfg(all(target_os = "windows", feature = "agentic-browser"))]
     anonymous_work_environments:
-        HashMap<zephium_agentic::ContextRunId, work_windows::AnonymousWorkEnvironment>,
+        HashMap<basunanda_agentic::ContextRunId, work_windows::AnonymousWorkEnvironment>,
     #[cfg(target_os = "windows")]
     browser_processes: HashMap<ProfileId, crate::platform::imp::BrowserProcess>,
     #[cfg(target_os = "windows")]

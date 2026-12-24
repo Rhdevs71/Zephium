@@ -1,11 +1,11 @@
 //! Host-side ownership of Shell-projected extension window/tab routing.
 
 #[cfg(target_os = "macos")]
-use zephium_core::extensions::{ExtensionBrowserRequestId, ExtensionBrowserRequestSettlement};
-use zephium_core::extensions::{ExtensionBrowserSurface, MAX_EXTENSION_BROWSER_WINDOWS};
+use basunanda_core::extensions::{ExtensionBrowserRequestId, ExtensionBrowserRequestSettlement};
+use basunanda_core::extensions::{ExtensionBrowserSurface, MAX_EXTENSION_BROWSER_WINDOWS};
 #[cfg(target_os = "macos")]
-use zephium_core::ids::ItemId;
-use zephium_core::ids::ProfileId;
+use basunanda_core::ids::ItemId;
+use basunanda_core::ids::ProfileId;
 
 use super::EngineHost;
 
@@ -19,7 +19,7 @@ impl EngineHost {
         page_token: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
         first_url_after_reply: Option<(
             std::sync::Arc<str>,
-            zephium_core::ports::engine::NavigationRequestId,
+            basunanda_core::ports::engine::NavigationRequestId,
         )>,
     ) -> bool {
         match self
@@ -30,13 +30,13 @@ impl EngineHost {
             super::webext::BrowserRequestOutcome::Settled => {
                 if let (
                     ExtensionBrowserRequestSettlement::Applied(
-                        zephium_core::extensions::ExtensionBrowserRequestResult::CreatedTab(tab),
+                        basunanda_core::extensions::ExtensionBrowserRequestResult::CreatedTab(tab),
                     ),
                     Some((url, intent)),
                 ) = (settlement, first_url_after_reply)
                 {
                     self.sink.emit(
-                        zephium_core::ports::engine::EngineEvent::ExtensionCreatedTabReplied {
+                        basunanda_core::ports::engine::EngineEvent::ExtensionCreatedTabReplied {
                             profile,
                             request,
                             tab,
@@ -53,7 +53,7 @@ impl EngineHost {
                 done,
             } => {
                 let ExtensionBrowserRequestSettlement::Applied(
-                    zephium_core::extensions::ExtensionBrowserRequestResult::ExtensionPageAuthorized {
+                    basunanda_core::extensions::ExtensionBrowserRequestResult::ExtensionPageAuthorized {
                         tab,
                         window,
                     },
@@ -86,7 +86,7 @@ impl EngineHost {
                             done(Err(error));
                         }
                         self.sink.emit(
-                            zephium_core::ports::engine::EngineEvent::ExtensionPageClosed {
+                            basunanda_core::ports::engine::EngineEvent::ExtensionPageClosed {
                                 profile,
                                 id: tab,
                             },

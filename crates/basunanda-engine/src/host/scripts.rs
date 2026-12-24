@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 
-use zephium_core::ids::ScriptId;
-use zephium_core::injection::MatchSet;
-use zephium_core::ports::engine::{
+use basunanda_core::ids::ScriptId;
+use basunanda_core::injection::MatchSet;
+use basunanda_core::ports::engine::{
     ContentScope, EngineEvent, Partition, RunAt, ScriptOwner, Shortcut, UserContent,
     UserContentApplyFailure, UserContentGeneration, UserContentSettlement, UserScript,
     UserScriptRefusal, UserScriptRefusalReason, UserStyle, World,
@@ -20,7 +20,7 @@ use super::EngineHost;
 // workers, canvas, history API) is not, and is deliberately left unpatched.
 pub(super) const DISCARD_SAFETY_BOOTSTRAP_JS: &str = r#"(function(){
   'use strict';
-  var key = '__zephium_discard_safety_v1__';
+  var key = '__basunanda_discard_safety_v1__';
   if (Object.prototype.hasOwnProperty.call(globalThis, key)) return;
   var uncertain = false;
   // Inspection that may have missed form or editor state. It matters only once
@@ -532,7 +532,7 @@ pub(super) const DISCARD_SAFETY_BOOTSTRAP_JS: &str = r#"(function(){
 pub(super) const DISCARD_SAFETY_QUERY_JS: &str = r#"(function(){
   'use strict';
   try {
-    var query = globalThis.__zephium_discard_safety_v1__;
+    var query = globalThis.__basunanda_discard_safety_v1__;
     if (typeof query !== 'function') throw new Error('missing safety tracker');
     return query();
   } catch (_) {
@@ -542,15 +542,15 @@ pub(super) const DISCARD_SAFETY_QUERY_JS: &str = r#"(function(){
 
 #[cfg(target_os = "windows")]
 pub(super) const DISCARD_TOP_QUERY_JS: &str =
-    "(()=>{try{return globalThis.__zephium_discard_safety_v1__.top(false)}catch(_){return 256}})()";
+    "(()=>{try{return globalThis.__basunanda_discard_safety_v1__.top(false)}catch(_){return 256}})()";
 #[cfg(target_os = "windows")]
 pub(super) const DISCARD_BOOTSTRAP_TOP_QUERY_JS: &str =
-    "(()=>{try{return globalThis.__zephium_discard_safety_v1__.top(true)}catch(_){return 256}})()";
+    "(()=>{try{return globalThis.__basunanda_discard_safety_v1__.top(true)}catch(_){return 256}})()";
 
 // Suspension keeps every byte of page state, so only audible or capturing
 // work vetoes it; readiness, edits and uncertainty matter only to discard.
 #[cfg(target_os = "windows")]
-pub(super) const SUSPEND_ACTIVITY_QUERY_JS: &str = "(()=>{try{const mask=globalThis.__zephium_discard_safety_v1__();return typeof mask==='number'?((mask&(16|32|64))?mask:1):256}catch(_){return 256}})()";
+pub(super) const SUSPEND_ACTIVITY_QUERY_JS: &str = "(()=>{try{const mask=globalThis.__basunanda_discard_safety_v1__();return typeof mask==='number'?((mask&(16|32|64))?mask:1):256}catch(_){return 256}})()";
 
 // Capture native string/DOM intrinsics before page script can replace them.
 // The locked function returns one primitive string: truncation flag + at most
@@ -558,7 +558,7 @@ pub(super) const SUSPEND_ACTIVITY_QUERY_JS: &str = "(()=>{try{const mask=globalT
 // calculable bound and never traverses a page-controlled object/toJSON hook.
 pub(super) const EXTRACT_HTML_BOOTSTRAP_JS: &str = r#"(function(){
   'use strict';
-  var key = '__zephium_extract_html_v1__';
+  var key = '__basunanda_extract_html_v1__';
   if (Object.prototype.hasOwnProperty.call(globalThis, key)) return;
   try {
     var apply = Reflect.apply;
@@ -585,7 +585,7 @@ pub(super) const MAX_HTML_CHARS: usize = 2 * 1024 * 1024;
 // one-unit flag and surrounding quotes. The bootstrap enforces this before
 // the platform creates the callback string.
 pub(super) const MAX_HTML_RESULT_BYTES: usize = (MAX_HTML_CHARS + 1) * 6 + 2;
-pub(super) const EXTRACT_HTML_JS: &str = "(function(){try{var f=globalThis.__zephium_extract_html_v1__;return typeof f==='function'?f(__MAX__):null}catch(_){return null}})()";
+pub(super) const EXTRACT_HTML_JS: &str = "(function(){try{var f=globalThis.__basunanda_extract_html_v1__;return typeof f==='function'?f(__MAX__):null}catch(_){return null}})()";
 
 // WebView2 156 exposes conditional creation but kills the renderer when its
 // browser-side Edge passkey-upgrade feature is disabled (#345). Chromium has
@@ -709,8 +709,8 @@ const BACKGROUND_MEDIA_HOLD_JS: &str = r#"(() => {
 // player refills video from the next segment it requests.
 pub(crate) const AUDIO_ONLY_JS: &str = r#"(() => {
   'use strict';
-  if (globalThis.__zephium_audio_only_v1__) return;
-  const KEY = 'zephium-audio-only';
+  if (globalThis.__basunanda_audio_only_v1__) return;
+  const KEY = 'basunanda-audio-only';
   let enabled = false;
   try { enabled = localStorage.getItem(KEY) === '1'; } catch (_) {}
   let hooked = false;
@@ -781,7 +781,7 @@ pub(crate) const AUDIO_ONLY_JS: &str = r#"(() => {
     if (enabled) hook();
     applyToVideos();
   };
-  Object.defineProperty(globalThis, '__zephium_audio_only_v1__', {
+  Object.defineProperty(globalThis, '__basunanda_audio_only_v1__', {
     value: Object.freeze({set, get enabled() { return enabled; }}),
   });
   if (enabled) {
@@ -887,7 +887,7 @@ const PROTECTED_SCRIPT_SPECS: [ProtectedScriptSpec;
     ProtectedScriptSpec {
         // The desktop's global page style already owns builtin ID 4.
         id: 5,
-        source: zephium_webext::store::PAGE_SCRIPT,
+        source: basunanda_webext::store::PAGE_SCRIPT,
         all_frames: false,
     },
     #[cfg(target_os = "windows")]
@@ -969,7 +969,7 @@ impl UserContentRegistry {
                 .keys()
                 .filter(|scope| matches!(scope, ContentScope::Profile(_)))
                 .count()
-                >= zephium_core::session::MAX_SESSION_PROFILES
+                >= basunanda_core::session::MAX_SESSION_PROFILES
         {
             return Err(UserContentApplyFailure::TooManyScopes);
         }
@@ -1001,7 +1001,7 @@ impl UserContentRegistry {
             .checked_sub(replaced_budget)
             .and_then(|bytes| bytes.checked_add(candidate_budget))
             .is_none_or(|bytes| {
-                bytes > zephium_core::ports::engine::MAX_USER_CONTENT_RETAINED_BYTES_PROCESS
+                bytes > basunanda_core::ports::engine::MAX_USER_CONTENT_RETAINED_BYTES_PROCESS
             })
         {
             return Err(UserContentApplyFailure::ProcessBudgetExceeded);
@@ -1065,7 +1065,7 @@ impl UserContentRegistry {
         }
     }
 
-    pub(super) fn remove_profile(&mut self, profile: zephium_core::ids::ProfileId) {
+    pub(super) fn remove_profile(&mut self, profile: basunanda_core::ids::ProfileId) {
         self.scopes.remove(&ContentScope::Profile(profile));
         self.high_water.remove(&ContentScope::Profile(profile));
     }
@@ -1250,8 +1250,8 @@ impl EngineHost {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::ids::{ExtensionInstallId, ProfileId, UserscriptId};
-    use zephium_core::ports::engine::{ScriptPrincipal, UserScriptRefusalReason};
+    use basunanda_core::ids::{ExtensionInstallId, ProfileId, UserscriptId};
+    use basunanda_core::ports::engine::{ScriptPrincipal, UserScriptRefusalReason};
 
     #[test]
     fn windows_passkey_upgrade_guard_rejects_before_ipc_and_preserves_explicit_webauthn() {
@@ -1407,10 +1407,10 @@ globalThis.document = {
 };
 globalThis.MutationObserver = class { observe() {} };
 eval(process.argv[1]);
-const api = globalThis.__zephium_audio_only_v1__;
+const api = globalThis.__basunanda_audio_only_v1__;
 assert.equal(api.enabled, false);
 api.set(true);
-assert.equal(store.get('zephium-audio-only'), '1');
+assert.equal(store.get('basunanda-audio-only'), '1');
 assert.equal(video.style.visibility, 'hidden');
 assert.equal(video.videoTracks[0].selected, false);
 const mediaSource = new MediaSource();
@@ -1430,7 +1430,7 @@ assert.equal(audioBuffer.appended, 1);
   await fetch('https://media.example/videoplayback?mime=audio%2Fmp4');
   assert.equal(fetched.length, 1);
   api.set(false);
-  assert.equal(store.has('zephium-audio-only'), false);
+  assert.equal(store.has('basunanda-audio-only'), false);
   assert.equal(video.style.visibility, '');
   assert.equal(video.videoTracks[0].selected, true);
   videoBuffer.appendBuffer(new Uint8Array(10));
@@ -1536,7 +1536,7 @@ function fixture(visibilityState) {
         UserScript {
             id: ScriptId::from(id),
             owner: ScriptOwner::Principal(principal),
-            source: "globalThis.__zephium_test__ = true".into(),
+            source: "globalThis.__basunanda_test__ = true".into(),
             world: World::Isolated(principal),
             matches: MatchSet::all_urls(),
             run_at: RunAt::DocumentStart,
@@ -1739,7 +1739,7 @@ function fixture(visibilityState) {
     #[test]
     fn profile_scope_capacity_is_bounded_and_removal_releases_it() {
         let mut registry = UserContentRegistry::default();
-        for value in 1..=zephium_core::session::MAX_SESSION_PROFILES as u128 {
+        for value in 1..=basunanda_core::session::MAX_SESSION_PROFILES as u128 {
             registry
                 .replace(
                     ContentScope::Profile(ProfileId::from(value)),
@@ -1860,7 +1860,7 @@ function fixture(visibilityState) {
 
     #[test]
     fn retained_registry_has_a_hard_process_budget() {
-        use zephium_core::ports::engine::{
+        use basunanda_core::ports::engine::{
             ScriptPrincipal, MAX_USER_CONTENT_RETAINED_BYTES_PROCESS, MAX_USER_SCRIPT_BYTES,
         };
 

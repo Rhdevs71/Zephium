@@ -16,7 +16,7 @@
 use std::fmt;
 use std::time::{Duration, Instant};
 
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextCookieTransferCounts, ContextCookieTransferStats, ContextCookieTransferWindow,
     MAX_COOKIES_PER_TRANSFER, MAX_COOKIE_BYTES, MAX_COOKIE_TRANSFER_BYTES,
     MAX_COOKIE_TRANSFER_ORIGINS,
@@ -528,7 +528,7 @@ fn valid_expiry(expires: f64, session: bool) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_agentic::ContextCookieTransferInstant;
+    use basunanda_agentic::ContextCookieTransferInstant;
 
     fn text(value: &str) -> AgentCookieText {
         AgentCookieText::try_from_utf16(&value.encode_utf16().collect::<Vec<_>>()).expect("text")

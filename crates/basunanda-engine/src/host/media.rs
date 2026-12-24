@@ -59,7 +59,7 @@ const CHOOSE_JS: &str = r#"
 
 /// Waits for the page's media to change and answers with a JSON report
 /// `{"k": token, "m": null | {"t", "a", "d", "p", "r", "s", "w", "e", "q",
-/// "i", "n"}}` (see `zephium_core::media::parse_report`).
+/// "i", "n"}}` (see `basunanda_core::media::parse_report`).
 ///
 /// It answers at once when the state differs from `last` (the token of the
 /// previous answer), and otherwise on the first media event that changes it,
@@ -69,7 +69,7 @@ const CHOOSE_JS: &str = r#"
 /// answer, and a newer watch of the same document cancels this one.
 pub(super) const MEDIA_WATCH_JS: &str = r#"(function(last){
   'use strict';
-  var STOP = '__zephium_media_stop__';
+  var STOP = '__basunanda_media_stop__';
   var GATHER_MS = 300;
   var EVENTS = ['play', 'playing', 'pause', 'waiting', 'ended', 'emptied', 'loadedmetadata',
       'durationchange', 'seeked', 'ratechange', 'enterpictureinpicture',
@@ -208,9 +208,9 @@ pub(super) fn watch_expression(last: Option<&str>) -> String {
 /// finite time.
 pub(super) fn action_expression(
     url: &str,
-    action: zephium_core::ports::engine::MediaAction,
+    action: basunanda_core::ports::engine::MediaAction,
 ) -> Option<String> {
-    use zephium_core::ports::engine::MediaAction;
+    use basunanda_core::ports::engine::MediaAction;
     let (name, value) = match action {
         MediaAction::Play => ("play", 0.0),
         MediaAction::Pause => ("pause", 0.0),
@@ -230,10 +230,10 @@ mod supported {
     use super::*;
     use crate::host::EngineHost;
     use crate::navigation_epoch::NavigationEpoch;
+    use basunanda_core::ids::ItemId;
+    use basunanda_core::media::{parse_report, MediaReport};
+    use basunanda_core::ports::engine::{EngineEvent, MediaAction};
     use std::rc::Rc;
-    use zephium_core::ids::ItemId;
-    use zephium_core::media::{parse_report, MediaReport};
-    use zephium_core::ports::engine::{EngineEvent, MediaAction};
 
     fn web(url: &str) -> bool {
         url.starts_with("https://") || url.starts_with("http://")
@@ -343,11 +343,11 @@ mod supported {
 
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 impl super::EngineHost {
-    pub(crate) fn watch_media(&mut self, _id: zephium_core::ids::ItemId) {}
+    pub(crate) fn watch_media(&mut self, _id: basunanda_core::ids::ItemId) {}
     pub(crate) fn media_action(
         &self,
-        _id: zephium_core::ids::ItemId,
-        _action: zephium_core::ports::engine::MediaAction,
+        _id: basunanda_core::ids::ItemId,
+        _action: basunanda_core::ports::engine::MediaAction,
     ) {
     }
 }
@@ -355,7 +355,7 @@ impl super::EngineHost {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::ports::engine::MediaAction;
+    use basunanda_core::ports::engine::MediaAction;
 
     #[test]
     fn media_and_automatic_pip_scripts_preserve_bounded_frame_discovery() {

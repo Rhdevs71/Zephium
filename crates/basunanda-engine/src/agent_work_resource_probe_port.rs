@@ -2,7 +2,7 @@
 //! native admission and task accounting; not an AgentBrowserPort capability.
 
 use super::*;
-use zephium_agentic::{ForegroundRenderingState, WorkBrowserResourceJoin};
+use basunanda_agentic::{ForegroundRenderingState, WorkBrowserResourceJoin};
 
 /// First construction failure on the original native guard. No URL, page data,
 /// native identity, or retry/cleanup authority is carried by this snapshot.
@@ -313,7 +313,7 @@ mod tests {
         }
     }
     use super::*;
-    use zephium_agentic::*;
+    use basunanda_agentic::*;
     fn source() -> (WorkBrowserResources, WorkBrowserResourceRequest) {
         let mut rows =
             WorkBrowserResources::new(WorkId::generate(), AgentWorkProfileId::generate());

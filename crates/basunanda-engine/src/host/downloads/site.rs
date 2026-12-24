@@ -7,12 +7,12 @@
 
 use std::cell::Cell;
 
-use zephium_core::ids::ItemId;
-use zephium_core::permissions::{
+use basunanda_core::ids::ItemId;
+use basunanda_core::permissions::{
     download_answer_allows, download_gate, DownloadGate, DownloadPermissionPrompt,
     DownloadSiteDecision, MAX_DOWNLOAD_SITES,
 };
-use zephium_core::ports::engine::EngineEvent;
+use basunanda_core::ports::engine::EngineEvent;
 
 use super::*;
 use crate::host::permits::Sink;

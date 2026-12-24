@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::time::FocusGate;
+use basunanda_core::time::FocusGate;
 
 pub(super) type SharedFocusGate = std::sync::Arc<std::sync::RwLock<Option<FocusGate>>>;
 
@@ -49,7 +49,7 @@ impl EngineHost {
     pub(crate) fn set_audio_only(&self, id: ItemId, audio_only: bool) {
         if let Some(view) = self.views.get(&id) {
             let _ = view.evaluate_script(&format!(
-                "globalThis.__zephium_audio_only_v1__?.set({audio_only})"
+                "globalThis.__basunanda_audio_only_v1__?.set({audio_only})"
             ));
         }
     }

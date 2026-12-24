@@ -1,6 +1,6 @@
 //! macOS page-permission completion ownership.
 //!
-//! WebKit owns the capability decision; Zephium owns only a bounded,
+//! WebKit owns the capability decision; Basunanda owns only a bounded,
 //! origin-labelled prompt transaction. The retained native block never leaves
 //! Wry's main-thread delegate. This module binds its opaque identity to the
 //! exact profile, logical item, physical-view permit, and committed navigation
@@ -17,12 +17,12 @@ use wry::{
     PermissionResponse as WryResponse, WebViewExtMacOS,
 };
 
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::permissions::{
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::permissions::{
     PageOrigin, PagePermissionKind, PagePermissionRequest, PagePermissionRequestId,
     PagePermissionRequestKind, PagePermissionRequestSettlement,
 };
-use zephium_core::ports::engine::EngineEvent;
+use basunanda_core::ports::engine::EngineEvent;
 
 use crate::navigation_epoch::{NavigationEpoch, NavigationEpochTracker};
 
@@ -30,7 +30,7 @@ use super::dispatch::{try_with, with_page_permission_terminal};
 use super::permits::EventPermit;
 use super::EngineHost;
 
-pub(super) use zephium_core::permissions::MAX_PENDING_PAGE_PERMISSION_REQUESTS;
+pub(super) use basunanda_core::permissions::MAX_PENDING_PAGE_PERMISSION_REQUESTS;
 // Outlives the Shell's two-minute prompt deadline, so a prompt still on
 // screen always has its native request behind it.
 const PAGE_PERMISSION_REQUEST_TIMEOUT: Duration = Duration::from_secs(125);
@@ -237,7 +237,7 @@ impl EngineHost {
     pub(crate) fn stop_media_capture(
         &mut self,
         item: ItemId,
-        navigation: zephium_core::ports::engine::NavigationPresentationId,
+        navigation: basunanda_core::ports::engine::NavigationPresentationId,
     ) {
         let Some(view) = self.views.get(&item) else {
             return;

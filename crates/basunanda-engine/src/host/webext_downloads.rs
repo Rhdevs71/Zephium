@@ -9,18 +9,18 @@ use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 
+use basunanda_core::downloads::{
+    DownloadCall, DownloadCompletion, DownloadError, DownloadResponse, DownloadView,
+    MAX_DOWNLOAD_PAGE,
+};
+use basunanda_core::ids::{DownloadId, ProfileId};
+use basunanda_core::permissions::PageOrigin;
+use basunanda_core::ports::engine::Partition;
+use basunanda_webext_macos::{DownloadAnswer, DownloadItem, DownloadRequest};
 use block2::RcBlock;
 use objc2::MainThreadMarker;
 use objc2_foundation::{NSString, NSURLRequest, NSURL};
 use objc2_web_kit::WKDownload;
-use zephium_core::downloads::{
-    DownloadCall, DownloadCompletion, DownloadError, DownloadResponse, DownloadView,
-    MAX_DOWNLOAD_PAGE,
-};
-use zephium_core::ids::{DownloadId, ProfileId};
-use zephium_core::permissions::PageOrigin;
-use zephium_core::ports::engine::Partition;
-use zephium_webext_macos::{DownloadAnswer, DownloadItem, DownloadRequest};
 
 pub(crate) type DownloadDone = Box<dyn FnOnce(Result<DownloadAnswer, String>)>;
 

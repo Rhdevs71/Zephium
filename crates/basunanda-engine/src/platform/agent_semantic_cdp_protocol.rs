@@ -21,17 +21,17 @@
 
 use std::fmt;
 
-use serde_json::{json, Value};
 #[cfg(test)]
-use zephium_agentic::SEMANTIC_RUNTIME_GLOBAL_NAME;
-use zephium_agentic::{
+use basunanda_agentic::SEMANTIC_RUNTIME_GLOBAL_NAME;
+use basunanda_agentic::{
     SemanticActionRuntimeEvidence, SemanticActionRuntimeInvocation,
     SemanticActionRuntimeResultError, SemanticRuntimeInvocation, SemanticRuntimeResultError,
     SemanticSnapshot, MAX_SEMANTIC_RUNTIME_REQUEST_BYTES, MAX_SEMANTIC_RUNTIME_SOURCE_BYTES,
     MAX_SEMANTIC_WIRE_BYTES, SEMANTIC_RUNTIME_PROGRAM,
 };
+use serde_json::{json, Value};
 
-const WORLD_NAME_PREFIX: &str = "zephium-semantic-runtime-v1-";
+const WORLD_NAME_PREFIX: &str = "basunanda-semantic-runtime-v1-";
 const MAX_WORLD_NAME_BYTES: usize = 96;
 const MAX_BROWSER_IDENTIFIER_BYTES: usize = 256;
 const MAX_CONTROL_PARAMETERS_BYTES: usize = 128 * 1_024;
@@ -50,7 +50,7 @@ const INSTALL_RESPONSE_MARKER: &str = "I1";
 const INSTALL_FUNCTION_PREFIX: &str = "function(){";
 const INSTALL_FUNCTION_SUFFIX: &str = concat!(
     ";const descriptor=Object.getOwnPropertyDescriptor(globalThis,\"",
-    "__zephiumSemanticRuntimeV1",
+    "__basunandaSemanticRuntimeV1",
     "\");const api=descriptor&&descriptor.value;return descriptor&&",
     "descriptor.writable===false&&descriptor.configurable===false&&",
     "descriptor.enumerable===false&&Object.isFrozen(api)&&",
@@ -58,7 +58,7 @@ const INSTALL_FUNCTION_SUFFIX: &str = concat!(
 );
 
 const INVOKE_FUNCTION: &str =
-    "function(encoded){return globalThis.__zephiumSemanticRuntimeV1.invoke(encoded);}";
+    "function(encoded){return globalThis.__basunandaSemanticRuntimeV1.invoke(encoded);}";
 
 const _: () = {
     assert!(EMPTY_CONTROL_PARAMETERS.len() <= MAX_CONTROL_PARAMETERS_BYTES);
@@ -502,13 +502,13 @@ const PAGE_RECIPES_SOURCE: &str = concat!(
 );
 const PAGE_RECIPES_INSTALL_SUFFIX: &str = concat!(
     ";const descriptor=Object.getOwnPropertyDescriptor(globalThis,\"",
-    "__zephiumPageAssistV1",
+    "__basunandaPageAssistV1",
     "\");const api=descriptor&&descriptor.value;return descriptor&&",
     "descriptor.writable===false&&descriptor.configurable===false&&",
     "Object.isFrozen(api)&&typeof api.recipe===\"function\"?\"I1\":\"F1\";}"
 );
 const PAGE_RECIPE_FUNCTION: &str =
-    "function(encoded){return globalThis.__zephiumPageAssistV1.recipe(encoded);}";
+    "function(encoded){return globalThis.__basunandaPageAssistV1.recipe(encoded);}";
 const MAX_PAGE_RECIPE_PARAMETERS_BYTES: usize = 32 * 1_024;
 const MAX_PAGE_RECIPE_RESPONSE_BYTES: usize = 64 * 1_024;
 
@@ -753,7 +753,7 @@ pub(crate) fn prepare_action_command(
     }
     action_call(
         context,
-        "function(encoded){return globalThis.__zephiumSemanticRuntimeV1.prepareCdpAction(encoded);}",
+        "function(encoded){return globalThis.__basunandaSemanticRuntimeV1.prepareCdpAction(encoded);}",
         json!([{ "value": invocation.as_str() }]),
     )
 }
@@ -766,7 +766,7 @@ pub(crate) fn next_action_command(
 ) -> Result<FixedSemanticCdpCommand, SemanticCdpProtocolError> {
     action_call(
         context,
-        "function(attempt,index,abort){return globalThis.__zephiumSemanticRuntimeV1.nextCdpAction(attempt,index,abort);}",
+        "function(attempt,index,abort){return globalThis.__basunandaSemanticRuntimeV1.nextCdpAction(attempt,index,abort);}",
         json!([{ "value": invocation.attempt().get() }, { "value": index }, { "value": abort }]),
     )
 }
@@ -1144,7 +1144,7 @@ mod tests {
         let command = decode_action_plan(17, 1, &text.to_string()).expect("private text");
         assert!(!format!("{command:?}").contains("sensitive-fixture-text"));
     }
-    use zephium_agentic::{
+    use basunanda_agentic::{
         encode_semantic_runtime_invocation, ContextCapabilities, ContextCapability, ContextId,
         ContextIdentity, ContextKind, ContextOperationId, ContextRegistry, ContextRunId,
         ContextSettlement, FrameGeneration, FrameId, SemanticFrameJoin, SemanticFrameTrust,
@@ -1152,7 +1152,7 @@ mod tests {
         SemanticObservationRequest, SemanticOrigin, SemanticRuntimeBudget,
         SemanticSnapshotGeneration, SEMANTIC_WIRE_VERSION,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn invocation() -> SemanticRuntimeInvocation {
         let identity = ContextIdentity::new(

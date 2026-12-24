@@ -1,9 +1,9 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
-use zephium_core::ids::ItemId;
-use zephium_core::navigation;
-use zephium_core::ports::engine::{
+use basunanda_core::ids::ItemId;
+use basunanda_core::navigation;
+use basunanda_core::ports::engine::{
     EngineEvent, NativeAction, NavigationPresentationId, NavigationRequestId,
 };
 
@@ -13,7 +13,7 @@ use super::permits::{navigation_callback_matches, EventPermit};
 use super::{EngineHost, NavigationSnapshot};
 
 pub(super) fn bounded_title(title: &str) -> String {
-    zephium_core::item::sanitize_page_title(title)
+    basunanda_core::item::sanitize_page_title(title)
 }
 
 #[derive(Debug, PartialEq, Eq)]

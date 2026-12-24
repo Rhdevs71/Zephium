@@ -7,11 +7,11 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::rc::Rc;
 
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::permissions::PageOrigin;
+use basunanda_core::ports::store::MAX_POPUP_SITES;
 #[cfg(target_os = "windows")]
 use windows::{core::Interface, Win32::Foundation::HWND};
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::permissions::PageOrigin;
-use zephium_core::ports::store::MAX_POPUP_SITES;
 
 use super::EngineHost;
 
@@ -249,7 +249,7 @@ mod tests {
     #[test]
     fn an_empty_new_window_target_is_the_blank_page() {
         assert_eq!(new_window_target(String::new()), "about:blank");
-        assert!(zephium_core::navigation::is_allowed_str(
+        assert!(basunanda_core::navigation::is_allowed_str(
             &new_window_target(String::new())
         ));
         assert_eq!(
@@ -257,7 +257,7 @@ mod tests {
             "https://mail.example/a"
         );
         assert_eq!(new_window_target(" ".to_owned()), " ");
-        assert!(!zephium_core::navigation::is_allowed_str(
+        assert!(!basunanda_core::navigation::is_allowed_str(
             &new_window_target("javascript:alert(1)".to_owned())
         ));
     }
