@@ -669,9 +669,11 @@ impl EngineHost {
                 delivery.sequence,
                 &fingerprint,
                 &plan,
-                &delivery.personal,
-                &delivery.page_style,
-                &delivery.cursor,
+                DocumentStyleSheets {
+                    personal: &delivery.personal,
+                    page_style: &delivery.page_style,
+                    cursor: &delivery.cursor,
+                },
                 delivery.reuse,
             );
             if script.len() > 4 * 1024 * 1024 {
@@ -756,16 +758,25 @@ impl EngineHost {
     }
 }
 
+struct DocumentStyleSheets<'a> {
+    personal: &'a str,
+    page_style: &'a str,
+    cursor: &'a str,
+}
+
 fn document_style_script(
     identity: &DocumentIdentity,
     sequence: u64,
     fingerprint: &str,
     plan: &zephium_core::blocker::DocumentStylePlan,
-    personal: &str,
-    page_style: &str,
-    cursor: &str,
+    sheets: DocumentStyleSheets<'_>,
     reuse: bool,
 ) -> String {
+    let DocumentStyleSheets {
+        personal,
+        page_style,
+        cursor,
+    } = sheets;
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     let index = serde_json::json!(!reuse && plan.generic_index.as_ref() != "[]");
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -1055,15 +1066,28 @@ mod tests {
             subscription: None,
         };
         let fingerprint = "b".repeat(64);
-        let full = document_style_script(&identity, 1, &fingerprint, &plan, "", "", "", false);
+        let full = document_style_script(
+            &identity,
+            1,
+            &fingerprint,
+            &plan,
+            DocumentStyleSheets {
+                personal: "",
+                page_style: "",
+                cursor: "",
+            },
+            false,
+        );
         let reuse = document_style_script(
             &identity,
             2,
             &fingerprint,
             &plan,
-            ".personal{display:none!important}",
-            "body{color:#eee}\n",
-            "html{cursor:url(x),auto !important}",
+            DocumentStyleSheets {
+                personal: ".personal{display:none!important}",
+                page_style: "body{color:#eee}\n",
+                cursor: "html{cursor:url(x),auto !important}",
+            },
             true,
         );
         assert!(reuse.contains("a.apply('page-style',p[0],p[1],p[2],p[9],p[10])"));
