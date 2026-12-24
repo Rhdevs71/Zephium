@@ -1,0 +1,31 @@
+[package]
+name = "basunanda-agent-controller"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+build = false
+
+[features]
+default = []
+provider-transport = [
+    "dep:basunanda-agent-provider-transport",
+    "dep:basunanda-decision",
+    "basunanda-agent-provider-transport/provider-transport",
+]
+probe-harness = [
+    "provider-transport",
+    "basunanda-agent-provider-transport/probe-harness",
+]
+
+[dependencies]
+thiserror.workspace = true
+tokio = { workspace = true, features = ["time"] }
+basunanda-agentic.workspace = true
+basunanda-decision = { workspace = true, optional = true }
+basunanda-agent-model-catalog.workspace = true
+basunanda-agent-provider-transport = { workspace = true, optional = true }
+basunanda-agent-runtime.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

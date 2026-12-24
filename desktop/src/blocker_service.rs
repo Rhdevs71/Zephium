@@ -3,8 +3,8 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use zephium_blocker::CompiledArtifactCacheConfig;
-use zephium_blocker_service::{
+use basunanda_blocker::CompiledArtifactCacheConfig;
+use basunanda_blocker_service::{
     EmbeddedReleaseAsset, LicensePolicy, ManagedBlocker, ReleaseCatalogSeed, UpdateLimits,
 };
 
@@ -65,7 +65,7 @@ const RELEASE_SEED_HAGEZI_XIAOMI: &[u8] =
 
 pub(crate) fn start_with_updates(
     data_dir: &Path,
-    validate: zephium_blocker_service::NativeRuleValidator,
+    validate: basunanda_blocker_service::NativeRuleValidator,
 ) -> std::io::Result<Arc<ManagedBlocker>> {
     let artifact_cache = CompiledArtifactCacheConfig::new(data_dir.join(COMPILED_CACHE_DIRECTORY))
         .map_err(|error| std::io::Error::other(error.to_string()))?;
@@ -161,9 +161,9 @@ mod tests {
     use super::*;
     use std::time::{Duration, Instant};
 
-    use zephium_core::blocker::{BlockerConfig, ContentPolicyGeneration};
-    use zephium_core::ids::ProfileId;
-    use zephium_core::ports::blocker::{
+    use basunanda_core::blocker::{BlockerConfig, ContentPolicyGeneration};
+    use basunanda_core::ids::ProfileId;
+    use basunanda_core::ports::blocker::{
         BlockerCatalog, BlockerCatalogPhase, BlockerCatalogProvenance,
         BlockerCatalogRefreshDispatch, BlockerCompileOutcome, BlockerCompiler, BlockerDispatch,
         BlockerShutdownOutcome,
@@ -253,7 +253,7 @@ mod tests {
         };
         assert!(rules.enabled());
         assert!(rules.coverage().has_blocking_entries());
-        // Zephium's own eight exceptions compile with the lists where requests
+        // Basunanda's own eight exceptions compile with the lists where requests
         // carry their page; on Windows that is the view's main document. The
         // Windows matcher drops the regex rules its regex engine cannot compile.
         // Its YouTube marker and cinema-mode rules are source rules the network
@@ -273,9 +273,9 @@ mod tests {
             .cosmetics()
             .and_then(|cosmetics| cosmetics.scriptlet_program())
             .expect("the bundled lists have scriptlets");
-        assert!(program.contains("zephiumPlayerMarker(\"oaeb channel yahi inline\""));
-        assert!(program.contains("zephiumYoutubeWide()"));
-        assert!(program.contains("zephiumTrustedEditInboundObject(\"JSON.stringify\""));
+        assert!(program.contains("basunandaPlayerMarker(\"oaeb channel yahi inline\""));
+        assert!(program.contains("basunandaYoutubeWide()"));
+        assert!(program.contains("basunandaTrustedEditInboundObject(\"JSON.stringify\""));
         assert_eq!(
             service.shutdown_until(Instant::now() + Duration::from_secs(10)),
             BlockerShutdownOutcome::Clean

@@ -4,7 +4,7 @@
 #[cfg(all(
     feature = "adblock-qa",
     any(
-        not(any(debug_assertions, zephium_protection_qa_profile)),
+        not(any(debug_assertions, basunanda_protection_qa_profile)),
         not(any(target_os = "macos", target_os = "windows"))
     )
 ))]
@@ -51,7 +51,7 @@ mod navigation_probe;
 compile_error!("profile enrollment and authenticated execution are separate application builds");
 
 #[cfg(feature = "macos-work")]
-pub use zephium_work_composition::{
+pub use basunanda_work_composition::{
     MacosWorkComposition, PublicReadWorkAccount, PublicReadWorkInvocation, PublicReadWorkObjective,
     PublicReadWorkSettings, TrustedWorkRequest,
 };
@@ -177,31 +177,31 @@ use serde::{Deserialize, Serialize};
 use tauri::{LogicalPosition, Manager, State, WebviewWindow};
 use tauri_specta::{collect_commands, collect_events, Event};
 
-use zephium_app::{
+use basunanda_app::{
     ChromePresentation, ChromePresentationCallback, ChromePresentationDispatch, Command, EmitFn,
     Handle, PagePermissionPromptDecision, SharedChrome, ShellTerminalFailureCallback,
     ShutdownOutcome, TabAction,
 };
-use zephium_blocker_service::ManagedBlocker;
-use zephium_core::extensions::{
+use basunanda_blocker_service::ManagedBlocker;
+use basunanda_core::extensions::{
     ExtensionActionRevision, ExtensionButtonMenuRow, ExtensionPopupAnchor,
     ExtensionRuntimeGeneration, ExtensionRuntimeInstance,
 };
-use zephium_core::geometry::{Rect, Size};
+use basunanda_core::geometry::{Rect, Size};
 #[cfg(not(target_os = "macos"))]
-use zephium_core::ids::ScriptId;
-use zephium_core::ids::{ExtensionInstallId, ItemId, ProfileId};
+use basunanda_core::ids::ScriptId;
+use basunanda_core::ids::{ExtensionInstallId, ItemId, ProfileId};
 #[cfg(not(target_os = "macos"))]
-use zephium_core::injection::MatchSet;
-use zephium_core::ports::blocker::{BlockerCompiler as _, BlockerShutdownOutcome};
-use zephium_core::ports::engine::{Engine as _, UserContent, UserContentGeneration};
+use basunanda_core::injection::MatchSet;
+use basunanda_core::ports::blocker::{BlockerCompiler as _, BlockerShutdownOutcome};
+use basunanda_core::ports::engine::{Engine as _, UserContent, UserContentGeneration};
 #[cfg(not(target_os = "macos"))]
-use zephium_core::ports::engine::{ScriptOwner, UserStyle};
-use zephium_core::ports::store::{Store as _, StoreShutdownOutcome};
-use zephium_core::split::Axis;
-use zephium_engine::{InitialUserContent, MainThreadDispatch, WebviewEngine};
-use zephium_ipc::Projection;
-use zephium_store::SqliteStore;
+use basunanda_core::ports::engine::{ScriptOwner, UserStyle};
+use basunanda_core::ports::store::{Store as _, StoreShutdownOutcome};
+use basunanda_core::split::Axis;
+use basunanda_engine::{InitialUserContent, MainThreadDispatch, WebviewEngine};
+use basunanda_ipc::Projection;
+use basunanda_store::SqliteStore;
 
 macro_rules! diagnostic {
     ($($argument:tt)*) => {{
@@ -242,24 +242,24 @@ const APPEARANCE_SYSTEM: u8 = 0;
 const APPEARANCE_LIGHT: u8 = 1;
 const APPEARANCE_DARK: u8 = 2;
 
-const EVENT_ITEMS: &str = "zephium:items";
-const EVENT_TAB: &str = "zephium:tab";
-const EVENT_FAVICONS: &str = "zephium:favicons";
-const EVENT_EXTENSION_ACTIONS: &str = "zephium:extension-actions";
-const EVENT_EXTENSION_ACTION_FAILED: &str = "zephium:extension-action-failed";
-const EVENT_WEB_EXTENSION_ACCESS: &str = "zephium:web-extension-access";
-const EVENT_WEB_EXTENSION_DROPPED: &str = "zephium:web-extension-dropped";
-const EVENT_EXTENSION_ACTION_SHORTCUT: &str = "zephium:extension-action-shortcut";
-const EVENT_WEB_EXTENSION_STORE_CLICK: &str = "zephium:web-extension-store-click";
-const EVENT_PAGE_PERMISSION_PROMPT: &str = "zephium:page-permission-prompt";
-const EVENT_PRESENTATION_TAB: &str = "zephium:presentation-tab";
-const EVENT_UI: &str = "zephium:ui-command";
-const EVENT_SEARCH: &str = "zephium:search";
-const EVENT_LAYOUT: &str = "zephium:layout";
-const EVENT_RUNTIME_STATUS: &str = "zephium:runtime-status";
-const EVENT_BLOCKER_STATUS: &str = "zephium:blocker-status";
-const EVENT_FOCUS: &str = "zephium:focus";
-const EVENT_OPERATION_PROCESSED: &str = "zephium:operation-processed";
+const EVENT_ITEMS: &str = "basunanda:items";
+const EVENT_TAB: &str = "basunanda:tab";
+const EVENT_FAVICONS: &str = "basunanda:favicons";
+const EVENT_EXTENSION_ACTIONS: &str = "basunanda:extension-actions";
+const EVENT_EXTENSION_ACTION_FAILED: &str = "basunanda:extension-action-failed";
+const EVENT_WEB_EXTENSION_ACCESS: &str = "basunanda:web-extension-access";
+const EVENT_WEB_EXTENSION_DROPPED: &str = "basunanda:web-extension-dropped";
+const EVENT_EXTENSION_ACTION_SHORTCUT: &str = "basunanda:extension-action-shortcut";
+const EVENT_WEB_EXTENSION_STORE_CLICK: &str = "basunanda:web-extension-store-click";
+const EVENT_PAGE_PERMISSION_PROMPT: &str = "basunanda:page-permission-prompt";
+const EVENT_PRESENTATION_TAB: &str = "basunanda:presentation-tab";
+const EVENT_UI: &str = "basunanda:ui-command";
+const EVENT_SEARCH: &str = "basunanda:search";
+const EVENT_LAYOUT: &str = "basunanda:layout";
+const EVENT_RUNTIME_STATUS: &str = "basunanda:runtime-status";
+const EVENT_BLOCKER_STATUS: &str = "basunanda:blocker-status";
+const EVENT_FOCUS: &str = "basunanda:focus";
+const EVENT_OPERATION_PROCESSED: &str = "basunanda:operation-processed";
 // Accepted operations are never evicted before privileged chrome explicitly
 // acknowledges the actor's disposition. Refuse new admission at the bound
 // rather than lose the public record of how accepted work was processed.
@@ -730,7 +730,7 @@ impl UiStartupGate {
         let gate = self.clone();
         let app = window.app_handle().clone();
         let spawned = std::thread::Builder::new()
-            .name("zephium-handover-watchdog".into())
+            .name("basunanda-handover-watchdog".into())
             .spawn(move || {
                 std::thread::sleep(UI_INITIALIZATION_TIMEOUT);
                 if gate.browser_revealed.load(Ordering::Acquire) {
@@ -1007,7 +1007,7 @@ impl HardExitWatchdog {
 
         let watchdog = self.clone();
         let spawned = std::thread::Builder::new()
-            .name("zephium-hard-exit".into())
+            .name("basunanda-hard-exit".into())
             .spawn(move || {
                 let mut deadline = watchdog
                     .deadline
@@ -1461,12 +1461,12 @@ fn offer_startup_recovery(
     data_dir: std::path::PathBuf,
     attempt: Option<startup_recovery::StartupAttempt>,
     continuation: StartupContinuation,
-    advisories: zephium_core::runtime_security::RuntimeSecurityAdvisories,
+    advisories: basunanda_core::runtime_security::RuntimeSecurityAdvisories,
     #[cfg(target_os = "windows")] environments: Arc<AtomicU8>,
 ) {
     use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
     app.dialog().message("Basunanda did not finish starting on recent attempts. You can open it without restoring tabs. Your saved session will be preserved in a recovery file, and unsent Work drafts will remain available.")
-        .title("Recover Zephium startup")
+        .title("Recover Basunanda startup")
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::OkCancelCustom("Open without restored tabs".into(), "Close".into()))
         .show(move |accepted| {
@@ -1480,7 +1480,7 @@ fn offer_startup_recovery(
                     let Some((load, _artifact)) = store.set_aside_startup_session() else {
                         return Err(std::io::Error::other("startup session could not be preserved"));
                     };
-                    if matches!(load, zephium_core::ports::store::SessionLoad::RecoveryRequired { .. } | zephium_core::ports::store::SessionLoad::Failed) {
+                    if matches!(load, basunanda_core::ports::store::SessionLoad::RecoveryRequired { .. } | basunanda_core::ports::store::SessionLoad::Failed) {
                         return Err(std::io::Error::other("startup session recovery remained unavailable"));
                     }
                     let attempt = match attempt { Some(attempt) => attempt, None => startup_recovery::recover_marker_after_choice(&data_dir)? };
@@ -1552,7 +1552,7 @@ fn request_classified_startup_failure(
     detail: &str,
 ) {
     write_diagnostic(format_args!(
-        "startup: failed to initialize Zephium: {cause}"
+        "startup: failed to initialize Basunanda: {cause}"
     ));
     startup_alert::show_then(app, problem, detail, request_orderly_terminal_failure);
 }
@@ -1657,7 +1657,7 @@ fn request_pre_shell_startup_failure_with_store(
     store: Arc<SqliteStore>,
 ) {
     write_diagnostic(format_args!(
-        "startup: failed to initialize Zephium: {error}"
+        "startup: failed to initialize Basunanda: {error}"
     ));
     let store_owner = app
         .try_state::<StartupStore>()
@@ -1685,7 +1685,7 @@ fn request_pre_shell_startup_failure_with_blocker(
     blocker: Arc<ManagedBlocker>,
 ) {
     write_diagnostic(format_args!(
-        "startup: failed to initialize Zephium: {error}"
+        "startup: failed to initialize Basunanda: {error}"
     ));
     let engine_owner = app
         .try_state::<StartupEngine>()
@@ -1726,18 +1726,18 @@ fn request_unrecoverable_native_failure(app: &tauri::AppHandle, reason: &str) {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct WorkChanged(zephium_ipc::work::WorkChangedV1);
+struct WorkChanged(basunanda_ipc::work::WorkChangedV1);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-#[tauri_specta(event_name = "zephium:work-human-changed")]
-struct WorkHumanChanged(zephium_ipc::work::WorkHumanChangedV1);
+#[tauri_specta(event_name = "basunanda:work-human-changed")]
+struct WorkHumanChanged(basunanda_ipc::work::WorkHumanChangedV1);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-#[tauri_specta(event_name = "zephium:work-decision-preference-changed")]
-struct WorkDecisionPreferenceChanged(zephium_ipc::work::WorkDecisionPreferenceChangedV1);
+#[tauri_specta(event_name = "basunanda:work-decision-preference-changed")]
+struct WorkDecisionPreferenceChanged(basunanda_ipc::work::WorkDecisionPreferenceChangedV1);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct WorkEnvironmentChanged(zephium_ipc::work::WorkEnvironmentChangedV1);
+struct WorkEnvironmentChanged(basunanda_ipc::work::WorkEnvironmentChangedV1);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
 struct NoteOpenRequested {
@@ -1768,65 +1768,65 @@ struct ResourceChanged {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct ItemsChanged(zephium_ipc::ItemsState);
+struct ItemsChanged(basunanda_ipc::ItemsState);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct TabChanged(zephium_ipc::TabView);
+struct TabChanged(basunanda_ipc::TabView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct MiniChanged(zephium_ipc::MiniView);
+struct MiniChanged(basunanda_ipc::MiniView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct FaviconsChanged(zephium_ipc::FaviconsView);
+struct FaviconsChanged(basunanda_ipc::FaviconsView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct ExtensionActionsChanged(zephium_ipc::ExtensionActionsView);
+struct ExtensionActionsChanged(basunanda_ipc::ExtensionActionsView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct ExtensionActionFailed(zephium_ipc::ExtensionActionFailedView);
+struct ExtensionActionFailed(basunanda_ipc::ExtensionActionFailedView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct ExtensionActionShortcut(zephium_ipc::ExtensionActionShortcutView);
+struct ExtensionActionShortcut(basunanda_ipc::ExtensionActionShortcutView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct WebExtensionAccessRequested(zephium_ipc::WebExtensionAccessRequestView);
+struct WebExtensionAccessRequested(basunanda_ipc::WebExtensionAccessRequestView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct WebExtensionStoreClicked(zephium_ipc::WebExtensionStoreClickView);
+struct WebExtensionStoreClicked(basunanda_ipc::WebExtensionStoreClickView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct PagePermissionPromptChanged(zephium_ipc::PagePermissionPromptView);
+struct PagePermissionPromptChanged(basunanda_ipc::PagePermissionPromptView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
 struct UiCommand(String);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct SearchChanged(zephium_ipc::SearchResults);
+struct SearchChanged(basunanda_ipc::SearchResults);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct FindChanged(zephium_ipc::FindResultView);
+struct FindChanged(basunanda_ipc::FindResultView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct MediaPlayerChanged(Option<zephium_ipc::MediaPlayerView>);
+struct MediaPlayerChanged(Option<basunanda_ipc::MediaPlayerView>);
 
-const EVENT_MEDIA_PLAYER: &str = "zephium:media-player";
+const EVENT_MEDIA_PLAYER: &str = "basunanda:media-player";
 
-const EVENT_FIND: &str = "zephium:find";
-
-#[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct LayoutChanged(zephium_ipc::LayoutState);
+const EVENT_FIND: &str = "basunanda:find";
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct RuntimeStatusChanged(zephium_ipc::RuntimeStatus);
+struct LayoutChanged(basunanda_ipc::LayoutState);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct BlockerStatusChanged(zephium_ipc::BlockerStatusView);
+struct RuntimeStatusChanged(basunanda_ipc::RuntimeStatus);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct FocusChanged(zephium_ipc::FocusStatus);
+struct BlockerStatusChanged(basunanda_ipc::BlockerStatusView);
 
 #[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
-struct OperationProcessed(zephium_ipc::OperationDisposition);
+struct FocusChanged(basunanda_ipc::FocusStatus);
+
+#[derive(Clone, Debug, Serialize, Deserialize, specta::Type, Event)]
+struct OperationProcessed(basunanda_ipc::OperationDisposition);
 
 #[derive(Clone, Default)]
 struct OperationLedger {
@@ -1841,7 +1841,7 @@ struct OperationLedgerInner {
 
 enum OperationRecord {
     Pending,
-    Processed(zephium_ipc::OperationDisposition),
+    Processed(basunanda_ipc::OperationDisposition),
 }
 
 impl OperationLedger {
@@ -1882,7 +1882,7 @@ impl OperationLedger {
     /// Records the terminal actor result before any fallible WebView delivery.
     /// Duplicate or unreserved disposition is rejected instead of overwriting
     /// the first authoritative value.
-    fn record_disposition(&self, disposition: zephium_ipc::OperationDisposition) -> bool {
+    fn record_disposition(&self, disposition: basunanda_ipc::OperationDisposition) -> bool {
         let mut inner = self
             .inner
             .lock()
@@ -1897,26 +1897,26 @@ impl OperationLedger {
         true
     }
 
-    fn status(&self, operation_id: &str) -> zephium_ipc::OperationStatus {
+    fn status(&self, operation_id: &str) -> basunanda_ipc::OperationStatus {
         if !valid_operation_id(operation_id) {
-            return zephium_ipc::OperationStatus::Unknown;
+            return basunanda_ipc::OperationStatus::Unknown;
         }
         let inner = self
             .inner
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         match inner.entries.get(operation_id) {
-            Some(OperationRecord::Pending) => zephium_ipc::OperationStatus::Pending,
+            Some(OperationRecord::Pending) => basunanda_ipc::OperationStatus::Pending,
             Some(OperationRecord::Processed(disposition)) => {
-                zephium_ipc::OperationStatus::Processed {
+                basunanda_ipc::OperationStatus::Processed {
                     disposition: disposition.clone(),
                 }
             }
-            None => zephium_ipc::OperationStatus::Unknown,
+            None => basunanda_ipc::OperationStatus::Unknown,
         }
     }
 
-    fn processed(&self) -> Vec<zephium_ipc::OperationDisposition> {
+    fn processed(&self) -> Vec<basunanda_ipc::OperationDisposition> {
         let inner = self
             .inner
             .lock()
@@ -1953,8 +1953,8 @@ impl OperationLedger {
 
 fn record_and_deliver_operation(
     ledger: &OperationLedger,
-    disposition: zephium_ipc::OperationDisposition,
-    deliver: impl FnOnce(&zephium_ipc::OperationDisposition) -> bool,
+    disposition: basunanda_ipc::OperationDisposition,
+    deliver: impl FnOnce(&basunanda_ipc::OperationDisposition) -> bool,
 ) -> bool {
     if !ledger.record_disposition(disposition.clone()) {
         return false;
@@ -2468,7 +2468,7 @@ pub(crate) fn emit_media_changed(app: &tauri::AppHandle, profile: &str, id: &str
         id: id.to_owned(),
         revision: revision.to_owned(),
     };
-    emit_to_privileged(app, MAIN_LABEL, "zephium:resource-changed", &event);
+    emit_to_privileged(app, MAIN_LABEL, "basunanda:resource-changed", &event);
 }
 
 fn emit_to_privileged<T: Serialize>(app: &tauri::AppHandle, label: &str, event: &str, payload: &T) {
@@ -2500,7 +2500,7 @@ pub(crate) fn apply_chrome_presentation(
         return ChromePresentationDispatch::Rejected;
     };
     let nonce = format!(
-        "zephium-presentation-v1:{}:{:032x}",
+        "basunanda-presentation-v1:{}:{:032x}",
         presentation.id,
         presentation.navigation.into_raw()
     );
@@ -2511,34 +2511,34 @@ pub(crate) fn apply_chrome_presentation(
     let script = format!(
         r#"(() => {{
   "use strict";
-  const rejected = "zephium-presentation-rejected";
+  const rejected = "basunanda-presentation-rejected";
   try {{
     const tab = {payload};
     const active = {active};
     window.dispatchEvent(new CustomEvent({event}, {{ detail: {{ tab, active }} }}));
     if ({settings_visible}) {{
-      const shell = document.querySelector("[data-zephium-active-tab]");
-      if (shell?.dataset.zephiumSurface !== "settings" || shell.dataset.zephiumActiveTab !== (active ?? "")) return rejected;
+      const shell = document.querySelector("[data-basunanda-active-tab]");
+      if (shell?.dataset.basunandaSurface !== "settings" || shell.dataset.basunandaActiveTab !== (active ?? "")) return rejected;
       return {serialized_nonce};
     }}
     let row = null;
-    for (const candidate of document.querySelectorAll("[data-zephium-tab-id]")) {{
-      if (candidate.dataset.zephiumTabId === tab.id) {{ row = candidate; break; }}
+    for (const candidate of document.querySelectorAll("[data-basunanda-tab-id]")) {{
+      if (candidate.dataset.basunandaTabId === tab.id) {{ row = candidate; break; }}
     }}
     // A background tab may have no row on screen (a closed folder, another
     // space); its content is not shown, so only a row that exists must agree.
     if (!row && active === tab.id) return rejected;
     if (row) {{
-      if (row.dataset.zephiumTabUrl !== (tab.url ?? "") ||
-          row.dataset.zephiumProjectionRevision !== tab.projection_revision) return rejected;
-      const label = row.querySelector("[data-zephium-tab-label]");
+      if (row.dataset.basunandaTabUrl !== (tab.url ?? "") ||
+          row.dataset.basunandaProjectionRevision !== tab.projection_revision) return rejected;
+      const label = row.querySelector("[data-basunanda-tab-label]");
       if (!label || label.textContent !== tab.title) return rejected;
     }}
-    const shell = document.querySelector("[data-zephium-active-tab]");
+    const shell = document.querySelector("[data-basunanda-active-tab]");
     if (!shell) return rejected;
-    if (shell.dataset.zephiumActiveTab !== (active ?? "")) return rejected;
+    if (shell.dataset.basunandaActiveTab !== (active ?? "")) return rejected;
     if (active === tab.id) {{
-      const address = document.querySelector("[data-zephium-address]");
+      const address = document.querySelector("[data-basunanda-address]");
       if (!(address instanceof HTMLInputElement)) return rejected;
       let expected = "";
       try {{ expected = new URL(tab.url).host; }} catch (_) {{ return rejected; }}
@@ -2548,7 +2548,7 @@ pub(crate) fn apply_chrome_presentation(
       }}
       if (address.value !== expected) return rejected;
     }}
-    if (active === tab.id && document.querySelector("[data-zephium-new-tab]")) return rejected;
+    if (active === tab.id && document.querySelector("[data-basunanda-new-tab]")) return rejected;
     void document.documentElement.getBoundingClientRect();
     return {serialized_nonce};
   }} catch (_) {{
@@ -2582,29 +2582,29 @@ pub(crate) fn apply_chrome_presentation(
 pub(crate) fn restore_browser_chrome(
     window: &WebviewWindow,
     revision: u64,
-    items: zephium_ipc::ItemsState,
+    items: basunanda_ipc::ItemsState,
     done: ChromePresentationCallback,
 ) -> ChromePresentationDispatch {
     let Ok(payload) = serde_json::to_string(&items) else {
         return ChromePresentationDispatch::Rejected;
     };
-    let nonce = format!("zephium-browser-return:{revision}");
+    let nonce = format!("basunanda-browser-return:{revision}");
     let Ok(expected) = serde_json::to_string(&nonce) else {
         return ChromePresentationDispatch::Rejected;
     };
     let script = format!(
         r#"(() => {{
       const items = {payload};
-      window.dispatchEvent(new CustomEvent('zephium:browser-return', {{ detail: items }}));
-      const shell = document.querySelector('[data-zephium-active-tab]');
-      if (!shell || shell.dataset.zephiumSurface !== 'browse' || shell.dataset.zephiumActiveTab !== (items.active ?? '')) return '';
+      window.dispatchEvent(new CustomEvent('basunanda:browser-return', {{ detail: items }}));
+      const shell = document.querySelector('[data-basunanda-active-tab]');
+      if (!shell || shell.dataset.basunandaSurface !== 'browse' || shell.dataset.basunandaActiveTab !== (items.active ?? '')) return '';
       const active = items.tabs.find(tab => tab.id === items.active);
       if (active) {{
-        const rows = [...document.querySelectorAll('[data-zephium-tab-id]')].filter(row => row.dataset.zephiumTabId === active.id);
+        const rows = [...document.querySelectorAll('[data-basunanda-tab-id]')].filter(row => row.dataset.basunandaTabId === active.id);
         if (rows.length !== 1) return '';
         const row = rows[0];
-        if (row.dataset.zephiumTabUrl !== (active.url ?? '') || row.dataset.zephiumProjectionRevision !== active.projection_revision || row.querySelector('[data-zephium-tab-label]')?.textContent !== active.title) return '';
-        const address = document.querySelector('[data-zephium-address]');
+        if (row.dataset.basunandaTabUrl !== (active.url ?? '') || row.dataset.basunandaProjectionRevision !== active.projection_revision || row.querySelector('[data-basunanda-tab-label]')?.textContent !== active.title) return '';
+        const address = document.querySelector('[data-basunanda-address]');
         if (!(address instanceof HTMLInputElement)) return '';
         // A failure filling the pane names its own address, on failedPane's terms.
         const failure = active.failure;
@@ -2614,7 +2614,7 @@ pub(crate) fn restore_browser_chrome(
         try {{ host = shown ? new URL(shown).host : ''; }} catch {{ return ''; }}
         if (address.value !== host) {{ address.value = host; address.dispatchEvent(new Event('input', {{ bubbles: true }})); }}
         if (address.value !== host) return '';
-        if (!!document.querySelector('[data-zephium-new-tab]') !== ((active.content ?? 'web') === 'web' && !active.url && !active.loading && !failed)) return '';
+        if (!!document.querySelector('[data-basunanda-new-tab]') !== ((active.content ?? 'web') === 'web' && !active.url && !active.loading && !failed)) return '';
       }}
       void document.documentElement.getBoundingClientRect();
       return {expected};
@@ -2728,7 +2728,7 @@ const MAX_COMMAND_ID_BYTES: usize = 128;
 const MAX_KEPT_SITE_ID_BYTES: usize = 32;
 const MAX_PROFILE_NAME_BYTES: usize = 256;
 const MAX_WINDOW_COORDINATE: f64 = 1_000_000.0;
-use zephium_core::layout::{MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH};
+use basunanda_core::layout::{MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH};
 
 /// The tab a native context menu was opened for, and the document whose
 /// camera or microphone it showed in use, if any.
@@ -2742,7 +2742,7 @@ struct TabMenuTarget(std::sync::Mutex<Option<TabMenuArmed>>);
 
 type TabMenuArmed = (
     ItemId,
-    Option<zephium_core::ports::engine::NavigationPresentationId>,
+    Option<basunanda_core::ports::engine::NavigationPresentationId>,
     bool,
 );
 
@@ -2750,7 +2750,7 @@ impl TabMenuTarget {
     fn arm(
         &self,
         id: ItemId,
-        capture: Option<zephium_core::ports::engine::NavigationPresentationId>,
+        capture: Option<basunanda_core::ports::engine::NavigationPresentationId>,
         audio_only: bool,
     ) -> bool {
         match self.0.lock() {
@@ -2900,29 +2900,29 @@ fn sidebar_resize_revision(revision: f64) -> Option<u64> {
 }
 
 fn setting_value_allowed(key: &str, value: &str) -> bool {
-    zephium_core::preferences::value_allowed(key, value)
+    basunanda_core::preferences::value_allowed(key, value)
 }
 
-fn search_action_in_bounds(action: &zephium_ipc::SearchAction) -> bool {
-    use zephium_ipc::SearchAction;
+fn search_action_in_bounds(action: &basunanda_ipc::SearchAction) -> bool {
+    use basunanda_ipc::SearchAction;
 
     match action {
-        SearchAction::OpenNote { id } => zephium_core::resources::valid_id(id),
+        SearchAction::OpenNote { id } => basunanda_core::resources::valid_id(id),
         SearchAction::ActivateTab { id } => bounded(id, MAX_ITEM_ID_BYTES),
         SearchAction::OpenUrl { url } => bounded(url, MAX_NAVIGATION_INPUT_BYTES),
         // The launcher may only run registry commands. Context-menu actions
         // resolve against an armed target and are reachable from main chrome
         // alone; the panel must never be able to replay one.
         SearchAction::RunCommand { id } => {
-            bounded(id, MAX_COMMAND_ID_BYTES) && zephium_core::commands::get(id).is_some()
+            bounded(id, MAX_COMMAND_ID_BYTES) && basunanda_core::commands::get(id).is_some()
         }
     }
 }
 
 // Ids arrive as ULID strings from a semi-trusted webview; anything that does
 // not parse is dropped here, before it reaches the shell.
-fn rejected_operation() -> zephium_ipc::OperationAdmission {
-    zephium_ipc::OperationAdmission {
+fn rejected_operation() -> basunanda_ipc::OperationAdmission {
+    basunanda_ipc::OperationAdmission {
         operation_id: None,
         accepted: false,
     }
@@ -2932,9 +2932,9 @@ fn finish_operation_admission(
     ledger: &OperationLedger,
     operation_id: String,
     accepted: bool,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if accepted {
-        zephium_ipc::OperationAdmission {
+        basunanda_ipc::OperationAdmission {
             operation_id: Some(operation_id),
             accepted: true,
         }
@@ -2951,7 +2951,7 @@ pub(crate) fn dispatch_operation(
     app: &tauri::AppHandle,
     shell: &Handle,
     command: Command,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     let Ok(sequence) = NEXT_OPERATION_ID
         .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |id| id.checked_add(1))
     else {
@@ -2973,7 +2973,7 @@ fn dispatch_with_id(
     shell: &Handle,
     id: &str,
     cmd: impl FnOnce(ItemId) -> Command,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !bounded(id, MAX_ITEM_ID_BYTES) {
         return rejected_operation();
     }
@@ -3000,11 +3000,11 @@ async fn blocker_stats(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     profile: String,
-) -> Result<zephium_ipc::BlockerStatsView, ()> {
+) -> Result<basunanda_ipc::BlockerStatsView, ()> {
     if !authorize(&caller, CallerPolicy::Main, "blocker_stats") {
         return Err(());
     }
-    let Some(profile) = zephium_core::ids::ProfileId::parse(&profile) else {
+    let Some(profile) = basunanda_core::ids::ProfileId::parse(&profile) else {
         return Err(());
     };
     if BLOCKER_STATS_QUERY_IN_FLIGHT
@@ -3032,15 +3032,15 @@ async fn blocker_stats(
 async fn blocker_status(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-) -> Result<zephium_ipc::BlockerStatusView, ()> {
+) -> Result<basunanda_ipc::BlockerStatusView, ()> {
     if !authorize(&caller, CallerPolicy::Main, "blocker_status") {
-        return Ok(zephium_ipc::BlockerStatusView::unavailable());
+        return Ok(basunanda_ipc::BlockerStatusView::unavailable());
     }
     if BLOCKER_STATUS_QUERY_IN_FLIGHT
         .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
         .is_err()
     {
-        return Ok(zephium_ipc::BlockerStatusView::unavailable());
+        return Ok(basunanda_ipc::BlockerStatusView::unavailable());
     }
     let _query_guard = AtomicFlagReset(&BLOCKER_STATUS_QUERY_IN_FLIGHT);
     let request = shell.focused_content_policy_status();
@@ -3048,7 +3048,7 @@ async fn blocker_status(
         request.recv_timeout(BLOCKER_STATUS_QUERY_TIMEOUT)
     })
     .await
-    .unwrap_or_else(|_| zephium_ipc::BlockerStatusView::unavailable());
+    .unwrap_or_else(|_| basunanda_ipc::BlockerStatusView::unavailable());
     Ok(status)
 }
 
@@ -3058,7 +3058,7 @@ fn blocker_set_enabled(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     enabled: bool,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "blocker_set_enabled") {
         return rejected_operation();
     }
@@ -3076,19 +3076,19 @@ static BLOCKER_PICKER_QUERY_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 async fn blocker_picker(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-    context: zephium_ipc::BlockerSiteContext,
-    action: zephium_ipc::BlockerPickerAction,
-) -> Result<Option<zephium_ipc::BlockerPickerView>, ()> {
+    context: basunanda_ipc::BlockerSiteContext,
+    action: basunanda_ipc::BlockerPickerAction,
+) -> Result<Option<basunanda_ipc::BlockerPickerView>, ()> {
     if !authorize(&caller, CallerPolicy::Main, "blocker_picker")
         || context.profile.len() > 64
         || context.tab.len() > 64
         || context.site.len() > 253
         || context.revision.len() != 16
         || match &action {
-            zephium_ipc::BlockerPickerAction::Start => false,
-            zephium_ipc::BlockerPickerAction::Read { session }
-            | zephium_ipc::BlockerPickerAction::Preview { session, .. }
-            | zephium_ipc::BlockerPickerAction::Stop { session } => session.len() != 16,
+            basunanda_ipc::BlockerPickerAction::Start => false,
+            basunanda_ipc::BlockerPickerAction::Read { session }
+            | basunanda_ipc::BlockerPickerAction::Preview { session, .. }
+            | basunanda_ipc::BlockerPickerAction::Stop { session } => session.len() != 16,
         }
         || BLOCKER_PICKER_QUERY_IN_FLIGHT
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
@@ -3114,16 +3114,16 @@ async fn blocker_picker(
 async fn translate_page(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-    context: zephium_ipc::BlockerSiteContext,
-    action: zephium_ipc::TranslateAction,
-) -> Result<Option<zephium_ipc::TranslatePageView>, ()> {
+    context: basunanda_ipc::BlockerSiteContext,
+    action: basunanda_ipc::TranslateAction,
+) -> Result<Option<basunanda_ipc::TranslatePageView>, ()> {
     if !authorize(&caller, CallerPolicy::Main, "translate_page")
         || context.profile.len() > 64
         || context.tab.len() > 64
         || context.site.len() > 253
         || context.revision.len() != 16
         || match &action {
-            zephium_ipc::TranslateAction::Apply { entries } => {
+            basunanda_ipc::TranslateAction::Apply { entries } => {
                 entries.len() > 200
                     || entries
                         .iter()
@@ -3151,22 +3151,22 @@ async fn translate_page(
 fn blocker_site_change(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-    context: zephium_ipc::BlockerSiteContext,
-    action: zephium_ipc::BlockerSiteAction,
-) -> zephium_ipc::OperationAdmission {
+    context: basunanda_ipc::BlockerSiteContext,
+    action: basunanda_ipc::BlockerSiteAction,
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "blocker_site_change")
         || context.profile.len() > 64
         || context.tab.len() > 64
         || context.site.len() > 253
         || context.revision.len() != 16
         || match &action {
-            zephium_ipc::BlockerSiteAction::SaveSelection { session, selection } => {
+            basunanda_ipc::BlockerSiteAction::SaveSelection { session, selection } => {
                 session.len() != 16 || selection.len() != 64
             }
-            zephium_ipc::BlockerSiteAction::Pause { .. }
-            | zephium_ipc::BlockerSiteAction::Retry => false,
-            zephium_ipc::BlockerSiteAction::SetHideEnabled { id, .. }
-            | zephium_ipc::BlockerSiteAction::RemoveHide { id } => id.len() != 16,
+            basunanda_ipc::BlockerSiteAction::Pause { .. }
+            | basunanda_ipc::BlockerSiteAction::Retry => false,
+            basunanda_ipc::BlockerSiteAction::SetHideEnabled { id, .. }
+            | basunanda_ipc::BlockerSiteAction::RemoveHide { id } => id.len() != 16,
         }
     {
         return rejected_operation();
@@ -3187,7 +3187,7 @@ fn blocker_retry(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     failed_generation: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "blocker_retry")
         || failed_generation.len() != 16
         || !failed_generation
@@ -3198,7 +3198,7 @@ fn blocker_retry(
     }
     let Some(failed_generation) = u64::from_str_radix(&failed_generation, 16)
         .ok()
-        .and_then(zephium_core::blocker::ContentPolicyGeneration::new)
+        .and_then(basunanda_core::blocker::ContentPolicyGeneration::new)
     else {
         return rejected_operation();
     };
@@ -3214,7 +3214,7 @@ fn blocker_retry(
 fn blocker_refresh_sources(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "blocker_refresh_sources") {
         return rejected_operation();
     }
@@ -3227,7 +3227,7 @@ fn blocker_refresh_sources(
 
 #[tauri::command]
 #[specta::specta]
-fn tabs_open(caller: WebviewWindow, shell: State<'_, Handle>) -> zephium_ipc::OperationAdmission {
+fn tabs_open(caller: WebviewWindow, shell: State<'_, Handle>) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_open") {
         return rejected_operation();
     }
@@ -3240,7 +3240,7 @@ fn tabs_activate(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_activate") {
         return rejected_operation();
     }
@@ -3253,7 +3253,7 @@ fn tabs_close(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_close") {
         return rejected_operation();
     }
@@ -3268,7 +3268,7 @@ fn tabs_set_essential(
     id: String,
     essential: bool,
     before: Option<String>,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_set_essential")
         || !bounded(&id, MAX_ITEM_ID_BYTES)
     {
@@ -3304,8 +3304,8 @@ fn tabs_set_icon(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-    icon: Option<zephium_ipc::SpaceIconView>,
-) -> zephium_ipc::OperationAdmission {
+    icon: Option<basunanda_ipc::SpaceIconView>,
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_set_icon") || !bounded(&id, MAX_ITEM_ID_BYTES)
     {
         return rejected_operation();
@@ -3314,10 +3314,12 @@ fn tabs_set_icon(
         return rejected_operation();
     };
     let icon = icon.map(|icon| match icon {
-        zephium_ipc::SpaceIconView::Symbol { index } => {
-            zephium_core::spaces::SpaceIcon::Symbol(index)
+        basunanda_ipc::SpaceIconView::Symbol { index } => {
+            basunanda_core::spaces::SpaceIcon::Symbol(index)
         }
-        zephium_ipc::SpaceIconView::Emoji { text } => zephium_core::spaces::SpaceIcon::Emoji(text),
+        basunanda_ipc::SpaceIconView::Emoji { text } => {
+            basunanda_core::spaces::SpaceIcon::Emoji(text)
+        }
     });
     if icon.as_ref().is_some_and(|icon| !icon.valid()) {
         return rejected_operation();
@@ -3337,7 +3339,7 @@ fn essentials_keep(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     site: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize_onboarding(&caller, "essentials_keep") || !bounded(&site, MAX_KEPT_SITE_ID_BYTES)
     {
         return rejected_operation();
@@ -3351,7 +3353,7 @@ fn essentials_release(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     site: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize_onboarding(&caller, "essentials_release")
         || !bounded(&site, MAX_KEPT_SITE_ID_BYTES)
     {
@@ -3366,7 +3368,7 @@ fn profile_rename(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     name: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize_onboarding(&caller, "profile_rename") || !bounded(&name, MAX_PROFILE_NAME_BYTES) {
         return rejected_operation();
     }
@@ -3384,7 +3386,7 @@ fn tabs_navigate(
     shell: State<'_, Handle>,
     id: String,
     input: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_navigate")
         || !bounded(&input, MAX_NAVIGATION_INPUT_BYTES)
     {
@@ -3396,7 +3398,7 @@ fn tabs_navigate(
     })
 }
 
-/// Shows the folder with Zephium's local log and crash report.
+/// Shows the folder with Basunanda's local log and crash report.
 #[tauri::command]
 #[specta::specta]
 fn diagnostics_show_logs(caller: WebviewWindow) -> bool {
@@ -3410,17 +3412,17 @@ fn tabs_answer_page_request(
     shell: State<'_, Handle>,
     id: String,
     request: u32,
-    answer: zephium_ipc::PageRequestAnswer,
-) -> zephium_ipc::OperationAdmission {
+    answer: basunanda_ipc::PageRequestAnswer,
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_answer_page_request") {
         return rejected_operation();
     }
     let decision = match answer {
-        zephium_ipc::PageRequestAnswer::Allow => zephium_app::PageRequestDecision::Allow,
-        zephium_ipc::PageRequestAnswer::AlwaysAllow => {
-            zephium_app::PageRequestDecision::AlwaysAllow
+        basunanda_ipc::PageRequestAnswer::Allow => basunanda_app::PageRequestDecision::Allow,
+        basunanda_ipc::PageRequestAnswer::AlwaysAllow => {
+            basunanda_app::PageRequestDecision::AlwaysAllow
         }
-        zephium_ipc::PageRequestAnswer::Dismiss => zephium_app::PageRequestDecision::Dismiss,
+        basunanda_ipc::PageRequestAnswer::Dismiss => basunanda_app::PageRequestDecision::Dismiss,
     };
     dispatch_with_id(caller.app_handle(), &shell, &id, |id| {
         Command::AnswerPageRequest {
@@ -3440,10 +3442,11 @@ fn tabs_answer_sign_in(
     shell: State<'_, Handle>,
     id: String,
     request: u32,
-    credentials: Option<zephium_ipc::SignInCredentials>,
-) -> zephium_ipc::OperationAdmission {
-    let credentials = credentials
-        .map(|typed| zephium_core::http_auth::HttpCredentials::new(typed.username, typed.password));
+    credentials: Option<basunanda_ipc::SignInCredentials>,
+) -> basunanda_ipc::OperationAdmission {
+    let credentials = credentials.map(|typed| {
+        basunanda_core::http_auth::HttpCredentials::new(typed.username, typed.password)
+    });
     if !authorize(&caller, CallerPolicy::Main, "tabs_answer_sign_in") {
         return rejected_operation();
     }
@@ -3466,7 +3469,7 @@ fn tabs_continue_past_certificate(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(
         &caller,
         CallerPolicy::Main,
@@ -3491,7 +3494,7 @@ fn tabs_continue_past_block(
     shell: State<'_, Handle>,
     id: String,
     url: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_continue_past_block") {
         return rejected_operation();
     }
@@ -3510,7 +3513,7 @@ fn tabs_leave_blocked_page(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_leave_blocked_page") {
         return rejected_operation();
     }
@@ -3523,7 +3526,7 @@ fn tabs_reload(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_reload") {
         return rejected_operation();
     }
@@ -3537,7 +3540,7 @@ fn tab_set_muted(
     shell: State<'_, Handle>,
     id: String,
     muted: bool,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tab_set_muted") {
         return rejected_operation();
     }
@@ -3553,7 +3556,7 @@ fn tab_set_audio_only(
     shell: State<'_, Handle>,
     id: String,
     audio_only: bool,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tab_set_audio_only") {
         return rejected_operation();
     }
@@ -3568,8 +3571,8 @@ fn media_player(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-    action: zephium_ipc::MediaPlayerAction,
-) -> zephium_ipc::OperationAdmission {
+    action: basunanda_ipc::MediaPlayerAction,
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "media_player") {
         return rejected_operation();
     }
@@ -3584,7 +3587,7 @@ fn tabs_back(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_back") {
         return rejected_operation();
     }
@@ -3597,14 +3600,14 @@ fn tabs_forward(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_forward") {
         return rejected_operation();
     }
     dispatch_with_id(caller.app_handle(), &shell, &id, Command::GoForward)
 }
 
-fn work_pane_rect(rect: zephium_ipc::WorkPaneRect) -> Option<zephium_core::geometry::Rect> {
+fn work_pane_rect(rect: basunanda_ipc::WorkPaneRect) -> Option<basunanda_core::geometry::Rect> {
     (point_in_bounds(rect.x, rect.y)
         && rect.width.is_finite()
         && rect.height.is_finite()
@@ -3612,7 +3615,7 @@ fn work_pane_rect(rect: zephium_ipc::WorkPaneRect) -> Option<zephium_core::geome
         && rect.height > 0.0
         && rect.width <= MAX_WINDOW_COORDINATE
         && rect.height <= MAX_WINDOW_COORDINATE)
-        .then(|| zephium_core::geometry::Rect::new(rect.x, rect.y, rect.width, rect.height))
+        .then(|| basunanda_core::geometry::Rect::new(rect.x, rect.y, rect.width, rect.height))
 }
 
 fn trusted_web_url(url: &str) -> bool {
@@ -3633,9 +3636,9 @@ fn trusted_web_url(url: &str) -> bool {
 fn work_pane_show(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-    target: zephium_ipc::WorkPaneTarget,
-    rect: zephium_ipc::WorkPaneRect,
-) -> zephium_ipc::OperationAdmission {
+    target: basunanda_ipc::WorkPaneTarget,
+    rect: basunanda_ipc::WorkPaneRect,
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "work_pane_show") {
         return rejected_operation();
     }
@@ -3643,20 +3646,20 @@ fn work_pane_show(
         return rejected_operation();
     };
     let target = match target {
-        zephium_ipc::WorkPaneTarget::Tab { id } => {
+        basunanda_ipc::WorkPaneTarget::Tab { id } => {
             if !bounded(&id, MAX_ITEM_ID_BYTES) {
                 return rejected_operation();
             }
             match ItemId::parse(&id) {
-                Some(id) => zephium_app::WorkPaneTarget::Tab(id),
+                Some(id) => basunanda_app::WorkPaneTarget::Tab(id),
                 None => return rejected_operation(),
             }
         }
-        zephium_ipc::WorkPaneTarget::Url { url } => {
+        basunanda_ipc::WorkPaneTarget::Url { url } => {
             if !trusted_web_url(&url) {
                 return rejected_operation();
             }
-            zephium_app::WorkPaneTarget::Url(url)
+            basunanda_app::WorkPaneTarget::Url(url)
         }
     };
     dispatch_operation(
@@ -3671,7 +3674,7 @@ fn work_pane_show(
 fn work_pane_set_rect(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-    rect: zephium_ipc::WorkPaneRect,
+    rect: basunanda_ipc::WorkPaneRect,
     generation: u32,
 ) {
     if !authorize(&caller, CallerPolicy::Main, "work_pane_set_rect") {
@@ -3688,7 +3691,7 @@ fn work_pane_set_rect(
 fn work_pane_hide(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "work_pane_hide") {
         return rejected_operation();
     }
@@ -3702,7 +3705,7 @@ fn tabs_split(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     other: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_split") {
         return rejected_operation();
     }
@@ -3719,7 +3722,7 @@ fn tabs_split(
 fn tabs_unsplit(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_unsplit") {
         return rejected_operation();
     }
@@ -3732,7 +3735,7 @@ fn tabs_leave_split(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     id: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tabs_leave_split")
         || !bounded(&id, MAX_ITEM_ID_BYTES)
     {
@@ -3758,7 +3761,7 @@ fn extension_action_invoke(
     anchor_y: f64,
     anchor_width: f64,
     anchor_height: f64,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     extension_action(
         &caller,
         &shell,
@@ -3795,7 +3798,7 @@ fn extension_action_menu(
     action_revision: String,
     anchor: ExtensionActionMenuAnchor,
     entries: Vec<ExtensionButtonMenuEntry>,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     extension_action(
         &caller,
         &shell,
@@ -3818,7 +3821,7 @@ fn extension_action(
     [profile_id, install_id, runtime_generation, action_revision]: [&str; 4],
     [anchor_x, anchor_y, anchor_width, anchor_height]: [f64; 4],
     menu_entries: Option<&[ExtensionButtonMenuEntry]>,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(caller, CallerPolicy::Main, command)
         || shutdown_started(caller.app_handle())
         || !bounded(profile_id, MAX_ITEM_ID_BYTES)
@@ -3892,7 +3895,7 @@ fn extension_action(
     admission
 }
 
-fn rejected_extension_action(stage: &'static str) -> zephium_ipc::OperationAdmission {
+fn rejected_extension_action(stage: &'static str) -> basunanda_ipc::OperationAdmission {
     diagnostic!("extensions: toolbar action IPC rejected at {stage}");
     rejected_operation()
 }
@@ -3919,7 +3922,7 @@ fn page_permission_respond(
     item_id: String,
     request_id: String,
     decision: PagePermissionPromptDecisionInput,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "page_permission_respond")
         || shutdown_started(caller.app_handle())
         || !bounded(&profile_id, MAX_ITEM_ID_BYTES)
@@ -3936,7 +3939,7 @@ fn page_permission_respond(
         return rejected_operation();
     };
     let Some(request) = fixed_nonzero_hex(&request_id)
-        .and_then(zephium_core::permissions::PagePermissionRequestId::new)
+        .and_then(basunanda_core::permissions::PagePermissionRequestId::new)
     else {
         return rejected_operation();
     };
@@ -3996,13 +3999,13 @@ async fn site_permissions(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     origin: Option<String>,
-) -> Result<zephium_ipc::SitePermissionsView, ()> {
+) -> Result<basunanda_ipc::SitePermissionsView, ()> {
     if !authorize(&caller, CallerPolicy::Main, "site_permissions") {
         return Err(());
     }
     let origin = match origin {
         Some(origin) => {
-            Some(zephium_core::permissions::PageOrigin::parse_exact(&origin).map_err(|_| ())?)
+            Some(basunanda_core::permissions::PageOrigin::parse_exact(&origin).map_err(|_| ())?)
         }
         None => None,
     };
@@ -4034,18 +4037,18 @@ fn site_permission_set(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     origin: String,
-    kind: zephium_ipc::SitePermissionKindView,
-    decision: Option<zephium_ipc::SitePermissionDecisionView>,
+    kind: basunanda_ipc::SitePermissionKindView,
+    decision: Option<basunanda_ipc::SitePermissionDecisionView>,
     scheme: Option<String>,
-) -> zephium_ipc::OperationAdmission {
-    use zephium_core::permissions::{SitePermissionDecision, SitePermissionKind as Kind};
-    use zephium_ipc::SitePermissionKindView as View;
+) -> basunanda_ipc::OperationAdmission {
+    use basunanda_core::permissions::{SitePermissionDecision, SitePermissionKind as Kind};
+    use basunanda_ipc::SitePermissionKindView as View;
     if !authorize(&caller, CallerPolicy::Main, "site_permission_set")
         || shutdown_started(caller.app_handle())
     {
         return rejected_operation();
     }
-    let Ok(origin) = zephium_core::permissions::PageOrigin::parse_exact(&origin) else {
+    let Ok(origin) = basunanda_core::permissions::PageOrigin::parse_exact(&origin) else {
         return rejected_operation();
     };
     let kind = match kind {
@@ -4066,9 +4069,11 @@ fn site_permission_set(
         return rejected_operation();
     }
     let decision = decision.map(|decision| match decision {
-        zephium_ipc::SitePermissionDecisionView::Allow => SitePermissionDecision::Allow,
-        zephium_ipc::SitePermissionDecisionView::AlwaysAllow => SitePermissionDecision::AlwaysAllow,
-        zephium_ipc::SitePermissionDecisionView::Block => SitePermissionDecision::Deny,
+        basunanda_ipc::SitePermissionDecisionView::Allow => SitePermissionDecision::Allow,
+        basunanda_ipc::SitePermissionDecisionView::AlwaysAllow => {
+            SitePermissionDecision::AlwaysAllow
+        }
+        basunanda_ipc::SitePermissionDecisionView::Block => SitePermissionDecision::Deny,
     });
     dispatch_operation(
         caller.app_handle(),
@@ -4085,12 +4090,12 @@ fn site_permission_set(
 /// Only an application link grant names a scheme, and only one an
 /// application link could use; every other kind names none.
 fn site_permission_scheme_admitted(
-    kind: zephium_core::permissions::SitePermissionKind,
+    kind: basunanda_core::permissions::SitePermissionKind,
     scheme: Option<&str>,
 ) -> bool {
     match kind {
-        zephium_core::permissions::SitePermissionKind::AppLinks => {
-            scheme.is_some_and(zephium_core::navigation::app_link_scheme)
+        basunanda_core::permissions::SitePermissionKind::AppLinks => {
+            scheme.is_some_and(basunanda_core::navigation::app_link_scheme)
         }
         _ => scheme.is_none(),
     }
@@ -4102,7 +4107,7 @@ fn profiles_delete(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
     profile: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "profiles_delete")
         || !bounded(&profile, MAX_ITEM_ID_BYTES)
     {
@@ -4121,14 +4126,14 @@ fn operation_status(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     operation_id: String,
-) -> zephium_ipc::OperationStatus {
+) -> basunanda_ipc::OperationStatus {
     if !authorize(&caller, CallerPolicy::Main, "operation_status")
         || !valid_operation_id(&operation_id)
     {
-        return zephium_ipc::OperationStatus::Unknown;
+        return basunanda_ipc::OperationStatus::Unknown;
     }
     app.try_state::<OperationLedger>()
-        .map_or(zephium_ipc::OperationStatus::Unknown, |ledger| {
+        .map_or(basunanda_ipc::OperationStatus::Unknown, |ledger| {
             ledger.status(&operation_id)
         })
 }
@@ -4138,7 +4143,7 @@ fn operation_status(
 fn operations_reconcile(
     caller: WebviewWindow,
     app: tauri::AppHandle,
-) -> Vec<zephium_ipc::OperationDisposition> {
+) -> Vec<basunanda_ipc::OperationDisposition> {
     if !authorize(&caller, CallerPolicy::Main, "operations_reconcile") {
         return Vec::new();
     }
@@ -4163,7 +4168,7 @@ fn operation_acknowledge(
         .is_some_and(|ledger| ledger.acknowledge(&operation_id))
 }
 
-const SETTING_KEYS: &[&str] = zephium_core::preferences::KEYS;
+const SETTING_KEYS: &[&str] = basunanda_core::preferences::KEYS;
 
 /// The person's overrides, for menus built on demand.
 fn keymap_overrides(app: &tauri::AppHandle) -> std::collections::HashMap<String, String> {
@@ -4262,7 +4267,7 @@ fn apply_native_theme(app: &tauri::AppHandle, mode: &str) {
 }
 
 /// A UI-only admission: no shell operation settles it.
-pub(crate) fn ui_admission(accepted: bool) -> zephium_ipc::OperationAdmission {
+pub(crate) fn ui_admission(accepted: bool) -> basunanda_ipc::OperationAdmission {
     if accepted {
         accepted_ui_operation()
     } else {
@@ -4270,8 +4275,8 @@ pub(crate) fn ui_admission(accepted: bool) -> zephium_ipc::OperationAdmission {
     }
 }
 
-fn accepted_ui_operation() -> zephium_ipc::OperationAdmission {
-    zephium_ipc::OperationAdmission {
+fn accepted_ui_operation() -> basunanda_ipc::OperationAdmission {
+    basunanda_ipc::OperationAdmission {
         operation_id: None,
         accepted: true,
     }
@@ -4290,16 +4295,16 @@ fn toggle_window_fullscreen(window: &WebviewWindow) {
     platform::imp::set_caption_window_fullscreen(window, enter == changed);
     if changed {
         let _ = window.eval(format!(
-            "window.dispatchEvent(new CustomEvent('zephium:fullscreen',{{detail:{enter}}}))"
+            "window.dispatchEvent(new CustomEvent('basunanda:fullscreen',{{detail:{enter}}}))"
         ));
     }
 }
 
 fn shell_command_id(id: &str) -> &str {
-    zephium_core::commands::runs_as(id)
+    basunanda_core::commands::runs_as(id)
 }
 
-fn execute_command(app: &tauri::AppHandle, id: &str) -> zephium_ipc::OperationAdmission {
+fn execute_command(app: &tauri::AppHandle, id: &str) -> basunanda_ipc::OperationAdmission {
     let id = shell_command_id(id);
     execute_command_or(app, id, || {
         app.try_state::<Handle>()
@@ -4313,8 +4318,8 @@ fn execute_command(app: &tauri::AppHandle, id: &str) -> zephium_ipc::OperationAd
 fn execute_command_or(
     app: &tauri::AppHandle,
     id: &str,
-    shell: impl FnOnce() -> zephium_ipc::OperationAdmission,
-) -> zephium_ipc::OperationAdmission {
+    shell: impl FnOnce() -> basunanda_ipc::OperationAdmission,
+) -> basunanda_ipc::OperationAdmission {
     if id == "browser.quit" {
         app.exit(0);
         return accepted_ui_operation();
@@ -4381,7 +4386,7 @@ fn execute_command_or(
         return execute_command(app, "browser.settings");
     }
     if id == help::MENU {
-        let resolved = zephium_core::commands::resolve(&keymap_overrides(app));
+        let resolved = basunanda_core::commands::resolve(&keymap_overrides(app));
         let menu = build_command_menu_item(app, &resolved, "settings.shortcuts")
             .and_then(|shortcuts| help::build_popup(app, &shortcuts));
         return match (app.get_webview_window(MAIN_LABEL), menu) {
@@ -4482,14 +4487,14 @@ fn execute_command_or(
     }
     if let Some(destination) = id.strip_prefix("browser.") {
         let page = match destination {
-            "work" => Some(zephium_app::BrowserPage::Work),
-            "settings" => Some(zephium_app::BrowserPage::Settings),
-            "extensions" => Some(zephium_app::BrowserPage::Extensions),
-            "history" => Some(zephium_app::BrowserPage::History),
-            "downloads" => Some(zephium_app::BrowserPage::Downloads),
-            "tasks" => Some(zephium_app::BrowserPage::Tasks),
-            "notes" => Some(zephium_app::BrowserPage::Notes),
-            "time" => Some(zephium_app::BrowserPage::Time),
+            "work" => Some(basunanda_app::BrowserPage::Work),
+            "settings" => Some(basunanda_app::BrowserPage::Settings),
+            "extensions" => Some(basunanda_app::BrowserPage::Extensions),
+            "history" => Some(basunanda_app::BrowserPage::History),
+            "downloads" => Some(basunanda_app::BrowserPage::Downloads),
+            "tasks" => Some(basunanda_app::BrowserPage::Tasks),
+            "notes" => Some(basunanda_app::BrowserPage::Notes),
+            "time" => Some(basunanda_app::BrowserPage::Time),
             "return" => None,
             _ => return rejected_operation(),
         };
@@ -4565,7 +4570,7 @@ fn execute_command_or(
                 dispatch_operation(app, &shell, Command::Run(id.to_string()))
             });
     }
-    if zephium_core::commands::get(id).is_some() {
+    if basunanda_core::commands::get(id).is_some() {
         return shell();
     }
     rejected_operation()
@@ -4577,7 +4582,7 @@ fn execute_command_or(
 fn execute_tab_menu_action(
     app: &tauri::AppHandle,
     action: &str,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     let Some(target) = app.try_state::<TabMenuTarget>() else {
         return rejected_operation();
     };
@@ -4683,7 +4688,7 @@ fn run_command(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     id: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "run_command") || !bounded(&id, MAX_COMMAND_ID_BYTES)
     {
         return rejected_operation();
@@ -4699,7 +4704,7 @@ fn newtab_search_context(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     tab_id: String,
-) -> Option<zephium_ipc::SearchContext> {
+) -> Option<basunanda_ipc::SearchContext> {
     if !authorize(&caller, CallerPolicy::Main, "newtab_search_context")
         || ItemId::parse(&tab_id).is_none()
     {
@@ -4722,7 +4727,7 @@ fn newtab_search(
     app: tauri::AppHandle,
     shell: State<'_, Handle>,
     query: String,
-    context: zephium_ipc::SearchContext,
+    context: basunanda_ipc::SearchContext,
 ) -> bool {
     if !authorize(&caller, CallerPolicy::Main, "newtab_search")
         || !bounded(&query, MAX_LAUNCHER_QUERY_BYTES)
@@ -4741,7 +4746,7 @@ fn newtab_search(
     accepted
 }
 
-fn newtab_context_valid(context: &zephium_ipc::SearchContext) -> bool {
+fn newtab_context_valid(context: &basunanda_ipc::SearchContext) -> bool {
     context
         .session_id
         .strip_prefix("newtab:")
@@ -4765,7 +4770,7 @@ fn newtab_context_valid(context: &zephium_ipc::SearchContext) -> bool {
 fn newtab_cancel(
     caller: WebviewWindow,
     shell: State<'_, Handle>,
-    context: zephium_ipc::SearchContext,
+    context: basunanda_ipc::SearchContext,
 ) -> bool {
     if !authorize(&caller, CallerPolicy::Main, "newtab_cancel") || !newtab_context_valid(&context) {
         return false;
@@ -4782,9 +4787,9 @@ fn newtab_run(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     shell: State<'_, Handle>,
-    action: zephium_ipc::SearchAction,
-    context: zephium_ipc::SearchContext,
-) -> zephium_ipc::OperationAdmission {
+    action: basunanda_ipc::SearchAction,
+    context: basunanda_ipc::SearchContext,
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "newtab_run")
         || !newtab_context_valid(&context)
         || !search_action_in_bounds(&action)
@@ -4845,17 +4850,17 @@ fn launcher_search(
 fn launcher_run(
     caller: WebviewWindow,
     app: tauri::AppHandle,
-    action: zephium_ipc::SearchAction,
-    context: zephium_ipc::SearchContext,
+    action: basunanda_ipc::SearchAction,
+    context: basunanda_ipc::SearchContext,
     background: bool,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Panel, "launcher_run") || !search_action_in_bounds(&action)
     {
         return rejected_operation();
     }
     // Offered as a command, it turns this launcher into the one it opens,
     // but only from the presentation it was offered in, with nothing pending.
-    if matches!(&action, zephium_ipc::SearchAction::RunCommand { id } if id == "window.newMini") {
+    if matches!(&action, basunanda_ipc::SearchAction::RunCommand { id } if id == "window.newMini") {
         if !app
             .try_state::<overlay::Overlay>()
             .is_some_and(|overlay| overlay.idle_for(&context))
@@ -4884,13 +4889,13 @@ fn launcher_run(
     // is about where the user is going next.
     let background = background
         && !overlay.mini()
-        && matches!(action, zephium_ipc::SearchAction::OpenUrl { .. });
+        && matches!(action, basunanda_ipc::SearchAction::OpenUrl { .. });
     // Armed before either path runs, so one action at a time reaches the
     // launcher's outcome, wherever it is carried out.
     if !overlay.arm_action(&operation_id, &context, background) {
         return finish_operation_admission(&ledger, operation_id, false);
     }
-    let zephium_ipc::SearchAction::RunCommand { id } = &action else {
+    let basunanda_ipc::SearchAction::RunCommand { id } = &action else {
         return run_in_shell(
             &shell,
             &overlay,
@@ -4921,10 +4926,10 @@ fn launcher_run(
         LauncherSettlement::Admitted => {
             // No disposition will ever carry this id back, so it settles here.
             ledger.cancel_reservation(&operation_id);
-            overlay.operation(zephium_ipc::OperationDisposition {
+            overlay.operation(basunanda_ipc::OperationDisposition {
                 operation_id,
-                outcome: zephium_ipc::OperationOutcome::Applied,
-                reason: zephium_ipc::OperationReason::MutationApplied,
+                outcome: basunanda_ipc::OperationOutcome::Applied,
+                reason: basunanda_ipc::OperationReason::MutationApplied,
             });
         }
         LauncherSettlement::Refused => {
@@ -4952,10 +4957,10 @@ enum LauncherSettlement {
 /// owns.
 fn route_launcher_command(
     execute: impl FnOnce(
-        Box<dyn FnOnce() -> zephium_ipc::OperationAdmission + '_>,
-    ) -> zephium_ipc::OperationAdmission,
-    to_shell: impl FnOnce() -> zephium_ipc::OperationAdmission,
-) -> (zephium_ipc::OperationAdmission, LauncherSettlement) {
+        Box<dyn FnOnce() -> basunanda_ipc::OperationAdmission + '_>,
+    ) -> basunanda_ipc::OperationAdmission,
+    to_shell: impl FnOnce() -> basunanda_ipc::OperationAdmission,
+) -> (basunanda_ipc::OperationAdmission, LauncherSettlement) {
     let mut in_shell = false;
     let admission = execute(Box::new(|| {
         in_shell = true;
@@ -4978,10 +4983,10 @@ fn run_in_shell(
     overlay: &overlay::Overlay,
     ledger: &OperationLedger,
     operation_id: String,
-    action: zephium_ipc::SearchAction,
-    context: zephium_ipc::SearchContext,
+    action: basunanda_ipc::SearchAction,
+    context: basunanda_ipc::SearchContext,
     background: bool,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     let accepted = shell.dispatch_operation(
         operation_id.clone(),
         Command::RunSearchAction {
@@ -5154,9 +5159,9 @@ async fn resource_call(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     expected_profile: String,
-    call: zephium_ipc::ResourceCall,
-) -> zephium_ipc::ResourceReply {
-    use zephium_core::resources::{ResourceError, ResourceReply, ResourceResponse};
+    call: basunanda_ipc::ResourceCall,
+) -> basunanda_ipc::ResourceReply {
+    use basunanda_core::resources::{ResourceError, ResourceReply, ResourceResponse};
     let failed = |error| ResourceReply {
         profile: None,
         response: ResourceResponse::Error { error },
@@ -5185,11 +5190,11 @@ async fn resource_call(
     if !shell.dispatch(Command::ResourceCall {
         expected_profile,
         call: Arc::new(call),
-        done: zephium_app::ResourceCompletion::new(move |reply| {
+        done: basunanda_app::ResourceCompletion::new(move |reply| {
             let _permit = permit;
             let changed = match &reply.response {
                 ResourceResponse::Applied { record, .. } => {
-                    use zephium_core::resources::ResourceKind;
+                    use basunanda_core::resources::ResourceKind;
                     match record.draft.kind() {
                         ResourceKind::Task => Some(ResourceChangeKind::Task),
                         ResourceKind::Object => Some(ResourceChangeKind::Object),
@@ -5212,7 +5217,7 @@ async fn resource_call(
                 };
                 // The launcher never hosts a resource view, so waking it for
                 // every write would only cost a hidden WebView work.
-                emit_to_privileged(&app, MAIN_LABEL, "zephium:resource-changed", &event);
+                emit_to_privileged(&app, MAIN_LABEL, "basunanda:resource-changed", &event);
             }
             let _ = send.send(reply);
         }),
@@ -5234,10 +5239,10 @@ fn browser_open_url(
     shell: State<'_, Handle>,
     url: String,
     new_tab: bool,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Both, "browser_open_url")
         || !bounded(&url, MAX_NAVIGATION_INPUT_BYTES)
-        || !zephium_core::navigation::is_allowed_str(&url)
+        || !basunanda_core::navigation::is_allowed_str(&url)
     {
         return rejected_operation();
     }
@@ -5257,9 +5262,9 @@ async fn download_call(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     expected_profile: String,
-    call: zephium_core::downloads::DownloadCall,
-) -> zephium_core::downloads::DownloadResponse {
-    use zephium_core::downloads::{DownloadCompletion, DownloadError, DownloadResponse};
+    call: basunanda_core::downloads::DownloadCall,
+) -> basunanda_core::downloads::DownloadResponse {
+    use basunanda_core::downloads::{DownloadCompletion, DownloadError, DownloadResponse};
     let failed = |error| DownloadResponse::Error { error };
     if !authorize(&caller, CallerPolicy::Both, "download_call") || shutdown_started(&app) {
         return failed(DownloadError::Unavailable);
@@ -5277,7 +5282,10 @@ async fn download_call(
         return failed(DownloadError::Capacity);
     };
     let (send, receive) = tokio::sync::oneshot::channel();
-    let interactive = matches!(call, zephium_core::downloads::DownloadCall::ChooseDirectory);
+    let interactive = matches!(
+        call,
+        basunanda_core::downloads::DownloadCall::ChooseDirectory
+    );
     let shell = app.state::<Handle>().inner().clone();
     if !shell.dispatch(Command::DownloadCall {
         expected_profile: profile,
@@ -5341,7 +5349,7 @@ fn favicon_probe(
     else {
         return false;
     };
-    if origins.len() > zephium_core::ports::store::MAX_FAVICON_BATCH_ORIGINS
+    if origins.len() > basunanda_core::ports::store::MAX_FAVICON_BATCH_ORIGINS
         || origins.iter().any(|origin| origin.len() > 2048)
     {
         return false;
@@ -5356,9 +5364,9 @@ async fn history_call(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     expected_profile: String,
-    call: zephium_ipc::HistoryCall,
-) -> zephium_ipc::HistoryResponse {
-    use zephium_ipc::{HistoryError, HistoryResponse};
+    call: basunanda_ipc::HistoryCall,
+) -> basunanda_ipc::HistoryResponse {
+    use basunanda_ipc::{HistoryError, HistoryResponse};
     let failed = |error| HistoryResponse::Error { error };
     if !authorize(&caller, CallerPolicy::Both, "history_call") || shutdown_started(&app) {
         return failed(HistoryError::Unavailable);
@@ -5380,7 +5388,7 @@ async fn history_call(
     if !shell.dispatch(Command::HistoryCall {
         expected_profile,
         call: Box::new(call),
-        done: zephium_app::HistoryCompletion::new(move |response| {
+        done: basunanda_app::HistoryCompletion::new(move |response| {
             let _permit = permit;
             let _ = send.send(response);
         }),
@@ -5402,9 +5410,9 @@ async fn browsing_data_call(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     expected_profile: String,
-    call: zephium_ipc::BrowsingDataCall,
-) -> zephium_ipc::BrowsingDataResponse {
-    use zephium_ipc::{BrowsingDataError, BrowsingDataResponse};
+    call: basunanda_ipc::BrowsingDataCall,
+) -> basunanda_ipc::BrowsingDataResponse {
+    use basunanda_ipc::{BrowsingDataError, BrowsingDataResponse};
     let failed = |error| BrowsingDataResponse::Error { error };
     if !authorize(&caller, CallerPolicy::Main, "browsing_data_call") || shutdown_started(&app) {
         return failed(BrowsingDataError::Unavailable);
@@ -5426,7 +5434,7 @@ async fn browsing_data_call(
     if !shell.dispatch(Command::BrowsingDataCall {
         expected_profile,
         call: Box::new(call),
-        done: zephium_app::BrowsingDataCompletion::new(move |response| {
+        done: basunanda_app::BrowsingDataCompletion::new(move |response| {
             let _permit = permit;
             let _ = send.send(response);
         }),
@@ -5440,7 +5448,7 @@ async fn browsing_data_call(
 }
 
 /// Finds `query` in the page in front, stepping forward or back when it
-/// repeats; no query ends the search. Results arrive as `zephium:find`.
+/// repeats; no query ends the search. Results arrive as `basunanda:find`.
 #[tauri::command]
 #[specta::specta]
 fn page_find(
@@ -5449,7 +5457,7 @@ fn page_find(
     query: Option<String>,
     forward: bool,
 ) -> bool {
-    use zephium_core::ports::engine::{FindRequest, MAX_FIND_QUERY_BYTES};
+    use basunanda_core::ports::engine::{FindRequest, MAX_FIND_QUERY_BYTES};
     if !authorize(&caller, CallerPolicy::Main, "page_find")
         || query
             .as_deref()
@@ -5469,9 +5477,9 @@ async fn bookmark_call(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     expected_profile: String,
-    call: zephium_ipc::BookmarkCall,
-) -> zephium_ipc::BookmarkResponse {
-    use zephium_ipc::{BookmarkError, BookmarkResponse};
+    call: basunanda_ipc::BookmarkCall,
+) -> basunanda_ipc::BookmarkResponse {
+    use basunanda_ipc::{BookmarkError, BookmarkResponse};
     let failed = |error| BookmarkResponse::Error { error };
     if !authorize(&caller, CallerPolicy::Main, "bookmark_call") || shutdown_started(&app) {
         return failed(BookmarkError::Unavailable);
@@ -5493,7 +5501,7 @@ async fn bookmark_call(
     if !shell.dispatch(Command::BookmarkCall {
         expected_profile,
         call: Box::new(call),
-        done: zephium_app::BookmarkCompletion::new(move |response| {
+        done: basunanda_app::BookmarkCompletion::new(move |response| {
             let _permit = permit;
             let _ = send.send(response);
         }),
@@ -5512,9 +5520,9 @@ async fn time_call(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     expected_profile: String,
-    call: zephium_ipc::TimeCall,
-) -> zephium_ipc::TimeResponse {
-    use zephium_ipc::{TimeError, TimeResponse};
+    call: basunanda_ipc::TimeCall,
+) -> basunanda_ipc::TimeResponse {
+    use basunanda_ipc::{TimeError, TimeResponse};
     let failed = |error| TimeResponse::Error { error };
     if !authorize(&caller, CallerPolicy::Main, "time_call") || shutdown_started(&app) {
         return failed(TimeError::Unavailable);
@@ -5536,7 +5544,7 @@ async fn time_call(
     if !shell.dispatch(Command::TimeCall {
         expected_profile,
         call: Box::new(call),
-        done: zephium_app::TimeCompletion::new(move |response| {
+        done: basunanda_app::TimeCompletion::new(move |response| {
             let _permit = permit;
             let _ = send.send(response);
         }),
@@ -5555,9 +5563,9 @@ async fn zoom_call(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     expected_profile: String,
-    call: zephium_ipc::ZoomCall,
-) -> zephium_ipc::ZoomResponse {
-    use zephium_ipc::{ZoomError, ZoomResponse};
+    call: basunanda_ipc::ZoomCall,
+) -> basunanda_ipc::ZoomResponse {
+    use basunanda_ipc::{ZoomError, ZoomResponse};
     let failed = |error| ZoomResponse::Error { error };
     if !authorize(&caller, CallerPolicy::Main, "zoom_call") || shutdown_started(&app) {
         return failed(ZoomError::Unavailable);
@@ -5579,7 +5587,7 @@ async fn zoom_call(
     if !shell.dispatch(Command::ZoomCall {
         expected_profile,
         call: Box::new(call),
-        done: zephium_app::ZoomCompletion::new(move |response| {
+        done: basunanda_app::ZoomCompletion::new(move |response| {
             let _permit = permit;
             let _ = send.send(response);
         }),
@@ -5598,8 +5606,8 @@ fn focus_control(
     caller: WebviewWindow,
     app: tauri::AppHandle,
     shell: State<'_, Handle>,
-    control: zephium_ipc::FocusControl,
-) -> zephium_ipc::OperationAdmission {
+    control: basunanda_ipc::FocusControl,
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "focus_control")
         || shutdown_started(&app)
         || !control.validate()
@@ -5611,11 +5619,11 @@ fn focus_control(
 
 #[tauri::command]
 #[specta::specta]
-fn search_shortcut_defaults(caller: WebviewWindow) -> Vec<zephium_core::search::SearchShortcut> {
+fn search_shortcut_defaults(caller: WebviewWindow) -> Vec<basunanda_core::search::SearchShortcut> {
     if !authorize(&caller, CallerPolicy::Both, "search_shortcut_defaults") {
         return Vec::new();
     }
-    zephium_core::search::ShortcutRegistry::default()
+    basunanda_core::search::ShortcutRegistry::default()
         .entries()
         .to_vec()
 }
@@ -5633,7 +5641,7 @@ fn setting_value_for_frame(key: &str, stored: Option<String>) -> Option<String> 
             if value.is_empty() {
                 return value;
             }
-            let Some(registry) = zephium_core::search::ShortcutRegistry::from_setting(&value)
+            let Some(registry) = basunanda_core::search::ShortcutRegistry::from_setting(&value)
             else {
                 return String::new();
             };
@@ -5654,7 +5662,7 @@ async fn setting_get(caller: WebviewWindow, key: String) -> Option<String> {
     }
     #[cfg(feature = "work-product")]
     if key == "work.screenshots" {
-        return Some(zephium_app::work_screenshots::enabled().to_string());
+        return Some(basunanda_app::work_screenshots::enabled().to_string());
     }
     // A synchronous command runs on the main thread, and the store may be
     // busy for seconds (an import, a deletion); the read waits off it.
@@ -5675,7 +5683,7 @@ fn setting_set(
     shell: State<'_, Handle>,
     key: String,
     value: String,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "setting_set") {
         return rejected_operation();
     }
@@ -5690,7 +5698,7 @@ fn setting_set(
     if SETTING_KEYS.contains(&key.as_str()) && setting_value_allowed(&key, &value) {
         #[cfg(feature = "work-product")]
         if key == "work.screenshots" {
-            let Some(change) = zephium_app::work_screenshots::begin_preference(value == "true")
+            let Some(change) = basunanda_app::work_screenshots::begin_preference(value == "true")
             else {
                 return rejected_operation();
             };
@@ -5756,7 +5764,7 @@ fn tab_menu_popup(
     };
     let capture = match context.capture.as_deref() {
         Some(navigation) => match fixed_nonzero_hex(navigation)
-            .map(zephium_core::ports::engine::NavigationPresentationId::from_raw)
+            .map(basunanda_core::ports::engine::NavigationPresentationId::from_raw)
         {
             Some(navigation) => Some(navigation),
             None => return false,
@@ -6176,7 +6184,7 @@ fn panel_hide(caller: WebviewWindow, app: tauri::AppHandle) {
 fn panel_ready(
     caller: WebviewWindow,
     overlay: State<'_, overlay::Overlay>,
-) -> Option<zephium_ipc::PanelState> {
+) -> Option<basunanda_ipc::PanelState> {
     authorize(&caller, CallerPolicy::Panel, "panel_ready").then(|| {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         renderer_recovery::ready(&caller);
@@ -6188,7 +6196,7 @@ fn panel_ready(
 fn panel_intent(
     caller: WebviewWindow,
     app: tauri::AppHandle,
-    intent: zephium_ipc::PanelIntent,
+    intent: basunanda_ipc::PanelIntent,
 ) -> bool {
     if !authorize(&caller, CallerPolicy::Both, "panel_intent") {
         return false;
@@ -6209,7 +6217,7 @@ fn onboarding_url(app: &tauri::AppHandle) -> tauri::Result<tauri::Url> {
     privileged_app_url(app, &tauri::WebviewUrl::App(ONBOARDING_PAGE.into()))
 }
 
-/// Whether this launch opens onboarding. `ZEPHIUM_ONBOARDING=1 pnpm dev`
+/// Whether this launch opens onboarding. `BASUNANDA_ONBOARDING=1 pnpm dev`
 /// opens it on an existing profile without recording anything until it is
 /// finished.
 fn onboarding_first(store: &SqliteStore) -> bool {
@@ -6219,10 +6227,10 @@ fn onboarding_first(store: &SqliteStore) -> bool {
         return false;
     }
     #[cfg(debug_assertions)]
-    if std::env::var("ZEPHIUM_ONBOARDING").as_deref() == Ok("1") {
+    if std::env::var("BASUNANDA_ONBOARDING").as_deref() == Ok("1") {
         return true;
     }
-    zephium_app::onboarding_due(store)
+    basunanda_app::onboarding_due(store)
 }
 
 /// Onboarding's commands answer only the onboarding page, and only until it
@@ -6257,7 +6265,7 @@ fn onboarding_finish(caller: WebviewWindow, gate: State<'_, UiStartupGate>) -> b
     // onboarding simply shows once more on the next launch.
     if !APP_STORE
         .get()
-        .is_some_and(|store| zephium_app::finish_onboarding(store.as_ref()))
+        .is_some_and(|store| basunanda_app::finish_onboarding(store.as_ref()))
     {
         diagnostic!("onboarding: finishing could not be recorded");
     }
@@ -6340,7 +6348,7 @@ fn launcher_open_accessibility(caller: WebviewWindow) {
 fn panel_layout(
     caller: WebviewWindow,
     overlay: State<'_, overlay::Overlay>,
-    layout: zephium_ipc::PanelLayout,
+    layout: basunanda_ipc::PanelLayout,
 ) {
     if authorize(&caller, CallerPolicy::Panel, "panel_layout") {
         overlay.layout(layout);
@@ -6402,7 +6410,7 @@ fn chrome_set_layout(
     if !authorize(&caller, CallerPolicy::Main, "chrome_set_layout") {
         return;
     }
-    let inset = zephium_core::layout::clamp_window_inset(inset);
+    let inset = basunanda_core::layout::clamp_window_inset(inset);
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     platform::imp::sidebar_edge_side(
         &caller,
@@ -6514,7 +6522,7 @@ fn tab_drop(
     id: String,
     x: f64,
     y: f64,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "tab_drop") {
         return rejected_operation();
     }
@@ -6559,7 +6567,7 @@ fn divider_release(
     shell: State<'_, Handle>,
     x: Option<f64>,
     y: Option<f64>,
-) -> zephium_ipc::OperationAdmission {
+) -> basunanda_ipc::OperationAdmission {
     if !authorize(&caller, CallerPolicy::Main, "divider_release") {
         return rejected_operation();
     }
@@ -6593,7 +6601,7 @@ fn inner_logical(window: &tauri::WebviewWindow) -> Size {
 
 fn build_command_menu_item(
     handle: &tauri::AppHandle,
-    resolved: &[zephium_core::commands::ResolvedCommand],
+    resolved: &[basunanda_core::commands::ResolvedCommand],
     id: &str,
 ) -> tauri::Result<tauri::menu::MenuItem<tauri::Wry>> {
     build_command_menu_item_enabled(handle, resolved, id, true)
@@ -6601,7 +6609,7 @@ fn build_command_menu_item(
 
 fn build_command_menu_item_enabled(
     handle: &tauri::AppHandle,
-    resolved: &[zephium_core::commands::ResolvedCommand],
+    resolved: &[basunanda_core::commands::ResolvedCommand],
     id: &str,
     enabled: bool,
 ) -> tauri::Result<tauri::menu::MenuItem<tauri::Wry>> {
@@ -6628,7 +6636,7 @@ fn build_quit_menu_item(
 ) -> tauri::Result<tauri::menu::MenuItem<tauri::Wry>> {
     // Native terminate: bypasses Tauri's ExitRequested path on macOS.
     // An ordinary menu event reaches the existing draft/store shutdown barrier.
-    tauri::menu::MenuItemBuilder::with_id("browser.quit", menu_text::label("Quit Zephium"))
+    tauri::menu::MenuItemBuilder::with_id("browser.quit", menu_text::label("Quit Basunanda"))
         .accelerator("CmdOrCtrl+Q")
         .build(handle)
 }
@@ -6646,12 +6654,12 @@ fn build_menu(
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, SubmenuBuilder};
 
-    let resolved = zephium_core::commands::resolve(overrides);
+    let resolved = basunanda_core::commands::resolve(overrides);
     let item = |id: &str| build_command_menu_item(handle, &resolved, id);
 
     // About is Settings' About page: the system panel cannot open links in a tab.
     let about =
-        tauri::menu::MenuItemBuilder::with_id(help::ABOUT, menu_text::label("About Zephium"))
+        tauri::menu::MenuItemBuilder::with_id(help::ABOUT, menu_text::label("About Basunanda"))
             .build(handle)?;
     let app_menu = SubmenuBuilder::new(handle, menu_text::label("Basunanda"))
         .item(&about)
@@ -6662,7 +6670,7 @@ fn build_menu(
     let app_menu = app_menu
         .services_with_text(menu_text::label("Services"))
         .separator()
-        .hide_with_text(menu_text::label("Hide Zephium"))
+        .hide_with_text(menu_text::label("Hide Basunanda"))
         .hide_others_with_text(menu_text::label("Hide Others"))
         .show_all_with_text(menu_text::label("Show All"))
         .separator();
@@ -6847,7 +6855,7 @@ fn build_add_menu(
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::Menu;
 
-    let resolved = zephium_core::commands::resolve(overrides);
+    let resolved = basunanda_core::commands::resolve(overrides);
     let item = |id: &str| build_command_menu_item(handle, &resolved, id);
 
     let new_tab = item(ADD_MENU_COMMAND_IDS[0])?;
@@ -6972,7 +6980,7 @@ fn build_sidebar_menu(
         PredefinedMenuItem,
     };
 
-    let resolved = zephium_core::commands::resolve(&keymap_overrides(handle));
+    let resolved = basunanda_core::commands::resolve(&keymap_overrides(handle));
     let menu = Menu::new(handle)?;
     append_sidebar_navigation(has_home, |id| {
         menu.append(&build_command_menu_item(handle, &resolved, id)?)
@@ -7067,7 +7075,7 @@ fn build_chrome_menu(
     can_split: bool,
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, PredefinedMenuItem};
-    let resolved = zephium_core::commands::resolve(overrides);
+    let resolved = basunanda_core::commands::resolve(overrides);
     let item =
         |id: &str, enabled: bool| build_command_menu_item_enabled(handle, &resolved, id, enabled);
     let new_tab = item("tab.new", true)?;
@@ -7133,7 +7141,7 @@ fn build_tab_menu(
         .then(|| item(TAB_MENU_RESET_ICON, "Reset Icon", true))
         .transpose()?;
     let split = item(6, "Open in Split View", context.can_split)?;
-    let mute = if !zephium_engine::page_mute_supported() {
+    let mute = if !basunanda_engine::page_mute_supported() {
         None
     } else if context.muted {
         Some(item(11, "Unmute Tab", true)?)
@@ -7238,7 +7246,7 @@ fn build_tools_menu(
     overrides: &std::collections::HashMap<String, String>,
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, PredefinedMenuItem};
-    let resolved = zephium_core::commands::resolve(overrides);
+    let resolved = basunanda_core::commands::resolve(overrides);
     let item = |id: &str| build_command_menu_item(handle, &resolved, id);
     let notes = item("tool.notes")?;
     let tasks = item("tool.tasks")?;
@@ -7267,7 +7275,7 @@ fn build_profile_menu(
     overrides: &std::collections::HashMap<String, String>,
 ) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{Menu, MenuItemBuilder, PredefinedMenuItem};
-    let resolved = zephium_core::commands::resolve(overrides);
+    let resolved = basunanda_core::commands::resolve(overrides);
     let item = |id: &str| build_command_menu_item(handle, &resolved, id);
     let profile = MenuItemBuilder::with_id("settings.profiles", menu_text::label("Profile…"))
         .build(handle)?;
@@ -7441,7 +7449,7 @@ fn finish_browser_setup(
     app: &tauri::AppHandle,
     store: Arc<SqliteStore>,
     data_dir: std::path::PathBuf,
-    runtime_security_advisories: zephium_core::runtime_security::RuntimeSecurityAdvisories,
+    runtime_security_advisories: basunanda_core::runtime_security::RuntimeSecurityAdvisories,
     #[cfg(target_os = "windows")] setup_privileged_environments: Arc<AtomicU8>,
 ) -> SetupResult {
     let shutdown = app
@@ -7453,7 +7461,7 @@ fn finish_browser_setup(
     if shutdown.terminal_started() {
         return Ok(());
     }
-    for (key, value) in zephium_core::preferences::migrations(|key| store.app_setting(key)) {
+    for (key, value) in basunanda_core::preferences::migrations(|key| store.app_setting(key)) {
         let _ = store.set_app_setting(key.into(), value);
     }
     #[cfg(target_os = "windows")]
@@ -7513,7 +7521,7 @@ fn finish_browser_setup(
         .incognito(true)
         .devtools(cfg!(debug_assertions))
         .general_autofill_enabled(false)
-        .initialization_script_for_all_frames(zephium_engine::PAGE_PRINT_DENY_SCRIPT);
+        .initialization_script_for_all_frames(basunanda_engine::PAGE_PRINT_DENY_SCRIPT);
     #[cfg(feature = "work-development-traces")]
     let main_builder = main_builder.initialization_script(startup_styles::SCRIPT);
     #[cfg(target_os = "windows")]
@@ -7619,7 +7627,7 @@ fn finish_browser_setup(
     let startup_watchdog_gate = ui_startup_gate.clone();
     let startup_watchdog_app = app.clone();
     std::thread::Builder::new()
-                .name("zephium-ui-startup-watchdog".into())
+                .name("basunanda-ui-startup-watchdog".into())
                 .spawn(move || {
                     std::thread::sleep(UI_INITIALIZATION_TIMEOUT);
                     if startup_watchdog_gate.is_visible() {
@@ -7650,9 +7658,9 @@ fn finish_browser_setup(
     // the engine exists, every privileged notification enters its
     // process-global dedupe gate and the shell can reconcile the bit
     // even if its command queue was not installed yet.
-    let slot: Arc<OnceLock<zephium_app::CallbackHandle>> = Arc::new(OnceLock::new());
+    let slot: Arc<OnceLock<basunanda_app::CallbackHandle>> = Arc::new(OnceLock::new());
     #[cfg(target_os = "windows")]
-    let runtime_engine_slot: Arc<OnceLock<Arc<zephium_engine::WebviewEngine>>> =
+    let runtime_engine_slot: Arc<OnceLock<Arc<basunanda_engine::WebviewEngine>>> =
         Arc::new(OnceLock::new());
     #[cfg(target_os = "windows")]
     let pending_runtime_update = Arc::new(AtomicBool::new(false));
@@ -7699,7 +7707,7 @@ fn finish_browser_setup(
     let sink_slot = slot.clone();
     let sink_app = handle.clone();
     let terminal_failure_app = handle.clone();
-    let engine = Arc::new(zephium_engine::install(
+    let engine = Arc::new(basunanda_engine::install(
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         parent,
         dispatch.clone(),
@@ -7725,20 +7733,20 @@ fn finish_browser_setup(
             #[cfg(feature = "adblock-qa")]
             blocker_bench::engine_event(&event);
             #[cfg(all(feature = "macos-work-retained-controller-probe", target_os = "macos"))]
-            if zephium_work_composition::retained_qualification::retained_controller_policy_event(
+            if basunanda_work_composition::retained_qualification::retained_controller_policy_event(
                 &event,
             ) {
                 return;
             }
             #[cfg(all(feature = "macos-work-resource-probe", target_os = "macos"))]
-            if zephium_engine::work_resource_policy_event(&event) {
+            if basunanda_engine::work_resource_policy_event(&event) {
                 return;
             }
             #[cfg(all(feature = "macos-work-rendering-probe", target_os = "macos"))]
-            if zephium_engine::foreground_rendering_policy_event(&event) {
+            if basunanda_engine::foreground_rendering_policy_event(&event) {
                 return;
             }
-            use zephium_core::ports::engine::EngineEvent;
+            use basunanda_core::ports::engine::EngineEvent;
             if let EngineEvent::ShortcutPressed { item, command } = &event {
                 if mini::route_page_key(&sink_app, &item.to_string(), command).is_none() {
                     let _ = execute_command(&sink_app, command);
@@ -7769,7 +7777,7 @@ fn finish_browser_setup(
         emit_to_privileged(
             &downloads_app,
             MAIN_LABEL,
-            "zephium:downloads-changed",
+            "basunanda:downloads-changed",
             &event,
         );
     }) {
@@ -7812,7 +7820,7 @@ fn finish_browser_setup(
     let _ = std::thread::Builder::new()
         .name("webkit-private-api".into())
         .spawn(|| {
-            let missing = zephium_engine::missing_private_webkit_api();
+            let missing = basunanda_engine::missing_private_webkit_api();
             if missing.is_empty() {
                 write_diagnostic(format_args!("webkit: private api present"));
             } else {
@@ -7839,7 +7847,7 @@ fn finish_browser_setup(
     let focused_shortcut_presses = platform::imp::FocusedShortcutPresses::default();
     #[cfg(target_os = "linux")]
     let linux_launcher_shortcut = {
-        let accelerator = zephium_core::commands::resolve(&keymap)
+        let accelerator = basunanda_core::commands::resolve(&keymap)
             .iter()
             .find(|command| command.id == linux_shortcut::LAUNCHER_COMMAND_ID)
             .and_then(|command| command.accelerator.clone());
@@ -7881,11 +7889,11 @@ fn finish_browser_setup(
         Projection::WorkEnvironmentChanged(change) => emit_to_privileged(
             &emit_handle,
             MAIN_LABEL,
-            "zephium:work-environment-changed",
+            "basunanda:work-environment-changed",
             &change,
         ),
         Projection::WorkChanged(change) => {
-            emit_to_privileged(&emit_handle, MAIN_LABEL, "zephium:work-changed", &change)
+            emit_to_privileged(&emit_handle, MAIN_LABEL, "basunanda:work-changed", &change)
         }
         Projection::TabSwitcher { session, state } => {
             tab_switcher::project(&emit_handle, session, state)
@@ -7907,8 +7915,8 @@ fn finish_browser_setup(
         Projection::Favicons(favicons) => emit_to_privileged(
             &emit_handle,
             match favicons.surface {
-                zephium_ipc::IconSurface::Chrome => MAIN_LABEL,
-                zephium_ipc::IconSurface::Panel => overlay::PANEL_LABEL,
+                basunanda_ipc::IconSurface::Chrome => MAIN_LABEL,
+                basunanda_ipc::IconSurface::Panel => overlay::PANEL_LABEL,
             },
             EVENT_FAVICONS,
             &favicons,
@@ -7991,7 +7999,7 @@ fn finish_browser_setup(
         Projection::OpenNote { profile, id } => emit_to_privileged(
             &emit_handle,
             MAIN_LABEL,
-            "zephium:note-open-requested",
+            "basunanda:note-open-requested",
             &NoteOpenRequested { profile, id },
         ),
         Projection::Search(results) => emit_to_privileged(
@@ -8067,7 +8075,7 @@ fn finish_browser_setup(
             #[cfg(feature = "adblock-qa")]
             blocker_bench::profiles(&view);
             private_window::follow(&emit_handle, &view);
-            emit_to_privileged(&emit_handle, MAIN_LABEL, "zephium:profiles", &view)
+            emit_to_privileged(&emit_handle, MAIN_LABEL, "basunanda:profiles", &view)
         }
         Projection::RecentlyClosed(tabs) => recently_closed::follow(&emit_handle, &tabs),
         Projection::MediaPlayer(player) => {
@@ -8082,10 +8090,10 @@ fn finish_browser_setup(
     let chrome: SharedChrome = platform::imp::make_chrome(&window, dispatch.clone());
     // Official source candidates must pass the same native compiler
     // as profile policies before becoming the durable current lists.
-    let native_validation: zephium_blocker_service::NativeRuleValidator = {
+    let native_validation: basunanda_blocker_service::NativeRuleValidator = {
         let engine = engine.clone();
         Arc::new(move |rules, done| {
-            zephium_core::ports::engine::Engine::validate_content_rules(
+            basunanda_core::ports::engine::Engine::validate_content_rules(
                 engine.as_ref(),
                 rules,
                 done,
@@ -8119,8 +8127,8 @@ fn finish_browser_setup(
         // has kept the saved data as it was.
         if matches!(
             failure,
-            zephium_app::ShellTerminalFailure::SessionUnavailable
-                | zephium_app::ShellTerminalFailure::SessionFromNewerVersion
+            basunanda_app::ShellTerminalFailure::SessionUnavailable
+                | basunanda_app::ShellTerminalFailure::SessionFromNewerVersion
         ) {
             let app = terminal_failure_app.clone();
             let shutdown = terminal_failure_shutdown.clone();
@@ -8129,7 +8137,7 @@ fn finish_browser_setup(
                 startup_alert::show_blocking(
                     if matches!(
                         failure,
-                        zephium_app::ShellTerminalFailure::SessionFromNewerVersion
+                        basunanda_app::ShellTerminalFailure::SessionFromNewerVersion
                     ) {
                         startup_alert::StartupProblem::NewerProfile
                     } else {
@@ -8146,7 +8154,7 @@ fn finish_browser_setup(
         request_shell_terminal_failure(&terminal_failure_app, &terminal_failure_shutdown, failure)
     });
     let cleanup_app = app.clone();
-    let profile_cleanup = zephium_app::profile_cleanup::CleanupWorker::start(move |profile| {
+    let profile_cleanup = basunanda_app::profile_cleanup::CleanupWorker::start(move |profile| {
         // Thumbnails live in the cache directory, outside the store's purge,
         // and exist without Work. Remove them first so a stalled external
         // owner cannot leave scaled copies of a deleted profile behind; the
@@ -8157,13 +8165,13 @@ fn finish_browser_setup(
         }
         #[cfg(feature = "work-product")]
         {
-            let Some(connections) = zephium_app::work_connections::store::shared() else {
+            let Some(connections) = basunanda_app::work_connections::store::shared() else {
                 return false;
             };
             if connections
                 .retire_profile(
                     &profile.to_string(),
-                    &zephium_app::work_connections::client::keychain::SystemVault,
+                    &basunanda_app::work_connections::client::keychain::SystemVault,
                 )
                 .is_err()
             {
@@ -8194,7 +8202,7 @@ fn finish_browser_setup(
             true
         }
     })?;
-    let shell = match zephium_app::spawn_suspended_with_profile_cleanup(
+    let shell = match basunanda_app::spawn_suspended_with_profile_cleanup(
         engine.clone(),
         store.clone(),
         blocker.clone(),
@@ -8230,10 +8238,11 @@ fn finish_browser_setup(
     }
     #[cfg(feature = "work-product")]
     let public_routes = {
-        let routes =
-            zephium_agentic::public_asset::RouteSource::new(tauri::async_runtime::handle().inner());
+        let routes = basunanda_agentic::public_asset::RouteSource::new(
+            tauri::async_runtime::handle().inner(),
+        );
         let reported = routes.clone();
-        if !shell.dispatch(Command::AttachAppProxy(zephium_app::AppProxyAttachment(
+        if !shell.dispatch(Command::AttachAppProxy(basunanda_app::AppProxyAttachment(
             Arc::new(move |proxy| reported.set_app_proxy(proxy)),
         ))) {
             write_diagnostic(format_args!(
@@ -8468,7 +8477,7 @@ fn finish_browser_setup(
                             "y": logical.y,
                         })) {
                             let _ = resize_window.eval(format!(
-                                "window.dispatchEvent(new CustomEvent('zephium:work-paths-dropped',{{detail:{detail}}}))"
+                                "window.dispatchEvent(new CustomEvent('basunanda:work-paths-dropped',{{detail:{detail}}}))"
                             ));
                         }
                     }
@@ -8533,7 +8542,7 @@ fn finish_browser_setup(
         .incognito(true)
         .devtools(cfg!(debug_assertions))
         .general_autofill_enabled(false)
-        .initialization_script_for_all_frames(zephium_engine::PAGE_PRINT_DENY_SCRIPT);
+        .initialization_script_for_all_frames(basunanda_engine::PAGE_PRINT_DENY_SCRIPT);
         #[cfg(target_os = "windows")]
         let panel_builder = panel_builder
             .data_directory(privileged_runtime.panel.clone())
@@ -8736,7 +8745,7 @@ fn finish_browser_setup(
     }
     window.navigate(app_url)?;
     #[cfg(all(unix, not(target_os = "macos")))]
-    if std::env::var("ZEPHIUM_NATIVE_STARTUP_PROBE").as_deref() == Ok("1") {
+    if std::env::var("BASUNANDA_NATIVE_STARTUP_PROBE").as_deref() == Ok("1") {
         // CI accepts this marker only after both privileged WebViews
         // exist, their deny-by-default GTK policy/composition has
         // completed, and both trusted navigations were admitted.
@@ -8769,7 +8778,7 @@ pub fn run() {
     #[cfg(all(target_os = "windows", not(feature = "webext-qa")))]
     platform::imp::open_startup_log(&context.config().identifier);
     #[cfg(target_os = "windows")]
-    if zephium_credentials::set_windows_identity(&context.config().identifier).is_err() {
+    if basunanda_credentials::set_windows_identity(&context.config().identifier).is_err() {
         diagnostic!("security: could not initialize the Windows credential namespace");
     }
     #[cfg(target_os = "macos")]
@@ -8787,7 +8796,7 @@ pub fn run() {
     };
 
     #[cfg(all(unix, not(target_os = "macos")))]
-    let runtime_security_advisories = match zephium_engine::enforce_runtime_security_floor() {
+    let runtime_security_advisories = match basunanda_engine::enforce_runtime_security_floor() {
         Ok(advisory) => advisory,
         Err(error) => {
             // WebKitGTK is dynamically supplied by the OS. Reject known
@@ -8934,7 +8943,7 @@ pub fn run() {
                 #[cfg(target_os = "windows")]
                 let data_dir = {
                     std::fs::create_dir_all(&data_dir)?;
-                    zephium_core::webview2::resolve_data_root(&data_dir)?
+                    basunanda_core::webview2::resolve_data_root(&data_dir)?
                 };
                 #[cfg(all(target_os = "windows", feature = "webext-qa"))]
                 let qa_session = webext_qa::session_label("--webext-qa-session=")?;
@@ -8947,16 +8956,16 @@ pub fn run() {
                 #[cfg(all(feature = "macos-work-navigation-probe", target_os = "macos"))]
                 navigation_probe::validate_data_root(&data_dir)?;
                 std::fs::create_dir_all(&data_dir)?;
-                // Basunanda identity: copy a legacy Zephium profile once,
+                // Basunanda identity: copy a legacy Basunanda profile once,
                 // before storage opens; the original stays untouched.
                 let _ =
                     profile_migration::migrate_legacy_profile(&data_dir, &app.config().identifier);
                 #[cfg(target_os = "windows")]
                 updates::restore(app.handle(), &data_dir);
                 #[cfg(feature = "work-product")]
-                zephium_app::work_lead::skills::install_root(data_dir.clone());
+                basunanda_app::work_lead::skills::install_root(data_dir.clone());
                 #[cfg(feature = "work-product")]
-                zephium_app::work_files::trash::install_root(data_dir.clone());
+                basunanda_app::work_files::trash::install_root(data_dir.clone());
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
@@ -8972,7 +8981,7 @@ pub fn run() {
                     // constructing WebView2 state merely to initialize logs.
                     platform::imp::redirect_stderr(&data_dir);
                     diagnostics::install(data_dir.clone());
-                    diagnostic!("zephium {} starting", env!("CARGO_PKG_VERSION"));
+                    diagnostic!("basunanda {} starting", env!("CARGO_PKG_VERSION"));
                 }
                 #[cfg(target_os = "macos")]
                 {
@@ -8981,7 +8990,7 @@ pub fn run() {
                     let logs = app.path().app_log_dir()?;
                     platform::imp::redirect_stderr(&logs);
                     diagnostics::install(logs);
-                    diagnostic!("zephium {} starting", env!("CARGO_PKG_VERSION"));
+                    diagnostic!("basunanda {} starting", env!("CARGO_PKG_VERSION"));
                 }
 
                 // Storage is the first fallible subsystem admitted after the
@@ -8994,7 +9003,7 @@ pub fn run() {
                     let session = qa_session.as_deref();
                     #[cfg(not(feature = "webext-qa"))]
                     let session = None;
-                    let work_storage = zephium_store::WindowsWorkStorage::for_application(
+                    let work_storage = basunanda_store::WindowsWorkStorage::for_application(
                         &app.config().identifier,
                         session,
                     )?;
@@ -9005,14 +9014,14 @@ pub fn run() {
                 };
                 #[cfg(not(all(target_os = "windows", feature = "work-product")))]
                 let store = Arc::new(SqliteStore::open(&data_dir)?);
-                app.manage(media::MediaBlobs(zephium_store::MediaStore::new(
+                app.manage(media::MediaBlobs(basunanda_store::MediaStore::new(
                     data_dir.join("media"),
                 )));
                 #[cfg(feature = "work-product")]
-                zephium_app::work_connections::store::install(&data_dir);
+                basunanda_app::work_connections::store::install(&data_dir);
                 #[cfg(feature = "work-product")]
                 app.manage(work_product::WorkFrames(Arc::new(
-                    zephium_store::WorkFrameStore::new(data_dir.join("work-frames")),
+                    basunanda_store::WorkFrameStore::new(data_dir.join("work-frames")),
                 )));
                 let startup_store = app.try_state::<StartupStore>().ok_or_else(|| {
                     std::io::Error::other("startup storage cleanup owner is unavailable")
@@ -9078,7 +9087,7 @@ pub fn run() {
         })
         .build(context)
         .unwrap_or_else(|error| {
-            diagnostic!("startup: failed to build Zephium: {error}");
+            diagnostic!("startup: failed to build Basunanda: {error}");
             #[cfg(not(target_os = "linux"))]
             {
                 let error = error.to_string();
@@ -9282,7 +9291,7 @@ mod tests {
 
     #[test]
     fn shortcut_ipc_reads_omit_retired_entries() {
-        use zephium_core::search::ShortcutRegistry;
+        use basunanda_core::search::ShortcutRegistry;
         let mut entries = ShortcutRegistry::default().entries().to_vec();
         entries[0].enabled = false;
         let expected = serde_json::to_string(&entries).unwrap();
@@ -9312,7 +9321,7 @@ mod tests {
 
     #[test]
     fn near_limit_shortcut_projection_remains_readable() {
-        use zephium_core::search::{ShortcutRegistry, MAX_SHORTCUT_SETTINGS_BYTES};
+        use basunanda_core::search::{ShortcutRegistry, MAX_SHORTCUT_SETTINGS_BYTES};
         let mut entries: Vec<_> = (0..8)
             .map(|index| {
                 serde_json::json!({
@@ -9348,7 +9357,7 @@ mod tests {
 
     #[test]
     fn only_an_app_link_grant_names_a_scheme() {
-        use zephium_core::permissions::SitePermissionKind as Kind;
+        use basunanda_core::permissions::SitePermissionKind as Kind;
         assert!(super::site_permission_scheme_admitted(
             Kind::AppLinks,
             Some("zoommtg")
@@ -9374,10 +9383,10 @@ mod tests {
         }
     }
 
-    use tauri::Url;
-    use zephium_ipc::{
+    use basunanda_ipc::{
         OperationDisposition, OperationOutcome, OperationReason, OperationStatus, SearchAction,
     };
+    use tauri::Url;
 
     fn completion(operation_id: &str) -> OperationDisposition {
         OperationDisposition {
@@ -9565,9 +9574,9 @@ mod tests {
             .expect("menu builder");
         assert!(!menu.contains("\"Work\""), "the menu bar has no Work menu");
         assert!(menu.contains("for id in WORK_PANE_MENU_COMMAND_IDS"));
-        let pane: Vec<_> = zephium_core::commands::REGISTRY
+        let pane: Vec<_> = basunanda_core::commands::REGISTRY
             .iter()
-            .filter(|command| command.group == zephium_core::commands::Group::Work)
+            .filter(|command| command.group == basunanda_core::commands::Group::Work)
             .map(|command| command.id)
             .collect();
         assert_eq!(pane, super::WORK_PANE_MENU_COMMAND_IDS);
@@ -9835,12 +9844,12 @@ mod tests {
             "../frame/src/shared/ipc/work-constants.ts",
             format!(
                 "// Generated by export_typescript_bindings. Do not edit.\nexport const WORK_PLACEMENT_PIN = {} as const;\n",
-                zephium_core::work::environment::WORK_PLACEMENT_PIN
+                basunanda_core::work::environment::WORK_PLACEMENT_PIN
             ),
         ).expect("export Work constants");
         std::fs::write(
             "../frame/src/shared/ipc/theme-presets.json",
-            zephium_core::theme::presets_json(),
+            basunanda_core::theme::presets_json(),
         )
         .expect("export theme presets");
     }
@@ -9882,7 +9891,7 @@ mod tests {
             .expect("a visible logical button rectangle is accepted");
         assert_eq!(
             valid.rect(),
-            zephium_core::geometry::Rect::new(110.5, 8.0, 28.0, 28.0)
+            basunanda_core::geometry::Rect::new(110.5, 8.0, 28.0, 28.0)
         );
         for invalid in [
             super::extension_popup_anchor_in_bounds(-1.0, 8.0, 28.0, 28.0, 240.0, 800.0),
@@ -9900,7 +9909,7 @@ mod tests {
         assert_eq!(super::ADD_MENU_COMMAND_IDS, ["tab.new", "split.choose"]);
         for id in super::ADD_MENU_COMMAND_IDS {
             assert!(
-                zephium_core::commands::get(id).is_some(),
+                basunanda_core::commands::get(id).is_some(),
                 "native add-menu command is not registered: {id}"
             );
         }
@@ -9958,7 +9967,7 @@ mod tests {
         // with the registry ids the launcher and the keymap may run directly.
         for id in super::TAB_MENU_ACTION_IDS {
             assert!(
-                zephium_core::commands::get(id).is_none(),
+                basunanda_core::commands::get(id).is_none(),
                 "tab-menu action shadows a registered command: {id}"
             );
         }
@@ -9969,8 +9978,8 @@ mod tests {
         let target = super::TabMenuTarget::default();
         assert_eq!(target.take(), None);
 
-        let id = zephium_core::ids::ItemId::generate();
-        let document = zephium_core::ports::engine::NavigationPresentationId::from_raw(7);
+        let id = basunanda_core::ids::ItemId::generate();
+        let document = basunanda_core::ports::engine::NavigationPresentationId::from_raw(7);
         assert!(target.arm(id, Some(document), true));
         assert_eq!(target.take(), Some((id, Some(document), true)));
         // A duplicated or delayed menu event cannot replay against a stale tab.
@@ -9999,7 +10008,7 @@ mod tests {
 
     #[test]
     fn the_launcher_may_only_run_registered_commands() {
-        use zephium_ipc::SearchAction;
+        use basunanda_ipc::SearchAction;
 
         assert!(super::search_action_in_bounds(&SearchAction::RunCommand {
             id: "tab.new".into(),
@@ -10135,14 +10144,14 @@ mod tests {
         // it presentationally; unmounting it would conceal page content for as
         // long as the sidebar stays compact.
         assert!(address.contains("class:sr-only={compact}"));
-        assert_eq!(address.matches("data-zephium-address").count(), 1);
+        assert_eq!(address.matches("data-basunanda-address").count(), 1);
 
         for (name, source) in [("tab rail", rail), ("essentials rail", essentials)] {
             for sentinel in [
-                "data-zephium-tab-id",
-                "data-zephium-tab-url",
-                "data-zephium-projection-revision",
-                "data-zephium-tab-label",
+                "data-basunanda-tab-id",
+                "data-basunanda-tab-url",
+                "data-basunanda-projection-revision",
+                "data-basunanda-tab-label",
             ] {
                 assert_eq!(
                     source.matches(sentinel).count(),
@@ -10151,7 +10160,7 @@ mod tests {
                 );
             }
             let label = source
-                .split("<span data-zephium-tab-label")
+                .split("<span data-basunanda-tab-label")
                 .nth(1)
                 .and_then(|rest| rest.split("</span>").next())
                 .expect("bounded exact title sentinel");
@@ -10191,7 +10200,7 @@ mod tests {
         assert_eq!(items, ["nav.back", "nav.forward", "nav.reload", "nav.home"]);
         for id in items.into_iter().chain([super::SIDEBAR_COMPACT_COMMAND]) {
             assert!(
-                zephium_core::commands::get(id).is_some(),
+                basunanda_core::commands::get(id).is_some(),
                 "collapsed sidebar menu references an unregistered command: {id}"
             );
         }
@@ -10242,7 +10251,7 @@ mod tests {
             .map(|entry| entry.trim().trim_matches('"'))
             .filter(|entry| !entry.is_empty())
             .collect();
-        assert_eq!(frame, zephium_core::preferences::LANGUAGES[1..]);
+        assert_eq!(frame, basunanda_core::preferences::LANGUAGES[1..]);
     }
 
     #[test]
@@ -10320,7 +10329,7 @@ mod tests {
             super::shutdown_receive_outcome(
                 receiver.recv_timeout(std::time::Duration::from_millis(1)),
             ),
-            zephium_app::ShutdownOutcome::Unclean
+            basunanda_app::ShutdownOutcome::Unclean
         );
     }
 
@@ -10331,22 +10340,22 @@ mod tests {
             super::shutdown_receive_outcome(
                 receiver.recv_timeout(std::time::Duration::from_millis(1)),
             ),
-            zephium_app::ShutdownOutcome::Unclean
+            basunanda_app::ShutdownOutcome::Unclean
         );
     }
 
     #[test]
     fn every_unproven_desktop_shutdown_is_a_terminal_failure() {
         assert_eq!(
-            super::shutdown_exit_code(zephium_app::ShutdownOutcome::Clean),
+            super::shutdown_exit_code(basunanda_app::ShutdownOutcome::Clean),
             0
         );
         assert_eq!(
-            super::shutdown_exit_code(zephium_app::ShutdownOutcome::RetryableFailure),
+            super::shutdown_exit_code(basunanda_app::ShutdownOutcome::RetryableFailure),
             1
         );
         assert_eq!(
-            super::shutdown_exit_code(zephium_app::ShutdownOutcome::Unclean),
+            super::shutdown_exit_code(basunanda_app::ShutdownOutcome::Unclean),
             1
         );
     }
@@ -10354,13 +10363,13 @@ mod tests {
     #[test]
     fn startup_failure_is_sticky_even_after_clean_teardown() {
         assert_eq!(
-            super::coordinated_exit_code(zephium_app::ShutdownOutcome::Clean, false),
+            super::coordinated_exit_code(basunanda_app::ShutdownOutcome::Clean, false),
             0
         );
         for outcome in [
-            zephium_app::ShutdownOutcome::Clean,
-            zephium_app::ShutdownOutcome::RetryableFailure,
-            zephium_app::ShutdownOutcome::Unclean,
+            basunanda_app::ShutdownOutcome::Clean,
+            basunanda_app::ShutdownOutcome::RetryableFailure,
+            basunanda_app::ShutdownOutcome::Unclean,
         ] {
             assert_eq!(super::coordinated_exit_code(outcome, true), 1);
         }
@@ -10455,11 +10464,11 @@ mod tests {
         let owned = owner.take().expect("pre-shell blocker owner");
         assert!(std::sync::Arc::ptr_eq(&owned, &blocker));
         assert_eq!(
-            zephium_core::ports::blocker::BlockerCompiler::shutdown_until(
+            basunanda_core::ports::blocker::BlockerCompiler::shutdown_until(
                 owned.as_ref(),
                 std::time::Instant::now() + std::time::Duration::from_secs(2),
             ),
-            zephium_core::ports::blocker::BlockerShutdownOutcome::Clean
+            basunanda_core::ports::blocker::BlockerShutdownOutcome::Clean
         );
     }
 
@@ -10517,16 +10526,16 @@ mod tests {
             .find("window.dispatchEvent(new CustomEvent")
             .expect("exact projection dispatch");
         let row = barrier
-            .find("[data-zephium-tab-id]")
+            .find("[data-basunanda-tab-id]")
             .expect("exact tab row verification");
         let title = barrier
-            .find("[data-zephium-tab-label]")
+            .find("[data-basunanda-tab-label]")
             .expect("visible title verification");
         let address = barrier
-            .find("[data-zephium-address]")
+            .find("[data-basunanda-address]")
             .expect("active address verification");
         let new_tab = barrier
-            .find("[data-zephium-new-tab]")
+            .find("[data-basunanda-new-tab]")
             .expect("real New Tab removal verification");
         let layout = barrier
             .find("getBoundingClientRect")
@@ -10534,7 +10543,7 @@ mod tests {
         assert!(dispatch < row && row < title && title < address && address < new_tab);
         assert!(new_tab < layout);
         assert!(barrier.contains("tab.projection_revision"));
-        assert!(barrier.contains("zephium-presentation-v1:"));
+        assert!(barrier.contains("basunanda-presentation-v1:"));
         assert!(barrier.contains("eval_with_callback"));
     }
 
@@ -10554,23 +10563,23 @@ mod tests {
             .expect("synchronous initial mount flush");
         assert!(mount < initial_flush);
 
-        assert_eq!(shell.matches("data-zephium-active-tab").count(), 1);
-        assert!(shell.contains(r#"data-zephium-active-tab={tabs.activeId() ?? ""}"#));
-        assert_eq!(shell.matches("data-zephium-new-tab").count(), 1);
+        assert_eq!(shell.matches("data-basunanda-active-tab").count(), 1);
+        assert!(shell.contains(r#"data-basunanda-active-tab={tabs.activeId() ?? ""}"#));
+        assert_eq!(shell.matches("data-basunanda-new-tab").count(), 1);
         // The focus cover, when there is one, stands in the same chain ahead
         // of New Tab, so the two never render together.
         assert!(shell.contains("{:else if newTabShown}"));
         assert!(shell
             .contains(r#"if (!tab || tab.url || (tab.content ?? "web") !== "web") return false;"#));
-        assert!(shell.contains("data-zephium-surface="));
+        assert!(shell.contains("data-basunanda-surface="));
         assert!(!shell.contains("transition:"));
         assert!(!shell.contains("out:"));
 
         for sentinel in [
-            "data-zephium-tab-id",
-            "data-zephium-tab-url",
-            "data-zephium-projection-revision",
-            "data-zephium-tab-label",
+            "data-basunanda-tab-id",
+            "data-basunanda-tab-url",
+            "data-basunanda-projection-revision",
+            "data-basunanda-tab-label",
         ] {
             assert_eq!(
                 row.matches(sentinel).count(),
@@ -10578,17 +10587,17 @@ mod tests {
                 "tab row must own exactly one {sentinel} binding"
             );
         }
-        assert!(row.contains("data-zephium-tab-id={tab.id}"));
-        assert!(row.contains(r#"data-zephium-tab-url={tab.url ?? ""}"#));
-        assert!(row.contains("data-zephium-projection-revision={tab.projection_revision}"));
+        assert!(row.contains("data-basunanda-tab-id={tab.id}"));
+        assert!(row.contains(r#"data-basunanda-tab-url={tab.url ?? ""}"#));
+        assert!(row.contains("data-basunanda-projection-revision={tab.projection_revision}"));
         assert!(list.contains("{#each displayUnits as unit, index (unit.key)}"));
         assert!(list.contains("<SplitGroupRow"));
         assert!(split_group.contains("<TabRow"));
         for sentinel in [
-            "data-zephium-tab-id",
-            "data-zephium-tab-url",
-            "data-zephium-projection-revision",
-            "data-zephium-tab-label",
+            "data-basunanda-tab-id",
+            "data-basunanda-tab-url",
+            "data-basunanda-projection-revision",
+            "data-basunanda-tab-label",
         ] {
             assert!(
                 !split_group.contains(sentinel),
@@ -10596,7 +10605,7 @@ mod tests {
             );
         }
         let label = row
-            .split("<span data-zephium-tab-label")
+            .split("<span data-basunanda-tab-label")
             .nth(1)
             .and_then(|source| source.split("</span>").next())
             .expect("bounded exact title sentinel");
@@ -10611,7 +10620,7 @@ mod tests {
             .nth(1)
             .and_then(|source| source.split("/>").next())
             .expect("bounded address input");
-        assert!(address_input.contains("data-zephium-address"));
+        assert!(address_input.contains("data-basunanda-address"));
         assert!(address_input.contains("{value}"));
         assert!(address_input.contains("oninput={handleInput}"));
         assert!(!address_input.contains("bind:value"));
@@ -10708,7 +10717,7 @@ mod tests {
             .expect("browser in a new content process");
         assert!(hidden < restarted && restarted < navigated);
         assert!(hand_over.contains("self.serves_onboarding(window)"));
-        assert!(hand_over.contains("zephium-handover-watchdog"));
+        assert!(hand_over.contains("basunanda-handover-watchdog"));
 
         // Shown again only through the gate, once the browser has loaded and
         // acknowledged initialization.
@@ -10828,7 +10837,7 @@ mod tests {
             .nth(1)
             .and_then(|body| body.split("pub(crate) fn shutdown").next())
             .expect("bounded post-map Wayland startup");
-        assert!(portal_start.contains("zephium-wayland-shortcut"));
+        assert!(portal_start.contains("basunanda-wayland-shortcut"));
     }
 
     #[test]
@@ -10922,7 +10931,7 @@ mod tests {
         assert!(parent_handle - parent_gate < 100);
 
         let engine_install = setup
-            .find("let engine = Arc::new(zephium_engine::install")
+            .find("let engine = Arc::new(basunanda_engine::install")
             .expect("native engine installation");
         let startup_engine_owner = setup
             .find("if !startup_engine.install(engine.clone())")
@@ -10949,7 +10958,7 @@ mod tests {
             .find("let shell_terminal_failure: ShellTerminalFailureCallback")
             .expect("terminal Shell failure callback");
         let shell_spawn = setup
-            .find("let shell = match zephium_app::spawn_suspended_with_profile_cleanup(")
+            .find("let shell = match basunanda_app::spawn_suspended_with_profile_cleanup(")
             .expect("suspended shell actor construction");
         let blocker_transfer = setup
             .find("if !startup_blocker.transfer_to(&blocker)")
@@ -11313,7 +11322,7 @@ mod tests {
         let source = include_str!("lib.rs");
         let all_frames_call = [
             ".initialization_script_for_all_frames(",
-            "zephium_engine::PAGE_PRINT_DENY_SCRIPT)",
+            "basunanda_engine::PAGE_PRINT_DENY_SCRIPT)",
         ]
         .concat();
         assert_eq!(source.matches(&all_frames_call).count(), 2);
@@ -11424,9 +11433,9 @@ mod tests {
         let gate = super::UiStartupGate::onboarding_first(onboarding.clone(), browser.clone());
         assert!(gate.permits_navigation(&onboarding));
         for stranger in [
-            "http://zephium-onboarding.localhost/browser.html",
-            "http://user@zephium-onboarding.localhost/onboarding.html",
-            "http://zephium-onboarding.localhost:8080/onboarding.html",
+            "http://basunanda-onboarding.localhost/browser.html",
+            "http://user@basunanda-onboarding.localhost/onboarding.html",
+            "http://basunanda-onboarding.localhost:8080/onboarding.html",
         ] {
             assert!(
                 !gate.permits_navigation(&Url::parse(stranger).unwrap()),
@@ -11589,7 +11598,7 @@ mod tests {
         assert_eq!(directive("style-src"), "'self' 'unsafe-inline'");
         assert_eq!(
             directive("img-src"),
-            "'self' data: zephium-media: http://zephium-media.localhost zephium-preview: http://zephium-preview.localhost"
+            "'self' data: basunanda-media: http://basunanda-media.localhost basunanda-preview: http://basunanda-preview.localhost"
         );
         assert_eq!(directive("font-src"), "'self' data:");
         // Same-origin workers only: the diagram layout engine runs off the page thread.
@@ -11788,7 +11797,7 @@ mod tests {
     #[test]
     fn work_pane_inputs_are_finite_positive_and_trusted() {
         let rect = |x, y, width, height| {
-            super::work_pane_rect(zephium_ipc::WorkPaneRect {
+            super::work_pane_rect(basunanda_ipc::WorkPaneRect {
                 x,
                 y,
                 width,
@@ -11797,7 +11806,9 @@ mod tests {
         };
         assert_eq!(
             rect(10.0, 20.0, 640.0, 480.0),
-            Some(zephium_core::geometry::Rect::new(10.0, 20.0, 640.0, 480.0))
+            Some(basunanda_core::geometry::Rect::new(
+                10.0, 20.0, 640.0, 480.0
+            ))
         );
         assert_eq!(rect(-5.0, 20.0, 640.0, 480.0).map(|r| r.x), Some(-5.0));
         assert!(rect(10.0, 20.0, 0.0, 480.0).is_none());
@@ -11863,8 +11874,8 @@ mod tests {
         assert_eq!(super::shell_command_id("nope"), "nope");
     }
 
-    fn launcher_admitted() -> zephium_ipc::OperationAdmission {
-        zephium_ipc::OperationAdmission {
+    fn launcher_admitted() -> basunanda_ipc::OperationAdmission {
+        basunanda_ipc::OperationAdmission {
             operation_id: Some("0000000000000001".into()),
             accepted: true,
         }

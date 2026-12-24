@@ -123,12 +123,12 @@ export const HANDOFF = (
 ): PageAssistBlockV1 => ({
   kind: "handoff",
   handoff: {
-    title: "Set up status.zephium.app",
+    title: "Set up status.basunanda.example",
     summary: "Create the status page, wire the release checks and open a pull request for review.",
     brings: [
-      { kind: "task", label: "Set up status.zephium.app", detail: "This week", tab: null },
-      { kind: "repository", label: "zephium-browser/Zephium", detail: "Releases", tab: null },
-      { kind: "folder", label: "~/Dev/zephium-infra", detail: "Local folder", tab: null },
+      { kind: "task", label: "Set up status.basunanda.example", detail: "This week", tab: null },
+      { kind: "repository", label: "Rhdevs71/Basunanda", detail: "Releases", tab: null },
+      { kind: "folder", label: "~/Dev/basunanda-infra", detail: "Local folder", tab: null },
       { kind: "tab", label: "Status page docs", detail: "Open tab", tab: TAB },
       { kind: "conversation", label: "This conversation", detail: null, tab: null },
     ],

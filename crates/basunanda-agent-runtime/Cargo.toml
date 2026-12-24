@@ -1,0 +1,12 @@
+[package]
+name = "basunanda-agent-runtime"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+crossbeam-queue.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt", "sync", "time"] }
+basunanda-agentic.workspace = true

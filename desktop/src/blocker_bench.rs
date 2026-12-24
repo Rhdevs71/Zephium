@@ -11,16 +11,16 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
-use serde_json::{json, Value};
-use tauri::Manager;
-use zephium_app::{Command, Handle};
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::ports::engine::EngineEvent;
-use zephium_engine::WebviewEngine;
-use zephium_ipc::{
+use basunanda_app::{Command, Handle};
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::ports::engine::EngineEvent;
+use basunanda_engine::WebviewEngine;
+use basunanda_ipc::{
     BlockerPhase, BlockerPreferenceState, BlockerSourcePhase, ItemsState, OperationDisposition,
     ProfilesView, TabView,
 };
+use serde_json::{json, Value};
+use tauri::Manager;
 
 const FLAG: &str = "--blocker-bench";
 const PROTECTION_FLAG: &str = "--blocker-bench-protection=";
@@ -757,7 +757,7 @@ fn run_command(app: &tauri::AppHandle, command: &Value) -> Result<Value, String>
     admitted(&super::execute_command(app, name))
 }
 
-fn admitted(admission: &zephium_ipc::OperationAdmission) -> Result<Value, String> {
+fn admitted(admission: &basunanda_ipc::OperationAdmission) -> Result<Value, String> {
     if admission.accepted {
         Ok(json!({ "operation": admission.operation_id }))
     } else {
@@ -813,8 +813,8 @@ fn wait_rendered(
         serde_json::to_string(url).ok()?,
     );
     let script = format!(
-        "(() => {{ const page = document.querySelector('[data-zephium-blocked-tab]'); \
-         if (!page || page.dataset.zephiumBlockedTab !== {tab} || page.dataset.zephiumBlockedUrl !== {url}) return false; \
+        "(() => {{ const page = document.querySelector('[data-basunanda-blocked-tab]'); \
+         if (!page || page.dataset.basunandaBlockedTab !== {tab} || page.dataset.basunandaBlockedUrl !== {url}) return false; \
          return page.getBoundingClientRect().height > 0; }})()"
     );
     loop {
@@ -1263,7 +1263,7 @@ fn capture(app: &tauri::AppHandle, command: &Value) -> Result<Value, String> {
             .ok_or_else(|| "no main window".to_owned())
             .and_then(|window| window.ns_window().map_err(|error| error.to_string()))
             // SAFETY: Tao's live NSWindow, on the main thread for this call.
-            .and_then(|pointer| unsafe { zephium_engine::capture_window_png(pointer) });
+            .and_then(|pointer| unsafe { basunanda_engine::capture_window_png(pointer) });
         let _ = done.send(png);
     })
     .map_err(|error| error.to_string())?;
@@ -1291,18 +1291,18 @@ fn close(app: &tauri::AppHandle, command: &Value) -> Result<Value, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_ipc::{OperationOutcome, OperationReason};
+    use basunanda_ipc::{OperationOutcome, OperationReason};
 
     #[test]
     fn a_command_is_named_apart_from_the_protocol_id_and_a_refusal_fails() {
         let request = json!({ "id": 7, "op": "command", "name": "browser.relaunch" });
         assert_eq!(text(&request, "name"), Ok("browser.relaunch"));
-        let refused = zephium_ipc::OperationAdmission {
+        let refused = basunanda_ipc::OperationAdmission {
             operation_id: None,
             accepted: false,
         };
         assert!(admitted(&refused).is_err());
-        let taken = zephium_ipc::OperationAdmission {
+        let taken = basunanda_ipc::OperationAdmission {
             operation_id: Some("01".into()),
             accepted: true,
         };

@@ -4,7 +4,7 @@
 // visible text segments to api.mymemory.translated.net. Nothing is sent
 // before that explicit acceptance, segments are bounded, and form fields,
 // scripts and editable content are never collected (the page script lives
-// in crates/zephium-core/src/translate.rs).
+// in crates/basunanda-core/src/translate.rs).
 // The anonymous tier is rate-limited per day; failures surface as an
 // error in the bar, never as a silent partial translation claim.
 

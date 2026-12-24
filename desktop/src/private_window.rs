@@ -3,10 +3,10 @@
 //! for as long as it exists, and the check follows whichever is in front.
 use std::sync::Mutex;
 
+use basunanda_core::commands::ResolvedCommand;
+use basunanda_ipc::ProfilesView;
 use tauri::menu::{CheckMenuItem, CheckMenuItemBuilder, IsMenuItem};
 use tauri::AppHandle;
-use zephium_core::commands::ResolvedCommand;
-use zephium_ipc::ProfilesView;
 
 use crate::menu_text;
 

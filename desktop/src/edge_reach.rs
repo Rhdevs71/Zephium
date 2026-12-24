@@ -54,7 +54,7 @@ pub fn edge_distance(side: EdgeSide, x: f64, y: f64, width: f64, height: f64, in
 
 /// How far in from that edge the card the chrome comes out as reaches.
 pub fn card_reach(side: EdgeSide, column_width: f64) -> f64 {
-    use zephium_core::layout::{HIDDEN_CARD_INSET, TOP_STRIP_HEIGHT};
+    use basunanda_core::layout::{HIDDEN_CARD_INSET, TOP_STRIP_HEIGHT};
     match side {
         EdgeSide::Top => TOP_STRIP_HEIGHT + HIDDEN_CARD_INSET,
         _ => column_width + 3.0 * HIDDEN_CARD_INSET,

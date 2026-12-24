@@ -2,10 +2,10 @@ node_modules
 .pnpm-store/
 dist
 /target
-/crates/zephium-engine/target/
+/crates/basunanda-engine/target/
 /vendor/adblock/target/
-/crates/zephium-blocker/fuzz/artifacts/
-/crates/zephium-blocker/fuzz/target/
+/crates/basunanda-blocker/fuzz/artifacts/
+/crates/basunanda-blocker/fuzz/target/
 gen/schemas
 .DS_Store
 *.log

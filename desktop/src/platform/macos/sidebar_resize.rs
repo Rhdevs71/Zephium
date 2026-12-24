@@ -6,6 +6,7 @@ use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use basunanda_core::layout::{HIDDEN_CARD_INSET, MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH};
 use dispatch2::MainThreadBound;
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyObject, ProtocolObject};
@@ -21,7 +22,6 @@ use objc2_foundation::{
 };
 use objc2_quartz_core::{CABasicAnimation, CAMediaTiming, CATransaction};
 use objc2_web_kit::WKWebView;
-use zephium_core::layout::{HIDDEN_CARD_INSET, MAX_SIDEBAR_WIDTH, MIN_SIDEBAR_WIDTH};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Resize {
@@ -170,7 +170,7 @@ pub struct Ivars {
 define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumSidebarResizeControl"]
+    #[name = "BasunandaSidebarResizeControl"]
     #[ivars = Ivars]
     pub(super) struct Control;
     impl Control {
@@ -277,7 +277,7 @@ define_class!(
 define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumSidebarResizeGuide"]
+    #[name = "BasunandaSidebarResizeGuide"]
     struct Guide;
     impl Guide {
         #[unsafe(method(hitTest:))]
@@ -494,7 +494,7 @@ impl Control {
                 CATransaction::setCompletionBlock(Some(&completed));
             }
             layer.setOpacity(0.0);
-            layer.addAnimation_forKey(&animation, Some(ns_string!("zephium.sidebar-guide.fade")));
+            layer.addAnimation_forKey(&animation, Some(ns_string!("basunanda.sidebar-guide.fade")));
             CATransaction::commit();
         }
     }

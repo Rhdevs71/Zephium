@@ -55,7 +55,7 @@ function row(tab: ReturnType<typeof tabFixture>, onSelect = vi.fn()) {
 
 test("a quiet tab shows no speaker", async () => {
   const screen = await row(tabFixture());
-  expect(screen.container.querySelector("[data-zephium-audio-control]")).toBeNull();
+  expect(screen.container.querySelector("[data-basunanda-audio-control]")).toBeNull();
   expect(screen.container.querySelector(".tab-media")).toBeNull();
 });
 
@@ -102,12 +102,14 @@ test("the speaker mutes its own tab without selecting it", async () => {
 
 test("sound is told on the favicon, so the title keeps its place", async () => {
   const quiet = await row(tabFixture());
-  const at = quiet.container.querySelector("[data-zephium-tab-label]")!.getBoundingClientRect();
+  const at = quiet.container.querySelector("[data-basunanda-tab-label]")!.getBoundingClientRect();
   quiet.unmount();
   const screen = await row(
     tabFixture({ audio: { muted: false, audio_only: false, can_mute: true } }),
   );
-  const label = screen.container.querySelector("[data-zephium-tab-label]")!.getBoundingClientRect();
+  const label = screen.container
+    .querySelector("[data-basunanda-tab-label]")!
+    .getBoundingClientRect();
   expect(label.left).toBe(at.left);
   expect(label.width).toBe(at.width);
   const favicon = screen.container.querySelector("[data-favicon]")!;

@@ -1,7 +1,7 @@
 import * as m from "$shared/i18n/messages";
 import { IS_MAC } from "$shared/platform";
 
-export const WEBSITE = "https://github.com/Rhdevs71/Zephium";
+export const WEBSITE = "https://github.com/Rhdevs71/Basunanda";
 
 export const links = [
   { id: "website", url: WEBSITE, label: () => m.about_link_website() },
@@ -12,5 +12,5 @@ export const links = [
     url: `${WEBSITE}/docs`,
     label: () => (IS_MAC ? m.about_link_docs() : m.native_help()),
   },
-  { id: "github", url: "https://github.com/Rhdevs71/Zephium", label: () => "GitHub" },
+  { id: "github", url: "https://github.com/Rhdevs71/Basunanda", label: () => "GitHub" },
 ] as const;

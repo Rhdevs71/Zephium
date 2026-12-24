@@ -376,7 +376,7 @@
     }
   }
 
-  /* Zephium's own switch asks for the same, on a system that leaves motion on. */
+  /* Basunanda's own switch asks for the same, on a system that leaves motion on. */
   :global(:root[data-reduce-motion="true"]) .sidebar-card,
   :global(:root[data-reduce-motion="true"]) .sidebar-card.leaving {
     animation: none;

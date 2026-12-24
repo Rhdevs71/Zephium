@@ -1,0 +1,59 @@
+[package]
+name = "basunanda-terra-macos-probe"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+build = "build.rs"
+
+[features]
+default = []
+decision-eval = ["live-probe", "dep:basunanda-agent-model-catalog", "dep:basunanda-decision", "basunanda-decision/evals"]
+durable-runtime = ["live-probe", "basunanda-agentic/probe-harness", "basunanda-work-composition/durable-runtime", "basunanda-work-composition/retained-lifetime-diagnostic", "dep:basunanda-agent-model-catalog", "dep:basunanda-private-fs"]
+live-probe = [
+    "dep:basunanda-app",
+    "basunanda-agent-controller/probe-harness",
+    "basunanda-agent-provider-transport/probe-harness",
+    "basunanda-engine/native-agentic-semantic-probe",
+    "basunanda-engine/agentic-browser-qa",
+    "basunanda-work-composition/public-qualification",
+    "basunanda-work-composition/navigation-qualification",
+]
+
+[[bin]]
+name = "macos-terra-agentic-probe"
+path = "src/main.rs"
+required-features = ["live-probe"]
+
+[[bin]]
+name = "windows-work-probe"
+path = "src/windows_main.rs"
+required-features = ["durable-runtime"]
+
+[dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+basunanda-agent-model-catalog = { workspace = true, optional = true }
+serde_json.workspace = true
+sha2 = "=0.10.9"
+basunanda-ipc.workspace = true
+basunanda-agent-controller.workspace = true
+basunanda-agent-provider-transport.workspace = true
+basunanda-agentic.workspace = true
+basunanda-decision = { workspace = true, optional = true }
+basunanda-engine.workspace = true
+basunanda-agent-runtime.workspace = true
+basunanda-store.workspace = true
+basunanda-core.workspace = true
+basunanda-app = { workspace = true, optional = true }
+basunanda-work-composition.workspace = true
+basunanda-blocker.workspace = true
+basunanda-blocker-service.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["rt", "time", "process", "io-util"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+basunanda-blocker = { workspace = true, features = ["webkit"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+basunanda-blocker = { workspace = true, features = ["runtime"] }
+basunanda-private-fs = { workspace = true, optional = true, features = ["windows-work-test-fixtures"] }

@@ -9,22 +9,22 @@
 //! page. On Windows every toolbar joins the launcher's WebView2 browser, so
 //! no window adds a privileged browser that teardown would not prove gone.
 
+use basunanda_app::{
+    ChromePresentation, ChromePresentationCallback, ChromePresentationDispatch, Command, Handle,
+    MiniAction,
+};
+use basunanda_core::geometry::Size;
+use basunanda_ipc::{MiniClosedView, MiniOpenedView, MiniView, OperationAdmission};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 use tauri::{Manager, State, WebviewWindow};
-use zephium_app::{
-    ChromePresentation, ChromePresentationCallback, ChromePresentationDispatch, Command, Handle,
-    MiniAction,
-};
-use zephium_core::geometry::Size;
-use zephium_ipc::{MiniClosedView, MiniOpenedView, MiniView, OperationAdmission};
 
 use crate::{authorize, emit_to_privileged, shutdown_started, CallerPolicy};
 
 const LABEL_PREFIX: &str = "mini-";
-pub(crate) const EVENT_MINI: &str = "zephium:mini";
-const EVENT_MINI_PRESENTATION: &str = "zephium:mini-presentation";
+pub(crate) const EVENT_MINI: &str = "basunanda:mini";
+const EVENT_MINI_PRESENTATION: &str = "basunanda:mini-presentation";
 /// Space menu items: `mini.space=<window>:<space>`.
 const SPACE_MENU: &str = "mini.space=";
 /// How far each further open mini window steps from the last, so a new one
@@ -79,7 +79,7 @@ enum Routed {
 }
 
 fn routed(id: &str) -> Option<Routed> {
-    Some(match zephium_core::commands::runs_as(id) {
+    Some(match basunanda_core::commands::runs_as(id) {
         "tab.close" => Routed::Act(MiniAction::Close),
         "nav.reload" | "nav.hardReload" => Routed::Act(MiniAction::Reload),
         "nav.back" => Routed::Act(MiniAction::Back),
@@ -134,11 +134,11 @@ fn act(app: &tauri::AppHandle, window: u64, action: MiniAction) -> OperationAdmi
 }
 
 /// The window and space a space menu item names.
-fn space_choice(id: &str) -> Option<(u64, zephium_core::ids::SpaceId)> {
+fn space_choice(id: &str) -> Option<(u64, basunanda_core::ids::SpaceId)> {
     let (window, space) = id.strip_prefix(SPACE_MENU)?.split_once(':')?;
     Some((
         window_of(&format!("{LABEL_PREFIX}{window}"))?,
-        zephium_core::ids::SpaceId::parse(space)?,
+        basunanda_core::ids::SpaceId::parse(space)?,
     ))
 }
 
@@ -213,7 +213,7 @@ fn content_size(window: &WebviewWindow) -> Option<Size> {
     }
 }
 
-/// Pops the spaces "Open in Zephium" can put the page in, under the
+/// Pops the spaces "Open in Basunanda" can put the page in, under the
 /// toolbar's button at `x`, `y`.
 #[tauri::command]
 #[specta::specta]
@@ -270,14 +270,14 @@ fn space_menu(
 /// their pages and, on Windows, the launcher's user-data folder they share.
 struct Factory {
     url: tauri::Url,
-    engine: Arc<zephium_engine::WebviewEngine>,
+    engine: Arc<basunanda_engine::WebviewEngine>,
     #[cfg(target_os = "windows")]
     runtime: std::path::PathBuf,
 }
 
 pub(crate) fn install(
     app: &tauri::AppHandle,
-    engine: Arc<zephium_engine::WebviewEngine>,
+    engine: Arc<basunanda_engine::WebviewEngine>,
     url: tauri::Url,
     #[cfg(target_os = "windows")] runtime: std::path::PathBuf,
 ) {
@@ -338,17 +338,18 @@ fn build(app: &tauri::AppHandle, opened: MiniOpenedView) -> bool {
     let Ok(bootstrap) = tauri::Url::parse(crate::PRIVILEGED_BOOTSTRAP_URL) else {
         return false;
     };
-    let Some(size) = zephium_app::admitted_mini_size(Size::new(opened.width, opened.height)) else {
+    let Some(size) = basunanda_app::admitted_mini_size(Size::new(opened.width, opened.height))
+    else {
         return false;
     };
-    let min = zephium_app::MINI_WINDOW_MIN_SIZE;
+    let min = basunanda_app::MINI_WINDOW_MIN_SIZE;
     let builder =
         tauri::WebviewWindowBuilder::new(app, &label, tauri::WebviewUrl::External(bootstrap))
-            .title("Zephium")
+            .title("Basunanda")
             .incognito(true)
             .devtools(cfg!(debug_assertions))
             .general_autofill_enabled(false)
-            .initialization_script_for_all_frames(zephium_engine::PAGE_PRINT_DENY_SCRIPT)
+            .initialization_script_for_all_frames(basunanda_engine::PAGE_PRINT_DENY_SCRIPT)
             .on_download(|_, _| false)
             .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
             .on_web_resource_request(|_, response| {
@@ -384,7 +385,7 @@ fn build(app: &tauri::AppHandle, opened: MiniOpenedView) -> bool {
     };
     #[cfg(target_os = "macos")]
     if !crate::platform::imp::harden_privileged(&window)
-        || !crate::platform::imp::fit_toolbar(&window, zephium_app::MINI_TOOLBAR_HEIGHT)
+        || !crate::platform::imp::fit_toolbar(&window, basunanda_app::MINI_TOOLBAR_HEIGHT)
     {
         return fail(&window);
     }
@@ -608,7 +609,7 @@ pub(crate) fn apply_presentation(
         return ChromePresentationDispatch::Rejected;
     };
     let nonce = format!(
-        "zephium-mini-presentation-v1:{window}:{}:{:032x}",
+        "basunanda-mini-presentation-v1:{window}:{}:{:032x}",
         presentation.id,
         presentation.navigation.into_raw()
     );
@@ -618,19 +619,19 @@ pub(crate) fn apply_presentation(
     let script = format!(
         r#"(() => {{
   "use strict";
-  const rejected = "zephium-presentation-rejected";
+  const rejected = "basunanda-presentation-rejected";
   try {{
     const tab = {payload};
     window.dispatchEvent(new CustomEvent({event}, {{ detail: {{ tab }} }}));
-    const shell = document.querySelector("[data-zephium-mini-tab]");
-    if (!shell || shell.dataset.zephiumMiniTab !== tab.id) return rejected;
-    if (shell.dataset.zephiumTabUrl !== (tab.url ?? "") ||
-        shell.dataset.zephiumProjectionRevision !== tab.projection_revision) return rejected;
-    const label = shell.querySelector("[data-zephium-tab-label]");
+    const shell = document.querySelector("[data-basunanda-mini-tab]");
+    if (!shell || shell.dataset.basunandaMiniTab !== tab.id) return rejected;
+    if (shell.dataset.basunandaTabUrl !== (tab.url ?? "") ||
+        shell.dataset.basunandaProjectionRevision !== tab.projection_revision) return rejected;
+    const label = shell.querySelector("[data-basunanda-tab-label]");
     if (!label || label.textContent !== tab.title) return rejected;
     let expected = "";
     try {{ expected = new URL(tab.url).host; }} catch (_) {{ return rejected; }}
-    const address = shell.querySelector("[data-zephium-address]");
+    const address = shell.querySelector("[data-basunanda-address]");
     if (!address || address.textContent !== expected) return rejected;
     void document.documentElement.getBoundingClientRect();
     return {serialized_nonce};
@@ -722,7 +723,7 @@ mod tests {
 
     #[test]
     fn a_space_menu_item_names_its_window_and_space() {
-        let space = zephium_core::ids::SpaceId::generate();
+        let space = basunanda_core::ids::SpaceId::generate();
         assert_eq!(
             space_choice(&format!("{SPACE_MENU}3:{space}")),
             Some((3, space))

@@ -1,4 +1,4 @@
-# Zephium frame
+# Basunanda frame
 
 Read [the frontend contract](../docs/frontend.md) before changing browser chrome.
 

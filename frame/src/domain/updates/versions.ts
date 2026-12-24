@@ -1,6 +1,6 @@
 import type { RuntimeSecurityAdvisory } from "$shared/ipc/bindings";
 
-const CHANGELOG = "https://github.com/Rhdevs71/Zephium/releases/tag/v";
+const CHANGELOG = "https://github.com/Rhdevs71/Basunanda/releases/tag/v";
 const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/u;
 
 /** The fork's GitHub release for a version: its tag is the version itself

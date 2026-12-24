@@ -11,7 +11,7 @@
   import SettingsGroup from "$shared/ui/SettingsGroup";
   import SettingsRow from "$shared/ui/SettingsRow";
   import Button from "$shared/ui/Button";
-  import ZephiumTile from "$shared/ui/ZephiumTile";
+  import BasunandaTile from "$shared/ui/BasunandaTile";
   import AboutLinks from "../about/AboutLinks.svelte";
   import { WEBSITE } from "../../lib/links";
   import { fields } from "../../lib/catalog";
@@ -146,7 +146,7 @@
 </script>
 
 <header class="settings-about hero">
-  <ZephiumTile size={88} />
+  <BasunandaTile size={88} />
   <div class="identity">
     <span class="basunanda-wordmark" role="img" aria-label="Basunanda"></span>
     <p class="meta">

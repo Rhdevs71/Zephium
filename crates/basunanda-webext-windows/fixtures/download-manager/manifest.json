@@ -1,0 +1,9 @@
+{
+  "manifest_version": 3,
+  "name": "Basunanda download-manager qualifier",
+  "version": "1.0",
+  "permissions": ["downloads", "nativeMessaging", "contextMenus", "storage"],
+  "host_permissions": ["<all_urls>"],
+  "background": {"service_worker": "worker.js"},
+  "action": {"default_title": "Download-manager qualifier", "default_popup": "popup.html"}
+}

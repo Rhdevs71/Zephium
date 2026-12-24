@@ -1,0 +1,27 @@
+[package]
+name = "basunanda-blocker-service"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = []
+official-https = ["basunanda-blocker-update/official-https"]
+tuf = ["basunanda-blocker-update/tuf"]
+
+[dependencies]
+flate2 = "=1.1.9"
+serde.workspace = true
+serde_json.workspace = true
+ring.workspace = true
+thiserror.workspace = true
+basunanda-blocker.workspace = true
+basunanda-blocker-update.workspace = true
+basunanda-core.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[[example]]
+name = "official_update_probe"
+required-features = ["official-https"]

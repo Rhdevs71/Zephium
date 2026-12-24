@@ -601,7 +601,7 @@ test("without any key the control is one calm way to add a key, straight to Sett
   expect(page.getByRole("listbox").query()).toBeNull();
 });
 
-test("signed out where hosted models exist, Zephium AI is one sign-in away", async () => {
+test("signed out where hosted models exist, Basunanda AI is one sign-in away", async () => {
   await page.viewport(1200, 800);
   native.read.mockResolvedValue(view("anthropic/claude-opus-5-5"));
   native.account.mockResolvedValue({
@@ -636,11 +636,11 @@ test("signed out where hosted models exist, Zephium AI is one sign-in away", asy
   native.ready.mockImplementation(ready(true));
   const screen = await render(ModelPicker, { profile: PROFILE });
   await screen.getByRole("button", { name: /Model: Claude Opus 5\.5/u }).click();
-  // Zephium's own is pinned above every provider, ready or not.
+  // Basunanda's own is pinned above every provider, ready or not.
   const rail = page.getByRole("tab").all();
-  expect(rail[0]!.element().getAttribute("aria-label")).toBe("Zephium AI, sign in to use");
+  expect(rail[0]!.element().getAttribute("aria-label")).toBe("Basunanda AI, sign in to use");
   expect(rail[1]!.element().getAttribute("aria-label")).toBe("Anthropic");
-  await page.getByRole("tab", { name: "Zephium AI, sign in to use" }).click();
+  await page.getByRole("tab", { name: "Basunanda AI, sign in to use" }).click();
   await expect.element(page.getByText("hosted models", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Sign in" }).click();
   expect(native.command).toHaveBeenCalledWith("settings.ai");
@@ -723,8 +723,8 @@ test("a hosted model the plan leaves out names the plan that opens it and leads 
   native.choose.mockClear();
   const hosted = models({
     cloud: true,
-    lead: "zephium/claude-sonnet-5-5",
-    chosen: "zephium/claude-sonnet-5-5",
+    lead: "basunanda/claude-sonnet-5-5",
+    chosen: "basunanda/claude-sonnet-5-5",
   });
   const max = entry("cloud", "claude-opus-5-5", "Claude Opus 5.5", true, ["lead"]);
   const other = entry("cloud", "claude-fable-5-1", "Claude Fable 5.1", true, ["lead"]);

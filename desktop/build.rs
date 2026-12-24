@@ -72,7 +72,7 @@ fn record_source_revision() {
         .filter(|output| output.status.success())
         .map(|output| !output.stdout.is_empty());
     println!(
-        "cargo:rustc-env=ZEPHIUM_BUILD_REVISION={revision}{}",
+        "cargo:rustc-env=BASUNANDA_BUILD_REVISION={revision}{}",
         match dirty {
             Some(true) => "+dirty",
             Some(false) => "",
@@ -130,12 +130,12 @@ fn validate_privileged_window_ownership() -> Result<(), Box<dyn Error>> {
         return Err("protection QA must be optimized: set CARGO_PROFILE_DEV_OPT_LEVEL=2".into());
     }
     let protection_qa_profile = cargo_profile_name().as_deref() == Some(PROTECTION_QA_PROFILE);
-    println!("cargo:rustc-check-cfg=cfg(zephium_protection_qa_profile)");
+    println!("cargo:rustc-check-cfg=cfg(basunanda_protection_qa_profile)");
     if protection_qa_profile {
         if !adblock_qa {
             return Err("the protection-qa profile builds only the protection QA app".into());
         }
-        println!("cargo:rustc-cfg=zephium_protection_qa_profile");
+        println!("cargo:rustc-cfg=basunanda_protection_qa_profile");
     }
     let resource_ui_qa = env::var_os("CARGO_FEATURE_RESOURCE_UI_QA").is_some();
     let work_integration_qa = env::var_os("CARGO_FEATURE_WORK_INTEGRATION_QA").is_some();
@@ -178,8 +178,8 @@ fn validate_privileged_window_ownership() -> Result<(), Box<dyn Error>> {
         let config = config_override
             .as_ref()
             .ok_or("the extensions QA app requires its isolated configuration override")?;
-        if config.get("identifier").and_then(Value::as_str) != Some("app.zephium.webext-qa")
-            || config.get("productName").and_then(Value::as_str) != Some("Zephium Extensions QA")
+        if config.get("identifier").and_then(Value::as_str) != Some("app.basunanda.webext-qa")
+            || config.get("productName").and_then(Value::as_str) != Some("Basunanda Extensions QA")
         {
             return Err("the extensions QA app must use its exact isolated identity".into());
         }
@@ -210,16 +210,19 @@ fn validate_privileged_window_ownership() -> Result<(), Box<dyn Error>> {
             return Err("product UI QA requires an isolated supported-platform debug build".into());
         }
         let (qa_id, qa_name) = if adblock_qa {
-            ("app.zephium.protection-qa", "Zephium Protection QA")
+            ("app.basunanda.protection-qa", "Basunanda Protection QA")
         } else if file_workflows_qa {
             (
-                "app.zephium.files-integration-qa",
-                "Zephium Files Integration QA",
+                "app.basunanda.files-integration-qa",
+                "Basunanda Files Integration QA",
             )
         } else if work_integration_qa {
-            ("app.zephium.work-integration", "Zephium Work Integration")
+            (
+                "app.basunanda.work-integration",
+                "Basunanda Work Integration",
+            )
         } else {
-            ("app.zephium.resources-qa", "Zephium Resources QA")
+            ("app.basunanda.resources-qa", "Basunanda Resources QA")
         };
         let config = config_override
             .as_ref()

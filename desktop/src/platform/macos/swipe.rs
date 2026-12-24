@@ -192,7 +192,7 @@ fn observe(event: &NSEvent) -> bool {
             return Some((
                 chrome,
                 format!(
-                    "window.dispatchEvent(new CustomEvent('zephium:swipe-nudge',{{detail:{{step:{step}}}}}))"
+                    "window.dispatchEvent(new CustomEvent('basunanda:swipe-nudge',{{detail:{{step:{step}}}}}))"
                 ),
             ));
         }
@@ -223,7 +223,7 @@ fn observe(event: &NSEvent) -> bool {
         let detail = serde_json::to_string(&detail).ok()?;
         Some((
             chrome,
-            format!("window.dispatchEvent(new CustomEvent('zephium:swipe',{{detail:{detail}}}))"),
+            format!("window.dispatchEvent(new CustomEvent('basunanda:swipe',{{detail:{detail}}}))"),
         ))
     });
     match script {

@@ -1,8 +1,8 @@
+use basunanda_app::{Command, Handle};
+use basunanda_ipc::{TabSwitcherAction, TabSwitcherState};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{Manager, WebviewWindow};
-use zephium_app::{Command, Handle};
-use zephium_ipc::{TabSwitcherAction, TabSwitcherState};
 
 #[derive(Default)]
 pub(crate) struct Switcher(Mutex<Gesture>);

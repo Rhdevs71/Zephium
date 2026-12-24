@@ -3,7 +3,7 @@ import presetData from "$shared/ipc/theme-presets.json";
 export type Seeds = { bg: string; fg: string; accent: string };
 export type Mode = "light" | "dark";
 /** A theme's seeds as stored in `ui.theme-custom`. Mirrors
- *  `zephium_core::theme`, which validates every write. Contrast is its own
+ *  `basunanda_core::theme`, which validates every write. Contrast is its own
  *  setting, `ui.theme-contrast`, and travels with a theme only when shared. */
 export type ThemeSpec = { light: Seeds; dark: Seeds; from?: string };
 export type SharedTheme = { spec: ThemeSpec; contrast: number };
@@ -25,7 +25,8 @@ const HEX = /^#[0-9a-f]{6}$/;
 
 export const presets: readonly Preset[] = presetData;
 
-export const preset = (id: string) => presets.find((entry) => entry.id === id);
+export const preset = (id: string) =>
+  presets.find((entry) => entry.id === (id === "zephium" ? "grafit" : id));
 
 const specOf = (entry: Preset): ThemeSpec => ({
   light: { ...entry.light },
@@ -136,7 +137,7 @@ export function resolveTheme(id: string, custom: string): Resolved {
 }
 
 /** Whether the stored selection leaves the interface unthemed, as
- *  `zephium_core::theme::is_default` resolves it: Basunanda's house theme
+ *  `basunanda_core::theme::is_default` resolves it: Basunanda's house theme
  *  is the default and always paints, so this is never true. */
 export function isDefaultTheme(
   id: string,

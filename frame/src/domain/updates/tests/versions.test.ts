@@ -23,13 +23,13 @@ describe("versions", () => {
 
   it("links a version's GitHub release on the fork", () => {
     expect(releaseNotesUrl("1.0.3")).toBe(
-      "https://github.com/Rhdevs71/Zephium/releases/tag/v1.0.3",
+      "https://github.com/Rhdevs71/Basunanda/releases/tag/v1.0.3",
     );
     expect(releaseNotesUrl("1.0.0-beta.2")).toBe(
-      "https://github.com/Rhdevs71/Zephium/releases/tag/v1.0.0-beta.2",
+      "https://github.com/Rhdevs71/Basunanda/releases/tag/v1.0.0-beta.2",
     );
     expect(releaseNotesUrl("1.0.0+7")).toBe(
-      "https://github.com/Rhdevs71/Zephium/releases/tag/v1.0.0",
+      "https://github.com/Rhdevs71/Basunanda/releases/tag/v1.0.0",
     );
   });
 
@@ -37,14 +37,14 @@ describe("versions", () => {
     expect(systemUpdateTarget([])).toBeNull();
     expect(
       systemUpdateTarget([
-        { kind: "review_overdue", update_target: "zephium" },
+        { kind: "review_overdue", update_target: "basunanda" },
         { kind: "unreviewed_runtime", update_target: "browser_runtime" },
-        { kind: "update_recommended", update_target: "zephium" },
+        { kind: "update_recommended", update_target: "basunanda" },
       ]),
     ).toBeNull();
     expect(
       systemUpdateTarget([
-        { kind: "review_overdue", update_target: "zephium" },
+        { kind: "review_overdue", update_target: "basunanda" },
         { kind: "update_recommended", update_target: "operating_system" },
       ]),
     ).toBe("operating_system");

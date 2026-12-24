@@ -133,7 +133,7 @@
 }
 
 /* Sidebar position: frame-drawn surfaces mirror; native geometry mirrors
-   in zephium-core layout (sidebar_right). */
+   in basunanda-core layout (sidebar_right). */
 :root[data-sidebar-position="right"] .shell {
   flex-direction: row-reverse;
 }
@@ -209,7 +209,7 @@
   --window-inset-margin: 8px;
   --window-inset-radius: 16px;
 
-  /* Mirrors TOP_STRIP_HEIGHT in zephium-core layout. */
+  /* Mirrors TOP_STRIP_HEIGHT in basunanda-core layout. */
   --top-strip-height: 104px;
 }
 

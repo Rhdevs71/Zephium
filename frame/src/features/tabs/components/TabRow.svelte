@@ -88,9 +88,9 @@
 <li
   data-motion-key={`tab:${tab.id}`}
   data-plate
-  data-zephium-tab-id={tab.id}
-  data-zephium-tab-url={tab.url ?? ""}
-  data-zephium-projection-revision={tab.projection_revision}
+  data-basunanda-tab-id={tab.id}
+  data-basunanda-tab-url={tab.url ?? ""}
+  data-basunanda-projection-revision={tab.projection_revision}
   data-audio-host
   class={["browse-tab", grouped && "browse-tab-grouped", className]}
   data-selected={active}
@@ -126,7 +126,8 @@
     />
     <!-- The sentinel always carries the exact title native verifies before
          presenting the page; camouflage only covers it presentationally. -->
-    <span data-zephium-tab-label class="tab-label" class:camouflaged={disguised}>{tab.title}</span>
+    <span data-basunanda-tab-label class="tab-label" class:camouflaged={disguised}>{tab.title}</span
+    >
     {#if disguised}
       <span class="tab-label" aria-hidden="true">{shownTitle}</span>
     {/if}

@@ -16,7 +16,7 @@ import {
 const nord = resolveTheme("nord", "").spec;
 
 describe("theme storage", () => {
-  it("names every preset once, Zephium first", () => {
+  it("names every preset once, Basunanda first", () => {
     expect(presets[0]!.id).toBe("basunanda");
     expect(new Set(presets.map((entry) => entry.id)).size).toBe(presets.length);
   });
@@ -49,23 +49,23 @@ describe("theme storage", () => {
     }
   });
 
-  it("resolves a broken or unknown choice to Zephium", () => {
+  it("resolves a broken or unknown choice to Basunanda", () => {
     expect(resolveTheme("custom", "{").id).toBe("basunanda");
     expect(resolveTheme("monokai", "").id).toBe("basunanda");
     expect(resolveTheme("custom", serializeTheme(nord))).toMatchObject({ custom: true });
   });
 
   it("never leaves the interface unthemed, as core resolves it", () => {
-    const zephium = serializeTheme({
-      light: preset("zephium")!.light,
-      dark: preset("zephium")!.dark,
+    const basunanda = serializeTheme({
+      light: preset("grafit")!.light,
+      dark: preset("grafit")!.dark,
     });
     expect(isDefaultTheme("basunanda", "", 50, false)).toBe(false);
-    expect(isDefaultTheme("zephium", "", 70, false)).toBe(false);
-    expect(isDefaultTheme("zephium", "", 50, true)).toBe(false);
+    expect(isDefaultTheme("grafit", "", 70, false)).toBe(false);
+    expect(isDefaultTheme("grafit", "", 50, true)).toBe(false);
     expect(isDefaultTheme("nord", "", 50, false)).toBe(false);
     expect(isDefaultTheme("monokai", "", 70, false)).toBe(false);
-    expect(isDefaultTheme("custom", zephium, 50, false)).toBe(false);
+    expect(isDefaultTheme("custom", basunanda, 50, false)).toBe(false);
     expect(isDefaultTheme("custom", "{", 70, false)).toBe(false);
   });
 
@@ -79,7 +79,7 @@ describe("theme storage", () => {
       expect(
         decodeShare(share(serializeTheme(nord).replace(/}$/, `,"contrast":${contrast}}`))),
       ).toBeNull();
-    for (const invalid of ["", "zephium-theme:v1:", "zephium-theme:v2:abc", shared + "!"])
+    for (const invalid of ["", "zephium-theme:v1:", "basunanda-theme:v2:abc", shared + "!"])
       expect(decodeShare(invalid)).toBeNull();
     expect(decodeShare(`zephium-theme:v1:${btoa('{"light":1}')}`)).toBeNull();
   });

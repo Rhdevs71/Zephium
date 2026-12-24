@@ -2,12 +2,12 @@ import type { SearchShortcut } from "$shared/ipc/bindings";
 
 /** UTF-8 length, as core bounds stored text (`str::len` counts bytes). */
 const bytes = (value: string) => new TextEncoder().encode(value).length;
-/** Internal hosts `zephium_core::navigation::is_allowed` refuses in any spelling. */
+/** Internal hosts `basunanda_core::navigation::is_allowed` refuses in any spelling. */
 const RESERVED_HOSTS = [
   "asset.localhost",
   "ipc.localhost",
   "tauri.localhost",
-  "zephium-onboarding.localhost",
+  "basunanda-onboarding.localhost",
 ];
 const reservedHost = (hostname: string) => {
   const host = hostname.replace(/\.+$/u, "").toLowerCase();
@@ -52,15 +52,15 @@ export function customShortcut(
   )
     return null;
   try {
-    const url = new URL(template.replace("{query}", "zephium-query"));
+    const url = new URL(template.replace("{query}", "basunanda-query"));
     if (
       url.protocol !== "https:" ||
       url.username ||
       url.password ||
       reservedHost(url.hostname) ||
       url.hash ||
-      url.hostname.includes("zephium-query") ||
-      !(url.pathname.includes("zephium-query") || url.search.includes("zephium-query"))
+      url.hostname.includes("basunanda-query") ||
+      !(url.pathname.includes("basunanda-query") || url.search.includes("basunanda-query"))
     )
       return null;
     return {

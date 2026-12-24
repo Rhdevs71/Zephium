@@ -9,7 +9,7 @@ import { runInNewContext } from 'node:vm';
 
 const source = name =>
   readFileSync(
-    new URL(`../crates/zephium-engine/src/host/${name}`, import.meta.url),
+    new URL(`../crates/basunanda-engine/src/host/${name}`, import.meta.url),
     'utf8'
   );
 
@@ -143,7 +143,7 @@ function fixture() {
   };
   context.globalThis = context;
   runInNewContext(`${source('picker_kit.js')}\n${source('content_style.js')}`, context);
-  return { api: context.__zephium_content_style_v1__, victim, listeners };
+  return { api: context.__basunanda_content_style_v1__, victim, listeners };
 }
 
 test('ending a picking session restores an element hidden only for it', () => {

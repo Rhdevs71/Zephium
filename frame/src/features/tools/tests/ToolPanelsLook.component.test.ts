@@ -57,7 +57,7 @@ const view = (
 const TOP = [
   view("f1", "Reading", null, 4),
   view("f2", "Design", null, 12),
-  view("1", "Zephium", "https://zephium.app/"),
+  view("1", "Basunanda", "https://github.com/Rhdevs71/Basunanda"),
   view("2", "Rust documentation", "https://doc.rust-lang.org/std/"),
   view("3", "The Verge", "https://www.theverge.com/"),
   view(
@@ -87,7 +87,7 @@ function answer(call: BookmarkCall): BookmarkResponse {
 function visits(): HistoryVisitView[] {
   const now = Math.floor(Date.now() / 1000);
   return [
-    "Inside the new Zephium sidebar",
+    "Inside the new Basunanda sidebar",
     "Rust async book",
     "Apple Human Interface Guidelines",
     "Hacker News",
@@ -109,8 +109,8 @@ function downloads(): DownloadView[] {
       ...base,
       id: "d1",
       created_at: String(now - 60),
-      filename: "Zephium-0.9.0-arm64.dmg",
-      source: "https://zephium.app",
+      filename: "Basunanda-0.9.0-arm64.dmg",
+      source: "https://github.com/Rhdevs71/Basunanda",
       state: "receiving",
       received: "48000000",
       total: "120000000",
@@ -154,7 +154,7 @@ async function shoot(container: HTMLElement, name: string) {
 test("bookmarks, history and downloads share one header, one search and one rhythm", async () => {
   await page.viewport(420, 700);
   const bookmarks = await render(ToolPanelsStage, { tool: "bookmarks" });
-  await expect.element(bookmarks.getByText("Zephium").first()).toBeVisible();
+  await expect.element(bookmarks.getByText("Basunanda").first()).toBeVisible();
   await settle();
   await shoot(bookmarks.container, "bookmarks");
   await bookmarks.getByRole("button", { name: "Add to Bookmarks" }).click();

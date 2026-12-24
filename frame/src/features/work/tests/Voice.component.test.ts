@@ -166,14 +166,14 @@ test("a Mac with Dictation off says so and opens Keyboard settings, not a retry"
 test("a hosted take refused for its plan opens the account, not a retry", async () => {
   await page.viewport(1000, 600);
   const screen = await render(VoiceStage);
-  await listening("zephium");
+  await listening("basunanda");
   emitNativeEvent(
     "voiceChanged",
-    change(7, { phase: "failed", engine: "zephium", fault: "plan_required" }),
+    change(7, { phase: "failed", engine: "basunanda", fault: "plan_required" }),
   );
   await expect
     .element(page.getByRole("alert"))
-    .toHaveTextContent("Dictation needs a different Zephium plan.");
+    .toHaveTextContent("Dictation needs a different Basunanda plan.");
   await page.getByRole("button", { name: "See plans" }).click();
   expect(native.run).toHaveBeenCalledWith("settings.ai");
   await screen.unmount();
@@ -182,10 +182,10 @@ test("a hosted take refused for its plan opens the account, not a retry", async 
 test("a recording that runs past four minutes says so and offers another take", async () => {
   await page.viewport(1000, 600);
   const screen = await render(VoiceStage);
-  await listening("zephium");
+  await listening("basunanda");
   emitNativeEvent(
     "voiceChanged",
-    change(7, { phase: "failed", engine: "zephium", fault: "audio_too_long" }),
+    change(7, { phase: "failed", engine: "basunanda", fault: "audio_too_long" }),
   );
   await expect
     .element(page.getByRole("alert"))

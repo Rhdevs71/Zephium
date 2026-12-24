@@ -1,8 +1,8 @@
-//! Installing a site as an app: a shortcut that launches Zephium itself
+//! Installing a site as an app: a shortcut that launches Basunanda itself
 //! with the site's address as its argument (see `external_links::adopt`),
 //! so a click opens the site here, never in the default browser. Windows
 //! gets a real `.lnk` on the Desktop and in the Start Menu; where no
-//! shortcut can guarantee Zephium opens it, the answer is an honest
+//! shortcut can guarantee Basunanda opens it, the answer is an honest
 //! `Unsupported` rather than a link file the default browser would claim.
 
 use super::*;
@@ -13,7 +13,7 @@ use super::*;
 pub(crate) enum SiteInstallOutcome {
     // Shortcuts written to the Desktop and the Start Menu.
     Installed,
-    // This system has no shortcut that guarantees Zephium opens it.
+    // This system has no shortcut that guarantees Basunanda opens it.
     Unsupported,
     // The caller, name or address was not admitted; nothing was written.
     Refused,
@@ -30,14 +30,14 @@ const MAX_NAME_BYTES: usize = 512;
 const MAX_NAME_CHARS: usize = 80;
 
 /// The address a shortcut may carry: exactly what a launch argument is
-/// admitted as, so the shortcut can never name a page Zephium would refuse
+/// admitted as, so the shortcut can never name a page Basunanda would refuse
 /// to open from its own command line. The admitted form is quoted as one
 /// argument, so it must also hold no quote or control character.
 fn admitted_url(raw: &str) -> Option<(String, String)> {
     if raw.len() > MAX_SHORTCUT_URL_BYTES {
         return None;
     }
-    let url = zephium_core::navigation::external_target(raw)?;
+    let url = basunanda_core::navigation::external_target(raw)?;
     let admitted = url.to_string();
     let host = url.host_str()?.to_string();
     (admitted.len() <= MAX_SHORTCUT_URL_BYTES
@@ -194,8 +194,8 @@ mod windows {
         }
     }
 
-    /// One `.lnk`: Zephium itself as the target, the site's address as its
-    /// single quoted argument, and Zephium's own icon. Saving over an
+    /// One `.lnk`: Basunanda itself as the target, the site's address as its
+    /// single quoted argument, and Basunanda's own icon. Saving over an
     /// existing shortcut of the same name is a reinstall, not an error.
     fn write_link(link: &Path, exe: &Path, name: &str, url: &str) -> bool {
         let exe_wide = wide(exe.as_os_str());
@@ -291,7 +291,7 @@ mod tests {
             "javascript:alert(1)",
             "data:text/html,hi",
             "about:blank",
-            "zephium://settings",
+            "basunanda://settings",
             "https://user:secret@example.com/",
             "https://",
             "not a url",
