@@ -20,7 +20,7 @@
     "focusin",
     (event) => {
       const input = target(event);
-      if (globalThis.__zephiumFillingOff) return;
+      if (globalThis.__basunandaFillingOff) return;
       if (input instanceof HTMLInputElement && signIn(input)) {
         input.autofillButtonType = "credentials";
       }

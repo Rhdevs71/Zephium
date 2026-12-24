@@ -7,10 +7,10 @@ use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use basunanda_core::ids::ItemId;
 use webview2_com::ExecuteScriptCompletedHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2;
 use wry::WebViewExtWindows;
-use zephium_core::ids::ItemId;
 
 use super::{schedule_browser_timeout, ContentPolicyTimeout, Stage};
 

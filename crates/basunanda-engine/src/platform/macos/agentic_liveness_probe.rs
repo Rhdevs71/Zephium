@@ -200,7 +200,7 @@ fn run(
     };
     // SAFETY: retained owner handles release after child teardown.
     unsafe { window.setReleasedWhenClosed(false) };
-    window.setTitle(&NSString::from_str("Zephium Liveness Probe"));
+    window.setTitle(&NSString::from_str("Basunanda Liveness Probe"));
     window.setAccessibilityIdentifier(Some(&NSString::from_str(challenge_ax::WINDOW_ID)));
     let host = Host(window.contentView().ok_or("content_view")?);
     let owned_stage = matches!(
@@ -258,9 +258,9 @@ fn run(
         let store = super::new_ephemeral_data_store().map_err(|_| "store")?;
         let mut owned = build_owned_work_view(
             &host,
-            zephium_agentic::ContextOwnedViewport::STANDARD,
-            zephium_core::ids::ProfileId::generate(),
-            zephium_agentic::ContextProfileStorageClass::Ephemeral,
+            basunanda_agentic::ContextOwnedViewport::STANDARD,
+            basunanda_core::ids::ProfileId::generate(),
+            basunanda_agentic::ContextProfileStorageClass::Ephemeral,
             Some(&store),
             AgentOwnedViewCallbacks::new(
                 |_| {},
@@ -426,7 +426,7 @@ fn run(
     // the callback owns its result state and WebKit copies the block.
     unsafe {
         let world =
-            WKContentWorld::worldWithName(&NSString::from_str("zephium-liveness-probe"), mtm);
+            WKContentWorld::worldWithName(&NSString::from_str("basunanda-liveness-probe"), mtm);
         page.callAsyncJavaScript_arguments_inFrame_inContentWorld_completionHandler(
             &NSString::from_str(SAMPLE),
             None,
@@ -496,13 +496,13 @@ fn arm(
     target: &str,
 ) -> Result<(), &'static str> {
     gate.arm_with_policy(
-        zephium_agentic::ContextNavigationTarget::parse(target).map_err(|_| "target")?,
+        basunanda_agentic::ContextNavigationTarget::parse(target).map_err(|_| "target")?,
         if site == LivenessSite::AnimationFixture {
-            zephium_agentic::WorkBrowserDocumentPolicy::Exact
+            basunanda_agentic::WorkBrowserDocumentPolicy::Exact
         } else if site == LivenessSite::GoogleResults {
-            zephium_agentic::WorkBrowserDocumentPolicy::PublicResultsPage
+            basunanda_agentic::WorkBrowserDocumentPolicy::PublicResultsPage
         } else {
-            zephium_agentic::WorkBrowserDocumentPolicy::PublicSameDocumentQuery
+            basunanda_agentic::WorkBrowserDocumentPolicy::PublicSameDocumentQuery
         },
     )
     .map_err(|_| "arm")

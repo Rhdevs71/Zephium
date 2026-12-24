@@ -1,10 +1,10 @@
 //! Probe-only exact-source cache. Private frame provenance is never logged;
 //! no page content, DOM, field values, geometry, or pixels are retained here.
+use basunanda_agentic::{SemanticFrameJoin, SemanticMediaNameProbe, SemanticSnapshot};
 use sha2::{Digest, Sha256};
 use std::collections::VecDeque;
 use std::io::Write;
 use std::sync::{Arc, Mutex, OnceLock};
-use zephium_agentic::{SemanticFrameJoin, SemanticMediaNameProbe, SemanticSnapshot};
 const MAX_SNAPSHOTS: usize = 64;
 const MAX_ROWS: usize = 32;
 #[derive(Clone, Eq, PartialEq)]
@@ -73,8 +73,8 @@ pub(super) fn configure(active: bool) {
     if let Ok(mut cache) = cache().lock() {
         cache.0.clear();
     }
-    zephium_agentic::set_semantic_media_name_probe(
-        active.then(|| Arc::new(report) as Arc<zephium_agentic::SemanticMediaNameObserver>),
+    basunanda_agentic::set_semantic_media_name_probe(
+        active.then(|| Arc::new(report) as Arc<basunanda_agentic::SemanticMediaNameObserver>),
     );
 }
 pub(super) fn split(bytes: &[u8]) -> Option<(NameRows, &[u8])> {
@@ -325,7 +325,7 @@ mod tests {
     }
     #[test]
     fn extra_diagnostic_source_anchor_is_exact_and_fail_closed() {
-        let original = zephium_agentic::SEMANTIC_RUNTIME_PROGRAM.installation_source();
+        let original = basunanda_agentic::SEMANTIC_RUNTIME_PROGRAM.installation_source();
         assert!(super::super::source(original).is_some());
         assert!(super::super::source(&original.replace(
             "const linkProofs=new WeakMap()",
@@ -345,7 +345,7 @@ mod tests {
     }
     #[test]
     fn maximum_name_envelope_and_default_work_wire_fit_unchanged_channel_bound() {
-        use zephium_agentic::{
+        use basunanda_agentic::{
             SemanticRuntimeBudget, MAX_SEMANTIC_RUNTIME_CHANNEL_RESULT_BYTES,
             SEMANTIC_RUNTIME_CHANNEL_RESULT_PREFIX,
         };
@@ -583,8 +583,8 @@ pub(super) fn instrument(source: &str) -> Option<String> {
             r###"  let mediaDiagnostic=[0,0,0,0],mediaNameDiagnostic=[];"###,
         ),
         (
-            r###"mediaDiagnostic=globalThis.__zephiumRecordMediaV1.diagnostic();return result;"###,
-            r###"mediaDiagnostic=globalThis.__zephiumRecordMediaV1.diagnostic();mediaNameDiagnostic=globalThis.__zephiumRecordMediaV1.nameDiagnostic();return result;"###,
+            r###"mediaDiagnostic=globalThis.__basunandaRecordMediaV1.diagnostic();return result;"###,
+            r###"mediaDiagnostic=globalThis.__basunandaRecordMediaV1.diagnostic();mediaNameDiagnostic=globalThis.__basunandaRecordMediaV1.nameDiagnostic();return result;"###,
         ),
         (
             r###"return 'MD1:'+mediaDiagnostic.join(',')+'\n'+encoded.value;"###,

@@ -5,6 +5,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use basunanda_core::ports::engine::FindRequest;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2Environment15, ICoreWebView2Find, ICoreWebView2_2, ICoreWebView2_28,
 };
@@ -13,7 +14,6 @@ use webview2_com::{
     FindStartCompletedHandler,
 };
 use windows_core::{Interface, HSTRING};
-use zephium_core::ports::engine::FindRequest;
 
 /// Reports `(query, matches, one-based active match)`.
 pub(crate) type FindReport = Box<dyn Fn(String, u32, Option<u32>)>;

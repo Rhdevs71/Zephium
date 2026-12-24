@@ -1,12 +1,12 @@
 //! Exclusive native input owner, retained before exposing the agent page.
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
+use basunanda_agentic::WorkBrowserHumanRegion;
 use objc2::rc::Retained;
 use objc2_app_kit::{NSView, NSWindow, NSWindowOrderingMode};
 use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize};
 use objc2_quartz_core::CACornerMask;
 use objc2_web_kit::WKWebView;
 use std::time::Instant;
-use zephium_agentic::WorkBrowserHumanRegion;
 
 use super::pointer_cover::PointerCover;
 

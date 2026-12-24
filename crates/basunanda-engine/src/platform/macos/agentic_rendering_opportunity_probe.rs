@@ -165,8 +165,8 @@ fn snapshot_opportunity(
 
 pub(super) fn measure(
     view: &AgentOwnedView,
-    context: zephium_agentic::ContextJoin,
-    operation: zephium_agentic::ContextOperationJoin,
+    context: basunanda_agentic::ContextJoin,
+    operation: basunanda_agentic::ContextOperationJoin,
     url: &str,
     runtime: &ProbeRuntime<'_, '_>,
     opportunity: RenderingOpportunity,

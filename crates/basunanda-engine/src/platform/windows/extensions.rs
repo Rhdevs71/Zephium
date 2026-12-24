@@ -279,13 +279,13 @@ mod tests {
             let class = WNDCLASSW {
                 lpfnWndProc: Some(deliver),
                 hInstance: instance.into(),
-                lpszClassName: w!("ZephiumExtensionWaitTest"),
+                lpszClassName: w!("BasunandaExtensionWaitTest"),
                 ..Default::default()
             };
             RegisterClassW(&class);
             CreateWindowExW(
                 WINDOW_EX_STYLE::default(),
-                w!("ZephiumExtensionWaitTest"),
+                w!("BasunandaExtensionWaitTest"),
                 None,
                 WINDOW_STYLE::default(),
                 0,

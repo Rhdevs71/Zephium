@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use std::panic::AssertUnwindSafe;
 
+use basunanda_core::ids::ItemId;
 use dispatch2::MainThreadBound;
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::AnyObject;
@@ -18,7 +19,6 @@ use objc2_foundation::{
 };
 use objc2_web_kit::{WKContentWorld, WKSnapshotConfiguration};
 use wry::WebViewExtMacOS;
-use zephium_core::ids::ItemId;
 
 use super::{ContentPolicyTimeout, ContentStage};
 

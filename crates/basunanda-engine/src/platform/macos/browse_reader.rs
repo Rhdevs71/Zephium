@@ -31,6 +31,8 @@ use std::rc::{Rc, Weak};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
+use basunanda_agentic::{ContextJoin, SemanticRuntimeFault, SemanticRuntimeResultError};
+use basunanda_core::ids::ItemId;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject};
@@ -40,8 +42,6 @@ use objc2_web_kit::{
     WKContentWorld, WKScriptMessage, WKScriptMessageHandlerWithReply, WKUserContentController,
     WKUserScript, WKUserScriptInjectionTime, WKWebView,
 };
-use zephium_agentic::{ContextJoin, SemanticRuntimeFault, SemanticRuntimeResultError};
-use zephium_core::ids::ItemId;
 
 use super::semantic_runtime::{
     browse_channel, AgentSemanticRuntimeController, AgentSemanticRuntimeDispatchError,
@@ -50,9 +50,9 @@ use super::semantic_runtime::{
 use crate::page_reader::{PageActFailure, PageReadFailure, PageReadout};
 use crate::platform::page_recipe::PageRecipe;
 
-const BOOT_HANDLER: &str = "zephiumPageAssistBootV1";
-const CHANNEL_HANDLER: &str = "zephiumPageAssistV1";
-const WORLD_PREFIX: &str = "zephium-page-assist-v1-";
+const BOOT_HANDLER: &str = "basunandaPageAssistBootV1";
+const CHANNEL_HANDLER: &str = "basunandaPageAssistV1";
+const WORLD_PREFIX: &str = "basunanda-page-assist-v1-";
 /// A document's script has not received the program yet.
 const BOOT_FRESH: &str = "B1";
 /// A document's script holds the program and waits to serve again; the
@@ -69,7 +69,7 @@ const MAX_STARTS: u8 = 2;
 /// Documents whose program token is remembered, for back-forward restores.
 const MAX_DOCUMENTS: usize = 8;
 const STOP: &str = "S1";
-const FIXED_ERROR: &str = "zephium page reader refused";
+const FIXED_ERROR: &str = "basunanda page reader refused";
 const MAX_QUEUED: usize = 8;
 const READ_TIMEOUT: Duration = Duration::from_secs(12);
 const RECIPE_TIMEOUT: Duration = Duration::from_secs(5);
@@ -117,7 +117,7 @@ pub(crate) mod probe {
 pub(crate) fn program() -> &'static str {
     static PROGRAM: OnceLock<String> = OnceLock::new();
     PROGRAM.get_or_init(|| {
-        let installation = zephium_agentic::SEMANTIC_RUNTIME_PROGRAM.installation_source();
+        let installation = basunanda_agentic::SEMANTIC_RUNTIME_PROGRAM.installation_source();
         let mut program =
             String::with_capacity(installation.len() + KIT.len() + RECIPES.len() + SERVE.len() + 3);
         program.push_str(installation);
@@ -164,7 +164,7 @@ enum Op {
         epoch: u64,
         read: u64,
         url: String,
-        proposal: zephium_agentic::SemanticActionProposal,
+        proposal: basunanda_agentic::SemanticActionProposal,
         done: ActDone,
     },
 }
@@ -218,7 +218,7 @@ struct Channel {
 /// The operation in flight: what its timer may end.
 struct Current {
     id: u64,
-    read: Option<zephium_agentic::SemanticInvocationId>,
+    read: Option<basunanda_agentic::SemanticInvocationId>,
     _timer: Option<super::ContentPolicyTimeout>,
 }
 
@@ -958,7 +958,10 @@ fn title(view: &WKWebView) -> Option<String> {
     if title.length() > 4 * 1024 {
         return None;
     }
-    Some(zephium_core::item::sanitize_page_title(&title.to_string())).filter(|t| !t.is_empty())
+    Some(basunanda_core::item::sanitize_page_title(
+        &title.to_string(),
+    ))
+    .filter(|t| !t.is_empty())
 }
 
 /// One Browse view's reader. Lives with the view and is dropped before it.
@@ -1107,7 +1110,7 @@ impl BrowseReader {
         epoch: u64,
         read: u64,
         url: String,
-        proposal: zephium_agentic::SemanticActionProposal,
+        proposal: basunanda_agentic::SemanticActionProposal,
         done: ActDone,
     ) {
         let start = match self.state.try_borrow_mut() {
@@ -1192,7 +1195,7 @@ struct BootIvars {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumPageAssistBootHandler"]
+    #[name = "BasunandaPageAssistBootHandler"]
     #[ivars = BootIvars]
     struct BootHandler;
 
@@ -1306,13 +1309,13 @@ mod tests {
         let program = program();
         assert!(program.is_ascii());
         assert!(
-            program.starts_with(zephium_agentic::SEMANTIC_RUNTIME_PROGRAM.installation_source())
+            program.starts_with(basunanda_agentic::SEMANTIC_RUNTIME_PROGRAM.installation_source())
         );
         assert_eq!(program.matches(RECIPES).count(), 1);
         assert_eq!(program.matches(KIT).count(), 1);
         assert!(program.find(KIT) < program.find(RECIPES));
         assert!(program.ends_with(SERVE));
-        assert_eq!(SERVE.matches("handlers.zephiumPageAssistV1").count(), 1);
+        assert_eq!(SERVE.matches("handlers.basunandaPageAssistV1").count(), 1);
     }
 
     #[test]

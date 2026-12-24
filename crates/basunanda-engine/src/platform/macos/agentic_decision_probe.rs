@@ -3,8 +3,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-use zephium_agentic::*;
-use zephium_core::ids::{ProfileId, WorkId};
+use basunanda_agentic::*;
+use basunanda_core::ids::{ProfileId, WorkId};
 
 /// Fixed anonymous sources for locally retained decision eval observations.
 #[derive(Clone, Copy, Debug)]
@@ -241,7 +241,7 @@ pub fn run(
 
 /// The next recording's profile gets these content rules instead of none.
 pub(crate) fn use_content_rules(
-    rules: std::sync::Arc<zephium_core::blocker::ContentRules>,
+    rules: std::sync::Arc<basunanda_core::blocker::ContentRules>,
 ) -> bool {
     super::agentic_semantic_probe::use_probe_content_rules(rules)
 }

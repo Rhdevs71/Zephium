@@ -13,7 +13,7 @@ pub(super) struct HumanNavigation {
     finished: bool,
     revision: u64,
     deadline: Instant,
-    progress: Option<zephium_agentic::WorkBrowserHumanProgress>,
+    progress: Option<basunanda_agentic::WorkBrowserHumanProgress>,
     wall_clear_samples: u8,
     wall_sampled: Option<Instant>,
     /// A sign-in or check surface was sampled on the handed-over page.
@@ -86,7 +86,7 @@ pub(super) fn without_fragment(target: &ContextNavigationTarget) -> ContextNavig
     // with state or a sign-in step in it stays part of the address.
     let route = target.as_url().fragment().is_some_and(|fragment| {
         !fragment.contains('=')
-            && zephium_agentic::plain_url_fragment(target)
+            && basunanda_agentic::plain_url_fragment(target)
             && !fragment
                 .split(|c: char| !c.is_ascii_alphanumeric() && c != '-' && c != '_')
                 .any(|word| SIGN_IN_WORDS.contains(&word.to_ascii_lowercase().as_str()))
@@ -103,8 +103,8 @@ impl HumanNavigation {
     fn target(&self, raw: &str) -> Option<ContextNavigationTarget> {
         ContextNavigationTarget::parse(raw).ok().filter(|target| {
             target.as_url().as_str() == raw
-                && (zephium_agentic::same_work_human_site(&self.source, target)
-                    || (self.open && zephium_agentic::work_site_scheme(target)))
+                && (basunanda_agentic::same_work_human_site(&self.source, target)
+                    || (self.open && basunanda_agentic::work_site_scheme(target)))
         })
     }
     /// This URL may hold the resumed task. URL checks alone never prove that
@@ -116,9 +116,9 @@ impl HumanNavigation {
             // but the retained actor must never resume on one of those URLs.
             // An app that routes by its fragment (Gmail's `#inbox`) is back
             // on its page; the fragment is the app's, not a request.
-            && zephium_agentic::WorkBrowserDocumentPolicy::SiteSession
+            && basunanda_agentic::WorkBrowserDocumentPolicy::SiteSession
                 .admits_request(&without_fragment(&self.current))
-            && zephium_agentic::same_work_human_site(&self.source, &self.current)
+            && basunanda_agentic::same_work_human_site(&self.source, &self.current)
             && !self.current.as_url().host_str().is_some_and(|host| {
                 [
                     "accounts.",
@@ -327,7 +327,10 @@ impl WorkDocumentNavigation {
                     .is_some_and(HumanNavigation::verified_wall_clear)
         })
     }
-    pub(crate) fn bind_human_progress(&self, progress: zephium_agentic::WorkBrowserHumanProgress) {
+    pub(crate) fn bind_human_progress(
+        &self,
+        progress: basunanda_agentic::WorkBrowserHumanProgress,
+    ) {
         if let Ok(mut state) = self.0.lock() {
             if let Some(human) = state.human.as_mut() {
                 progress.record_verified_wall_clear(false);
@@ -396,16 +399,17 @@ impl WorkDocumentNavigation {
         let now = Instant::now();
         if deadline <= now
             || deadline.duration_since(now)
-                > Duration::from_millis(zephium_agentic::MAX_WORK_HUMAN_WAIT_MILLIS)
+                > Duration::from_millis(basunanda_agentic::MAX_WORK_HUMAN_WAIT_MILLIS)
         {
             return Err(());
         }
         let mut state = self.0.lock().map_err(|_| ())?;
-        let site = state.policy == zephium_agentic::WorkBrowserDocumentPolicy::SiteSession;
+        let site = state.policy == basunanda_agentic::WorkBrowserDocumentPolicy::SiteSession;
         let current = state.effective.clone().ok_or(())?;
         if state.phase != Phase::Ready
             || state.human.is_some()
-            || (current != *source && !(site && zephium_agentic::same_work_site(source, &current)))
+            || (current != *source
+                && !(site && basunanda_agentic::same_work_site(source, &current)))
         {
             return Err(());
         }
@@ -473,7 +477,7 @@ impl WorkDocumentNavigation {
             || human.requested
             || human.revision != revision
             || human.current.as_url().as_str() != current
-            || !zephium_agentic::same_work_human_site(&human.source, &human.current)
+            || !basunanda_agentic::same_work_human_site(&human.source, &human.current)
         {
             return Err(());
         }
@@ -847,7 +851,7 @@ mod wall_proof_tests {
 
     fn human() -> (
         WorkDocumentNavigation,
-        zephium_agentic::WorkBrowserHumanProgress,
+        basunanda_agentic::WorkBrowserHumanProgress,
     ) {
         let gate = ready_gate();
         gate.begin_human(
@@ -856,7 +860,7 @@ mod wall_proof_tests {
             true,
         )
         .unwrap();
-        let progress = zephium_agentic::WorkBrowserHumanProgress::default();
+        let progress = basunanda_agentic::WorkBrowserHumanProgress::default();
         gate.bind_human_progress(progress.clone());
         (gate, progress)
     }

@@ -1,5 +1,6 @@
 //! Content-free native pixel fence shared by both platform capture adapters.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+use basunanda_agentic::SemanticScreenshotNativeFailure;
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -8,7 +9,6 @@ use std::{
         Arc,
     },
 };
-use zephium_agentic::SemanticScreenshotNativeFailure;
 
 pub(crate) const INVOCATION: &str = "P1:privacy";
 pub(crate) const PUBLIC_INVOCATION: &str = "P1:public";

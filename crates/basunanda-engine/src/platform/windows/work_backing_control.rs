@@ -67,7 +67,7 @@ fn owns_clip(window: windows::Win32::Foundation::HWND) -> bool {
     !unsafe {
         windows::Win32::UI::WindowsAndMessaging::GetPropW(
             window,
-            windows_core::w!("ZephiumWorkObservationClipOwner"),
+            windows_core::w!("BasunandaWorkObservationClipOwner"),
         )
     }
     .0
@@ -141,7 +141,7 @@ fn run_canvas() -> Result<(), &'static str> {
         SetWindowPos, ShowWindow, HWND_TOPMOST, SWP_NOACTIVATE, SW_SHOWNOACTIVATE,
     };
     let directory = tempfile::Builder::new()
-        .prefix("zephium-native-canvas-")
+        .prefix("basunanda-native-canvas-")
         .tempdir()
         .map_err(|_| "canvas_directory")?;
     let path = directory.path().to_owned();
@@ -517,7 +517,7 @@ fn run_canvas() -> Result<(), &'static str> {
                 if guard.is_none() || owner.retire() != PresentationState::Retiring || fence() {
                     return Err("clip_pending_retirement");
                 }
-                let region = zephium_agentic::WorkBrowserHumanRegion::try_new(160, 32, 480, 320)
+                let region = basunanda_agentic::WorkBrowserHumanRegion::try_new(160, 32, 480, 320)
                     .ok_or("clip_human_region")?;
                 if WorkHumanPresentation::prepare(&source, region, Instant::now() + TIMEOUT)
                     .is_some()
@@ -548,7 +548,7 @@ fn run_canvas() -> Result<(), &'static str> {
                 // SAFETY: exact retained fixture controller and writable bounds on its STA.
                 unsafe { source.controller().Bounds(&mut resting_bounds) }
                     .map_err(|_| "clip_human_resting_bounds")?;
-                let region = zephium_agentic::WorkBrowserHumanRegion::try_new(160, 32, 480, 320)
+                let region = basunanda_agentic::WorkBrowserHumanRegion::try_new(160, 32, 480, 320)
                     .ok_or("clip_human_region")?;
                 let mut human =
                     WorkHumanPresentation::prepare(&source, region, Instant::now() + TIMEOUT)
@@ -667,7 +667,7 @@ fn run() -> Result<(), &'static str> {
         SetWindowPos, ShowWindow, HWND_TOPMOST, SWP_NOACTIVATE, SW_SHOWNOACTIVATE,
     };
     let directory = tempfile::Builder::new()
-        .prefix("zephium-native-backing-")
+        .prefix("basunanda-native-backing-")
         .tempdir()
         .map_err(|_| "directory")?;
     let path = directory.path().to_owned();

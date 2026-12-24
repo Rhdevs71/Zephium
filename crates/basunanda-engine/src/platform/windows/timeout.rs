@@ -17,7 +17,7 @@ use windows::Win32::Foundation::HWND;
 use windows::Win32::UI::WindowsAndMessaging::{KillTimer, SetTimer, USER_TIMER_MINIMUM};
 
 #[cfg(feature = "agentic-browser")]
-const MAX_AGENT_UI_TIMERS: usize = zephium_agentic::MAX_PENDING_NATIVE_CONTEXT_TASKS;
+const MAX_AGENT_UI_TIMERS: usize = basunanda_agentic::MAX_PENDING_NATIVE_CONTEXT_TASKS;
 #[cfg(not(feature = "agentic-browser"))]
 const MAX_AGENT_UI_TIMERS: usize = 16;
 const MAX_BROWSER_UI_TIMERS: usize = 128;

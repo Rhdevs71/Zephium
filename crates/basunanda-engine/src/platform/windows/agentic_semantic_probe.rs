@@ -28,6 +28,23 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
+use basunanda_agentic::{
+    encode_semantic_runtime_invocation, ContextCapabilities, ContextCapability,
+    ContextConstructionProof, ContextId, ContextIdentity, ContextJoin, ContextKind,
+    ContextNavigationRedirectPolicy, ContextNavigationTarget, ContextOperationId,
+    ContextOwnedViewport, ContextProfileStorageClass, ContextRegistry, ContextRunId,
+    ContextSettlement, EvidenceLabel, FixtureRoute, FixtureServer, FrameId, Platform,
+    RuntimeFingerprint, SemanticCompleteness, SemanticFrameJoin, SemanticFrameTrust,
+    SemanticInvocationId, SemanticObservationBudget, SemanticObservationId,
+    SemanticObservationRequest, SemanticOperationClass, SemanticOrigin, SemanticRole,
+    SemanticRuntimeBudget, SemanticRuntimeFault, SemanticRuntimePortFailure,
+    SemanticRuntimeResultError, SemanticSensitivity, SemanticSnapshot, SemanticSnapshotGeneration,
+    SemanticValueSummary, WindowsSemanticProbeEvidence, WindowsSemanticProbeFailure,
+    WindowsSemanticProbeFailureCode, WindowsSemanticProbeMode, WindowsSemanticProbeStage,
+    WindowsSemanticResourceEvidence, WindowsSemanticTeardownEvidence,
+    MAX_CONTEXT_NAVIGATION_REDIRECTS,
+};
+use basunanda_core::ids::ProfileId;
 use raw_window_handle::{
     HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle,
 };
@@ -53,23 +70,6 @@ use wry::{
     DownloadPolicy, NewWindowResponse, PageClosePolicy, PermissionResponse, Rect, WebContext,
     WebView, WebViewBuilder, WebViewBuilderExtWindows as _, WebViewExtWindows as _,
 };
-use zephium_agentic::{
-    encode_semantic_runtime_invocation, ContextCapabilities, ContextCapability,
-    ContextConstructionProof, ContextId, ContextIdentity, ContextJoin, ContextKind,
-    ContextNavigationRedirectPolicy, ContextNavigationTarget, ContextOperationId,
-    ContextOwnedViewport, ContextProfileStorageClass, ContextRegistry, ContextRunId,
-    ContextSettlement, EvidenceLabel, FixtureRoute, FixtureServer, FrameId, Platform,
-    RuntimeFingerprint, SemanticCompleteness, SemanticFrameJoin, SemanticFrameTrust,
-    SemanticInvocationId, SemanticObservationBudget, SemanticObservationId,
-    SemanticObservationRequest, SemanticOperationClass, SemanticOrigin, SemanticRole,
-    SemanticRuntimeBudget, SemanticRuntimeFault, SemanticRuntimePortFailure,
-    SemanticRuntimeResultError, SemanticSensitivity, SemanticSnapshot, SemanticSnapshotGeneration,
-    SemanticValueSummary, WindowsSemanticProbeEvidence, WindowsSemanticProbeFailure,
-    WindowsSemanticProbeFailureCode, WindowsSemanticProbeMode, WindowsSemanticProbeStage,
-    WindowsSemanticResourceEvidence, WindowsSemanticTeardownEvidence,
-    MAX_CONTEXT_NAVIGATION_REDIRECTS,
-};
-use zephium_core::ids::ProfileId;
 
 use crate::platform::agent_suspension::{AgentSuspendClaim, AgentSuspendNativeDisposition};
 
@@ -197,7 +197,7 @@ fn probe_window_class() -> Option<PCWSTR> {
     static CLASS: OnceLock<Option<Vec<u16>>> = OnceLock::new();
     CLASS
         .get_or_init(|| {
-            let name = "ZephiumAgenticSemanticProbeV1"
+            let name = "BasunandaAgenticSemanticProbeV1"
                 .encode_utf16()
                 .chain(std::iter::once(0))
                 .collect::<Vec<_>>();
@@ -1288,11 +1288,11 @@ fn qualify_rich_action(
     peak_pending: &mut u8,
     positive: bool,
 ) -> ProbeResult<SemanticSnapshot> {
-    use std::io::Write as _;
-    use zephium_agentic::{
+    use basunanda_agentic::{
         SemanticActionExecutionInstant, SemanticActionNativeFailure, SemanticActionText,
         SemanticFillQualificationExecution, SemanticFrameUnsupported, SemanticObservationAssembler,
     };
+    use std::io::Write as _;
     action_guard_checkpoint("action_preparation_started");
     let target_name = if positive {
         "Windows controlled rich editor"
@@ -1442,7 +1442,7 @@ fn qualify_rich_action(
     }
     if positive
         && view.semantic().is_none_or(|semantic| {
-            zephium_agentic::SemanticActionAttemptId::new(2)
+            basunanda_agentic::SemanticActionAttemptId::new(2)
                 .is_none_or(|attempt| semantic.settling_action(attempt))
         })
     {
@@ -2058,7 +2058,7 @@ fn refuse_redirect_limit(
         .take();
     let refused = terminal.is_some_and(|terminal| {
         terminal.operation() == operation
-            && terminal.into_outcome() == Err(zephium_agentic::ContextPortFailure::NativeRefused)
+            && terminal.into_outcome() == Err(basunanda_agentic::ContextPortFailure::NativeRefused)
     });
     let audit = view
         .navigation()
@@ -2735,6 +2735,7 @@ pub(crate) fn run_work_application_probe(
         Arc<crate::WebviewEngine>,
     ) -> Result<crate::MacosAgentWorkProbePoll, &'static str>,
 ) -> Result<(), &'static str> {
+    use basunanda_core::ports::engine::Engine as _;
     use windows::Win32::Foundation::{POINT, RECT};
     use windows::Win32::Graphics::Gdi::ClientToScreen;
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -2742,7 +2743,6 @@ pub(crate) fn run_work_application_probe(
         SetWindowPos, GW_CHILD, HWND_TOP, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, WINDOW_STYLE,
         WS_CHILD, WS_VISIBLE,
     };
-    use zephium_core::ports::engine::Engine as _;
     struct Cover {
         hwnd: HWND,
         parent: HWND,
@@ -2876,7 +2876,8 @@ pub(crate) fn run_work_application_probe(
     // differ from the private journal fixture. This never selects a user profile
     // or changes the product's configured data root or an existing ACL.
     #[cfg(all(debug_assertions, feature = "native-agentic-work-lifetime-diagnostic"))]
-    let ambient_udf = std::env::var_os("ZEPHIUM_WINDOWS_WORK_DIAGNOSTIC_UDF_LOCAL_TEMP").as_deref()
+    let ambient_udf = std::env::var_os("BASUNANDA_WINDOWS_WORK_DIAGNOSTIC_UDF_LOCAL_TEMP")
+        .as_deref()
         == Some(std::ffi::OsStr::new("1"));
     #[cfg(not(all(debug_assertions, feature = "native-agentic-work-lifetime-diagnostic")))]
     let ambient_udf = false;
@@ -2909,9 +2910,9 @@ pub(crate) fn run_work_application_probe(
             parent,
             dispatch,
             data.path().to_owned(),
-            zephium_core::runtime_security::RuntimeSecurityAdvisories::new(),
+            basunanda_core::runtime_security::RuntimeSecurityAdvisories::new(),
             crate::InitialUserContent::new(
-                zephium_core::ports::engine::UserContentGeneration::new(1)
+                basunanda_core::ports::engine::UserContentGeneration::new(1)
                     .ok_or("actor_generation")?,
                 Default::default(),
             ),

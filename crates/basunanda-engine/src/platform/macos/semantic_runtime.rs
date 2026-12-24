@@ -32,16 +32,9 @@ pub(super) fn media_diagnostics_enabled() -> bool {
 pub(super) fn configure_media_diagnostic(public: bool, account: bool) {
     program_probe::configure_media_diagnostic(public, account);
 }
-use objc2::{define_class, msg_send, rc::Retained, runtime::AnyObject, runtime::NSObject};
-use objc2::{DefinedClass as _, MainThreadOnly, Message as _};
-use objc2_foundation::{MainThreadMarker, NSObjectProtocol, NSString, NSUTF8StringEncoding};
-use objc2_web_kit::{
-    WKContentWorld, WKScriptMessage, WKScriptMessageHandlerWithReply, WKUserContentController,
-    WKUserScript, WKUserScriptInjectionTime, WKWebView, WKWebViewConfiguration,
-};
 #[cfg(any(not(feature = "native-agentic-semantic-probe"), test))]
-use zephium_agentic::SEMANTIC_RUNTIME_PROGRAM;
-use zephium_agentic::{
+use basunanda_agentic::SEMANTIC_RUNTIME_PROGRAM;
+use basunanda_agentic::{
     SemanticActionAttemptId, SemanticActionRuntimeEvidence, SemanticActionRuntimeInvocation,
     SemanticActionRuntimeResultError, SemanticRuntimeInvocation, SemanticRuntimeResultError,
     SemanticSnapshot, MAX_SEMANTIC_RUNTIME_CHANNEL_RESULT_BYTES,
@@ -50,9 +43,16 @@ use zephium_agentic::{
     SEMANTIC_RUNTIME_CHANNEL_PARK, SEMANTIC_RUNTIME_CHANNEL_PARKED, SEMANTIC_RUNTIME_CHANNEL_PULL,
     SEMANTIC_RUNTIME_CHANNEL_RESULT_PREFIX, SEMANTIC_RUNTIME_CHANNEL_STOP,
 };
+use objc2::{define_class, msg_send, rc::Retained, runtime::AnyObject, runtime::NSObject};
+use objc2::{DefinedClass as _, MainThreadOnly, Message as _};
+use objc2_foundation::{MainThreadMarker, NSObjectProtocol, NSString, NSUTF8StringEncoding};
+use objc2_web_kit::{
+    WKContentWorld, WKScriptMessage, WKScriptMessageHandlerWithReply, WKUserContentController,
+    WKUserScript, WKUserScriptInjectionTime, WKWebView, WKWebViewConfiguration,
+};
 
-const SEMANTIC_RUNTIME_WORLD_NAME_PREFIX: &str = "zephium-semantic-runtime-v1-";
-const SEMANTIC_RUNTIME_FIXED_ERROR: &str = "zephium semantic channel refused";
+const SEMANTIC_RUNTIME_WORLD_NAME_PREFIX: &str = "basunanda-semantic-runtime-v1-";
+const SEMANTIC_RUNTIME_FIXED_ERROR: &str = "basunanda semantic channel refused";
 static NEXT_SEMANTIC_RUNTIME_WORLD: AtomicU64 = AtomicU64::new(1);
 
 use crate::platform::record_media::{MediaCompletion, MediaInvocation, NativeMediaResult};
@@ -192,14 +192,14 @@ impl PendingInvocation {
                 }
             }
             Self::Media { invocation, .. } => invocation.as_str(),
-            Self::Survey { .. } => zephium_agentic::SEMANTIC_RUNTIME_HUMAN_SURVEY,
+            Self::Survey { .. } => basunanda_agentic::SEMANTIC_RUNTIME_HUMAN_SURVEY,
             Self::Recipe { recipe, .. } => recipe.as_str(),
             Self::Observation { invocation, .. } => invocation.as_str(),
             Self::Action { invocation, .. } => invocation.as_str(),
         }
     }
 
-    fn matches_observation(&self, invocation: zephium_agentic::SemanticInvocationId) -> bool {
+    fn matches_observation(&self, invocation: basunanda_agentic::SemanticInvocationId) -> bool {
         matches!(self, Self::Observation { invocation: current, .. } if current.invocation() == invocation)
     }
 
@@ -650,7 +650,7 @@ impl SemanticRuntimeChannelState {
 
     fn timeout(
         &mut self,
-        invocation: zephium_agentic::SemanticInvocationId,
+        invocation: basunanda_agentic::SemanticInvocationId,
     ) -> (ChannelActions, bool) {
         if self
             .pending
@@ -997,7 +997,7 @@ impl SemanticRuntimeChannelState {
                             fault
                         )
                     )) if super::semantic_action::map_runtime_fault(*fault)
-                        == zephium_agentic::SemanticActionNativeFailure::AppliedUnverified
+                        == basunanda_agentic::SemanticActionNativeFailure::AppliedUnverified
                 )
                 .then_some(invocation.attempt());
                 #[cfg(feature = "native-agentic-semantic-probe")]
@@ -1211,7 +1211,7 @@ impl AgentSemanticRuntimeController {
 
     pub(crate) fn dispatch_media(
         &self,
-        plan: &zephium_agentic::SemanticRecordMediaPlan,
+        plan: &basunanda_agentic::SemanticRecordMediaPlan,
         validate: bool,
         fetch: crate::platform::record_media::MediaFetchAttempt,
         completion: MediaCompletion,
@@ -1311,7 +1311,7 @@ impl AgentSemanticRuntimeController {
         self.execute(actions);
     }
 
-    pub(crate) fn timeout(&self, invocation: zephium_agentic::SemanticInvocationId) -> bool {
+    pub(crate) fn timeout(&self, invocation: basunanda_agentic::SemanticInvocationId) -> bool {
         let (actions, matched) = match self.state.try_borrow_mut() {
             Ok(mut state) => state.timeout(invocation),
             Err(_) => (
@@ -1638,7 +1638,7 @@ struct SemanticMessageHandlerIvars {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumSemanticRuntimeMessageHandler"]
+    #[name = "BasunandaSemanticRuntimeMessageHandler"]
     #[ivars = SemanticMessageHandlerIvars]
     struct SemanticMessageHandler;
 
@@ -2403,14 +2403,14 @@ impl Drop for AgentSemanticRuntimeRegistration {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::Cell;
-    use zephium_agentic::{
+    use basunanda_agentic::{
         encode_semantic_runtime_invocation, ContextCapabilities, ContextCapability, ContextId,
         ContextIdentity, ContextKind, ContextOperationId, ContextRegistry, ContextRunId,
         ContextSettlement, FrameId, SemanticFrameJoin, SemanticFrameTrust, SemanticInvocationId,
         SemanticObservationBudget, SemanticObservationId, SemanticObservationRequest,
         SemanticOrigin, SemanticRuntimeBudget, SemanticRuntimeFault, SemanticSnapshotGeneration,
     };
+    use std::cell::Cell;
 
     fn ready_state() -> SemanticRuntimeChannelState {
         SemanticRuntimeChannelState {
@@ -2453,7 +2453,7 @@ mod tests {
             let pulled = state.on_pull(reply());
             assert_eq!(
                 sent(&pulled),
-                Some(zephium_agentic::SEMANTIC_RUNTIME_HUMAN_SURVEY)
+                Some(basunanda_agentic::SEMANTIC_RUNTIME_HUMAN_SURVEY)
             );
             assert!(state.awaiting_result);
             let answered = state.on_result(result, reply());
@@ -2546,9 +2546,9 @@ mod tests {
     }
 
     fn encode_semantic_action_runtime_invocation_for_test(
-        native: &zephium_agentic::SemanticActionNativeRequest,
+        native: &basunanda_agentic::SemanticActionNativeRequest,
     ) -> SemanticActionRuntimeInvocation {
-        zephium_agentic::encode_semantic_action_runtime_invocation(native).unwrap()
+        basunanda_agentic::encode_semantic_action_runtime_invocation(native).unwrap()
     }
 
     #[cfg(feature = "native-agentic-semantic-probe")]
@@ -2606,7 +2606,7 @@ mod tests {
                     Some(CompletionAction::Action {
                         outcome: Err(AgentSemanticActionRuntimeFailure::Result(
                             SemanticActionRuntimeResultError::Runtime(
-                                zephium_agentic::SemanticActionRuntimeFault::AppliedUnverified
+                                basunanda_agentic::SemanticActionRuntimeFault::AppliedUnverified
                             )
                         )),
                         ..
@@ -2785,7 +2785,7 @@ mod tests {
         for revoked in [false, true] {
             let native = crate::agent_context_port::WorkActionTask::native_for_test();
             let invocation =
-                zephium_agentic::encode_semantic_action_runtime_invocation(&native).unwrap();
+                basunanda_agentic::encode_semantic_action_runtime_invocation(&native).unwrap();
             let encoded = invocation.as_str().to_owned();
             let allowed = Rc::new(std::cell::Cell::new(true));
             let fence = allowed.clone();
@@ -2852,7 +2852,7 @@ mod tests {
         );
         assert!(!source.contains(".addEventListener("));
     }
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn reply() -> ReplyBlock {
         RcBlock::new(|_: *mut AnyObject, _: *mut NSString| {})
@@ -2930,7 +2930,7 @@ mod tests {
         );
         raw.extend(std::iter::repeat_n(
             ' ',
-            zephium_agentic::MAX_SEMANTIC_WIRE_BYTES - 2,
+            basunanda_agentic::MAX_SEMANTIC_WIRE_BYTES - 2,
         ));
         assert!(raw.len() > MAX_SEMANTIC_RUNTIME_CHANNEL_RESULT_BYTES);
         let actions = state.on_message(&raw, reply());

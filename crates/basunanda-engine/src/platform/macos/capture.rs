@@ -1,4 +1,5 @@
 //! Native-only camera/microphone state for ordinary browser chrome.
+use basunanda_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyObject, NSObject};
 use objc2::{define_class, msg_send, DefinedClass, MainThreadOnly};
@@ -9,7 +10,6 @@ use objc2_foundation::{
 use objc2_web_kit::{WKMediaCaptureState, WKWebView};
 use std::ffi::c_void;
 use std::ptr::null_mut;
-use zephium_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
 
 pub struct CaptureObserverIvars {
     view: Weak<WKWebView>,
@@ -36,7 +36,7 @@ pub(crate) fn sample(view: &WKWebView) -> MediaCaptureState {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumCaptureObserver"]
+    #[name = "BasunandaCaptureObserver"]
     #[ivars = CaptureObserverIvars]
     pub struct CaptureObserver;
     impl CaptureObserver {

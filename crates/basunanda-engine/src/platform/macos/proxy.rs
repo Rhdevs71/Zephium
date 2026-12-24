@@ -1,15 +1,15 @@
 //! A manual proxy for a view's website data store. WebKit takes it as an
 //! array of Network framework proxy configurations on the store (macOS 14,
-//! the least Zephium runs on). The store keeps it for every view that shares
+//! the least Basunanda runs on). The store keeps it for every view that shares
 //! it, so a view built later with the system's proxy has to clear it.
 
 use std::ffi::{c_char, CString};
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use basunanda_core::proxy::{ProxyKind, ProxyServer};
 use objc2::rc::Retained;
 use objc2_foundation::{ns_string, NSArray, NSObject, NSObjectNSKeyValueCoding};
 use objc2_web_kit::WKWebViewConfiguration;
-use zephium_core::proxy::{ProxyKind, ProxyServer};
 
 #[link(name = "Network", kind = "framework")]
 extern "C" {
@@ -72,7 +72,7 @@ pub(crate) fn apply(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::proxy::from_settings;
+    use basunanda_core::proxy::from_settings;
 
     #[test]
     fn network_framework_accepts_each_kind_of_validated_proxy() {

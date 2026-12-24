@@ -1,11 +1,11 @@
 //! Closed native record-image wire and bounded metadata-free raster custody.
 use super::semantic_pixel_privacy::PixelPrivacyProof;
 use base64::Engine as _;
-use image::{ImageEncoder, ImageFormat, ImageReader};
-use std::io::{Cursor, Write};
-use zephium_agentic::{
+use basunanda_agentic::{
     SemanticRecordMediaPlan, WorkBrowserRecordImage, WorkBrowserRecordImageOrigin,
 };
+use image::{ImageEncoder, ImageFormat, ImageReader};
+use std::io::{Cursor, Write};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Crop {
@@ -15,7 +15,7 @@ pub(crate) struct Crop {
 pub(crate) enum NativeMediaResult {
     RetryableNetwork,
     PublicAsset(String),
-    Unavailable(zephium_agentic::SemanticRecordMediaOutcome, u8),
+    Unavailable(basunanda_agentic::SemanticRecordMediaOutcome, u8),
     Fetched(Vec<u8>),
     Crop(Crop),
 }
@@ -81,7 +81,7 @@ impl MediaInvocation {
                     if stage > 8 {
                         return None;
                     }
-                    let reason = zephium_agentic::SemanticRecordMediaOutcome::from_code(code)?;
+                    let reason = basunanda_agentic::SemanticRecordMediaOutcome::from_code(code)?;
                     (1..=11)
                         .contains(&code)
                         .then_some(NativeMediaResult::Unavailable(reason, stage))
@@ -125,7 +125,7 @@ impl MediaInvocation {
                 let proof = PixelPrivacyProof::decode(&serde_json::to_vec(object.get("p")?).ok()?)?;
                 if !proof.clear() {
                     return Some(NativeMediaResult::Unavailable(
-                        zephium_agentic::SemanticRecordMediaOutcome::PrivacyRefused,
+                        basunanda_agentic::SemanticRecordMediaOutcome::PrivacyRefused,
                         0,
                     ));
                 }
@@ -172,7 +172,7 @@ impl Write for Sink {
 pub(crate) fn raster(
     plan: &SemanticRecordMediaPlan,
     bytes: Vec<u8>,
-    geometry: Option<zephium_agentic::WorkBrowserCropGeometry>,
+    geometry: Option<basunanda_agentic::WorkBrowserCropGeometry>,
 ) -> Option<WorkBrowserRecordImage> {
     let origin = if geometry.is_some() {
         WorkBrowserRecordImageOrigin::NativeCrop
@@ -184,13 +184,15 @@ pub(crate) fn raster(
 fn raster_with_origin(
     plan: &SemanticRecordMediaPlan,
     bytes: Vec<u8>,
-    geometry: Option<zephium_agentic::WorkBrowserCropGeometry>,
+    geometry: Option<basunanda_agentic::WorkBrowserCropGeometry>,
     origin: WorkBrowserRecordImageOrigin,
 ) -> Option<WorkBrowserRecordImage> {
     let limit = match origin {
         WorkBrowserRecordImageOrigin::NativeCrop => 1024 * 1024,
         WorkBrowserRecordImageOrigin::NativeFetch => 65536,
-        WorkBrowserRecordImageOrigin::PublicFetch => zephium_agentic::MAX_PUBLIC_RECORD_IMAGE_BYTES,
+        WorkBrowserRecordImageOrigin::PublicFetch => {
+            basunanda_agentic::MAX_PUBLIC_RECORD_IMAGE_BYTES
+        }
     };
     if bytes.len() > limit {
         return None;
@@ -247,7 +249,7 @@ pub(crate) fn raster_public(
 
 pub(crate) struct RecordFrame {
     pub(crate) png: Vec<u8>,
-    pub(crate) geometry: zephium_agentic::WorkBrowserCropGeometry,
+    pub(crate) geometry: basunanda_agentic::WorkBrowserCropGeometry,
 }
 pub(crate) type FrameCompletion = Box<dyn FnOnce(Option<RecordFrame>)>;
 pub(crate) type FrameCapture = std::rc::Rc<dyn Fn(Crop, FrameCompletion) -> bool>;
@@ -390,7 +392,7 @@ mod retry_tests {
     use std::time::{Duration, Instant};
     #[test]
     fn native_media_refusals_are_closed_and_privacy_never_permits_fallback() {
-        use zephium_agentic::SemanticRecordMediaOutcome as O;
+        use basunanda_agentic::SemanticRecordMediaOutcome as O;
         let request = MediaInvocation {
             wire: "M1:{\"i\":1,\"g\":2,\"k\":3,\"n\":4}".into(),
             retry_report: false,

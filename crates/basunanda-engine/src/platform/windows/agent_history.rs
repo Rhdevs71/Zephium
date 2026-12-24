@@ -1,12 +1,12 @@
 //! Exact native history identities for retained Windows Work pages.
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
+use basunanda_agentic::ContextNavigationTarget;
 use std::{cell::RefCell, rc::Rc};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2CallDevToolsProtocolMethodCompletedHandler,
     ICoreWebView2CallDevToolsProtocolMethodCompletedHandler_Impl,
 };
 use windows_core::{HRESULT, HSTRING, PCWSTR};
-use zephium_agentic::ContextNavigationTarget;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) struct AgentHistoryBackTicket {

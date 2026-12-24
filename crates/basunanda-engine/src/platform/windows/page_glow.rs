@@ -14,6 +14,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use basunanda_core::ids::ItemId;
 use windows::core::{Interface as _, HSTRING};
 use windows::Foundation::TimeSpan;
 use windows::Win32::Foundation::{HWND, RECT};
@@ -30,7 +31,6 @@ use windows::UI::Composition::{
 };
 use windows_numerics::{Vector2, Vector3};
 use wry::WebViewExtWindows as _;
-use zephium_core::ids::ItemId;
 
 use crate::page_reader::PageGlow;
 
@@ -50,7 +50,7 @@ const PEAK_DARK: f32 = 0.68;
 const PAUSED_SHARE: f32 = 0.45;
 const WHEEL_STOPS: usize = 12;
 
-/// Zephium's blues, sRGB: azure, sky, periwinkle and a cooler sky. The
+/// Basunanda's blues, sRGB: azure, sky, periwinkle and a cooler sky. The
 /// light travels through one family of colour, so it reads as the window's
 /// own light at work rather than a spectrum running round the page.
 const AURORA_LIGHT: [[f64; 3]; 4] = [

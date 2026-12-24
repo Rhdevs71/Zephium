@@ -68,7 +68,7 @@ mod tests {
     use super::*;
     #[test]
     fn form_caps_refuse_overflow_and_unselected_source_is_identical() {
-        let original = zephium_agentic::SEMANTIC_RUNTIME_PROGRAM.source();
+        let original = basunanda_agentic::SEMANTIC_RUNTIME_PROGRAM.source();
         assert!(
             matches!(select(original,None),std::borrow::Cow::Borrowed(value) if value.as_ptr()==original.as_ptr() && value==original)
         );
@@ -96,7 +96,7 @@ mod tests {
     }
     #[test]
     fn form_source_anchors_are_closed_and_leave_shipping_source_unchanged_on_drift() {
-        let original = zephium_agentic::SEMANTIC_RUNTIME_PROGRAM.source();
+        let original = basunanda_agentic::SEMANTIC_RUNTIME_PROGRAM.source();
         let (case, url) =
             crate::platform::form_qualification::target("form-expand-inputs").unwrap();
         let qualified = source(original, case, url).unwrap();

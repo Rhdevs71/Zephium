@@ -4,6 +4,10 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use basunanda_core::browsing_data::{
+    host_is_on_site, page_origin_host, EngineDataCompletion, EngineDataFailure, EngineDataKinds,
+    EngineDataReply,
+};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2CookieList, ICoreWebView2CookieManager, ICoreWebView2Profile2,
     ICoreWebView2_2, COREWEBVIEW2_BROWSING_DATA_KINDS,
@@ -13,10 +17,6 @@ use webview2_com::{
     GetCookiesCompletedHandler,
 };
 use windows_core::{w, Interface as _, HSTRING, PWSTR};
-use zephium_core::browsing_data::{
-    host_is_on_site, page_origin_host, EngineDataCompletion, EngineDataFailure, EngineDataKinds,
-    EngineDataReply,
-};
 
 use crate::data_kinds::{merge_sites, webview2_kinds};
 
@@ -167,7 +167,7 @@ pub(crate) fn sites(target: &DataTarget, done: EngineDataCompletion) {
     }
 }
 
-/// The origins to clear storage for: those Zephium knows of on the site,
+/// The origins to clear storage for: those Basunanda knows of on the site,
 /// with their ports, then the site's own and every host a cookie of it names,
 /// over https and http. True when some had to be left out.
 fn origins_of(site: &str, hosts: &[String], known: &[String]) -> (Vec<String>, bool) {

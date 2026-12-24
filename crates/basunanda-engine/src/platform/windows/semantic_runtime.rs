@@ -20,6 +20,12 @@ use std::panic::AssertUnwindSafe;
 use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use basunanda_agentic::{
+    SemanticActionAttemptId, SemanticActionRuntimeEvidence, SemanticActionRuntimeFault,
+    SemanticActionRuntimeInvocation, SemanticActionRuntimeResultError, SemanticInvocationId,
+    SemanticRuntimeInvocation, SemanticRuntimePortFailure, SemanticRuntimeResultError,
+    SemanticSnapshot, MAX_SEMANTIC_RUNTIME_DOCUMENT_INVOCATIONS,
+};
 use webview2_com::DevToolsProtocolEventReceivedEventHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2CallDevToolsProtocolMethodCompletedHandler,
@@ -27,12 +33,6 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2DevToolsProtocolEventReceiver,
 };
 use windows_core::{IUnknown, Interface as _, HRESULT, HSTRING, PCWSTR, PWSTR};
-use zephium_agentic::{
-    SemanticActionAttemptId, SemanticActionRuntimeEvidence, SemanticActionRuntimeFault,
-    SemanticActionRuntimeInvocation, SemanticActionRuntimeResultError, SemanticInvocationId,
-    SemanticRuntimeInvocation, SemanticRuntimePortFailure, SemanticRuntimeResultError,
-    SemanticSnapshot, MAX_SEMANTIC_RUNTIME_DOCUMENT_INVOCATIONS,
-};
 
 use crate::platform::agent_semantic_cdp_protocol::{
     decode_action_response, decode_empty_success, decode_invocation_response, decode_root_frame,
@@ -153,7 +153,7 @@ fn requires_passive_action_settlement(
             Some(AgentSemanticActionRuntimeFailure::Result(
                 SemanticActionRuntimeResultError::Runtime(fault)
             )) if super::semantic_action::map_runtime_fault(*fault)
-                == zephium_agentic::SemanticActionNativeFailure::AppliedUnverified
+                == basunanda_agentic::SemanticActionNativeFailure::AppliedUnverified
         )
 }
 
@@ -453,7 +453,7 @@ impl AgentSemanticRuntimeController {
 
     pub(crate) fn dispatch_media(
         &self,
-        plan: &zephium_agentic::SemanticRecordMediaPlan,
+        plan: &basunanda_agentic::SemanticRecordMediaPlan,
         validate: bool,
         fetch: crate::platform::record_media::MediaFetchAttempt,
         completion: MediaCompletion,

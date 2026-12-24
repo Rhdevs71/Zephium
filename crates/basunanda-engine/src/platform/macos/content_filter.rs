@@ -3,6 +3,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use basunanda_core::blocker::ContentRuleApplyFailure;
 use block2::RcBlock;
 use dispatch2::{DispatchQoS, DispatchQueue, GlobalQueueIdentifier, MainThreadBound};
 use objc2::rc::Retained;
@@ -11,7 +12,6 @@ use objc2_web_kit::{
     WKContentRuleList, WKContentRuleListStore, WKErrorCode, WKErrorDomain, WKUserContentController,
 };
 use wry::WebViewExtMacOS;
-use zephium_core::blocker::ContentRuleApplyFailure;
 
 #[derive(Clone)]
 pub(crate) enum NativeContentPolicy {
@@ -66,7 +66,7 @@ impl Drop for ContentPolicyRegistration {
     fn drop(&mut self) {
         self._pause.take();
         if let (Some(manager), Some(list)) = (&self.manager, &self.list) {
-            // Remove only the exact Zephium-owned object. `removeAll...`
+            // Remove only the exact Basunanda-owned object. `removeAll...`
             // would erase future extension/user-script policy sharing this
             // controller.
             unsafe { manager.removeContentRuleList(list) };
@@ -110,7 +110,7 @@ impl ContentPolicyCacheMaintenanceCancellation {
 
 const MAX_CACHE_IDENTIFIERS_PER_PAGE: usize = 128;
 const MAX_CACHE_IDENTIFIER_CURSOR: usize = 4_096;
-const MAX_CACHE_IDENTIFIER_BYTES: usize = "app.zephium.rules.v1.".len() + 64;
+const MAX_CACHE_IDENTIFIER_BYTES: usize = "app.basunanda.rules.v1.".len() + 64;
 
 #[cfg(feature = "agentic-browser")]
 pub(crate) fn install_on_view(
@@ -201,7 +201,7 @@ struct CompilationContext<F> {
     store: Cell<Option<Retained<WKContentRuleListStore>>>,
     identifier: Arc<str>,
     native_identifier: Cell<Option<Retained<NSString>>>,
-    encoded: Cell<Option<Arc<dyn zephium_core::blocker::DeclarativeRuleText>>>,
+    encoded: Cell<Option<Arc<dyn basunanda_core::blocker::DeclarativeRuleText>>>,
     artifact_digest: [u8; 32],
     phase: Cell<CompilationPhase>,
     cancelled: Rc<Cell<bool>>,
@@ -422,7 +422,7 @@ fn content_policy_cache_page(
 fn content_policy_cache_window(total: usize, cursor: usize) -> (usize, usize, bool, bool) {
     // The hard cursor ceiling prevents a corrupt native inventory from
     // turning maintenance into unbounded main-thread iteration. Normal GC
-    // keeps Zephium's namespace far below it.
+    // keeps Basunanda's namespace far below it.
     let start = cursor.min(MAX_CACHE_IDENTIFIER_CURSOR).min(total);
     let end = start
         .saturating_add(MAX_CACHE_IDENTIFIERS_PER_PAGE)
@@ -447,7 +447,7 @@ fn transition_phase(
 
 pub(crate) fn compile(
     cache: &Path,
-    encoded: Arc<dyn zephium_core::blocker::DeclarativeRuleText>,
+    encoded: Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
     artifact_digest: [u8; 32],
     done: impl FnOnce(Result<NativeContentPolicy, ContentRuleApplyFailure>) + 'static,
 ) -> ContentPolicyCompilationCancellation {
@@ -769,7 +769,7 @@ fn rule_identifier(digest: [u8; 32]) -> String {
     use std::fmt::Write as _;
 
     let mut identifier = String::with_capacity(20 + 64);
-    identifier.push_str("app.zephium.rules.v1.");
+    identifier.push_str("app.basunanda.rules.v1.");
     for byte in digest {
         let _ = write!(identifier, "{byte:02x}");
     }
@@ -792,7 +792,7 @@ mod tests {
     fn rule_identifiers_are_namespaced_and_digest_exact() {
         let left = rule_identifier([0; 32]);
         let right = rule_identifier([1; 32]);
-        assert_eq!(left.len(), "app.zephium.rules.v1.".len() + 64);
+        assert_eq!(left.len(), "app.basunanda.rules.v1.".len() + 64);
         assert_ne!(left, right);
         assert!(left
             .bytes()
@@ -819,7 +819,7 @@ mod tests {
             LookupFailureAction::Fail
         );
 
-        let foreign_domain = NSString::from_str("app.zephium.tests.not-webkit");
+        let foreign_domain = NSString::from_str("app.basunanda.tests.not-webkit");
         let foreign_error = unsafe {
             NSError::errorWithDomain_code_userInfo(
                 &foreign_domain,

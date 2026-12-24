@@ -12,6 +12,17 @@ use std::ptr::NonNull;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use basunanda_agentic::{
+    ActivationEvidence, BackendAvailability, BackendCapability, CaseEvidence, CaseOutcome,
+    EvidenceLabel, FixtureCase, FixtureServer, FixtureTarget, FocusEvidence, FocusOwner,
+    GateOutcome, InputBackend, InputEventEvidence, InputEventKind, Platform, PresentationState,
+    ProbeFailure, ProbeFailureCode, ProbeRunPermit, ProbeStage, ResourceEvidence, RunEvidence,
+    RunMatrixRequest, RuntimeFingerprint, TargetEvidence, TeardownEvidence,
+    MACOS_NATIVE_INPUT_RUNTIME_V1, MACOS_PROBE_CONTENT_WORLD_V1, MACOS_PROBE_HANDLER_V1,
+    MAX_NATIVE_INPUT_RUNTIME_ROW, NATIVE_INPUT_RUNTIME_PROTOCOL_V1,
+};
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::engine::Partition;
 use objc2::{
     define_class, msg_send,
     rc::{Retained, Weak},
@@ -33,17 +44,6 @@ use serde::Deserialize;
 use wry::{
     NewWindowResponse, PageLoadEvent, WebViewBuilderExtMacos as _, WebViewExtMacOS as _, WryWebView,
 };
-use zephium_agentic::{
-    ActivationEvidence, BackendAvailability, BackendCapability, CaseEvidence, CaseOutcome,
-    EvidenceLabel, FixtureCase, FixtureServer, FixtureTarget, FocusEvidence, FocusOwner,
-    GateOutcome, InputBackend, InputEventEvidence, InputEventKind, Platform, PresentationState,
-    ProbeFailure, ProbeFailureCode, ProbeRunPermit, ProbeStage, ResourceEvidence, RunEvidence,
-    RunMatrixRequest, RuntimeFingerprint, TargetEvidence, TeardownEvidence,
-    MACOS_NATIVE_INPUT_RUNTIME_V1, MACOS_PROBE_CONTENT_WORLD_V1, MACOS_PROBE_HANDLER_V1,
-    MAX_NATIVE_INPUT_RUNTIME_ROW, NATIVE_INPUT_RUNTIME_PROTOCOL_V1,
-};
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::engine::Partition;
 
 use objc2_app_kit::{
     NSApplication, NSApplicationActivationPolicy, NSBackingStoreType, NSEvent,
@@ -192,7 +192,7 @@ struct FixtureState {
 impl FixtureState {
     fn validate(&self, expected: FixtureCase) -> Result<(), AdapterError> {
         if self.case != expected
-            || self.events.len() > zephium_agentic::MAX_EVENT_EVIDENCE
+            || self.events.len() > basunanda_agentic::MAX_EVENT_EVIDENCE
             || self.button_count > 1
             || self.input_length > 64
             || self.content_length > 64
@@ -540,7 +540,7 @@ struct ProbeMessageHandlerIvars {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumAgenticProbeMessageHandler"]
+    #[name = "BasunandaAgenticProbeMessageHandler"]
     #[ivars = ProbeMessageHandlerIvars]
     struct ProbeMessageHandler;
 
@@ -1821,7 +1821,7 @@ mod tests {
             PresentationState::Hidden,
             PresentationState::VisibleBackground,
         ] {
-            let gate = zephium_agentic::ProbeGate::new();
+            let gate = basunanda_agentic::ProbeGate::new();
             let permit = gate.try_start(1).expect("permit");
             let matrix = RunMatrixRequest {
                 cases: vec![FixtureCase::Button],
@@ -1932,7 +1932,7 @@ mod tests {
 
     #[test]
     fn native_dispatch_control_polls_and_refuses_revoked_or_expired_authority() {
-        let gate = zephium_agentic::ProbeGate::new();
+        let gate = basunanda_agentic::ProbeGate::new();
         let permit = gate.try_start(41).expect("admit probe");
         let polls = Cell::new(0_u8);
         let mut poll = || polls.set(polls.get().saturating_add(1));
@@ -1946,7 +1946,7 @@ mod tests {
         assert_eq!(control.check(), Err(AdapterError::Cancelled));
         assert_eq!(polls.get(), 2);
 
-        let gate = zephium_agentic::ProbeGate::new();
+        let gate = basunanda_agentic::ProbeGate::new();
         let permit = gate.try_start(42).expect("admit probe");
         let mut control = NativeDispatchControl {
             permit: &permit,

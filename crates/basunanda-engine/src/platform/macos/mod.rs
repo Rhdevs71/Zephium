@@ -342,7 +342,7 @@ fn bounded_absolute_url(
 pub(crate) fn current_document_evidence(
     view: &wry::WebView,
     gate: &super::work_document_navigation::WorkDocumentNavigation,
-    expected: &zephium_agentic::ContextNavigationTarget,
+    expected: &basunanda_agentic::ContextNavigationTarget,
 ) -> (
     bool,
     super::work_document_navigation::CurrentDocumentEvidence,
@@ -421,7 +421,7 @@ pub(crate) fn new_configuration_with_data_store(
     let configuration = unsafe { WKWebViewConfiguration::new(mtm) };
     unsafe {
         configuration.setApplicationNameForUserAgent(Some(&objc2_foundation::NSString::from_str(
-            zephium_webext_macos::application_name(),
+            basunanda_webext_macos::application_name(),
         )));
     }
     unsafe { configuration.setWebsiteDataStore(store) };
@@ -445,14 +445,14 @@ fn validate_ephemeral_data_store(store: &WebsiteDataStore) -> Result<(), &'stati
 
 #[derive(Clone)]
 struct ProfileErasure {
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     completion: Arc<crate::erasure::Completion>,
     attempt: Arc<AtomicBool>,
 }
 
 impl ProfileErasure {
     fn new(
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         completion: Arc<crate::erasure::Completion>,
     ) -> Self {
         Self {
@@ -462,9 +462,9 @@ impl ProfileErasure {
         }
     }
 
-    fn finish(&self, outcome: zephium_core::ports::engine::ProfileDataErasureOutcome) {
+    fn finish(&self, outcome: basunanda_core::ports::engine::ProfileDataErasureOutcome) {
         self.completion.finish(outcome);
-        if outcome == zephium_core::ports::engine::ProfileDataErasureOutcome::Verified {
+        if outcome == basunanda_core::ports::engine::ProfileDataErasureOutcome::Verified {
             // `finish` first marks this exact attempt inactive. The host then
             // generation-checks the Arc before releasing its last strong
             // store handle, so a late callback cannot erase a retry's proof.
@@ -472,7 +472,7 @@ impl ProfileErasure {
         }
     }
 
-    fn report_unsettled(&self, outcome: zephium_core::ports::engine::ProfileDataErasureOutcome) {
+    fn report_unsettled(&self, outcome: basunanda_core::ports::engine::ProfileDataErasureOutcome) {
         self.completion.report_unsettled(outcome);
     }
 }
@@ -539,7 +539,7 @@ fn apply_ephemeral_cohort_progress(progress: EphemeralCohortProgress, erasure: P
             // attempt can rediscover. Keep process-lifetime debt occupied;
             // restart is the only safe recovery without positive readback.
             erasure
-                .report_unsettled(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+                .report_unsettled(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
         }
     }
 }
@@ -549,7 +549,7 @@ fn apply_ephemeral_cohort_progress(progress: EphemeralCohortProgress, erasure: P
 /// successful callback alone is not our proof boundary: enumerate the app's
 /// identifiers again and acknowledge only when this identifier is absent.
 pub(crate) fn erase_profile_data(
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     mut ephemeral_stores: Vec<WebsiteDataStore>,
     completion: Arc<crate::erasure::Completion>,
 ) {
@@ -621,7 +621,7 @@ fn clear_and_verify_ephemeral_store(
 
 fn erase_named_profile_data(erasure: ProfileErasure) {
     if initialize_data_store_enumeration().is_err() {
-        erasure.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+        erasure.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
         return;
     }
     // The profile's own store, then Work's own store for the profile.
@@ -642,13 +642,13 @@ fn remove_named_stores(pending: Vec<[u8; 16]>, removed: Vec<[u8; 16]>, erasure: 
         <wry::WebView as WebViewExtDarwin>::fetch_data_store_identifiers(move |identifiers| {
             if removed.iter().any(|id| identifiers.contains(id)) {
                 listed_erasure
-                    .finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+                    .finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
                 return;
             }
             let mut present = pending.into_iter().filter(|id| identifiers.contains(id));
             let Some(identifier) = present.next() else {
                 listed_erasure
-                    .finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Verified);
+                    .finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Verified);
                 return;
             };
             let rest: Vec<_> = present.collect();
@@ -656,7 +656,7 @@ fn remove_named_stores(pending: Vec<[u8; 16]>, removed: Vec<[u8; 16]>, erasure: 
             <wry::WebView as WebViewExtDarwin>::remove_data_store(&identifier, move |result| {
                 if result.is_err() {
                     listed_erasure
-                        .finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+                        .finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
                     return;
                 }
                 removed.push(identifier);
@@ -664,7 +664,7 @@ fn remove_named_stores(pending: Vec<[u8; 16]>, removed: Vec<[u8; 16]>, erasure: 
             });
         });
     if result.is_err() {
-        erasure.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+        erasure.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
     }
 }
 
@@ -768,12 +768,12 @@ mod tests {
         );
         apply_ephemeral_cohort_progress(
             progress,
-            ProfileErasure::new(zephium_core::ids::ProfileId::from(7), completion),
+            ProfileErasure::new(basunanda_core::ids::ProfileId::from(7), completion),
         );
 
         assert_eq!(
             rx.recv_timeout(Duration::from_millis(100)).unwrap(),
-            zephium_core::ports::engine::ProfileDataErasureOutcome::Failed
+            basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed
         );
         assert!(attempt.load(Ordering::Acquire));
     }

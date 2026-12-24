@@ -20,7 +20,7 @@ fn supports_click(case: FixtureCase) -> bool {
 
 define_class!(
     #[unsafe(super(NSView))]
-    #[name = "ZephiumOwnedInputProbeChrome"]
+    #[name = "BasunandaOwnedInputProbeChrome"]
     #[thread_kind = MainThreadOnly]
     struct ProbeChrome;
 

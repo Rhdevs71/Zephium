@@ -3,7 +3,7 @@
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 use super::*;
 use crate::platform::semantic_pixel_privacy::ModelCapture;
-use zephium_agentic::{
+use basunanda_agentic::{
     SemanticScreenshot, SemanticScreenshotNativeCapture, SemanticScreenshotNativeFailure,
     SemanticScreenshotRequestId,
 };
@@ -16,7 +16,7 @@ pub(super) struct NativeImageSlot {
 }
 struct NativeImageReceipt {
     id: SemanticScreenshotRequestId,
-    context: zephium_agentic::ContextJoin,
+    context: basunanda_agentic::ContextJoin,
     request_guard: [u8; 32],
     native_digest: [u8; 32],
     public: bool,
@@ -26,7 +26,7 @@ struct NativeImageReceipt {
 /// Engine-private, one-use result. This is only native source evidence; consent
 /// and model-disclosure policy are still independently required.
 pub(crate) struct ClaimedNativeImage {
-    pub(super) context: zephium_agentic::ContextJoin,
+    pub(super) context: basunanda_agentic::ContextJoin,
     pub(super) lease: WorkBrowserExecutionLease,
     pub(super) public: bool,
 }
@@ -39,7 +39,7 @@ impl WorkResourceGuard {
     pub(crate) fn public_image_candidate(
         &self,
         lease: &WorkBrowserExecutionLease,
-        context: zephium_agentic::ContextJoin,
+        context: basunanda_agentic::ContextJoin,
     ) -> bool {
         work_browser_monotonic_now()
             .and_then(|now| self.image_lease(context, now))
@@ -53,7 +53,7 @@ impl WorkResourceGuard {
 
     fn image_lease(
         &self,
-        context: zephium_agentic::ContextJoin,
+        context: basunanda_agentic::ContextJoin,
         now: AgentPolicyInstant,
     ) -> Option<WorkBrowserExecutionLease> {
         if !self.session_current() || !self.port_open() || !self.health_current() {
@@ -84,7 +84,7 @@ impl WorkResourceGuard {
     pub(crate) fn record_model_capture(
         &self,
         id: SemanticScreenshotRequestId,
-        context: zephium_agentic::ContextJoin,
+        context: basunanda_agentic::ContextJoin,
         deadline: Instant,
         proof: ModelCapture<SemanticScreenshotNativeCapture>,
     ) -> Result<SemanticScreenshotNativeCapture, SemanticScreenshotNativeFailure> {
@@ -147,7 +147,7 @@ impl WorkResourceGuard {
     fn take_receipt(
         &self,
         id: SemanticScreenshotRequestId,
-        context: zephium_agentic::ContextJoin,
+        context: basunanda_agentic::ContextJoin,
         request_guard: [u8; 32],
         native_digest: [u8; 32],
         public: bool,
@@ -178,7 +178,7 @@ struct NativeImageSource {
     native_digest: [u8; 32],
     public: bool,
     owner: std::sync::Weak<WorkResourceGuard>,
-    context: zephium_agentic::ContextJoin,
+    context: basunanda_agentic::ContextJoin,
     lease: WorkBrowserExecutionLease,
     deadline: Instant,
     fresh: Option<crate::host::FreshNativeStore>,
@@ -195,7 +195,7 @@ impl NativeImageSource {
         }
     }
 }
-impl zephium_agentic::SemanticScreenshotSource for NativeImageSource {
+impl basunanda_agentic::SemanticScreenshotSource for NativeImageSource {
     fn authenticates(&self, image: &SemanticScreenshot) -> bool {
         self.id == image.id()
             && self.context == image.context()
@@ -288,7 +288,7 @@ impl WorkResourceGuard {
         self: &Arc<Self>,
         expected: &WorkBrowserExecutionLease,
         image: &SemanticScreenshot,
-    ) -> Option<Arc<dyn zephium_agentic::SemanticScreenshotSource>> {
+    ) -> Option<Arc<dyn basunanda_agentic::SemanticScreenshotSource>> {
         let receipt = self.take_model_capture(image)?;
         if &receipt.lease != expected {
             return None;
@@ -331,7 +331,7 @@ impl WorkResourceGuard {
             }
             slot.sources.push(Arc::downgrade(&source));
         }
-        use zephium_agentic::SemanticScreenshotSource;
+        use basunanda_agentic::SemanticScreenshotSource;
         source
             .while_current(&mut || {})
             .then_some(source as Arc<dyn SemanticScreenshotSource>)
@@ -342,12 +342,12 @@ impl WorkResourceGuard {
 mod tests {
     use super::super::tests::{leased, setup, tick};
     use super::*;
-    use zephium_agentic::SemanticScreenshotSource;
+    use basunanda_agentic::SemanticScreenshotSource;
     fn ready() -> (
         Arc<WorkResourceGuard>,
         Arc<AgentPortAdmission>,
         WorkBrowserExecutionLease,
-        zephium_agentic::ContextJoin,
+        basunanda_agentic::ContextJoin,
     ) {
         let (mut rows, admission, guard) = setup();
         let lease = leased(&mut rows, &guard);
@@ -359,7 +359,7 @@ mod tests {
     fn insert(
         guard: &WorkResourceGuard,
         lease: &WorkBrowserExecutionLease,
-        context: zephium_agentic::ContextJoin,
+        context: basunanda_agentic::ContextJoin,
     ) {
         guard.image_receipt.lock().unwrap().pending = Some(NativeImageReceipt {
             id: SemanticScreenshotRequestId::new(1).unwrap(),

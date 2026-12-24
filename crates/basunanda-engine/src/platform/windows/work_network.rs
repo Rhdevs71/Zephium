@@ -63,8 +63,8 @@ impl WorkNetworkPolicy {
                     }
                     let uri = super::take_pwstr_bounded(
                         uri,
-                        zephium_core::blocker::MAX_NETWORK_REQUEST_URL_BYTES,
-                        zephium_core::blocker::MAX_NETWORK_REQUEST_URL_BYTES,
+                        basunanda_core::blocker::MAX_NETWORK_REQUEST_URL_BYTES,
+                        basunanda_core::blocker::MAX_NETWORK_REQUEST_URL_BYTES,
                     )?;
                     // SAFETY: initialized writable out pointer on a live request.
                     unsafe {
@@ -72,8 +72,8 @@ impl WorkNetworkPolicy {
                     }
                     let method = super::take_pwstr_bounded(
                         method,
-                        zephium_core::blocker::MAX_NETWORK_REQUEST_METHOD_BYTES,
-                        zephium_core::blocker::MAX_NETWORK_REQUEST_METHOD_BYTES,
+                        basunanda_core::blocker::MAX_NETWORK_REQUEST_METHOD_BYTES,
+                        basunanda_core::blocker::MAX_NETWORK_REQUEST_METHOD_BYTES,
                     )?;
                     // Sec-Fetch-Dest is browser-generated and forbidden to page scripts.
                     // DOCUMENT context also includes subframes; leave their ordinary page traffic intact.

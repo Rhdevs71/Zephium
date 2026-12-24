@@ -1,6 +1,6 @@
 //! Original lease-owned navigation tasks, separate from resource lifetime.
 use super::*;
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextOperationJoin, WorkBrowserHistoryBackCompletionCallback, WorkBrowserHistoryBackDispatch,
     WorkBrowserHistoryBackRequest, WorkBrowserNavigationCompletionCallback,
     WorkBrowserNavigationDispatch, WorkBrowserNavigationRequest,

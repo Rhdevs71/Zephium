@@ -3,7 +3,7 @@ use objc2_app_kit::NSWorkspace;
 use objc2_foundation::{NSString, NSURL};
 
 fn native(url: &str) -> Option<objc2::rc::Retained<NSURL>> {
-    zephium_core::navigation::external_app_link(url)?;
+    basunanda_core::navigation::external_app_link(url)?;
     NSURL::URLWithString(&NSString::from_str(url))
 }
 

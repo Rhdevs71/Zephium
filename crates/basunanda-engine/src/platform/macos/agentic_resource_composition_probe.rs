@@ -5,8 +5,8 @@ use crate::agent_context_port::resource_witness::{
     Document, Operation, Request, ResourceWitnessPort,
 };
 use crate::{ForegroundNativeFailures, ForegroundRenderingAdmission, WebviewEngine};
+use basunanda_agentic::{ForegroundRenderingState, WorkBrowserResourceJoin};
 use objc2_foundation::MainThreadMarker;
-use zephium_agentic::{ForegroundRenderingState, WorkBrowserResourceJoin};
 
 /// Bound once to one original resource. No native handle, port, page operation,
 /// stamp or caller-authored request escapes this diagnostic adapter.
@@ -36,7 +36,7 @@ impl WorkResourceRenderingProbe {
     /// Pure preflight of the separately compiled, fixed public document. The
     /// host independently rejoins this predicate to its original native guard.
     #[cfg(feature = "native-agentic-public-resource-probe")]
-    pub fn admits_public_product(target: &zephium_agentic::ContextNavigationTarget) -> bool {
+    pub fn admits_public_product(target: &basunanda_agentic::ContextNavigationTarget) -> bool {
         Document::PublicProductBrief.admits(target)
     }
     /// One fixed public product brief; accepts no caller-selected URL or scope.

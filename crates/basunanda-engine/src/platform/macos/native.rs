@@ -1,5 +1,6 @@
 use std::panic::AssertUnwindSafe;
 
+use basunanda_core::ports::engine::{Partition, ScriptPrincipal};
 use objc2::{
     define_class, msg_send,
     rc::Retained,
@@ -10,7 +11,6 @@ use objc2_foundation::{MainThreadMarker, NSObjectProtocol, NSString};
 use objc2_web_kit::{
     WKContentWorld, WKScriptMessage, WKScriptMessageHandler, WKUserContentController,
 };
-use zephium_core::ports::engine::{Partition, ScriptPrincipal};
 
 // Phase 0a exposes the native bridge primitive before Phase 1 owns and retains
 // registrations in the host. Keep its dormant pieces warning-clean until that
@@ -19,8 +19,8 @@ use zephium_core::ports::engine::{Partition, ScriptPrincipal};
 const PRINCIPAL_MESSAGE_UTF16_LIMIT: usize = 64 * 1_024;
 #[allow(dead_code)]
 const PRINCIPAL_MESSAGE_UTF8_LIMIT: usize = 64 * 1_024;
-const PRINCIPAL_WORLD_PREFIX: &str = "zephium-principal-";
-const PRINCIPAL_HANDLER_PREFIX: &str = "zephiumPrincipal_";
+const PRINCIPAL_WORLD_PREFIX: &str = "basunanda-principal-";
+const PRINCIPAL_HANDLER_PREFIX: &str = "basunandaPrincipal_";
 const PRINCIPAL_TOKEN_MAX_BYTES: usize = "userscript-".len() + 32;
 
 /// A platform-local security principal for isolated content.
@@ -109,7 +109,7 @@ struct PrincipalMessageHandlerIvars {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumPrincipalMessageHandler"]
+    #[name = "BasunandaPrincipalMessageHandler"]
     #[ivars = PrincipalMessageHandlerIvars]
     struct PrincipalMessageHandler;
 
@@ -375,7 +375,7 @@ pub fn history_session(
     view: &wry::WebView,
     done: impl FnOnce(Option<(Vec<(String, String)>, usize)>),
 ) -> bool {
-    use zephium_core::ports::engine::MAX_HISTORY_SIDE;
+    use basunanda_core::ports::engine::MAX_HISTORY_SIDE;
     let page = webkit(view);
     // SAFETY: public WebKit reads on the main thread.
     let list = unsafe { page.backForwardList() };
@@ -617,9 +617,9 @@ pub(crate) fn native_discard_idle(view: &wry::WebView) -> bool {
 
 pub fn add_user_script(
     view: &wry::WebView,
-    script: &zephium_core::ports::engine::UserScript,
+    script: &basunanda_core::ports::engine::UserScript,
 ) -> Result<(), String> {
-    use zephium_core::ports::engine::World;
+    use basunanda_core::ports::engine::World;
 
     if let Some(reason) = user_script_refusal(script) {
         return Err(format!("unsupported user-script semantics: {reason:?}"));
@@ -632,9 +632,9 @@ pub fn add_user_script(
 }
 
 pub fn user_script_refusal(
-    script: &zephium_core::ports::engine::UserScript,
-) -> Option<zephium_core::ports::engine::UserScriptRefusalReason> {
-    use zephium_core::ports::engine::{RunAt, ScriptOwner, UserScriptRefusalReason};
+    script: &basunanda_core::ports::engine::UserScript,
+) -> Option<basunanda_core::ports::engine::UserScriptRefusalReason> {
+    use basunanda_core::ports::engine::{RunAt, ScriptOwner, UserScriptRefusalReason};
 
     if matches!(script.owner, ScriptOwner::Principal(_))
         || !script.matches.is_unconditional_all_urls()
@@ -645,19 +645,19 @@ pub fn user_script_refusal(
 }
 
 pub fn user_style_refusal(
-    style: &zephium_core::ports::engine::UserStyle,
-) -> Option<zephium_core::ports::engine::UserScriptRefusalReason> {
-    use zephium_core::ports::engine::{ScriptOwner, UserScriptRefusalReason};
+    style: &basunanda_core::ports::engine::UserStyle,
+) -> Option<basunanda_core::ports::engine::UserScriptRefusalReason> {
+    use basunanda_core::ports::engine::{ScriptOwner, UserScriptRefusalReason};
 
     (matches!(style.owner, ScriptOwner::Principal(_)) || !style.matches.is_unconditional_all_urls())
         .then_some(UserScriptRefusalReason::UnsupportedMatchSet)
 }
 
 fn native_injection_time(
-    run_at: zephium_core::ports::engine::RunAt,
+    run_at: basunanda_core::ports::engine::RunAt,
 ) -> Result<objc2_web_kit::WKUserScriptInjectionTime, String> {
+    use basunanda_core::ports::engine::RunAt;
     use objc2_web_kit::WKUserScriptInjectionTime;
-    use zephium_core::ports::engine::RunAt;
 
     match run_at {
         RunAt::DocumentStart => Ok(WKUserScriptInjectionTime::AtDocumentStart),
@@ -667,9 +667,9 @@ fn native_injection_time(
 }
 
 fn validated_native_injection_time(
-    script: &zephium_core::ports::engine::UserScript,
+    script: &basunanda_core::ports::engine::UserScript,
 ) -> Result<objc2_web_kit::WKUserScriptInjectionTime, String> {
-    use zephium_core::ports::engine::{ScriptOwner, World, MAX_USER_SCRIPT_BYTES};
+    use basunanda_core::ports::engine::{ScriptOwner, World, MAX_USER_SCRIPT_BYTES};
 
     if script.source.is_empty() {
         return Err("user script source is empty".into());
@@ -699,10 +699,10 @@ fn validated_native_injection_time(
 
 fn add_page_user_script(
     view: &wry::WebView,
-    script: &zephium_core::ports::engine::UserScript,
+    script: &basunanda_core::ports::engine::UserScript,
 ) -> Result<(), String> {
+    use basunanda_core::ports::engine::{ScriptOwner, World};
     use objc2_web_kit::WKUserScript;
-    use zephium_core::ports::engine::{ScriptOwner, World};
 
     if script.owner != ScriptOwner::Builtin || script.world != World::Page {
         return Err("page-world scripts must be owned by the builtin principal".into());
@@ -733,10 +733,10 @@ fn add_page_user_script(
 /// registration for the lifetime of the script set.
 pub(crate) fn add_user_script_in_principal_world(
     view: &wry::WebView,
-    script: &zephium_core::ports::engine::UserScript,
+    script: &basunanda_core::ports::engine::UserScript,
 ) -> Result<(), String> {
+    use basunanda_core::ports::engine::{ScriptOwner, World};
     use objc2_web_kit::WKUserScript;
-    use zephium_core::ports::engine::{ScriptOwner, World};
 
     let World::Isolated(principal) = script.world else {
         return Err("principal-world installer accepts only isolated scripts".into());
@@ -806,30 +806,30 @@ mod page_permission_probe {
     use super::*;
 
     const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
-    const DENIED_TITLE: &str = "zephium-media-denied:NotAllowedError";
+    const DENIED_TITLE: &str = "basunanda-media-denied:NotAllowedError";
     const FIXTURE: &str = r#"<!doctype html>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'">
-<title>zephium-media-loading</title>
+<title>basunanda-media-loading</title>
 <script>
 (() => {
   'use strict';
   const finish = value => { document.title = value; };
   if (!globalThis.isSecureContext) {
-    finish('zephium-media-insecure-context');
+    finish('basunanda-media-insecure-context');
     return;
   }
   if (typeof navigator.mediaDevices?.getUserMedia !== 'function') {
-    finish('zephium-media-api-unavailable');
+    finish('basunanda-media-api-unavailable');
     return;
   }
-  document.title = 'zephium-media-requesting';
+  document.title = 'basunanda-media-requesting';
   navigator.mediaDevices.getUserMedia({ audio: true, video: true }).then(
     stream => {
       for (const track of stream.getTracks()) track.stop();
-      finish('zephium-media-unexpectedly-allowed');
+      finish('basunanda-media-unexpectedly-allowed');
     },
-    error => finish(`zephium-media-denied:${String(error?.name || 'UnknownError')}`),
+    error => finish(`basunanda-media-denied:${String(error?.name || 'UnknownError')}`),
   );
 })();
 </script>"#;
@@ -867,7 +867,7 @@ mod page_permission_probe {
             let stop = Arc::new(AtomicBool::new(false));
             let thread_stop = stop.clone();
             let worker = std::thread::Builder::new()
-                .name("zephium-page-permission-probe-http".into())
+                .name("basunanda-page-permission-probe-http".into())
                 .spawn(move || serve(listener, thread_stop))
                 .map_err(|error| format!("cannot start page-permission fixture: {error}"))?;
             Ok(Self {
@@ -956,9 +956,9 @@ mod page_permission_probe {
                 }
                 if matches!(
                     state.title.as_str(),
-                    "zephium-media-insecure-context"
-                        | "zephium-media-api-unavailable"
-                        | "zephium-media-unexpectedly-allowed"
+                    "basunanda-media-insecure-context"
+                        | "basunanda-media-api-unavailable"
+                        | "basunanda-media-unexpectedly-allowed"
                 ) {
                     return Err(format!(
                         "page-permission fixture entered terminal state {:?} while {description}",
@@ -1108,6 +1108,9 @@ mod principal_isolation_probe {
     use std::rc::Rc;
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+    use basunanda_core::ids::{ExtensionInstallId, ScriptId, UserscriptId};
+    use basunanda_core::injection::MatchSet;
+    use basunanda_core::ports::engine::{RunAt, ScriptOwner, UserScript, World};
     use objc2::{rc::Retained, ClassType};
     use objc2_app_kit::{
         NSApplication, NSApplicationActivationPolicy, NSBackingStoreType, NSView, NSWindow,
@@ -1121,14 +1124,11 @@ mod principal_isolation_probe {
         AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
     };
     use serde_json::Value;
-    use zephium_core::ids::{ExtensionInstallId, ScriptId, UserscriptId};
-    use zephium_core::injection::MatchSet;
-    use zephium_core::ports::engine::{RunAt, ScriptOwner, UserScript, World};
 
     use super::*;
 
     const PROBE_TIMEOUT: Duration = Duration::from_secs(10);
-    const PAGE_ISOLATED_TITLE: &str = "zephium-page-isolated";
+    const PAGE_ISOLATED_TITLE: &str = "basunanda-page-isolated";
     const RUNTIME_EVIDENCE_BYTES_LIMIT: usize = 128;
 
     struct ProbeHostView {
@@ -1237,7 +1237,7 @@ mod principal_isolation_probe {
             .duration_since(UNIX_EPOCH)
             .map_err(|error| format!("system UTC clock predates the Unix epoch: {error}"))?
             .as_secs();
-        let advisories = zephium_core::macos::assess_runtime(
+        let advisories = basunanda_core::macos::assess_runtime(
             &operating_system,
             &safari_version,
             &safari_build,
@@ -1264,7 +1264,7 @@ mod principal_isolation_probe {
         loop {
             {
                 let state = state.borrow();
-                if state.title == "zephium-page-isolation-failed" {
+                if state.title == "basunanda-page-isolation-failed" {
                     return Err("page world reached a principal handler or isolated global".into());
                 }
                 if state.messages.len() == expected_messages && state.title == PAGE_ISOLATED_TITLE {
@@ -1402,8 +1402,8 @@ mod principal_isolation_probe {
                     const visible = names.filter(
                         name => !!globalThis.webkit?.messageHandlers?.[name]
                     );
-                    const inherited = typeof globalThis.__zephiumPrincipalProbe;
-                    globalThis.__zephiumPrincipalProbe = {world};
+                    const inherited = typeof globalThis.__basunandaPrincipalProbe;
+                    globalThis.__basunandaPrincipalProbe = {world};
                     globalThis.webkit.messageHandlers[{handler}].postMessage(
                         JSON.stringify({{
                             visible,
@@ -1434,11 +1434,11 @@ mod principal_isolation_probe {
                 const handlersAbsent = names.every(
                     name => !globalThis.webkit?.messageHandlers?.[name]
                 );
-                const worldsAbsent = typeof globalThis.__zephiumPrincipalProbe === "undefined";
-                globalThis.__zephiumPrincipalProbe = "page";
+                const worldsAbsent = typeof globalThis.__basunandaPrincipalProbe === "undefined";
+                globalThis.__basunandaPrincipalProbe = "page";
                 document.title = handlersAbsent && worldsAbsent
                     ? "{PAGE_ISOLATED_TITLE}"
-                    : "zephium-page-isolation-failed";
+                    : "basunanda-page-isolation-failed";
             </script>"#,
         );
         view.load_html(&page)
@@ -1455,7 +1455,7 @@ mod principal_isolation_probe {
                     handlersAbsent: {handler_names_json}.every(
                         name => !globalThis.webkit?.messageHandlers?.[name]
                     ),
-                    marker: globalThis.__zephiumPrincipalProbe
+                    marker: globalThis.__basunandaPrincipalProbe
                 }})"#,
             ),
             move |result| {
@@ -1573,9 +1573,9 @@ mod tests {
     use std::cell::RefCell;
     use std::collections::HashSet;
 
-    use zephium_core::ids::{ExtensionInstallId, ProfileId, ScriptId, UserscriptId};
-    use zephium_core::injection::{MatchOptions, MatchSet};
-    use zephium_core::ports::engine::{RunAt, ScriptOwner, UserScript, World};
+    use basunanda_core::ids::{ExtensionInstallId, ProfileId, ScriptId, UserscriptId};
+    use basunanda_core::injection::{MatchOptions, MatchSet};
+    use basunanda_core::ports::engine::{RunAt, ScriptOwner, UserScript, World};
 
     fn test_principals() -> [ScriptPrincipal; 3] {
         [
@@ -1661,7 +1661,7 @@ mod tests {
         let baseline = UserScript {
             id: ScriptId::from(1),
             owner: ScriptOwner::Principal(principal),
-            source: "globalThis.__zephiumProbe = true;".into(),
+            source: "globalThis.__basunandaProbe = true;".into(),
             world: World::Isolated(principal),
             matches: MatchSet::all_urls(),
             run_at: RunAt::DocumentStart,

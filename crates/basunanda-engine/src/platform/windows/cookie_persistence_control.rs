@@ -69,7 +69,7 @@ pub(crate) fn run() -> Result<(), &'static str> {
     }
     control(None, "default", ControlEnvironment::Default)?;
     control(Some(NAMED_PROFILE), "named", ControlEnvironment::Default)?;
-    let target = zephium_agentic::ContextNavigationTarget::parse("http://127.0.0.1:4242/")
+    let target = basunanda_agentic::ContextNavigationTarget::parse("http://127.0.0.1:4242/")
         .map_err(|_| "cookie_control_work_target")?;
     let super::super::agent_context::AgentOwnedProfile::Automation { name } =
         super::super::agent_context::AgentOwnedProfile::work_site(&target)
@@ -97,7 +97,7 @@ pub(crate) fn run() -> Result<(), &'static str> {
     )?;
     for (label, metadata) in [("work-http-response", false), ("work-http-metadata", true)] {
         let server = CookieServer::start()?;
-        let response_target = zephium_agentic::ContextNavigationTarget::parse(&format!(
+        let response_target = basunanda_agentic::ContextNavigationTarget::parse(&format!(
             "http://127.0.0.1:{}/seed",
             server.port
         ))
@@ -141,7 +141,7 @@ fn control(
     options: ControlEnvironment,
 ) -> Result<(), &'static str> {
     let directory = tempfile::Builder::new()
-        .prefix("zephium-cookie-control-")
+        .prefix("basunanda-cookie-control-")
         .tempdir()
         .map_err(|_| "cookie_control_tempdir")?;
     let mut udf_directory = directory.path().to_path_buf();
@@ -403,12 +403,12 @@ fn cycle(
             let deadline = Instant::now() + Duration::from_secs(30);
             let (mut work, _) = super::super::agent_context::build_owned_work_view(
                 host,
-                zephium_agentic::ContextOwnedViewport::STANDARD,
+                basunanda_agentic::ContextOwnedViewport::STANDARD,
                 &environment,
                 AgentOwnedProfile::Automation {
                     name: name.ok_or("cookie_control_work_name")?.to_owned(),
                 },
-                zephium_agentic::ContextProfileStorageClass::Durable,
+                basunanda_agentic::ContextProfileStorageClass::Durable,
                 directory,
                 deadline,
                 true,
@@ -423,8 +423,8 @@ fn cycle(
             )
             .map_err(|_| "cookie_control_work_construct")?;
             let origin = "http://127.0.0.1:4242".to_owned();
-            let scope = zephium_agentic::ContextCookieScope::try_new(vec![
-                zephium_agentic::ContextCookieOrigin::parse(&origin)
+            let scope = basunanda_agentic::ContextCookieScope::try_new(vec![
+                basunanda_agentic::ContextCookieOrigin::parse(&origin)
                     .map_err(|_| "cookie_control_seed_scope")?,
             ])
             .map_err(|_| "cookie_control_seed_scope")?;

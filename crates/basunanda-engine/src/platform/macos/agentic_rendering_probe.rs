@@ -113,7 +113,7 @@ fn marker(
 
 pub(crate) fn sample_snapshot(
     snapshot: &SemanticSnapshot,
-    context: zephium_agentic::ContextJoin,
+    context: basunanda_agentic::ContextJoin,
     origin: &SemanticOrigin,
 ) -> Result<RenderingSample, &'static str> {
     if snapshot.frame().context() != context
@@ -161,8 +161,8 @@ pub(crate) fn sample_snapshot(
 
 pub(super) fn measure(
     view: &AgentOwnedView,
-    context: zephium_agentic::ContextJoin,
-    operation: zephium_agentic::ContextOperationJoin,
+    context: basunanda_agentic::ContextJoin,
+    operation: basunanda_agentic::ContextOperationJoin,
     url: &str,
     runtime: &ProbeRuntime<'_, '_>,
 ) -> Result<MacosAgenticRenderingProbeReport, &'static str> {
@@ -334,7 +334,7 @@ mod tests {
         assert!(MEASUREMENT_TIMEOUT > Duration::from_millis(SAMPLE_OFFSETS_MS[7]));
     }
 
-    fn make_context() -> zephium_agentic::ContextJoin {
+    fn make_context() -> basunanda_agentic::ContextJoin {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
@@ -359,7 +359,7 @@ mod tests {
     }
 
     fn snapshot(
-        context: zephium_agentic::ContextJoin,
+        context: basunanda_agentic::ContextJoin,
         origin: &str,
         completeness: &str,
         extra: &str,
@@ -375,8 +375,8 @@ mod tests {
         let wire = format!(
             r#"{{"v":1,"i":1,"g":1,"c":"{completeness}","n":[{{"k":1,"r":"document"}},{{"k":2,"p":0,"r":"heading","l":1,"n":"Rendering readiness fixture"}},{{"k":3,"p":0,"r":"paragraph","t":"Document complete"}}{extra}]}}"#
         );
-        zephium_agentic::decode_semantic_snapshot(
-            zephium_agentic::SemanticDecodeContext::new(
+        basunanda_agentic::decode_semantic_snapshot(
+            basunanda_agentic::SemanticDecodeContext::new(
                 SemanticInvocationId::new(1).unwrap(),
                 frame,
                 SemanticSnapshotGeneration::INITIAL,

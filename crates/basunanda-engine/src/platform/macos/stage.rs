@@ -26,10 +26,10 @@ use objc2_quartz_core::{
     CATransaction,
 };
 
-use zephium_core::geometry::Rect;
-use zephium_core::ids::ItemId;
-use zephium_core::ports::engine::DropPreview;
-use zephium_core::split::{self, Divider, Pane};
+use basunanda_core::geometry::Rect;
+use basunanda_core::ids::ItemId;
+use basunanda_core::ports::engine::DropPreview;
+use basunanda_core::split::{self, Divider, Pane};
 
 use crate::pane_geometry::rounded_native_size;
 
@@ -273,7 +273,7 @@ struct PaintCover {
 define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumNavigationPaintCover"]
+    #[name = "BasunandaNavigationPaintCover"]
     struct PaintCoverView;
 
     impl PaintCoverView {
@@ -351,7 +351,7 @@ impl Drop for DragObservers {
 define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumDividerFeedback"]
+    #[name = "BasunandaDividerFeedback"]
     struct DividerFeedbackView;
     impl DividerFeedbackView {
         #[unsafe(method(hitTest:))]
@@ -444,7 +444,7 @@ pub struct StageIvars {
 define_class!(
     #[unsafe(super(NSView))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumContentStage"]
+    #[name = "BasunandaContentStage"]
     #[ivars = StageIvars]
     pub struct ContentStage;
 
@@ -724,9 +724,9 @@ impl ContentStage {
             CATransaction::setDisableActions(true);
             // SAFETY: the mask is a fresh layer no other layer holds.
             unsafe { layer.setMask(Some(&mask)) };
-            mask.addAnimation_forKey(&cut, Some(ns_string!("zephium.slide")));
+            mask.addAnimation_forKey(&cut, Some(ns_string!("basunanda.slide")));
         }
-        layer.addAnimation_forKey(&animation, Some(ns_string!("zephium.slide")));
+        layer.addAnimation_forKey(&animation, Some(ns_string!("basunanda.slide")));
         CATransaction::commit();
     }
 
@@ -778,9 +778,9 @@ impl ContentStage {
             animation.setDuration(ARRIVE_SECONDS);
             animation.setTimingFunction(Some(&emphasized()));
         }
-        layer.addAnimation_forKey(&fade, Some(ns_string!("zephium.arrive.fade")));
-        layer.addAnimation_forKey(&scale, Some(ns_string!("zephium.arrive.scale")));
-        layer.addAnimation_forKey(&shift, Some(ns_string!("zephium.arrive.shift")));
+        layer.addAnimation_forKey(&fade, Some(ns_string!("basunanda.arrive.fade")));
+        layer.addAnimation_forKey(&scale, Some(ns_string!("basunanda.arrive.scale")));
+        layer.addAnimation_forKey(&shift, Some(ns_string!("basunanda.arrive.shift")));
     }
 
     /// Ends any journey at once: the held frame is taken and the layer's
@@ -796,7 +796,7 @@ impl ContentStage {
             self.setFrame(frame);
         }
         if let Some(layer) = self.layer() {
-            layer.removeAnimationForKey(ns_string!("zephium.slide"));
+            layer.removeAnimationForKey(ns_string!("basunanda.slide"));
             // SAFETY: dropping a mask hands nothing on.
             unsafe { layer.setMask(None) };
         }
@@ -1585,7 +1585,7 @@ impl ContentStage {
                     fade.setToValue(Some(&NSNumber::new_f64(1.0)));
                 }
                 fade.setDuration(0.14);
-                layer.addAnimation_forKey(&fade, Some(ns_string!("zephium.preview.fade")));
+                layer.addAnimation_forKey(&fade, Some(ns_string!("basunanda.preview.fade")));
             }
         }
     }
@@ -1642,7 +1642,7 @@ impl ContentStage {
                 seconds,
                 true,
             ),
-            Some(ns_string!("zephium.preview.x")),
+            Some(ns_string!("basunanda.preview.x")),
         );
         layer.addAnimation_forKey(
             &offset_animation(
@@ -1652,7 +1652,7 @@ impl ContentStage {
                 seconds,
                 true,
             ),
-            Some(ns_string!("zephium.preview.y")),
+            Some(ns_string!("basunanda.preview.y")),
         );
         if let Ok(mut displaced) = self.ivars().displaced.try_borrow_mut() {
             *displaced = Some(Box::new((tab, shift)));
@@ -1693,7 +1693,7 @@ impl ContentStage {
                 seconds,
                 false,
             ),
-            Some(ns_string!("zephium.preview.x")),
+            Some(ns_string!("basunanda.preview.x")),
         );
         layer.addAnimation_forKey(
             &offset_animation(
@@ -1703,7 +1703,7 @@ impl ContentStage {
                 seconds,
                 false,
             ),
-            Some(ns_string!("zephium.preview.y")),
+            Some(ns_string!("basunanda.preview.y")),
         );
         CATransaction::commit();
     }
@@ -1771,8 +1771,8 @@ impl ContentStage {
         }
         if let Some((tab, _)) = displaced.as_deref() {
             if let Some(layer) = self.page_layer(*tab) {
-                layer.removeAnimationForKey(ns_string!("zephium.preview.x"));
-                layer.removeAnimationForKey(ns_string!("zephium.preview.y"));
+                layer.removeAnimationForKey(ns_string!("basunanda.preview.x"));
+                layer.removeAnimationForKey(ns_string!("basunanda.preview.y"));
             }
         }
         if let Some(layer) = self.layer() {
@@ -1943,7 +1943,7 @@ impl ContentStage {
                     CATransaction::setCompletionBlock(Some(&completed));
                 }
                 layer.setOpacity(0.0);
-                layer.addAnimation_forKey(&fade, Some(ns_string!("zephium.split-guide.fade")));
+                layer.addAnimation_forKey(&fade, Some(ns_string!("basunanda.split-guide.fade")));
                 CATransaction::commit();
             } else {
                 view.removeFromSuperview();
@@ -3282,7 +3282,7 @@ fn fade_out(view: &Retained<NSView>) {
         CATransaction::setCompletionBlock(Some(&completed));
     }
     layer.setOpacity(0.0);
-    layer.addAnimation_forKey(&fade, Some(ns_string!("zephium.restore-cover.fade")));
+    layer.addAnimation_forKey(&fade, Some(ns_string!("basunanda.restore-cover.fade")));
     CATransaction::commit();
 }
 

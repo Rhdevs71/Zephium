@@ -6,6 +6,11 @@ use std::sync::Arc;
 #[path = "content_filter_qualification.rs"]
 mod qualification;
 
+use basunanda_core::blocker::{
+    ContentRuleApplyFailure, ContentRuleDigest, ContentRules, ContentRulesPayload, NetworkDecision,
+    NetworkRequest, NetworkRequestPolicy, NetworkRequestSourceKind, NetworkResourceType,
+    MAX_NETWORK_REQUEST_METHOD_BYTES, MAX_NETWORK_REQUEST_URL_BYTES,
+};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2_22, COREWEBVIEW2_WEB_RESOURCE_CONTEXT,
     COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT,
@@ -29,11 +34,6 @@ use webview2_com::WebResourceRequestedEventHandler;
 use windows::Win32::Foundation::E_INVALIDARG;
 use windows_core::{Interface, PCWSTR, PWSTR};
 use wry::WebViewExtWindows;
-use zephium_core::blocker::{
-    ContentRuleApplyFailure, ContentRuleDigest, ContentRules, ContentRulesPayload, NetworkDecision,
-    NetworkRequest, NetworkRequestPolicy, NetworkRequestSourceKind, NetworkResourceType,
-    MAX_NETWORK_REQUEST_METHOD_BYTES, MAX_NETWORK_REQUEST_URL_BYTES,
-};
 
 const FILTER_PATTERNS: [PCWSTR; 2] = [windows_core::w!("https://*"), windows_core::w!("http://*")];
 const FILTER_CONTEXTS: [COREWEBVIEW2_WEB_RESOURCE_CONTEXT; 14] = [
@@ -814,7 +814,7 @@ fn resource_type(context: COREWEBVIEW2_WEB_RESOURCE_CONTEXT) -> Option<NetworkRe
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::blocker::{ContentRuleCoverage, NetworkAttribution};
+    use basunanda_core::blocker::{ContentRuleCoverage, NetworkAttribution};
 
     /// A cohort whose adds fail at `fail_at` for the first `failures` attempts.
     struct FlakyCohort {

@@ -31,6 +31,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
+use basunanda_core::ports::engine::{Partition, ScriptPrincipal};
 use gtk::glib::prelude::{ObjectExt, ObjectType};
 use gtk::glib::signal::{connect_raw, SignalHandlerId};
 #[cfg(any(test, feature = "native-isolation-probes"))]
@@ -43,7 +44,6 @@ use webkit2gtk::{
     UserScriptInjectionTime, WebContextExt, WebViewExt, WebsiteDataManagerExt,
 };
 use wry::WebViewExtUnix;
-use zephium_core::ports::engine::{Partition, ScriptPrincipal};
 
 #[cfg(any(test, feature = "native-isolation-probes"))]
 #[allow(dead_code)]
@@ -51,9 +51,9 @@ const PRINCIPAL_MESSAGE_UTF16_LIMIT: usize = 64 * 1_024;
 #[cfg(any(test, feature = "native-isolation-probes"))]
 #[allow(dead_code)]
 const PRINCIPAL_MESSAGE_UTF8_LIMIT: usize = 64 * 1_024;
-const PRINCIPAL_WORLD_PREFIX: &str = "zephium-principal-";
+const PRINCIPAL_WORLD_PREFIX: &str = "basunanda-principal-";
 #[cfg(any(test, feature = "native-isolation-probes"))]
-const PRINCIPAL_HANDLER_PREFIX: &str = "zephiumPrincipal_";
+const PRINCIPAL_HANDLER_PREFIX: &str = "basunandaPrincipal_";
 const PRINCIPAL_TOKEN_MAX_BYTES: usize = "userscript-".len() + 32;
 
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
@@ -133,7 +133,7 @@ impl PrincipalContentMessage {
 }
 
 // javascriptcore-rs is a private implementation dependency of Wry, not a
-// Zephium API dependency. Use the stable JSC C ABI to perform the two bounded
+// Basunanda API dependency. Use the stable JSC C ABI to perform the two bounded
 // string operations needed at this native trust boundary.
 #[cfg(any(test, feature = "native-isolation-probes"))]
 #[allow(dead_code)]
@@ -320,7 +320,7 @@ pub fn install_container(fixed: gtk::Fixed) -> Result<(), String> {
 // so CI and runtime cannot silently drift.
 
 pub fn enforce_runtime_security_floor(
-) -> Result<zephium_core::runtime_security::RuntimeSecurityAdvisories, String> {
+) -> Result<basunanda_core::runtime_security::RuntimeSecurityAdvisories, String> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_err(|_| {
@@ -331,7 +331,7 @@ pub fn enforce_runtime_security_floor(
     enforce_runtime_preconditions(now, || {
         std::env::vars_os().find_map(|(name, _)| {
             let name = name.to_str()?;
-            zephium_core::webkitgtk::environment_override_is_security_relevant(name)
+            basunanda_core::webkitgtk::environment_override_is_security_relevant(name)
                 .then(|| name.to_owned())
         })
     })?;
@@ -353,13 +353,13 @@ fn enforce_runtime_preconditions(
 ) -> Result<(), String> {
     if let Some(name) = security_override() {
         return Err(format!(
-            "security-relevant WebKitGTK/JavaScriptCore environment override {name} is present; unset it before starting Zephium"
+            "security-relevant WebKitGTK/JavaScriptCore environment override {name} is present; unset it before starting Basunanda"
         ));
     }
-    if unix_seconds < zephium_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_UNIX_SECONDS {
+    if unix_seconds < basunanda_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_UNIX_SECONDS {
         return Err(format!(
             "system clock predates the reviewed WebKitGTK security release {}; correct the clock before browsing",
-            zephium_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_ON,
+            basunanda_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_ON,
         ));
     }
     Ok(())
@@ -368,8 +368,8 @@ fn enforce_runtime_preconditions(
 fn enforce_runtime_version(
     version: (u32, u32, u32),
     unix_seconds: u64,
-) -> Result<zephium_core::runtime_security::RuntimeSecurityAdvisories, String> {
-    zephium_core::webkitgtk::assess_runtime(
+) -> Result<basunanda_core::runtime_security::RuntimeSecurityAdvisories, String> {
+    basunanda_core::webkitgtk::assess_runtime(
         version.0,
         version.1,
         version.2,
@@ -377,11 +377,11 @@ fn enforce_runtime_version(
     )
     .map_err(|error| {
         format!(
-            "{error}; latest stable {} was reviewed on {} (security floor source: {}; latest release source: {}). Install a supported stable WebKitGTK runtime before starting Zephium",
-            zephium_core::webkitgtk::LATEST_REVIEWED_TEXT,
-            zephium_core::webkitgtk::LATEST_REVIEWED_PUBLISHED_ON,
-            zephium_core::webkitgtk::SECURITY_FLOOR_SOURCE_URL,
-            zephium_core::webkitgtk::LATEST_REVIEWED_SOURCE_URL,
+            "{error}; latest stable {} was reviewed on {} (security floor source: {}; latest release source: {}). Install a supported stable WebKitGTK runtime before starting Basunanda",
+            basunanda_core::webkitgtk::LATEST_REVIEWED_TEXT,
+            basunanda_core::webkitgtk::LATEST_REVIEWED_PUBLISHED_ON,
+            basunanda_core::webkitgtk::SECURITY_FLOOR_SOURCE_URL,
+            basunanda_core::webkitgtk::LATEST_REVIEWED_SOURCE_URL,
         )
     })
 }
@@ -425,7 +425,7 @@ pub fn configure(
     // share a context, so registering Wry's per-builder callback on every tab
     // would retain one more closure for the lifetime of the profile. Mark the
     // GLib object and install one fail-closed handler before the first load.
-    const DOWNLOAD_DENY_MARKER: &str = "zephium-download-deny-installed";
+    const DOWNLOAD_DENY_MARKER: &str = "basunanda-download-deny-installed";
     // SAFETY: this private key is written and read only as `bool` here, and
     // the marker lives exactly as long as the context GLib object.
     let installed = unsafe { context.data::<bool>(DOWNLOAD_DENY_MARKER).is_some() };
@@ -440,9 +440,9 @@ pub fn configure(
 
 pub fn add_user_script(
     view: &wry::WebView,
-    script: &zephium_core::ports::engine::UserScript,
+    script: &basunanda_core::ports::engine::UserScript,
 ) -> Result<(), String> {
-    use zephium_core::ports::engine::World;
+    use basunanda_core::ports::engine::World;
 
     if let Some(reason) = user_script_refusal(script) {
         return Err(format!("unsupported user-script semantics: {reason:?}"));
@@ -455,9 +455,9 @@ pub fn add_user_script(
 }
 
 pub fn user_script_refusal(
-    script: &zephium_core::ports::engine::UserScript,
-) -> Option<zephium_core::ports::engine::UserScriptRefusalReason> {
-    use zephium_core::ports::engine::{RunAt, ScriptOwner, UserScriptRefusalReason};
+    script: &basunanda_core::ports::engine::UserScript,
+) -> Option<basunanda_core::ports::engine::UserScriptRefusalReason> {
+    use basunanda_core::ports::engine::{RunAt, ScriptOwner, UserScriptRefusalReason};
 
     if matches!(script.owner, ScriptOwner::Principal(_))
         || !script.matches.is_unconditional_all_urls()
@@ -468,18 +468,18 @@ pub fn user_script_refusal(
 }
 
 pub fn user_style_refusal(
-    style: &zephium_core::ports::engine::UserStyle,
-) -> Option<zephium_core::ports::engine::UserScriptRefusalReason> {
-    use zephium_core::ports::engine::{ScriptOwner, UserScriptRefusalReason};
+    style: &basunanda_core::ports::engine::UserStyle,
+) -> Option<basunanda_core::ports::engine::UserScriptRefusalReason> {
+    use basunanda_core::ports::engine::{ScriptOwner, UserScriptRefusalReason};
 
     (matches!(style.owner, ScriptOwner::Principal(_)) || !style.matches.is_unconditional_all_urls())
         .then_some(UserScriptRefusalReason::UnsupportedMatchSet)
 }
 
 fn native_injection_time(
-    run_at: zephium_core::ports::engine::RunAt,
+    run_at: basunanda_core::ports::engine::RunAt,
 ) -> Result<UserScriptInjectionTime, String> {
-    use zephium_core::ports::engine::RunAt;
+    use basunanda_core::ports::engine::RunAt;
 
     match run_at {
         RunAt::DocumentStart => Ok(UserScriptInjectionTime::Start),
@@ -489,9 +489,9 @@ fn native_injection_time(
 }
 
 fn validated_native_injection_time(
-    script: &zephium_core::ports::engine::UserScript,
+    script: &basunanda_core::ports::engine::UserScript,
 ) -> Result<UserScriptInjectionTime, String> {
-    use zephium_core::ports::engine::{ScriptOwner, World, MAX_USER_SCRIPT_BYTES};
+    use basunanda_core::ports::engine::{ScriptOwner, World, MAX_USER_SCRIPT_BYTES};
 
     if script.source.is_empty() {
         return Err("user script source is empty".into());
@@ -529,9 +529,9 @@ fn injected_frames(all_frames: bool) -> UserContentInjectedFrames {
 
 fn add_page_user_script(
     view: &wry::WebView,
-    script: &zephium_core::ports::engine::UserScript,
+    script: &basunanda_core::ports::engine::UserScript,
 ) -> Result<(), String> {
-    use zephium_core::ports::engine::{ScriptOwner, World};
+    use basunanda_core::ports::engine::{ScriptOwner, World};
 
     if script.owner != ScriptOwner::Builtin || script.world != World::Page {
         return Err("page-world scripts must be owned by the builtin principal".into());
@@ -554,9 +554,9 @@ fn add_page_user_script(
 
 pub(crate) fn add_user_script_in_principal_world(
     view: &wry::WebView,
-    script: &zephium_core::ports::engine::UserScript,
+    script: &basunanda_core::ports::engine::UserScript,
 ) -> Result<(), String> {
-    use zephium_core::ports::engine::{ScriptOwner, World};
+    use basunanda_core::ports::engine::{ScriptOwner, World};
 
     let World::Isolated(principal) = script.world else {
         return Err("principal-world installer accepts only isolated scripts".into());
@@ -876,7 +876,7 @@ pub(crate) fn erase_profile_data(
     mut managers: Vec<webkit2gtk::WebsiteDataManager>,
     manager_provenance_valid: bool,
     roots: Vec<std::path::PathBuf>,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     completion: Arc<crate::erasure::Completion>,
 ) {
     use webkit2gtk::{WebsiteDataManagerExt, WebsiteDataManagerExtManual, WebsiteDataTypes};
@@ -887,7 +887,7 @@ pub(crate) fn erase_profile_data(
         if manager_provenance_valid {
             remove_linux_profile_directories_async(roots, profile, completion);
         } else {
-            completion.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+            completion.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
         }
         return;
     }
@@ -949,14 +949,14 @@ fn complete_linux_manager_erasure(
     remaining: &AtomicUsize,
     failed: &AtomicBool,
     roots: Vec<std::path::PathBuf>,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     completion: Arc<crate::erasure::Completion>,
 ) {
     if remaining.fetch_sub(1, Ordering::AcqRel) != 1 {
         return;
     }
     if failed.load(Ordering::Acquire) {
-        completion.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+        completion.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
     } else {
         remove_linux_profile_directories_async(roots, profile, completion);
     }
@@ -964,7 +964,7 @@ fn complete_linux_manager_erasure(
 
 fn remove_linux_profile_directories_async(
     roots: Vec<std::path::PathBuf>,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     completion: Arc<crate::erasure::Completion>,
 ) {
     let attempt = completion.attempt_flag();
@@ -976,9 +976,9 @@ fn remove_linux_profile_directories_async(
     let task = move || {
         let verified = crate::erasure::remove_profile_directories_verified(&roots, profile);
         completion.finish(if verified {
-            zephium_core::ports::engine::ProfileDataErasureOutcome::Verified
+            basunanda_core::ports::engine::ProfileDataErasureOutcome::Verified
         } else {
-            zephium_core::ports::engine::ProfileDataErasureOutcome::Failed
+            basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed
         });
         if verified {
             // WebsiteDataManager is main-thread-bound. Ask the GTK owner to
@@ -991,17 +991,22 @@ fn remove_linux_profile_directories_async(
         }
     };
     if let Err(error) = std::thread::Builder::new()
-        .name("zephium-linux-profile-delete".into())
+        .name("basunanda-linux-profile-delete".into())
         .spawn(task)
     {
         eprintln!("privacy: cannot start Linux profile-directory deletion: {error}");
-        failed.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+        failed.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use basunanda_core::ids::{ExtensionInstallId, ProfileId, ScriptId, UserscriptId};
+    use basunanda_core::injection::{MatchOptions, MatchSet};
+    use basunanda_core::ports::engine::{
+        RunAt, ScriptOwner, ScriptPrincipal, UserScript as EngineUserScript, World,
+    };
     use gtk::prelude::{ContainerExt, WidgetExt};
     use std::cell::{Cell, RefCell};
     use std::collections::{HashMap, HashSet};
@@ -1011,11 +1016,6 @@ mod tests {
     use std::time::{Duration, Instant};
     use webkit2gtk::{WebContextExt, WebViewExt};
     use wry::{WebViewBuilder, WebViewBuilderExtUnix, WebViewExtUnix};
-    use zephium_core::ids::{ExtensionInstallId, ProfileId, ScriptId, UserscriptId};
-    use zephium_core::injection::{MatchOptions, MatchSet};
-    use zephium_core::ports::engine::{
-        RunAt, ScriptOwner, ScriptPrincipal, UserScript as EngineUserScript, World,
-    };
 
     fn test_principals() -> [ScriptPrincipal; 3] {
         [
@@ -1101,7 +1101,7 @@ mod tests {
         let baseline = EngineUserScript {
             id: ScriptId::from(1),
             owner: ScriptOwner::Principal(principal),
-            source: "globalThis.__zephiumProbe = true;".into(),
+            source: "globalThis.__basunandaProbe = true;".into(),
             world: World::Isolated(principal),
             matches: MatchSet::all_urls(),
             run_at: RunAt::DocumentStart,
@@ -1437,19 +1437,19 @@ mod tests {
 
     #[test]
     fn webkitgtk_floor_matches_the_reviewed_security_advisory() {
-        let reviewed_at = zephium_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_UNIX_SECONDS;
+        let reviewed_at = basunanda_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_UNIX_SECONDS;
         assert!(enforce_runtime_version((2, 52, 6), reviewed_at).is_err());
         assert!(enforce_runtime_version((2, 53, 92), reviewed_at).is_err());
         assert_eq!(
             enforce_runtime_version((2, 54, 1), reviewed_at),
-            Ok(zephium_core::runtime_security::RuntimeSecurityAdvisories::new())
+            Ok(basunanda_core::runtime_security::RuntimeSecurityAdvisories::new())
         );
         assert!(enforce_runtime_version((2, 55, 0), reviewed_at).is_err());
         assert_eq!(
             enforce_runtime_version((2, 56, 0), reviewed_at),
             Ok(
-                zephium_core::runtime_security::RuntimeSecurityAdvisories::from_advisory(
-                    zephium_core::runtime_security::RuntimeSecurityAdvisory::unreviewed_runtime(),
+                basunanda_core::runtime_security::RuntimeSecurityAdvisories::from_advisory(
+                    basunanda_core::runtime_security::RuntimeSecurityAdvisory::unreviewed_runtime(),
                 ),
             )
         );
@@ -1459,18 +1459,18 @@ mod tests {
     #[test]
     fn runtime_preconditions_reject_clock_rollback_and_sandbox_overrides() {
         assert!(enforce_runtime_preconditions(
-            zephium_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_UNIX_SECONDS - 1,
+            basunanda_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_UNIX_SECONDS - 1,
             || None,
         )
         .unwrap_err()
         .contains("system clock predates"));
         assert!(enforce_runtime_preconditions(
-            zephium_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_UNIX_SECONDS,
+            basunanda_core::webkitgtk::SECURITY_FLOOR_PUBLISHED_UNIX_SECONDS,
             || None,
         )
         .is_ok());
         let before_deadline =
-            zephium_core::webkitgtk::SECURITY_FLOOR_REVIEW_DEADLINE_EXCLUSIVE_UNIX_SECONDS - 1;
+            basunanda_core::webkitgtk::SECURITY_FLOOR_REVIEW_DEADLINE_EXCLUSIVE_UNIX_SECONDS - 1;
         assert!(enforce_runtime_preconditions(before_deadline, || None).is_ok());
         assert!(enforce_runtime_preconditions(before_deadline, || Some(
             "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS".into()
@@ -1488,18 +1488,18 @@ mod tests {
         .unwrap_err()
         .contains("WEBKIT_INSPECTOR_SERVER"));
         assert!(enforce_runtime_preconditions(
-            zephium_core::webkitgtk::SECURITY_FLOOR_REVIEW_DEADLINE_EXCLUSIVE_UNIX_SECONDS,
+            basunanda_core::webkitgtk::SECURITY_FLOOR_REVIEW_DEADLINE_EXCLUSIVE_UNIX_SECONDS,
             || None,
         )
         .is_ok());
         assert_eq!(
             enforce_runtime_version(
                 (2, 54, 1),
-                zephium_core::webkitgtk::SECURITY_FLOOR_REVIEW_DEADLINE_EXCLUSIVE_UNIX_SECONDS,
+                basunanda_core::webkitgtk::SECURITY_FLOOR_REVIEW_DEADLINE_EXCLUSIVE_UNIX_SECONDS,
             ),
             Ok(
-                zephium_core::runtime_security::RuntimeSecurityAdvisories::from_advisory(
-                    zephium_core::runtime_security::RuntimeSecurityAdvisory::review_overdue(),
+                basunanda_core::runtime_security::RuntimeSecurityAdvisories::from_advisory(
+                    basunanda_core::runtime_security::RuntimeSecurityAdvisory::review_overdue(),
                 ),
             )
         );
@@ -1523,7 +1523,7 @@ mod tests {
             assert_eq!(
                 rx.recv_timeout(std::time::Duration::from_millis(100))
                     .unwrap(),
-                zephium_core::ports::engine::ProfileDataErasureOutcome::Failed
+                basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed
             );
             assert_eq!(
                 std::fs::read(path.join("retained")).unwrap(),
@@ -1572,8 +1572,8 @@ mod tests {
                     const visible = names.filter(
                         name => !!globalThis.webkit?.messageHandlers?.[name]
                     );
-                    const inherited = typeof globalThis.__zephiumPrincipalProbe;
-                    globalThis.__zephiumPrincipalProbe = {world:?};
+                    const inherited = typeof globalThis.__basunandaPrincipalProbe;
+                    globalThis.__basunandaPrincipalProbe = {world:?};
                     globalThis.webkit.messageHandlers[{handler:?}].postMessage(
                         JSON.stringify({{ visible, inherited, claimed: "another-principal" }})
                     );
@@ -1605,7 +1605,7 @@ mod tests {
         window.show_all();
         view.load_url(&format!(
             "data:text/html,<title>loading</title><script>\
-             globalThis.__zephiumPrincipalProbe='page';\
+             globalThis.__basunandaPrincipalProbe='page';\
              document.title=({page_handler_checks})?'page-isolated':'page-handler-leak';\
              </script>"
         ))

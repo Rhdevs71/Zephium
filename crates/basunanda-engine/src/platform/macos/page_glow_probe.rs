@@ -396,7 +396,7 @@ fn staged(mtm: MainThreadMarker, fixture: &Fixture, look: &std::path::Path) -> R
     check(
         stage.insert_view(tab, native, Arc::new(AtomicBool::new(true)))
             && stage.set_ready(tab)
-            && stage.set_tree(Some(zephium_core::split::Pane::leaf(tab)))
+            && stage.set_tree(Some(basunanda_core::split::Pane::leaf(tab)))
             && stage.set_visible(&[tab])
             && stage.finish_content_update(update),
         "the stage takes the page and lays it out",
@@ -427,7 +427,7 @@ fn staged(mtm: MainThreadMarker, fixture: &Fixture, look: &std::path::Path) -> R
     check(
         attached.iter().any(|line| {
             line.starts_with("page_glow attached")
-                && line.contains("host=ZephiumContentStage")
+                && line.contains("host=BasunandaContentStage")
                 && line.contains("window=true hidden=false visible=true")
         }),
         "the log says it attached, on the stage's page, shown",

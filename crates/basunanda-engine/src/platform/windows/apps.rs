@@ -13,7 +13,7 @@ fn wide(value: &str) -> Vec<u16> {
 
 /// The registered app's display name. None when nothing handles the scheme.
 pub(crate) fn external_app_name(url: &str) -> Option<String> {
-    let link = zephium_core::navigation::external_app_link(url)?;
+    let link = basunanda_core::navigation::external_app_link(url)?;
     let scheme = wide(link.scheme());
     let mut name = [0u16; 260];
     let mut len = name.len() as u32;
@@ -36,7 +36,7 @@ pub(crate) fn external_app_name(url: &str) -> Option<String> {
 }
 
 pub(crate) fn open_external_app(url: &str) -> bool {
-    if zephium_core::navigation::external_app_link(url).is_none() {
+    if basunanda_core::navigation::external_app_link(url).is_none() {
         return false;
     }
     let target = wide(url);

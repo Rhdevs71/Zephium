@@ -18,6 +18,15 @@ use std::rc::Rc;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
+use basunanda_agentic::{
+    windows_input_plan, windows_key_message_lparam, ActivationEvidence, CaseEvidence, CaseOutcome,
+    EvidenceLabel, FixedProbeScript, FixtureCase, FixtureServer, FixtureTarget, FocusEvidence,
+    FocusOwner, GateOutcome, InputBackend, InputEventEvidence, InputEventKind, Platform,
+    PresentationState, ProbeFailure, ProbeFailureCode, ProbeRunPermit, ProbeStage,
+    ResourceEvidence, RunEvidence, RunMatrixRequest, RuntimeFingerprint, TargetEvidence,
+    TeardownEvidence, WindowsInputStep, WindowsProbeGeometry, WindowsProbeKey, WindowsProbePoint,
+    MAX_EVENT_EVIDENCE, MAX_NATIVE_INPUT_RUNTIME_ROW, WINDOWS_PROBE_CAPABILITIES,
+};
 use raw_window_handle::{
     HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle,
 };
@@ -54,15 +63,6 @@ use wry::{
     DownloadPolicy, NavigationEvent, NavigationEventPhase, NavigationId, NewWindowResponse,
     PageClosePolicy, PermissionResponse, Rect as WryRect, WebView, WebViewBuilder,
     WebViewBuilderExtWindows as _, WebViewExtWindows as _,
-};
-use zephium_agentic::{
-    windows_input_plan, windows_key_message_lparam, ActivationEvidence, CaseEvidence, CaseOutcome,
-    EvidenceLabel, FixedProbeScript, FixtureCase, FixtureServer, FixtureTarget, FocusEvidence,
-    FocusOwner, GateOutcome, InputBackend, InputEventEvidence, InputEventKind, Platform,
-    PresentationState, ProbeFailure, ProbeFailureCode, ProbeRunPermit, ProbeStage,
-    ResourceEvidence, RunEvidence, RunMatrixRequest, RuntimeFingerprint, TargetEvidence,
-    TeardownEvidence, WindowsInputStep, WindowsProbeGeometry, WindowsProbeKey, WindowsProbePoint,
-    MAX_EVENT_EVIDENCE, MAX_NATIVE_INPUT_RUNTIME_ROW, WINDOWS_PROBE_CAPABILITIES,
 };
 
 use super::{
@@ -181,7 +181,7 @@ fn probe_window_class() -> Option<PCWSTR> {
     static CLASS: OnceLock<Option<Vec<u16>>> = OnceLock::new();
     CLASS
         .get_or_init(|| {
-            let name = "ZephiumAgenticInputProbeV1"
+            let name = "BasunandaAgenticInputProbeV1"
                 .encode_utf16()
                 .chain(std::iter::once(0))
                 .collect::<Vec<_>>();
@@ -448,7 +448,7 @@ pub(crate) fn run(
     })?;
     let host = ProbeHostWindow::new()
         .map_err(|error| adapter_failure(error, ProbeStage::Construct, None, None))?;
-    let origin = server.url(zephium_agentic::FixtureRoute::NativeInput);
+    let origin = server.url(basunanda_agentic::FixtureRoute::NativeInput);
     let origin = origin
         .strip_suffix("/native-input-v1.html")
         .ok_or_else(|| {

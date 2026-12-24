@@ -3,12 +3,12 @@
 //! position. The SPI is checked before use; without it find is unsupported
 //! rather than approximated.
 
+use basunanda_core::ports::engine::{FindRequest, MAX_FIND_MATCHES};
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol};
 use objc2::{define_class, msg_send, sel, AnyThread, DefinedClass};
 use objc2_foundation::NSString;
 use objc2_web_kit::WKWebView;
-use zephium_core::ports::engine::{FindRequest, MAX_FIND_MATCHES};
 
 // _WKFindOptions, verified against WebKit on macOS 26.
 const CASE_INSENSITIVE: usize = 1 << 0;
@@ -27,7 +27,7 @@ struct DelegateIvars {
 
 define_class!(
     #[unsafe(super(NSObject))]
-    #[name = "ZephiumFindDelegate"]
+    #[name = "BasunandaFindDelegate"]
     #[ivars = DelegateIvars]
     struct FindDelegate;
 

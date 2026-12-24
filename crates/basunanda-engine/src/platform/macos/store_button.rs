@@ -1,4 +1,4 @@
-//! The Chrome Web Store's in-page "Add to Zephium" button on WebKit.
+//! The Chrome Web Store's in-page "Add to Basunanda" button on WebKit.
 //!
 //! Its script runs in a content world of its own: the page can neither reach
 //! the button nor post to the handler, which exists only in that world.
@@ -7,6 +7,7 @@
 
 use std::panic::AssertUnwindSafe;
 
+use basunanda_webext::{store, ExtensionId};
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{NSObject, ProtocolObject};
 use objc2::{define_class, msg_send, DefinedClass as _, MainThreadOnly};
@@ -15,10 +16,9 @@ use objc2_web_kit::{
     WKContentWorld, WKScriptMessage, WKScriptMessageHandler, WKUserContentController, WKUserScript,
     WKUserScriptInjectionTime, WKWebView,
 };
-use zephium_webext::{store, ExtensionId};
 
-const WORLD: &str = "zephium-store";
-const HANDLER: &str = "zephiumStore";
+const WORLD: &str = "basunanda-store";
+const HANDLER: &str = "basunandaStore";
 const STORE_HOST: &str = "chromewebstore.google.com";
 const MAX_BODY_UTF16: usize = 64;
 
@@ -39,7 +39,7 @@ struct HandlerIvars {
 define_class!(
     #[unsafe(super(NSObject))]
     #[thread_kind = MainThreadOnly]
-    #[name = "ZephiumStoreButtonHandler"]
+    #[name = "BasunandaStoreButtonHandler"]
     #[ivars = HandlerIvars]
     struct Handler;
 
@@ -158,7 +158,7 @@ impl StoreButton {
         let Some(page) = self.page.load() else {
             return;
         };
-        let script = format!("window.__zephium_store_v1__?.show({state})");
+        let script = format!("window.__basunanda_store_v1__?.show({state})");
         // SAFETY: main-thread WebKit call on a live view and world.
         unsafe {
             page.evaluateJavaScript_inFrame_inContentWorld_completionHandler(

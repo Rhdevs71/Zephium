@@ -3,7 +3,7 @@
 //! change any lifecycle outcome.
 
 use super::*;
-use zephium_agentic::WorkBrowserResourceJoin;
+use basunanda_agentic::WorkBrowserResourceJoin;
 
 /// Closed lifetime-failure categories. No URL, page content, IDs or arbitrary
 /// text can cross this diagnostic boundary.
@@ -140,7 +140,7 @@ pub enum WorkUrlObservationFailure {
 
 impl WorkUrlObservationFailure {
     pub(crate) fn compare(
-        expected: Option<&zephium_agentic::ContextNavigationTarget>,
+        expected: Option<&basunanda_agentic::ContextNavigationTarget>,
         current: Option<&str>,
     ) -> Self {
         let Some(expected) = expected else {

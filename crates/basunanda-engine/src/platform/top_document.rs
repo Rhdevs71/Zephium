@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use zephium_core::blocker::MAX_NETWORK_REQUEST_URL_BYTES;
+use basunanda_core::blocker::MAX_NETWORK_REQUEST_URL_BYTES;
 
 #[derive(Clone, Default)]
 pub(crate) struct TopDocument(Rc<Cell<Option<Rc<str>>>>);
@@ -48,7 +48,7 @@ mod tests {
         for other in [
             "about:blank",
             "file:///C:/page.html",
-            "zephium://settings",
+            "basunanda://settings",
             "data:,x",
         ] {
             top.committed(other);

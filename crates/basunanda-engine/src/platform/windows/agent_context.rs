@@ -19,6 +19,14 @@ use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 use std::time::Instant;
 
+use basunanda_agentic::{
+    ContextConstructionProof, ContextOwnedViewport, ContextProfileStorageClass,
+};
+use basunanda_agentic::{
+    SemanticRuntimeInvocation, SemanticRuntimePortFailure, SemanticScreenshotNativeCapture,
+    SemanticScreenshotNativeFailure, SemanticScreenshotNativeRequest, SemanticSnapshot,
+};
+use basunanda_core::ids::ProfileId;
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2CookieManager, ICoreWebView2Environment, ICoreWebView2Profile,
@@ -38,12 +46,6 @@ use wry::{
     DownloadPolicy, PageClosePolicy, Rect, WebView, WebViewBuilder, WebViewBuilderExtWindows as _,
     WebViewExtWindows as _,
 };
-use zephium_agentic::{ContextConstructionProof, ContextOwnedViewport, ContextProfileStorageClass};
-use zephium_agentic::{
-    SemanticRuntimeInvocation, SemanticRuntimePortFailure, SemanticScreenshotNativeCapture,
-    SemanticScreenshotNativeFailure, SemanticScreenshotNativeRequest, SemanticSnapshot,
-};
-use zephium_core::ids::ProfileId;
 
 use crate::platform::agent_navigation::AgentNavigationController;
 pub(crate) use crate::platform::agent_navigation::{
@@ -83,10 +85,12 @@ impl AgentOwnedProfile {
             name: format!("work-{:032x}", u128::from_be_bytes(identity)),
         }
     }
-    pub(crate) fn work_site(target: &zephium_agentic::ContextNavigationTarget) -> Result<Self, ()> {
+    pub(crate) fn work_site(
+        target: &basunanda_agentic::ContextNavigationTarget,
+    ) -> Result<Self, ()> {
         use base64::Engine as _;
         use sha2::{Digest, Sha256};
-        let site = zephium_agentic::registrable_site(target).ok_or(())?;
+        let site = basunanda_agentic::registrable_site(target).ok_or(())?;
         let url = target.as_url();
         let key = format!(
             "{}:{}:{}",
@@ -127,7 +131,7 @@ pub(crate) struct AgentOwnedViewCallbacks<
     browser_lost: BrowserLost,
     invariant: Invariant,
     panic: Panic,
-    redirect: Option<Rc<dyn Fn(zephium_agentic::ContextNavigationTarget)>>,
+    redirect: Option<Rc<dyn Fn(basunanda_agentic::ContextNavigationTarget)>>,
     unreachable: Option<Rc<dyn Fn()>>,
     credential_denied: Option<Rc<dyn Fn()>>,
 }
@@ -164,7 +168,7 @@ impl<Navigation, Location, RendererLost, BrowserLost, Invariant, Panic>
     /// redirect. Without it, that refusal is an invariant failure.
     pub(crate) fn with_redirect(
         mut self,
-        redirect: impl Fn(zephium_agentic::ContextNavigationTarget) + 'static,
+        redirect: impl Fn(basunanda_agentic::ContextNavigationTarget) + 'static,
     ) -> Self {
         self.redirect = Some(Rc::new(redirect));
         self
@@ -248,7 +252,7 @@ impl WorkStoreSeed {
 struct WorkSeedJob {
     /// The person's own profile cookies for this site, read and written.
     profile: Option<ICoreWebView2CookieManager>,
-    scope: zephium_agentic::ContextCookieScope,
+    scope: basunanda_agentic::ContextCookieScope,
     origin: String,
     deadline: Instant,
     completion: Box<dyn FnOnce(bool, bool)>,
@@ -335,7 +339,7 @@ impl AgentOwnedView {
     pub(crate) fn seed_work_session(
         &mut self,
         profile: Option<ICoreWebView2CookieManager>,
-        scope: zephium_agentic::ContextCookieScope,
+        scope: basunanda_agentic::ContextCookieScope,
         origin: String,
         store: Rc<WorkStoreSeed>,
         deadline: Instant,
@@ -493,7 +497,7 @@ impl AgentOwnedView {
     pub(crate) fn return_work_session(
         &self,
         profile: ICoreWebView2CookieManager,
-        scope: zephium_agentic::ContextCookieScope,
+        scope: basunanda_agentic::ContextCookieScope,
         deadline: Instant,
         completion: impl FnOnce(crate::work_site_session::SyncResult) + 'static,
         callback_panicked: impl Fn() + 'static,
@@ -614,7 +618,7 @@ impl AgentOwnedView {
                     if transfer.is_terminal() {
                         true
                     } else {
-                        transfer.cancel(zephium_agentic::ContextCookieTransferFailure::Shutdown);
+                        transfer.cancel(basunanda_agentic::ContextCookieTransferFailure::Shutdown);
                         false
                     }
                 })
@@ -753,7 +757,7 @@ impl AgentOwnedView {
     }
     pub(crate) fn enroll_work_history_with_completion(
         &mut self,
-        target: zephium_agentic::ContextNavigationTarget,
+        target: basunanda_agentic::ContextNavigationTarget,
         new_lease: bool,
         completion: impl FnOnce(bool) + 'static,
     ) {
@@ -789,7 +793,7 @@ impl AgentOwnedView {
     pub(crate) fn reactivate_history_destination(
         &mut self,
         ticket: super::AgentHistoryBackTicket,
-    ) -> Result<zephium_agentic::ContextNavigationTarget, ()> {
+    ) -> Result<basunanda_agentic::ContextNavigationTarget, ()> {
         let target = self.history.target(ticket).ok_or(())?;
         self.prepare_semantic_document_load()?;
         Ok(target)
@@ -921,7 +925,7 @@ impl AgentOwnedView {
         let privacy_runtime = semantic.clone();
         let privacy = Rc::new(move |reply| privacy_runtime.dispatch_privacy(reply));
         let dispatch = Rc::new(
-            move |plan: &zephium_agentic::SemanticRecordMediaPlan,
+            move |plan: &basunanda_agentic::SemanticRecordMediaPlan,
                   validate: bool,
                   fetch: crate::platform::record_media::MediaFetchAttempt,
                   completion: crate::platform::record_media::MediaCompletion| {
@@ -988,14 +992,14 @@ impl AgentOwnedView {
 
     pub(crate) fn dispatch_retained_semantic_action(
         &self,
-        request: zephium_agentic::SemanticActionNativeRequest,
+        request: basunanda_agentic::SemanticActionNativeRequest,
         admitted_at: Instant,
         authority: Box<dyn Fn() -> bool>,
-        completion: impl FnOnce(zephium_agentic::SemanticActionNativeSettlement) + 'static,
+        completion: impl FnOnce(basunanda_agentic::SemanticActionNativeSettlement) + 'static,
     ) {
         let Some(semantic) = self.semantic() else {
             let at = request.requested_at();
-            completion(request.fail(zephium_agentic::SemanticActionNativeFailure::Shutdown, at));
+            completion(request.fail(basunanda_agentic::SemanticActionNativeFailure::Shutdown, at));
             return;
         };
         super::semantic_action::dispatch_guarded(
@@ -1297,7 +1301,7 @@ fn sync_result(
     crate::work_site_session::SyncResult::new(
         matches!(
             terminal.outcome(),
-            zephium_agentic::ContextCookieTransferOutcome::Applied(_)
+            basunanda_agentic::ContextCookieTransferOutcome::Applied(_)
         ),
         terminal.cleanup() == super::cookie_transfer::WindowsAgentCookieCleanup::Unproven,
     )
@@ -1740,7 +1744,7 @@ where
     let redirect_panic = panic_callback.clone();
     // A refused redirect ends the document like any refused load, but its
     // owner reads it as a redirect, never as a broken invariant.
-    let on_redirect: Rc<dyn Fn(zephium_agentic::ContextNavigationTarget)> = match on_redirect {
+    let on_redirect: Rc<dyn Fn(basunanda_agentic::ContextNavigationTarget)> = match on_redirect {
         Some(redirect) => Rc::new(move |destination| {
             invoke_unit_callback(&|| redirect(destination.clone()), redirect_panic.as_ref());
         }),
@@ -2089,7 +2093,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::{expected_physical_extent, owned_profile_name_is_canonical, AgentOwnedProfile};
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     #[test]
     fn viewport_extent_uses_the_same_positive_half_up_dpi_rounding_as_wry() {
@@ -2101,7 +2105,7 @@ mod tests {
     #[test]
     fn retained_work_site_profile_is_stable_for_one_site_and_isolates_other_sites() {
         let name = |url| {
-            let target = zephium_agentic::ContextNavigationTarget::parse(url).unwrap();
+            let target = basunanda_agentic::ContextNavigationTarget::parse(url).unwrap();
             let AgentOwnedProfile::Automation { name } =
                 AgentOwnedProfile::work_site(&target).unwrap()
             else {

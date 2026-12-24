@@ -19,7 +19,7 @@
 
 use std::time::Instant;
 
-use zephium_agentic::{
+use basunanda_agentic::{
     encode_semantic_action_runtime_invocation, SemanticActionExecutionInstant,
     SemanticActionNativeFailure, SemanticActionNativeRequest, SemanticActionNativeSettlement,
     SemanticActionRuntimeFault, SemanticActionRuntimeResultError,
@@ -60,7 +60,7 @@ pub(super) fn dispatch_closed(
     authority: Option<Box<dyn Fn() -> bool>>,
     completion: impl FnOnce(SemanticActionNativeSettlement) + 'static,
 ) {
-    if !zephium_agentic::AGENT_BROWSER_SNAPSHOT_ACTION_KINDS.contains(&request.kind()) {
+    if !basunanda_agentic::AGENT_BROWSER_SNAPSHOT_ACTION_KINDS.contains(&request.kind()) {
         let completed_at = failure_instant(
             &request,
             admitted_at,
@@ -99,7 +99,7 @@ pub(super) fn dispatch_closed(
 
 fn complete_runtime_recipe(
     request: SemanticActionNativeRequest,
-    evidence: zephium_agentic::SemanticActionRuntimeEvidence,
+    evidence: basunanda_agentic::SemanticActionRuntimeEvidence,
     admitted_at: Instant,
 ) -> SemanticActionNativeSettlement {
     let Some(completed_at) = mapped_instant(request.requested_at(), admitted_at, Instant::now())

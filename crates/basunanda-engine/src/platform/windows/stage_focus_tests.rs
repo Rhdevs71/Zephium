@@ -768,7 +768,7 @@ fn focus_transfer_refuses_background_minimized_or_already_focused_windows() {
 
 #[test]
 fn closing_focused_split_pane_focuses_the_intended_successor_not_first_tree_leaf() {
-    use zephium_core::split::Axis;
+    use basunanda_core::split::Axis;
 
     let mut windows = Windows(Vec::new());
     let owner = windows.create(None);
@@ -906,7 +906,7 @@ fn losing_and_regaining_foreground_during_reveal_discards_the_handoff() {
 }
 
 fn delayed_split_handoff(interrupt: impl FnOnce(HWND, HWND, HWND), should_focus: bool) {
-    use zephium_core::split::Axis;
+    use basunanda_core::split::Axis;
 
     let mut windows = Windows(Vec::new());
     let owner = windows.create(None);

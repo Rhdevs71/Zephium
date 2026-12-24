@@ -7,9 +7,9 @@
 
 use std::num::NonZeroUsize;
 
+use basunanda_agentic::ContextNavigationTarget;
 use objc2::rc::Retained;
 use objc2_web_kit::WKBackForwardListItem;
-use zephium_agentic::ContextNavigationTarget;
 
 pub(super) const MAX_AGENT_HISTORY_ENTRIES: usize = 32;
 pub(super) const MAX_AGENT_HISTORY_ATTEMPTS: u16 = 128;

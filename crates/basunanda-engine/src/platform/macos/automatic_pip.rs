@@ -19,7 +19,7 @@ fn world(mtm: MainThreadMarker) -> Retained<WKContentWorld> {
             // retained NSString.
             .get_or_init(|| unsafe {
                 WKContentWorld::worldWithName(
-                    &NSString::from_str("zephium-automatic-video-pip"),
+                    &NSString::from_str("basunanda-automatic-video-pip"),
                     mtm,
                 )
             })

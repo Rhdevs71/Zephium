@@ -28,12 +28,12 @@ use objc2_core_graphics::{CGDataConsumer, CGDataConsumerCallbacks, CGImage};
 use objc2_foundation::{MainThreadMarker, NSNumber};
 use objc2_web_kit::WKSnapshotConfiguration;
 
-use wry::WebViewExtMacOS as _;
-use zephium_agentic::{
+use basunanda_agentic::{
     SemanticCaptureInstant, SemanticScreenshotBudget, SemanticScreenshotNativeCapture,
     SemanticScreenshotNativeFailure, SemanticScreenshotNativeRequest,
     SemanticScreenshotPaintEvidence,
 };
+use wry::WebViewExtMacOS as _;
 
 const PNG_TYPE_IDENTIFIER: &str = "public.png";
 const MIN_ENCODER_GROWTH: usize = 64 * 1024;
@@ -441,7 +441,7 @@ pub(crate) fn capture_record_frame_native(
         completion(image.map(
             |(width, height, png)| crate::platform::record_media::RecordFrame {
                 png,
-                geometry: zephium_agentic::WorkBrowserCropGeometry {
+                geometry: basunanda_agentic::WorkBrowserCropGeometry {
                     captured: [width, height],
                     viewport: [crop.proof.viewport().0, crop.proof.viewport().1],
                     css_rect: crop.rect,

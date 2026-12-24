@@ -36,23 +36,7 @@ use std::sync::{
 };
 use std::time::{Duration, Instant};
 
-use objc2::{
-    rc::{Retained, Weak},
-    runtime::AnyObject,
-    MainThreadOnly as _,
-};
-use objc2_app_kit::{
-    NSApplication, NSApplicationActivationPolicy, NSBackingStoreType, NSView, NSWindow,
-    NSWindowStyleMask,
-};
-use objc2_foundation::{
-    MainThreadMarker, NSDate, NSError, NSPoint, NSRect, NSRunLoop, NSSize, NSString,
-};
-use objc2_web_kit::{WKBackForwardListItem, WKWebView, WKWebsiteDataStore};
-use raw_window_handle::{
-    AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
-};
-use zephium_agentic::{
+use basunanda_agentic::{
     encode_semantic_runtime_invocation, AgentAccountAttestationId, AgentAccountScope,
     AgentContextAccountBinding, AgentEffectScope, AgentPlanLeaseBinding, AgentPlanLeaseId,
     AgentPlanNodeAuthority, AgentPlanNodeId, AgentPlanNodeScope, AgentPolicyInstant,
@@ -72,7 +56,23 @@ use zephium_agentic::{
     SemanticSettleInstant, SemanticSnapshot, SemanticSnapshotGeneration, SemanticState,
     SemanticValueSummary,
 };
-use zephium_core::ids::ProfileId;
+use basunanda_core::ids::ProfileId;
+use objc2::{
+    rc::{Retained, Weak},
+    runtime::AnyObject,
+    MainThreadOnly as _,
+};
+use objc2_app_kit::{
+    NSApplication, NSApplicationActivationPolicy, NSBackingStoreType, NSView, NSWindow,
+    NSWindowStyleMask,
+};
+use objc2_foundation::{
+    MainThreadMarker, NSDate, NSError, NSPoint, NSRect, NSRunLoop, NSSize, NSString,
+};
+use objc2_web_kit::{WKBackForwardListItem, WKWebView, WKWebsiteDataStore};
+use raw_window_handle::{
+    AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
+};
 
 use super::{
     AgentNavigationCommit, AgentNavigationTerminal, AgentOwnedView, AgentOwnedViewCallbacks,
@@ -88,8 +88,9 @@ const MUTATION_APPLY_SETTLE: Duration = Duration::from_millis(250);
 const TEARDOWN_TIMEOUT: Duration = Duration::from_secs(2);
 const RUN_LOOP_SLICE: Duration = Duration::from_millis(5);
 const MAX_DOCUMENT_LOADING_RETRIES: u16 = 512;
-const PAGE_WORLD_FILL_RELAY_PROBE_ENV: &str = "ZEPHIUM_PAGE_WORLD_FILL_RELAY_PROBE";
-const PAGE_WORLD_FILL_RELAY_HOSTILE_PROBE_ENV: &str = "ZEPHIUM_PAGE_WORLD_FILL_RELAY_HOSTILE_PROBE";
+const PAGE_WORLD_FILL_RELAY_PROBE_ENV: &str = "BASUNANDA_PAGE_WORLD_FILL_RELAY_PROBE";
+const PAGE_WORLD_FILL_RELAY_HOSTILE_PROBE_ENV: &str =
+    "BASUNANDA_PAGE_WORLD_FILL_RELAY_HOSTILE_PROBE";
 const MODEL_PROBE_POLICY_NOW_MILLIS: u64 = 10_000;
 const MODEL_PROBE_POLICY_EXPIRES_MILLIS: u64 = MODEL_PROBE_POLICY_NOW_MILLIS + 10 * 60 * 1_000;
 const MODEL_PROBE_MODEL_TOKEN_BUDGET: u64 = 300_000;
@@ -109,7 +110,7 @@ struct PendingPrimaryClick {
 struct PendingModelAction {
     settlement: SemanticActionNativeSettlement,
     admitted_at: Instant,
-    wait: zephium_agentic::SemanticWaitCondition,
+    wait: basunanda_agentic::SemanticWaitCondition,
     settle_millis: u32,
 }
 
@@ -280,38 +281,38 @@ struct CapturedSnapshot {
 }
 
 type ModelInitialCallback<'a> = dyn FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>
     + 'a;
 type ModelContinuationCallback<'a> = dyn FnMut(
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticActionNativeSettlement,
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticSettleInstant,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticActionNativeSettlement,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticSettleInstant,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>
     + 'a;
 type ModelFinishCallback<'a> = dyn FnMut(
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticActionNativeSettlement,
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticSettleInstant,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticActionNativeSettlement,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticSettleInstant,
     ) -> Result<(), ()>
     + 'a;
 
 type WorkflowInitialCallback<'a> = dyn FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-        zephium_agentic::ContextAutomationState,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>
+        basunanda_agentic::ContextAutomationState,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>
     + 'a;
 type WorkflowNextCallback<'a> = dyn FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         SemanticActionNativeSettlement,
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         SemanticSettleInstant,
-        zephium_agentic::ContextAutomationState,
-    ) -> Result<Option<zephium_agentic::SemanticActionNativeRequest>, ()>
+        basunanda_agentic::ContextAutomationState,
+    ) -> Result<Option<basunanda_agentic::SemanticActionNativeRequest>, ()>
     + 'a;
 
 /// Closed page and action sequence for a two-turn model qualification run.
@@ -511,9 +512,9 @@ pub(crate) fn run_rendering_presented() -> rendering_presented::PresentedOutcome
 
 pub(crate) fn run_model_click(
     mut prepare: impl FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
 ) -> Result<MacosAgenticSemanticModelClickTerminal, &'static str> {
     let pending = objc2::rc::autoreleasepool(|_| begin(ProbeMode::ModelClick(&mut prepare)))?;
     finish(pending)?.ok_or("missing_model_terminal")
@@ -521,9 +522,9 @@ pub(crate) fn run_model_click(
 
 pub(crate) fn run_model_public_fill(
     mut prepare: impl FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
 ) -> Result<MacosAgenticSemanticModelActionTerminal, &'static str> {
     let pending = objc2::rc::autoreleasepool(|_| begin(ProbeMode::ModelPublicFill(&mut prepare)))?;
     finish(pending)?.ok_or("missing_model_terminal")
@@ -532,21 +533,21 @@ pub(crate) fn run_model_public_fill(
 pub(crate) fn run_model_two_action(
     scenario: MacosAgenticSemanticTwoActionScenario,
     mut prepare_initial: impl FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
     mut prepare_continuation: impl FnMut(
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticActionNativeSettlement,
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticSettleInstant,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticActionNativeSettlement,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticSettleInstant,
     )
-        -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+        -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
     mut verify_final: impl FnMut(
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticActionNativeSettlement,
-        &zephium_agentic::SemanticObservation,
-        zephium_agentic::SemanticSettleInstant,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticActionNativeSettlement,
+        &basunanda_agentic::SemanticObservation,
+        basunanda_agentic::SemanticSettleInstant,
     ) -> Result<(), ()>,
 ) -> Result<(), &'static str> {
     let pending = objc2::rc::autoreleasepool(|_| {
@@ -565,17 +566,17 @@ pub(crate) fn run_model_two_action(
 
 pub(crate) fn run_model_workflow(
     mut initial: impl FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         MacosAgenticSemanticProbeAuthority,
-        zephium_agentic::ContextAutomationState,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, ()>,
+        basunanda_agentic::ContextAutomationState,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, ()>,
     mut next: impl FnMut(
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         SemanticActionNativeSettlement,
-        &zephium_agentic::SemanticObservation,
+        &basunanda_agentic::SemanticObservation,
         SemanticSettleInstant,
-        zephium_agentic::ContextAutomationState,
-    ) -> Result<Option<zephium_agentic::SemanticActionNativeRequest>, ()>,
+        basunanda_agentic::ContextAutomationState,
+    ) -> Result<Option<basunanda_agentic::SemanticActionNativeRequest>, ()>,
 ) -> Result<(), &'static str> {
     let pending = objc2::rc::autoreleasepool(|_| {
         begin(ProbeMode::ModelWorkflow {
@@ -1042,8 +1043,8 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
             for _ in 0..8 {
                 if !matches!(
                     request.kind(),
-                    zephium_agentic::SemanticActionKind::Fill
-                        | zephium_agentic::SemanticActionKind::Select
+                    basunanda_agentic::SemanticActionKind::Fill
+                        | basunanda_agentic::SemanticActionKind::Select
                 ) {
                     return Err("workflow_action_kind");
                 }
@@ -1110,7 +1111,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
                 PendingInitialClick::Model(Box::new(execute_model_action(
                     &view,
                     request,
-                    Some(zephium_agentic::SemanticActionKind::Click),
+                    Some(basunanda_agentic::SemanticActionKind::Click),
                     &runtime,
                 )?))
             }
@@ -1121,7 +1122,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
                 PendingInitialClick::Model(Box::new(execute_model_action(
                     &view,
                     request,
-                    Some(zephium_agentic::SemanticActionKind::Fill),
+                    Some(basunanda_agentic::SemanticActionKind::Fill),
                     &runtime,
                 )?))
             }
@@ -1135,10 +1136,10 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
                     .map_err(|()| "model_action_prepare")?;
                 let expected_kind = match scenario {
                     MacosAgenticSemanticTwoActionScenario::FixedClickFill => {
-                        zephium_agentic::SemanticActionKind::Click
+                        basunanda_agentic::SemanticActionKind::Click
                     }
                     MacosAgenticSemanticTwoActionScenario::PublicFillSelect => {
-                        zephium_agentic::SemanticActionKind::Fill
+                        basunanda_agentic::SemanticActionKind::Fill
                     }
                 };
                 PendingInitialClick::Model(Box::new(execute_model_action(
@@ -1205,10 +1206,10 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
                         .map_err(|()| "model_continuation_prepare")?;
                         let expected_kind = match scenario {
                             MacosAgenticSemanticTwoActionScenario::FixedClickFill => {
-                                zephium_agentic::SemanticActionKind::Fill
+                                basunanda_agentic::SemanticActionKind::Fill
                             }
                             MacosAgenticSemanticTwoActionScenario::PublicFillSelect => {
-                                zephium_agentic::SemanticActionKind::Select
+                                basunanda_agentic::SemanticActionKind::Select
                             }
                         };
                         let pending =
@@ -1251,7 +1252,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
         for (name, value, role, batch, attempt, completed) in [
             (
                 "Semantic fill text",
-                "Zephium fixed text",
+                "Basunanda fixed text",
                 SemanticRole::Textbox,
                 2,
                 2,
@@ -1259,7 +1260,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
             ),
             (
                 "Semantic fill search",
-                "Zephium fixed search",
+                "Basunanda fixed search",
                 SemanticRole::Searchbox,
                 3,
                 3,
@@ -1267,7 +1268,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
             ),
             (
                 "Semantic fill textarea",
-                "  Zephium  fixed textarea\nline two  ",
+                "  Basunanda  fixed textarea\nline two  ",
                 SemanticRole::Textbox,
                 4,
                 4,
@@ -1300,7 +1301,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
                 &observation,
                 &runtime,
                 "Semantic hostile fill",
-                "Zephium hostile attempt",
+                "Basunanda hostile attempt",
                 5,
                 5,
             )?;
@@ -1323,7 +1324,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
                 &observation,
                 &runtime,
                 "Semantic hostile recovery",
-                "Zephium hostile recovery",
+                "Basunanda hostile recovery",
                 6,
                 6,
             )?;
@@ -1341,7 +1342,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
             verify_primary_fill(
                 &after_recovery.snapshot,
                 "Semantic hostile recovery",
-                "Zephium hostile recovery",
+                "Basunanda hostile recovery",
                 SemanticRole::Textbox,
                 4,
             )?;
@@ -1354,7 +1355,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
                 &observation,
                 &runtime,
                 "Semantic hostile credential fill",
-                "Zephium credential blocked",
+                "Basunanda credential blocked",
                 7,
                 7,
             )?;
@@ -1377,7 +1378,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
                 &observation,
                 &runtime,
                 "Semantic hostile credential fill",
-                "Zephium credential recovery",
+                "Basunanda credential recovery",
                 8,
                 8,
             )?;
@@ -1407,7 +1408,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
             &editable_observation,
             &runtime,
             "Semantic fill editable",
-            "  Zephium fixed editable\nline two  ",
+            "  Basunanda fixed editable\nline two  ",
             10,
             10,
         )?;
@@ -1444,7 +1445,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
         verify_primary_fill(
             &after_editable.snapshot,
             "Semantic fill editable",
-            "  Zephium fixed editable\nline two  ",
+            "  Basunanda fixed editable\nline two  ",
             SemanticRole::Textbox,
             if hostile_relay_probe { 5 } else { 4 },
         )?;
@@ -1492,7 +1493,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
                 }
             } else {
                 if pending.settlement.qualification_failure()
-                    != Some(zephium_agentic::SemanticActionNativeFailure::AppliedUnverified)
+                    != Some(basunanda_agentic::SemanticActionNativeFailure::AppliedUnverified)
                 {
                     return Err("nested_editor_refusal_not_indeterminate");
                 }
@@ -1683,7 +1684,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
             &rotated_observation,
             &runtime,
             "Semantic fill text",
-            "Zephium fixed text",
+            "Basunanda fixed text",
             5,
             5,
         )?;
@@ -1701,7 +1702,7 @@ fn begin(mut mode: ProbeMode<'_>) -> Result<PendingTeardown, &'static str> {
         verify_primary_fill(
             &rotated_after.snapshot,
             "Semantic fill text",
-            "Zephium fixed text",
+            "Basunanda fixed text",
             SemanticRole::Textbox,
             1,
         )?;
@@ -1830,7 +1831,7 @@ fn navigate(
     operation_id: u64,
     url: &str,
     runtime: &ProbeRuntime<'_, '_>,
-) -> Result<zephium_agentic::ContextJoin, &'static str> {
+) -> Result<basunanda_agentic::ContextJoin, &'static str> {
     navigate_with_receipt(view, registry, id, operation_id, url, runtime)
         .map(|(context, _)| context)
 }
@@ -1844,8 +1845,8 @@ fn navigate_with_receipt(
     runtime: &ProbeRuntime<'_, '_>,
 ) -> Result<
     (
-        zephium_agentic::ContextJoin,
-        zephium_agentic::ContextOperationJoin,
+        basunanda_agentic::ContextJoin,
+        basunanda_agentic::ContextOperationJoin,
     ),
     &'static str,
 > {
@@ -1954,7 +1955,7 @@ fn history_back_with_receipt(
     expected_url: &str,
     item: &WKBackForwardListItem,
     runtime: &ProbeRuntime<'_, '_>,
-) -> Result<zephium_agentic::ContextJoin, &'static str> {
+) -> Result<basunanda_agentic::ContextJoin, &'static str> {
     if runtime.failed() || runtime.callbacks.navigation.borrow().is_some() {
         return Err("history_probe_navigation_state");
     }
@@ -2099,7 +2100,7 @@ fn install_history_lifecycle_witness(
 ) -> Result<(), &'static str> {
     let result = evaluate_history_probe(
         page,
-        "(()=>{const s={pageshow:0,persisted:false};Object.defineProperty(globalThis,'__zephiumHistoryWitness',{value:s,configurable:false});addEventListener('pageshow',e=>{s.pageshow+=1;s.persisted=Boolean(e.persisted);},{capture:true});return 'armed';})()",
+        "(()=>{const s={pageshow:0,persisted:false};Object.defineProperty(globalThis,'__basunandaHistoryWitness',{value:s,configurable:false});addEventListener('pageshow',e=>{s.pageshow+=1;s.persisted=Boolean(e.persisted);},{capture:true});return 'armed';})()",
         runtime,
     )?;
     (result == "armed")
@@ -2113,7 +2114,7 @@ fn read_history_lifecycle_witness(
 ) -> Result<[bool; 3], &'static str> {
     let encoded = evaluate_history_probe(
         page,
-        "(()=>{const s=globalThis.__zephiumHistoryWitness;return JSON.stringify({resident:Boolean(s),pageshow:s?.pageshow||0,persisted:Boolean(s?.persisted)});})()",
+        "(()=>{const s=globalThis.__basunandaHistoryWitness;return JSON.stringify({resident:Boolean(s),pageshow:s?.pageshow||0,persisted:Boolean(s?.persisted)});})()",
         runtime,
     )?;
     let value: serde_json::Value =
@@ -2131,7 +2132,7 @@ fn read_history_lifecycle_witness(
 
 fn assemble_observation(
     capture: CapturedSnapshot,
-) -> Result<zephium_agentic::SemanticObservation, &'static str> {
+) -> Result<basunanda_agentic::SemanticObservation, &'static str> {
     let boundaries = capture
         .snapshot
         .nodes()
@@ -2154,13 +2155,13 @@ fn assemble_observation(
 }
 
 fn model_probe_authority(
-    observation: &zephium_agentic::SemanticObservation,
+    observation: &basunanda_agentic::SemanticObservation,
 ) -> Result<MacosAgenticSemanticProbeAuthority, &'static str> {
     model_probe_authority_with_budget(observation, 3)
 }
 
 fn model_probe_authority_with_budget(
-    observation: &zephium_agentic::SemanticObservation,
+    observation: &basunanda_agentic::SemanticObservation,
     operations: u32,
 ) -> Result<MacosAgenticSemanticProbeAuthority, &'static str> {
     let snapshot = observation
@@ -2244,7 +2245,7 @@ fn model_probe_authority_with_budget(
 
 fn execute_primary_click(
     view: &AgentOwnedView,
-    observation: &zephium_agentic::SemanticObservation,
+    observation: &basunanda_agentic::SemanticObservation,
     runtime: &ProbeRuntime<'_, '_>,
 ) -> Result<PendingPrimaryClick, &'static str> {
     let target = observation
@@ -2298,8 +2299,8 @@ fn execute_primary_click(
 
 fn execute_model_action(
     view: &AgentOwnedView,
-    request: zephium_agentic::SemanticActionNativeRequest,
-    expected_kind: Option<zephium_agentic::SemanticActionKind>,
+    request: basunanda_agentic::SemanticActionNativeRequest,
+    expected_kind: Option<basunanda_agentic::SemanticActionKind>,
     runtime: &ProbeRuntime<'_, '_>,
 ) -> Result<PendingModelAction, &'static str> {
     if expected_kind.is_some_and(|kind| request.kind() != kind) {
@@ -2344,11 +2345,11 @@ fn execute_model_action(
 }
 
 fn model_action_settle_delay(
-    wait: zephium_agentic::SemanticWaitCondition,
+    wait: basunanda_agentic::SemanticWaitCondition,
     settle_millis: u32,
 ) -> Result<Duration, &'static str> {
     let millis = match wait {
-        zephium_agentic::SemanticWaitCondition::MutationQuiet(quiet) => quiet.millis(),
+        basunanda_agentic::SemanticWaitCondition::MutationQuiet(quiet) => quiet.millis(),
         _ => {
             u32::try_from(ACTION_SECURITY_SETTLE.as_millis()).map_err(|_| "model_action_settle")?
         }
@@ -2361,7 +2362,7 @@ fn model_action_settle_delay(
 
 fn execute_primary_fill(
     view: &AgentOwnedView,
-    observation: &zephium_agentic::SemanticObservation,
+    observation: &basunanda_agentic::SemanticObservation,
     runtime: &ProbeRuntime<'_, '_>,
     target_name: &str,
     value: &str,
@@ -2472,38 +2473,38 @@ fn verify_primary_fill_execution(
     }
     if let Some(failure) = pending.settlement.qualification_failure() {
         return Err(match failure {
-            zephium_agentic::SemanticActionNativeFailure::StaleReference => {
+            basunanda_agentic::SemanticActionNativeFailure::StaleReference => {
                 "fill_native_stale_reference"
             }
-            zephium_agentic::SemanticActionNativeFailure::TargetChanged => {
+            basunanda_agentic::SemanticActionNativeFailure::TargetChanged => {
                 "fill_native_target_changed"
             }
-            zephium_agentic::SemanticActionNativeFailure::TargetDisabled => {
+            basunanda_agentic::SemanticActionNativeFailure::TargetDisabled => {
                 "fill_native_target_disabled"
             }
-            zephium_agentic::SemanticActionNativeFailure::CredentialBoundary => {
+            basunanda_agentic::SemanticActionNativeFailure::CredentialBoundary => {
                 "fill_native_credential_boundary"
             }
-            zephium_agentic::SemanticActionNativeFailure::TargetOccluded => {
+            basunanda_agentic::SemanticActionNativeFailure::TargetOccluded => {
                 "fill_native_target_occluded"
             }
-            zephium_agentic::SemanticActionNativeFailure::UnsupportedInteraction => {
+            basunanda_agentic::SemanticActionNativeFailure::UnsupportedInteraction => {
                 "fill_native_unsupported"
             }
-            zephium_agentic::SemanticActionNativeFailure::NeedsHuman => "fill_native_needs_human",
-            zephium_agentic::SemanticActionNativeFailure::AppliedUnverified => {
+            basunanda_agentic::SemanticActionNativeFailure::NeedsHuman => "fill_native_needs_human",
+            basunanda_agentic::SemanticActionNativeFailure::AppliedUnverified => {
                 "fill_native_applied_unverified"
             }
-            zephium_agentic::SemanticActionNativeFailure::RendererLost => {
+            basunanda_agentic::SemanticActionNativeFailure::RendererLost => {
                 "fill_native_renderer_lost"
             }
-            zephium_agentic::SemanticActionNativeFailure::TimedOut => "fill_native_timed_out",
-            zephium_agentic::SemanticActionNativeFailure::Cancelled => "fill_native_cancelled",
-            zephium_agentic::SemanticActionNativeFailure::ResourceExhausted => {
+            basunanda_agentic::SemanticActionNativeFailure::TimedOut => "fill_native_timed_out",
+            basunanda_agentic::SemanticActionNativeFailure::Cancelled => "fill_native_cancelled",
+            basunanda_agentic::SemanticActionNativeFailure::ResourceExhausted => {
                 "fill_native_resource_exhausted"
             }
-            zephium_agentic::SemanticActionNativeFailure::Transport => "fill_native_transport",
-            zephium_agentic::SemanticActionNativeFailure::Shutdown => "fill_native_shutdown",
+            basunanda_agentic::SemanticActionNativeFailure::Transport => "fill_native_transport",
+            basunanda_agentic::SemanticActionNativeFailure::Shutdown => "fill_native_shutdown",
         });
     }
     let elapsed = u64::try_from(pending.admitted_at.elapsed().as_millis())
@@ -2545,7 +2546,7 @@ fn verify_hostile_fill_refusal(
         return Err("hostile_fill_incomplete_snapshot");
     }
     if pending.settlement.qualification_failure()
-        != Some(zephium_agentic::SemanticActionNativeFailure::AppliedUnverified)
+        != Some(basunanda_agentic::SemanticActionNativeFailure::AppliedUnverified)
     {
         return Err("hostile_fill_not_indeterminate");
     }
@@ -2596,7 +2597,7 @@ fn verify_hostile_credential_refusal(
         return Err("hostile_credential_incomplete_snapshot");
     }
     if pending.settlement.qualification_failure()
-        != Some(zephium_agentic::SemanticActionNativeFailure::AppliedUnverified)
+        != Some(basunanda_agentic::SemanticActionNativeFailure::AppliedUnverified)
     {
         return Err("hostile_credential_not_indeterminate");
     }
@@ -2635,7 +2636,7 @@ fn verify_hostile_credential_recovery(snapshot: &SemanticSnapshot) -> Result<(),
     if !snapshot_value_is(
         snapshot,
         "Semantic hostile credential fill",
-        "Zephium credential recovery",
+        "Basunanda credential recovery",
     ) || !snapshot_contains(
         snapshot,
         "Semantic hostile credential recovered input untrusted value exact credential-marker clear target-marker clear",
@@ -2709,7 +2710,7 @@ fn wait_for_action_security_settle(
 
 fn capture_snapshot(
     view: &AgentOwnedView,
-    context: zephium_agentic::ContextJoin,
+    context: basunanda_agentic::ContextJoin,
     url: &str,
     first_generation: SemanticSnapshotGeneration,
     next_invocation: &mut u64,
@@ -2887,7 +2888,7 @@ fn verify_first_snapshot(snapshot: &SemanticSnapshot) -> Result<(), &'static str
     if snapshot.completeness() != SemanticCompleteness::Complete {
         return Err("first_incomplete");
     }
-    use zephium_agentic::SemanticFillSupport;
+    use basunanda_agentic::SemanticFillSupport;
     for (label, support) in [
         ("Semantic fill editable", SemanticFillSupport::Supported),
         (
@@ -3310,9 +3311,9 @@ fn new_window(mtm: MainThreadMarker) -> Result<Retained<NSWindow>, &'static str>
 /// the same main-thread dispatch used by the application composition root.
 pub(crate) fn run_work_actor(
     profile: ProfileId,
-    sink: impl Fn(zephium_agentic::ContextNativeEvent) + Send + Sync + 'static,
+    sink: impl Fn(basunanda_agentic::ContextNativeEvent) + Send + Sync + 'static,
     start: impl FnOnce(
-        Arc<dyn zephium_agentic::AgentBrowserPort>,
+        Arc<dyn basunanda_agentic::AgentBrowserPort>,
     ) -> Result<crate::MacosAgentWorkProbePoll, &'static str>,
 ) -> Result<(), &'static str> {
     run_work_host(
@@ -3334,7 +3335,7 @@ pub(crate) fn run_work_actor(
 pub(crate) fn run_construction_host(
     profile: ProfileId,
     start: impl FnOnce(
-        Arc<dyn zephium_agentic::AgentBrowserPort>,
+        Arc<dyn basunanda_agentic::AgentBrowserPort>,
     ) -> Result<crate::MacosAgentWorkProbePoll, &'static str>,
 ) -> Result<(), &'static str> {
     run_construction_host_with_input(profile, crate::MacosWorkProbeInput::LifecycleOnly, start)
@@ -3345,7 +3346,7 @@ pub(crate) fn run_construction_host_with_input(
     profile: ProfileId,
     input: crate::MacosWorkProbeInput,
     start: impl FnOnce(
-        Arc<dyn zephium_agentic::AgentBrowserPort>,
+        Arc<dyn basunanda_agentic::AgentBrowserPort>,
     ) -> Result<crate::MacosAgentWorkProbePoll, &'static str>,
 ) -> Result<(), &'static str> {
     run_work_host(
@@ -3426,10 +3427,10 @@ fn work_probe_teardown_keeps_exactly_one_success_owner_and_failure_cleanup() {
 
 /// Probe only: a hidden host's profile gets these content rules instead of
 /// none, to compare a page with and without the release lists.
-static PROBE_CONTENT_RULES: std::sync::OnceLock<Arc<zephium_core::blocker::ContentRules>> =
+static PROBE_CONTENT_RULES: std::sync::OnceLock<Arc<basunanda_core::blocker::ContentRules>> =
     std::sync::OnceLock::new();
 
-pub(crate) fn use_probe_content_rules(rules: Arc<zephium_core::blocker::ContentRules>) -> bool {
+pub(crate) fn use_probe_content_rules(rules: Arc<basunanda_core::blocker::ContentRules>) -> bool {
     PROBE_CONTENT_RULES.set(rules).is_ok()
 }
 
@@ -3443,7 +3444,7 @@ fn run_work_host(
         Arc<crate::WebviewEngine>,
     ) -> Result<crate::MacosAgentWorkProbePoll, &'static str>,
 ) -> Result<(), &'static str> {
-    use zephium_core::ports::engine::Engine as _;
+    use basunanda_core::ports::engine::Engine as _;
     if timeout.is_zero() || timeout > Duration::from_secs(3600) {
         return Err("actor_host_timeout");
     }
@@ -3480,7 +3481,7 @@ fn run_work_host(
         };
         // SAFETY: the retained host is explicitly closed exactly once below.
         unsafe { window.setReleasedWhenClosed(false) };
-        window.setTitle(&NSString::from_str("Zephium Work qualification"));
+        window.setTitle(&NSString::from_str("Basunanda Work qualification"));
         app.activate();
         #[allow(deprecated)]
         app.activateIgnoringOtherApps(true);
@@ -3509,16 +3510,16 @@ fn run_work_host(
     let fatal_sink = fatal.clone();
     let policy = Arc::new(std::sync::atomic::AtomicU8::new(0));
     let policy_sink = policy.clone();
-    let generation =
-        zephium_core::blocker::ContentPolicyGeneration::new(1).ok_or("actor_policy_generation")?;
+    let generation = basunanda_core::blocker::ContentPolicyGeneration::new(1)
+        .ok_or("actor_policy_generation")?;
     let engine = Arc::new(
         crate::install(
             parent,
             dispatch,
             data.path().to_owned(),
-            zephium_core::runtime_security::RuntimeSecurityAdvisories::new(),
+            basunanda_core::runtime_security::RuntimeSecurityAdvisories::new(),
             crate::InitialUserContent::new(
-                zephium_core::ports::engine::UserContentGeneration::new(1)
+                basunanda_core::ports::engine::UserContentGeneration::new(1)
                     .ok_or("actor_generation")?,
                 Default::default(),
             ),
@@ -3533,7 +3534,7 @@ fn run_work_host(
                         policy_sink.store(
                             if matches!(
                                 settlement,
-                                zephium_core::ports::engine::ContentRuleSettlement::Applied { .. }
+                                basunanda_core::ports::engine::ContentRuleSettlement::Applied { .. }
                             ) {
                                 1
                             } else {
@@ -3566,11 +3567,11 @@ fn run_work_host(
                 profile,
                 generation,
                 probe_rules.unwrap_or_else(|| {
-                    zephium_core::blocker::ContentRules::allow_all(
-                        zephium_core::blocker::ContentRuleDigest::from_bytes([0; 32]),
+                    basunanda_core::blocker::ContentRules::allow_all(
+                        basunanda_core::blocker::ContentRuleDigest::from_bytes([0; 32]),
                     )
                 }),
-            ) != zephium_core::ports::engine::NativeDispatch::Scheduled
+            ) != basunanda_core::ports::engine::NativeDispatch::Scheduled
             {
                 return Err("actor_profile_policy_dispatch");
             }

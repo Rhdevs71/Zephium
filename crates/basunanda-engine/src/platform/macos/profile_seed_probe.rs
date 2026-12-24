@@ -3,13 +3,13 @@
 //! real profile does. Pages load off screen; nothing is read from them.
 use std::cell::RefCell;
 
+use basunanda_core::ids::ProfileId;
 use objc2::rc::Retained;
 use objc2::MainThreadOnly;
 use objc2_foundation::{
     MainThreadMarker, NSPoint, NSRect, NSSize, NSString, NSURLRequest, NSURL, NSUUID,
 };
 use objc2_web_kit::{WKWebView, WKWebViewConfiguration, WKWebsiteDataStore};
-use zephium_core::ids::ProfileId;
 
 thread_local! {
     static VISITS: RefCell<Vec<Retained<WKWebView>>> = const { RefCell::new(Vec::new()) };
@@ -37,7 +37,7 @@ pub(crate) fn start(profile: ProfileId, urls: Vec<String>) -> usize {
         let view = unsafe {
             let configuration = WKWebViewConfiguration::new(mtm);
             configuration.setApplicationNameForUserAgent(Some(&NSString::from_str(
-                zephium_webext_macos::application_name(),
+                basunanda_webext_macos::application_name(),
             )));
             configuration.setWebsiteDataStore(&store);
             let frame = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(1280.0, 900.0));

@@ -8,12 +8,12 @@
 use std::cell::{OnceCell, RefCell};
 use std::collections::HashSet;
 
+use basunanda_core::ids::ProfileId;
 use objc2::rc::{Retained, Weak};
 use objc2::runtime::{AnyClass, AnyObject};
 use objc2::{msg_send, sel, ClassType, MainThreadOnly};
 use objc2_foundation::{MainThreadMarker, NSString};
 use objc2_web_kit::{WKContentWorld, WKUserScript, WKUserScriptInjectionTime, WKWebView};
-use zephium_core::ids::ProfileId;
 
 thread_local! {
     /// Profiles where a password manager turned the browser's own filling off.
@@ -82,7 +82,7 @@ pub(crate) fn set_filling(profile: ProfileId, enabled: bool) {
 }
 
 fn state_script(enabled: bool) -> String {
-    format!("globalThis.__zephiumFillingOff = {};", !enabled)
+    format!("globalThis.__basunandaFillingOff = {};", !enabled)
 }
 
 fn add_script(page: &WKWebView, world: &WKContentWorld, source: &str) {

@@ -43,7 +43,7 @@ pub(super) fn region(
 pub(super) fn region_geometry(
     physical: (u32, u32),
     crop: crate::platform::record_media::Crop,
-) -> Option<zephium_agentic::WorkBrowserCropGeometry> {
+) -> Option<basunanda_agentic::WorkBrowserCropGeometry> {
     let (vw, vh) = crop.proof.viewport();
     let [x, y, w, h] = crop.rect;
     if !input_dimensions(physical.0, physical.1)
@@ -76,7 +76,7 @@ pub(super) fn region_geometry(
     {
         return None;
     }
-    Some(zephium_agentic::WorkBrowserCropGeometry {
+    Some(basunanda_agentic::WorkBrowserCropGeometry {
         captured: [physical.0, physical.1],
         viewport: [vw, vh],
         css_rect: crop.rect,

@@ -42,10 +42,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use wry::WebViewExtWindows;
 
-use zephium_core::geometry::Rect;
-use zephium_core::ids::ItemId;
-use zephium_core::ports::engine::{DropPreview, StageMotion};
-use zephium_core::split::{self, Pane};
+use basunanda_core::geometry::Rect;
+use basunanda_core::ids::ItemId;
+use basunanda_core::ports::engine::{DropPreview, StageMotion};
+use basunanda_core::split::{self, Pane};
 
 use crate::motion_curve::EMPHASIZED;
 use std::time::{Duration, Instant};
@@ -1154,7 +1154,7 @@ fn wide(s: &str) -> Vec<u16> {
 fn indicator_class() -> PCWSTR {
     static NAME: OnceLock<Vec<u16>> = OnceLock::new();
     let name = NAME.get_or_init(|| {
-        let name = wide("ZephiumIndicator");
+        let name = wide("BasunandaIndicator");
         let class = WNDCLASSW {
             lpfnWndProc: Some(plain_proc),
             lpszClassName: PCWSTR(name.as_ptr()),
@@ -1206,7 +1206,7 @@ const COVER_EXTENT: i32 = 0x4000;
 fn cover_class() -> PCWSTR {
     static NAME: OnceLock<Vec<u16>> = OnceLock::new();
     let name = NAME.get_or_init(|| {
-        let name = wide("ZephiumPaintCover");
+        let name = wide("BasunandaPaintCover");
         let class = WNDCLASSW {
             lpfnWndProc: Some(cover_proc),
             lpszClassName: PCWSTR(name.as_ptr()),

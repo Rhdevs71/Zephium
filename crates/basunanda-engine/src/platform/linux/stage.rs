@@ -15,9 +15,9 @@ use gtk::prelude::*;
 use gtk::{cairo, glib::Propagation};
 use wry::WebViewExtUnix;
 
-use zephium_core::geometry::Rect;
-use zephium_core::ids::ItemId;
-use zephium_core::split::{self, Pane};
+use basunanda_core::geometry::Rect;
+use basunanda_core::ids::ItemId;
+use basunanda_core::split::{self, Pane};
 
 use crate::pane_geometry::rounded_native_size;
 
@@ -216,7 +216,7 @@ impl Stage {
         attached
     }
 
-    pub fn set_drop_indicator(&self, preview: Option<zephium_core::ports::engine::DropPreview>) {
+    pub fn set_drop_indicator(&self, preview: Option<basunanda_core::ports::engine::DropPreview>) {
         match preview.map(|preview| preview.zone) {
             None => {
                 let popup = self
@@ -770,7 +770,7 @@ mod tests {
     fn stage_parks_pending_views_and_hidden_children_survive_ancestor_show_all() {
         gtk::init().expect("GTK display");
         let application = gtk::Application::new(
-            Some("dev.zephium.native-stage-test"),
+            Some("dev.basunanda.native-stage-test"),
             gtk::gio::ApplicationFlags::NON_UNIQUE,
         );
         application
@@ -818,7 +818,7 @@ mod tests {
         }
 
         let restored_split = Pane::Branch {
-            axis: zephium_core::split::Axis::Col,
+            axis: basunanda_core::split::Axis::Col,
             ratio: 0.5,
             a: Box::new(Pane::Leaf(id)),
             b: Box::new(Pane::Leaf(sibling_id)),

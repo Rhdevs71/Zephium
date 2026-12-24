@@ -22,6 +22,11 @@ use std::fmt;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+use basunanda_agentic::{
+    ContextCookieScope, ContextCookieTransferFailure, ContextCookieTransferOutcome,
+    ContextCookieTransferRequest, ContextCookieTransferStats, MAX_COOKIES_PER_TRANSFER,
+    MAX_COOKIE_BYTES, MAX_COOKIE_TRANSFER_BYTES,
+};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Cookie, ICoreWebView2CookieList, ICoreWebView2CookieManager,
     ICoreWebView2Environment, ICoreWebView2Profile2, ICoreWebView2_2,
@@ -31,11 +36,6 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 use webview2_com::{ClearBrowsingDataCompletedHandler, GetCookiesCompletedHandler};
 use windows_core::{Interface as _, HSTRING, PCWSTR, PWSTR};
 use wry::WebViewExtWindows as _;
-use zephium_agentic::{
-    ContextCookieScope, ContextCookieTransferFailure, ContextCookieTransferOutcome,
-    ContextCookieTransferRequest, ContextCookieTransferStats, MAX_COOKIES_PER_TRANSFER,
-    MAX_COOKIE_BYTES, MAX_COOKIE_TRANSFER_BYTES,
-};
 
 use crate::platform::agent_cookie_preflight::{
     map_cookie_transfer_deadline, AgentCookieApplication, AgentCookieFields, AgentCookiePreflight,

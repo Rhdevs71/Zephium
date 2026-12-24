@@ -14,19 +14,19 @@ use std::sync::Arc;
 use std::time::Instant;
 use wry::WebViewExtMacOS as _;
 
+use basunanda_agentic::{
+    ContextOwnedViewport, ContextProfileStorageClass, SemanticActionNativeFailure,
+    SemanticActionNativeRequest, SemanticActionNativeSettlement, SemanticRuntimeInvocation,
+    SemanticRuntimePortFailure, SemanticScreenshotNativeCapture, SemanticScreenshotNativeFailure,
+    SemanticScreenshotNativeRequest, SemanticSnapshot,
+};
+use basunanda_core::ids::ProfileId;
 use raw_window_handle::HasWindowHandle;
 use wry::dpi::{LogicalPosition, LogicalSize, Position, Size};
 use wry::{
     DownloadPolicy, PageClosePolicy, Rect, WebView, WebViewBuilder, WebViewBuilderExtDarwin as _,
     WebViewBuilderExtMacos as _,
 };
-use zephium_agentic::{
-    ContextOwnedViewport, ContextProfileStorageClass, SemanticActionNativeFailure,
-    SemanticActionNativeRequest, SemanticActionNativeSettlement, SemanticRuntimeInvocation,
-    SemanticRuntimePortFailure, SemanticScreenshotNativeCapture, SemanticScreenshotNativeFailure,
-    SemanticScreenshotNativeRequest, SemanticSnapshot,
-};
-use zephium_core::ids::ProfileId;
 
 use crate::platform::agent_navigation::AgentNavigationController;
 pub(crate) use crate::platform::agent_navigation::{
@@ -291,7 +291,7 @@ impl AgentOwnedView {
 
     pub(crate) fn enroll_current_work_history_get(
         &mut self,
-        target: zephium_agentic::ContextNavigationTarget,
+        target: basunanda_agentic::ContextNavigationTarget,
     ) -> Result<(), ()> {
         let runtime = super::agent_history::AgentDocumentRuntimeId::new(self.next_document_runtime)
             .ok_or(())?;
@@ -316,7 +316,7 @@ impl AgentOwnedView {
 
     pub(crate) fn begin_history_lease(
         &mut self,
-        target: zephium_agentic::ContextNavigationTarget,
+        target: basunanda_agentic::ContextNavigationTarget,
     ) -> Result<(), ()> {
         self.history.clear();
         self.semantic
@@ -337,7 +337,7 @@ impl AgentOwnedView {
     /// navigation can park its runtime like any navigated document's.
     pub(crate) fn enroll_handed_on_document(
         &mut self,
-        target: zephium_agentic::ContextNavigationTarget,
+        target: basunanda_agentic::ContextNavigationTarget,
     ) -> Result<(), ()> {
         if !self
             .semantic
@@ -380,14 +380,14 @@ impl AgentOwnedView {
     pub(crate) fn history_destination(
         &self,
         ticket: super::agent_history::AgentHistoryBackTicket,
-    ) -> Option<&zephium_agentic::ContextNavigationTarget> {
+    ) -> Option<&basunanda_agentic::ContextNavigationTarget> {
         self.history.destination_target(ticket)
     }
 
     pub(crate) fn reactivate_history_destination(
         &mut self,
         ticket: super::agent_history::AgentHistoryBackTicket,
-    ) -> Result<zephium_agentic::ContextNavigationTarget, ()> {
+    ) -> Result<basunanda_agentic::ContextNavigationTarget, ()> {
         let target = self.history.destination_target(ticket).cloned().ok_or(())?;
         self.semantic
             .as_mut()
@@ -470,7 +470,7 @@ impl AgentOwnedView {
         let privacy_runtime = semantic.clone();
         let privacy = Rc::new(move |reply| privacy_runtime.dispatch_privacy(reply));
         let dispatch = Rc::new(
-            move |plan: &zephium_agentic::SemanticRecordMediaPlan,
+            move |plan: &basunanda_agentic::SemanticRecordMediaPlan,
                   validate: bool,
                   fetch: crate::platform::record_media::MediaFetchAttempt,
                   completion: crate::platform::record_media::MediaCompletion| {
@@ -619,7 +619,7 @@ const fn map_semantic_runtime_failure(
 pub(crate) struct AgentOwnedViewCallbacks<Navigation, Location, RendererLost, Invariant, Panic> {
     #[cfg(feature = "native-agentic-work-lifetime-diagnostic")]
     failure_diagnostic: Option<Rc<dyn Fn(crate::WorkResourceFailureCause)>>,
-    redirect: Option<Rc<dyn Fn(zephium_agentic::ContextNavigationTarget)>>,
+    redirect: Option<Rc<dyn Fn(basunanda_agentic::ContextNavigationTarget)>>,
     unreachable: Option<Rc<dyn Fn()>>,
     credential_denied: Option<Rc<dyn Fn()>>,
     navigation: Navigation,
@@ -661,7 +661,7 @@ impl<Navigation, Location, RendererLost, Invariant, Panic>
     /// redirect. Without it, that refusal is an invariant failure.
     pub(crate) fn with_redirect(
         mut self,
-        redirect: impl Fn(zephium_agentic::ContextNavigationTarget) + 'static,
+        redirect: impl Fn(basunanda_agentic::ContextNavigationTarget) + 'static,
     ) -> Self {
         self.redirect = Some(Rc::new(redirect));
         self
@@ -792,7 +792,7 @@ where
     let redirect_callback_panicked = on_callback_panic.clone();
     // A refused redirect ends the document like any refused load, but its
     // owner reads it as a redirect, never as a broken invariant.
-    let on_redirect: Rc<dyn Fn(zephium_agentic::ContextNavigationTarget)> = match on_redirect {
+    let on_redirect: Rc<dyn Fn(basunanda_agentic::ContextNavigationTarget)> = match on_redirect {
         Some(redirect) => Rc::new(move |destination| {
             invoke_owned_unit_callback(
                 &|| redirect(destination.clone()),
@@ -1174,7 +1174,7 @@ pub(crate) fn attest_owned_agent_view(
         let scheduling = configuration.preferences().inactiveSchedulingPolicy();
         (configuration, extension_controller, scheduling)
     };
-    // Available since macOS 14.0, below Zephium's deployment floor. Ready
+    // Available since macOS 14.0, below Basunanda's deployment floor. Ready
     // owned pages must remain runnable without disabling background CPU limits.
     if scheduling != objc2_web_kit::WKInactiveSchedulingPolicy::Throttle {
         return Err(AgentOwnedViewConstructionError::Native);
@@ -1234,11 +1234,11 @@ mod tests {
     use std::sync::atomic::AtomicBool;
     use std::sync::Arc;
 
-    use zephium_agentic::{
+    use basunanda_agentic::{
         ContextCapabilities, ContextId, ContextIdentity, ContextOperationId, ContextRegistry,
         ContextRunId,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     #[cfg(not(feature = "agentic-browser-qa"))]
     #[test]
@@ -1272,16 +1272,16 @@ mod tests {
         assert!(close < branch.find("invoke_owned_unit_callback(").unwrap());
     }
 
-    fn navigation_operation() -> zephium_agentic::ContextOperationJoin {
+    fn navigation_operation() -> basunanda_agentic::ContextOperationJoin {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
             ProfileId::from(4),
-            zephium_agentic::ContextKind::Owned,
+            basunanda_agentic::ContextKind::Owned,
         );
         let capabilities = ContextCapabilities::try_new(
-            zephium_agentic::ContextKind::Owned,
-            &[zephium_agentic::ContextCapability::Navigate],
+            basunanda_agentic::ContextKind::Owned,
+            &[basunanda_agentic::ContextCapability::Navigate],
         )
         .expect("capabilities");
         let mut registry = ContextRegistry::new();
@@ -1296,7 +1296,7 @@ mod tests {
             .settle_construction(
                 identity.id(),
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("settle construction");
         registry
@@ -1307,16 +1307,16 @@ mod tests {
             .expect("navigation")
     }
 
-    fn recovery_operation() -> zephium_agentic::ContextOperationJoin {
+    fn recovery_operation() -> basunanda_agentic::ContextOperationJoin {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
             ProfileId::from(5),
-            zephium_agentic::ContextKind::Owned,
+            basunanda_agentic::ContextKind::Owned,
         );
         let capabilities = ContextCapabilities::try_new(
-            zephium_agentic::ContextKind::Owned,
-            &[zephium_agentic::ContextCapability::Recover],
+            basunanda_agentic::ContextKind::Owned,
+            &[basunanda_agentic::ContextCapability::Recover],
         )
         .expect("capabilities");
         let mut registry = ContextRegistry::new();
@@ -1331,7 +1331,7 @@ mod tests {
             .settle_construction(
                 identity.id(),
                 construction,
-                zephium_agentic::ContextSettlement::Applied,
+                basunanda_agentic::ContextSettlement::Applied,
             )
             .expect("settle construction");
         let prior = registry.join(identity.id()).expect("join");
@@ -1411,7 +1411,7 @@ mod tests {
     fn navigation_gate_is_exact_and_has_one_commit_or_failure_winner() {
         let gate = super::AgentNavigationController::default();
         let operation = navigation_operation();
-        let target = zephium_agentic::ContextNavigationTarget::parse("https://example.test/path")
+        let target = basunanda_agentic::ContextNavigationTarget::parse("https://example.test/path")
             .expect("target");
         let terminal = Arc::new(AtomicBool::new(false));
         gate.arm(operation, target.clone(), terminal).expect("arm");
@@ -1466,7 +1466,7 @@ mod tests {
     fn navigation_timeout_claim_prevents_a_late_native_commit() {
         let gate = super::AgentNavigationController::default();
         let operation = navigation_operation();
-        let target = zephium_agentic::ContextNavigationTarget::parse("https://example.test/late")
+        let target = basunanda_agentic::ContextNavigationTarget::parse("https://example.test/late")
             .expect("target");
         let terminal = Arc::new(AtomicBool::new(false));
         gate.arm(operation, target, terminal.clone()).expect("arm");
@@ -1495,7 +1495,7 @@ mod tests {
         let gate = super::AgentNavigationController::default();
         let operation = navigation_operation();
         let target =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/renderer-loss")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/renderer-loss")
                 .expect("target");
         let terminal = Arc::new(AtomicBool::new(false));
         gate.arm(operation, target, terminal.clone()).expect("arm");
@@ -1590,7 +1590,7 @@ mod tests {
         let gate = super::AgentNavigationController::default();
         let operation = recovery_operation();
         let target =
-            zephium_agentic::ContextNavigationTarget::parse("https://example.test/recover")
+            basunanda_agentic::ContextNavigationTarget::parse("https://example.test/recover")
                 .expect("target");
         assert_eq!(gate.claim_renderer_loss(), Ok(true));
         gate.arm_recovery(operation, Some(target), Arc::new(AtomicBool::new(false)))
@@ -1615,7 +1615,7 @@ mod tests {
             .expect("failure");
         assert_eq!(
             failed.into_outcome(),
-            Err(zephium_agentic::ContextPortFailure::NativeRefused)
+            Err(basunanda_agentic::ContextPortFailure::NativeRefused)
         );
         assert!(gate.settle_recovery(operation, false));
         assert!(gate.matches_for_audit(None, true));

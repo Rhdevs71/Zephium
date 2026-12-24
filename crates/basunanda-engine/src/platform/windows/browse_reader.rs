@@ -25,13 +25,13 @@ use std::rc::{Rc, Weak};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
+use basunanda_agentic::{ContextJoin, SemanticRuntimeFault, SemanticRuntimeResultError};
+use basunanda_core::ids::ItemId;
 use webview2_com::DevToolsProtocolEventReceivedEventHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2DevToolsProtocolEventReceiver,
 };
 use windows_core::{HSTRING, PWSTR};
-use zephium_agentic::{ContextJoin, SemanticRuntimeFault, SemanticRuntimeResultError};
-use zephium_core::ids::ItemId;
 
 use super::semantic_runtime::{call_cdp_async, NativeCdpFailure};
 use crate::page_reader::{PageActFailure, PageReadFailure, PageReadout};
@@ -91,7 +91,7 @@ enum Op {
         epoch: u64,
         read: u64,
         url: String,
-        proposal: Box<zephium_agentic::SemanticActionProposal>,
+        proposal: Box<basunanda_agentic::SemanticActionProposal>,
         done: ActDone,
     },
 }
@@ -123,9 +123,9 @@ impl Op {
 
 /// A step's runtime half once prepared against the page as it is.
 struct Prepared {
-    pending: zephium_agentic::PersonDirectedAction,
-    native: zephium_agentic::SemanticActionNativeRequest,
-    invocation: zephium_agentic::SemanticActionRuntimeInvocation,
+    pending: basunanda_agentic::PersonDirectedAction,
+    native: basunanda_agentic::SemanticActionNativeRequest,
+    invocation: basunanda_agentic::SemanticActionRuntimeInvocation,
     admitted_at: Instant,
     /// Return in a field: the document it leaves is the step taking.
     submits: bool,
@@ -134,7 +134,7 @@ struct Prepared {
 /// The operation being served, once its invocation is encoded.
 enum Serving {
     Read {
-        invocation: Box<zephium_agentic::SemanticRuntimeInvocation>,
+        invocation: Box<basunanda_agentic::SemanticRuntimeInvocation>,
         pending: Box<crate::page_reader::read::PendingRead>,
         done: ReadDone,
     },
@@ -144,9 +144,9 @@ enum Serving {
     },
     /// First the page as it is now, then the step itself.
     Act {
-        observe: Box<zephium_agentic::SemanticRuntimeInvocation>,
+        observe: Box<basunanda_agentic::SemanticRuntimeInvocation>,
         read: u64,
-        proposal: Option<Box<zephium_agentic::SemanticActionProposal>>,
+        proposal: Option<Box<basunanda_agentic::SemanticActionProposal>>,
         prepared: Option<Box<Prepared>>,
         done: ActDone,
     },
@@ -565,7 +565,7 @@ impl State {
                     })
                     .and_then(|(pending, native, submits)| {
                         let invocation =
-                            zephium_agentic::encode_semantic_action_runtime_invocation(&native)
+                            basunanda_agentic::encode_semantic_action_runtime_invocation(&native)
                                 .map_err(|_| PageActFailure::Failed)?;
                         Ok(Prepared {
                             pending,
@@ -611,7 +611,7 @@ impl State {
                         let elapsed =
                             u64::try_from(admitted_at.elapsed().as_millis()).unwrap_or(u64::MAX);
                         let completed =
-                            zephium_agentic::SemanticActionExecutionInstant::from_millis(
+                            basunanda_agentic::SemanticActionExecutionInstant::from_millis(
                                 native.requested_at().millis().saturating_add(elapsed),
                             );
                         native.complete(
@@ -626,7 +626,7 @@ impl State {
                     Err(_) => {
                         let deadline = native.deadline();
                         native.fail(
-                            zephium_agentic::SemanticActionNativeFailure::Transport,
+                            basunanda_agentic::SemanticActionNativeFailure::Transport,
                             deadline,
                         )
                     }
@@ -847,7 +847,7 @@ fn title(core: &ICoreWebView2) -> Option<String> {
     // the bounded helper frees exactly once.
     unsafe { core.DocumentTitle(&mut raw) }.ok()?;
     let title = super::take_pwstr_bounded(raw, 4 * 1_024, 16 * 1_024)?;
-    Some(zephium_core::item::sanitize_page_title(&title)).filter(|title| !title.is_empty())
+    Some(basunanda_core::item::sanitize_page_title(&title)).filter(|title| !title.is_empty())
 }
 
 /// One Browse view's reader. Lives with the view and is dropped before it.
@@ -979,7 +979,7 @@ impl BrowseReader {
         epoch: u64,
         read: u64,
         url: String,
-        proposal: zephium_agentic::SemanticActionProposal,
+        proposal: basunanda_agentic::SemanticActionProposal,
         done: ActDone,
     ) {
         let start = match self.state.try_borrow_mut() {

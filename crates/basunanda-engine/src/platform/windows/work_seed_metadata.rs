@@ -74,7 +74,10 @@ impl WorkSeedMetadata {
         }
         let directory = open_directory(&path, true)?;
         verify_private_acl(&directory, true)?;
-        let sentinel_path = path.join(format!("pin-{}", zephium_core::ids::ProfileId::generate()));
+        let sentinel_path = path.join(format!(
+            "pin-{}",
+            basunanda_core::ids::ProfileId::generate()
+        ));
         let sentinel = OpenOptions::new()
             .read(true)
             .write(true)
@@ -201,7 +204,7 @@ impl WorkSeedMetadata {
                 return Err(());
             }
         }
-        let suffix = zephium_core::ids::ProfileId::generate();
+        let suffix = basunanda_core::ids::ProfileId::generate();
         let temporary = self.path.join(format!("pending-{suffix}"));
         let file = OpenOptions::new()
             .read(true)
@@ -332,12 +335,12 @@ fn stamp_name(site_name: &str, origin: &str) -> Result<String, ()> {
     {
         return Err(());
     }
-    let parsed = zephium_agentic::ContextCookieOrigin::parse(origin).map_err(|_| ())?;
+    let parsed = basunanda_agentic::ContextCookieOrigin::parse(origin).map_err(|_| ())?;
     if parsed.as_url().origin().ascii_serialization() != origin {
         return Err(());
     }
     let mut digest = Sha256::new();
-    digest.update(b"ZephiumWorkSeedV1\0");
+    digest.update(b"BasunandaWorkSeedV1\0");
     digest.update(site_name.as_bytes());
     digest.update([0]);
     digest.update(origin.as_bytes());

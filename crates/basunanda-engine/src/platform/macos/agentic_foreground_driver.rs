@@ -6,6 +6,11 @@ use super::{
     agentic_semantic_probe::{sample_foreground_snapshot, RenderingDocumentState},
     ContentPolicyTimeout,
 };
+use basunanda_agentic::*;
+use basunanda_core::{
+    blocker::{ContentPolicyGeneration, ContentRuleDigest, ContentRules},
+    ports::engine::{ContentRuleSettlement, Engine, EngineEvent, NativeDispatch},
+};
 use objc2_app_kit::NSWindow;
 use objc2_foundation::MainThreadMarker;
 use std::{
@@ -16,11 +21,6 @@ use std::{
         Arc, Mutex,
     },
     time::{Duration, Instant},
-};
-use zephium_agentic::*;
-use zephium_core::{
-    blocker::{ContentPolicyGeneration, ContentRuleDigest, ContentRules},
-    ports::engine::{ContentRuleSettlement, Engine, EngineEvent, NativeDispatch},
 };
 
 const OFFSETS_MS: [u64; 8] = [0, 50, 100, 200, 400, 800, 1600, 3200];

@@ -1,9 +1,9 @@
 //! Synchronous COM doubles exercise the native adapter's write/cleanup boundary.
 
 use super::*;
+use basunanda_agentic::ContextCookieOrigin;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use windows_core::{Ref, BOOL, HRESULT};
-use zephium_agentic::ContextCookieOrigin;
 
 fn native_failure() -> windows_core::Error {
     windows_core::Error::from_hresult(HRESULT(0x80004005_u32 as i32))

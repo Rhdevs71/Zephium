@@ -1,6 +1,6 @@
+use basunanda_agentic::*;
+use basunanda_core::ids::{ProfileId, WorkId};
 use std::{sync::mpsc, time::Instant};
-use zephium_agentic::*;
-use zephium_core::ids::{ProfileId, WorkId};
 
 pub fn run_construction_liveness_probe(stalled: bool) -> Result<(), &'static str> {
     let fixture = if stalled {

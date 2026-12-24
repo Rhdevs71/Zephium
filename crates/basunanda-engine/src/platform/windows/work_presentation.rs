@@ -1,5 +1,6 @@
 //! Temporary observation and exclusive human input for an owned Work controller.
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
+use basunanda_agentic::WorkBrowserHumanRegion;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Instant;
@@ -14,7 +15,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SetWindowPos, ShowWindow, HWND_BOTTOM, HWND_TOP, SWP_NOACTIVATE, SW_HIDE, SW_SHOWNOACTIVATE,
 };
 use wry::WebViewExtWindows as _;
-use zephium_agentic::WorkBrowserHumanRegion;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum PresentationState {
@@ -28,7 +28,7 @@ pub(crate) enum PresentationState {
     Failed,
 }
 
-const CLIP_PROPERTY: windows_core::PCWSTR = windows_core::w!("ZephiumWorkObservationClipOwner");
+const CLIP_PROPERTY: windows_core::PCWSTR = windows_core::w!("BasunandaWorkObservationClipOwner");
 
 /// A window region controls native exposure independently of controller
 /// visibility. Keep the renderer and its fixed viewport alive for fresh

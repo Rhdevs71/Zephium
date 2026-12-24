@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
+use basunanda_core::ids::ItemId;
 use objc2::rc::Retained;
 use objc2::MainThreadOnly as _;
 use objc2_app_kit::{
@@ -28,7 +29,6 @@ use objc2_foundation::{MainThreadMarker, NSDate, NSPoint, NSRect, NSRunLoop, NSS
 use raw_window_handle::{
     AppKitWindowHandle, HandleError, HasWindowHandle, RawWindowHandle, WindowHandle,
 };
-use zephium_core::ids::ItemId;
 
 use super::browse_reader::BrowseReader;
 use crate::navigation_epoch::{NavigationEpochTracker, NavigationTransition};
@@ -70,7 +70,7 @@ const WATCH: &str = r##"(() => {
   const initial = shape();
   let active = false, been = false, opened = 0, attempts = 0, samples = 0, marked = false;
   const leaks = new Set();
-  const names = ["__zephiumSemanticRuntimeV1", "__zephiumPageAssistV1", "__zephiumHumanSurveyV1", "__zephiumRecordMediaV1", "__zephiumPixelPrivacyV1"];
+  const names = ["__basunandaSemanticRuntimeV1", "__basunandaPageAssistV1", "__basunandaHumanSurveyV1", "__basunandaRecordMediaV1", "__basunandaPixelPrivacyV1"];
   let running = true;
   const channel = new MessageChannel();
   channel.port1.onmessage = () => {
@@ -85,7 +85,7 @@ const WATCH: &str = r##"(() => {
       for (const name of names) if (name in globalThis) leaks.add(name);
       try {
         const h = window.webkit && window.webkit.messageHandlers;
-        if (h && (h.zephiumPageAssistBootV1 || h.zephiumPageAssistV1 || h.zephiumSemanticRuntimeV1)) leaks.add("handler");
+        if (h && (h.basunandaPageAssistBootV1 || h.basunandaPageAssistV1 || h.basunandaSemanticRuntimeV1)) leaks.add("handler");
       } catch (_) {}
     }
     try { if (globalThis.CSS && CSS.highlights && CSS.highlights.size > 0) marked = true; } catch (_) {}
@@ -376,14 +376,14 @@ impl Fixture {
         let thread_stop = stop.clone();
         let heavy = Arc::new(heavy());
         let worker = std::thread::Builder::new()
-            .name("zephium-page-reader-probe-http".into())
+            .name("basunanda-page-reader-probe-http".into())
             .spawn(move || {
                 while !thread_stop.load(Ordering::Acquire) {
                     match listener.accept() {
                         Ok((stream, _)) => {
                             let heavy = heavy.clone();
                             let _ = std::thread::Builder::new()
-                                .name("zephium-page-reader-probe-connection".into())
+                                .name("basunanda-page-reader-probe-connection".into())
                                 .spawn(move || serve(stream, &heavy));
                         }
                         Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -822,7 +822,7 @@ impl Probe {
         epoch: u64,
         read: u64,
         url: &str,
-        proposal: zephium_agentic::SemanticActionProposal,
+        proposal: basunanda_agentic::SemanticActionProposal,
     ) -> Result<(), crate::page_reader::PageActFailure> {
         let slot: Arc<Mutex<Option<Result<(), crate::page_reader::PageActFailure>>>> =
             Arc::default();
@@ -1218,7 +1218,7 @@ fn fixtures(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
         "the mark was on the page while it watched",
     )?;
     check(
-        !title.contains("zephium"),
+        !title.contains("basunanda"),
         "nothing the page can see names the panel",
     )?;
     check(
@@ -1378,16 +1378,16 @@ fn fixtures(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
             })
     };
     let proposal = |intent, effect, verification| {
-        zephium_agentic::SemanticActionProposal::try_new(
+        basunanda_agentic::SemanticActionProposal::try_new(
             intent,
             effect,
-            zephium_agentic::SemanticWaitCondition::Immediate,
+            basunanda_agentic::SemanticWaitCondition::Immediate,
             verification,
-            zephium_agentic::SemanticSettleBudget::try_new(2_000).expect("settle"),
+            basunanda_agentic::SemanticSettleBudget::try_new(2_000).expect("settle"),
         )
         .expect("proposal")
     };
-    let typed = zephium_agentic::SemanticActionText::try_new("Ada Lovelace".to_owned())
+    let typed = basunanda_agentic::SemanticActionText::try_new("Ada Lovelace".to_owned())
         .map_err(|_| "text")?;
     let started = Instant::now();
     let filled = probe.act(
@@ -1395,12 +1395,12 @@ fn fixtures(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
         read.read,
         &form,
         proposal(
-            zephium_agentic::SemanticActionIntent::Fill {
+            basunanda_agentic::SemanticActionIntent::Fill {
                 target: passage("Name")?,
                 value: typed,
             },
-            zephium_agentic::SemanticEffectClass::LocalWrite,
-            zephium_agentic::SemanticVerification::TargetValueMatchesInput,
+            basunanda_agentic::SemanticEffectClass::LocalWrite,
+            basunanda_agentic::SemanticVerification::TargetValueMatchesInput,
         ),
     );
     check(
@@ -1428,23 +1428,23 @@ fn fixtures(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
             frame
                 .nodes()
                 .iter()
-                .find(|node| node.role() == zephium_agentic::SemanticRole::Password)
+                .find(|node| node.role() == basunanda_agentic::SemanticRole::Password)
                 .map(|node| node.reference())
         })
         .ok_or("password node")?;
     let secret =
-        zephium_agentic::SemanticActionText::try_new("hunter2".to_owned()).map_err(|_| "text")?;
+        basunanda_agentic::SemanticActionText::try_new("hunter2".to_owned()).map_err(|_| "text")?;
     let refused = probe.act(
         epoch,
         after.read,
         &form,
         proposal(
-            zephium_agentic::SemanticActionIntent::Fill {
+            basunanda_agentic::SemanticActionIntent::Fill {
                 target: password,
                 value: secret,
             },
-            zephium_agentic::SemanticEffectClass::LocalWrite,
-            zephium_agentic::SemanticVerification::TargetValueMatchesInput,
+            basunanda_agentic::SemanticEffectClass::LocalWrite,
+            basunanda_agentic::SemanticVerification::TargetValueMatchesInput,
         ),
     );
     check(
@@ -1461,11 +1461,11 @@ fn fixtures(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
         read.read,
         &form,
         proposal(
-            zephium_agentic::SemanticActionIntent::Click {
+            basunanda_agentic::SemanticActionIntent::Click {
                 target: passage("Place order")?,
             },
-            zephium_agentic::SemanticEffectClass::Purchase,
-            zephium_agentic::SemanticVerification::PageChanged,
+            basunanda_agentic::SemanticEffectClass::Purchase,
+            basunanda_agentic::SemanticVerification::PageChanged,
         ),
     );
     let (after, _) = probe.read(epoch, &form);
@@ -1478,11 +1478,11 @@ fn fixtures(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
         read.read,
         &form,
         proposal(
-            zephium_agentic::SemanticActionIntent::Click {
+            basunanda_agentic::SemanticActionIntent::Click {
                 target: passage("Next story")?,
             },
-            zephium_agentic::SemanticEffectClass::Read,
-            zephium_agentic::SemanticVerification::PageChanged,
+            basunanda_agentic::SemanticEffectClass::Read,
+            basunanda_agentic::SemanticVerification::PageChanged,
         ),
     );
     check(
@@ -1525,11 +1525,11 @@ fn fixtures(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
             read.read,
             form.clone(),
             proposal(
-                zephium_agentic::SemanticActionIntent::Click {
+                basunanda_agentic::SemanticActionIntent::Click {
                     target: target("Check stock")?,
                 },
-                zephium_agentic::SemanticEffectClass::LocalWrite,
-                zephium_agentic::SemanticVerification::PageChanged,
+                basunanda_agentic::SemanticEffectClass::LocalWrite,
+                basunanda_agentic::SemanticVerification::PageChanged,
             ),
             Box::new(move |result| *slot.lock().unwrap_or_else(|p| p.into_inner()) = Some(result)),
         );
@@ -1539,11 +1539,11 @@ fn fixtures(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
             read.read,
             form.clone(),
             proposal(
-                zephium_agentic::SemanticActionIntent::Click {
+                basunanda_agentic::SemanticActionIntent::Click {
                     target: target("Place order")?,
                 },
-                zephium_agentic::SemanticEffectClass::Purchase,
-                zephium_agentic::SemanticVerification::PageChanged,
+                basunanda_agentic::SemanticEffectClass::Purchase,
+                basunanda_agentic::SemanticVerification::PageChanged,
             ),
             Box::new(move |result| *slot.lock().unwrap_or_else(|p| p.into_inner()) = Some(result)),
         );
@@ -2072,7 +2072,7 @@ fn assist(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
         ),
     )?;
     check(
-        !rows.to_ascii_lowercase().contains("zephium") && !rows.contains("assist-"),
+        !rows.to_ascii_lowercase().contains("basunanda") && !rows.contains("assist-"),
         "nothing the page can see names the panel",
     )?;
 
@@ -2524,28 +2524,28 @@ fn fields(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
         .and_then(|p| stored.reference(p.id))
         .ok_or("no search passage")?;
     let proposal = |intent, effect, verification| {
-        zephium_agentic::SemanticActionProposal::try_new(
+        basunanda_agentic::SemanticActionProposal::try_new(
             intent,
             effect,
-            zephium_agentic::SemanticWaitCondition::Immediate,
+            basunanda_agentic::SemanticWaitCondition::Immediate,
             verification,
-            zephium_agentic::SemanticSettleBudget::try_new(2_000).expect("settle"),
+            basunanda_agentic::SemanticSettleBudget::try_new(2_000).expect("settle"),
         )
         .expect("proposal")
     };
     let typed =
-        zephium_agentic::SemanticActionText::try_new("Terax".to_owned()).map_err(|_| "text")?;
+        basunanda_agentic::SemanticActionText::try_new("Terax".to_owned()).map_err(|_| "text")?;
     let filled = probe.act(
         epoch,
         read.read,
         &url,
         proposal(
-            zephium_agentic::SemanticActionIntent::Fill {
+            basunanda_agentic::SemanticActionIntent::Fill {
                 target: search,
                 value: typed,
             },
-            zephium_agentic::SemanticEffectClass::LocalWrite,
-            zephium_agentic::SemanticVerification::TargetValueMatchesInput,
+            basunanda_agentic::SemanticEffectClass::LocalWrite,
+            basunanda_agentic::SemanticVerification::TargetValueMatchesInput,
         ),
     );
     check(
@@ -2575,12 +2575,12 @@ fn fields(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
         after.read,
         &url,
         proposal(
-            zephium_agentic::SemanticActionIntent::Press {
+            basunanda_agentic::SemanticActionIntent::Press {
                 target: search,
-                key: zephium_agentic::SemanticPressKey::Enter,
+                key: basunanda_agentic::SemanticPressKey::Enter,
             },
-            zephium_agentic::SemanticEffectClass::Read,
-            zephium_agentic::SemanticVerification::PageChanged,
+            basunanda_agentic::SemanticEffectClass::Read,
+            basunanda_agentic::SemanticVerification::PageChanged,
         ),
     );
     check(
@@ -2607,7 +2607,7 @@ fn fields(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
 
 fn editors(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
     use crate::page_reader::{PageFieldKind, PagePassage, PageReaderPolicy};
-    use zephium_agentic::{
+    use basunanda_agentic::{
         SemanticActionIntent as Intent, SemanticActionText, SemanticEffectClass as Effect,
         SemanticPressKey, SemanticVerification as Verify,
     };
@@ -2630,12 +2630,12 @@ fn editors(mtm: MainThreadMarker, fixture: &Fixture) -> Result<(), String> {
         Ok(probe.state.borrow().title.clone())
     };
     let proposal = |intent, effect, verification| {
-        zephium_agentic::SemanticActionProposal::try_new(
+        basunanda_agentic::SemanticActionProposal::try_new(
             intent,
             effect,
-            zephium_agentic::SemanticWaitCondition::Immediate,
+            basunanda_agentic::SemanticWaitCondition::Immediate,
             verification,
-            zephium_agentic::SemanticSettleBudget::try_new(2_000).expect("settle"),
+            basunanda_agentic::SemanticSettleBudget::try_new(2_000).expect("settle"),
         )
         .expect("proposal")
     };

@@ -101,7 +101,7 @@ impl WorkObservationPresentation {
         )
     }
     #[cfg(feature = "native-agentic-work-resource-probe")]
-    pub(crate) fn record_probe_weak(&self, resource: &zephium_agentic::WorkBrowserResourceJoin) {
+    pub(crate) fn record_probe_weak(&self, resource: &basunanda_agentic::WorkBrowserResourceJoin) {
         super::agentic_foreground_probe::record_resource_observation_weak(
             resource, &self.page, &self.main,
         );

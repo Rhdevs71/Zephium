@@ -5,6 +5,7 @@
 
 use std::time::{Duration, Instant};
 
+use basunanda_agentic::{ContextJoin, ForegroundRenderingState};
 use objc2::rc::{Retained, Weak};
 use objc2::MainThreadOnly as _;
 use objc2_app_kit::{
@@ -13,7 +14,6 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{MainThreadMarker, NSAlignmentOptions, NSPoint, NSRect, NSSize};
 use objc2_web_kit::{WKWebView, WKWebsiteDataStore};
-use zephium_agentic::{ContextJoin, ForegroundRenderingState};
 
 const RENDERING_BUDGET: Duration = Duration::from_secs(5);
 
@@ -103,7 +103,7 @@ pub struct ForegroundNativeFailures {
 enum ForegroundOwner {
     Legacy(ContextJoin),
     #[cfg(feature = "native-agentic-work-resource-probe")]
-    Resource(zephium_agentic::WorkBrowserResourceJoin),
+    Resource(basunanda_agentic::WorkBrowserResourceJoin),
 }
 impl From<ContextJoin> for ForegroundOwner {
     fn from(context: ContextJoin) -> Self {
@@ -347,7 +347,7 @@ pub(crate) struct ForegroundRenderingLease {
 impl ForegroundRenderingLease {
     #[cfg(feature = "native-agentic-work-resource-probe")]
     pub(crate) fn prepare_resource(
-        resource: &zephium_agentic::WorkBrowserResourceJoin,
+        resource: &basunanda_agentic::WorkBrowserResourceJoin,
         view: &wry::WebView,
         deadline: Instant,
     ) -> Result<Self, ForegroundRenderingState> {
@@ -356,14 +356,14 @@ impl ForegroundRenderingLease {
     #[cfg(feature = "native-agentic-work-resource-probe")]
     pub(crate) fn present_resource(
         &mut self,
-        resource: &zephium_agentic::WorkBrowserResourceJoin,
+        resource: &basunanda_agentic::WorkBrowserResourceJoin,
     ) -> ForegroundRenderingState {
         self.present_owner(&ForegroundOwner::Resource(resource.clone()))
     }
     #[cfg(feature = "native-agentic-work-resource-probe")]
     pub(crate) fn guard_resource(
         &mut self,
-        resource: &zephium_agentic::WorkBrowserResourceJoin,
+        resource: &basunanda_agentic::WorkBrowserResourceJoin,
     ) -> ForegroundRenderingState {
         self.guard_owner(&ForegroundOwner::Resource(resource.clone()))
     }
@@ -699,7 +699,7 @@ impl ForegroundRenderingLease {
 
 #[cfg(feature = "native-agentic-work-resource-probe")]
 pub(crate) fn resource_native_drain(
-    resource: &zephium_agentic::WorkBrowserResourceJoin,
+    resource: &basunanda_agentic::WorkBrowserResourceJoin,
 ) -> Option<bool> {
     owner_witness_drained(&ForegroundOwner::Resource(resource.clone()))
 }
@@ -707,7 +707,7 @@ pub(crate) fn resource_native_drain(
 /// This function grants no presentation, read or resource capability.
 #[cfg(feature = "native-agentic-work-resource-probe")]
 pub(crate) fn record_resource_observation_weak(
-    resource: &zephium_agentic::WorkBrowserResourceJoin,
+    resource: &basunanda_agentic::WorkBrowserResourceJoin,
     page: &Retained<WKWebView>,
     surface: &Retained<NSWindow>,
 ) {
@@ -727,7 +727,7 @@ pub(crate) fn record_resource_observation_weak(
 }
 #[cfg(feature = "native-agentic-work-resource-probe")]
 pub(crate) fn resource_native_failures(
-    resource: &zephium_agentic::WorkBrowserResourceJoin,
+    resource: &basunanda_agentic::WorkBrowserResourceJoin,
 ) -> Option<ForegroundNativeFailures> {
     owner_failure_evidence(&ForegroundOwner::Resource(resource.clone()))
 }
@@ -829,7 +829,7 @@ mod tests {
     #[cfg(feature = "native-agentic-work-resource-probe")]
     #[test]
     fn resource_failure_trace_cannot_be_rebound_to_legacy_or_recreated_identity() {
-        use zephium_agentic::*;
+        use basunanda_agentic::*;
         let (_, identity, legacy) = failure_context();
         let work = WorkId::generate();
         let id = WorkBrowserResourceId::generate();
@@ -864,11 +864,11 @@ mod tests {
     }
 
     fn failure_context() -> (
-        zephium_agentic::ContextRegistry,
-        zephium_agentic::ContextIdentity,
+        basunanda_agentic::ContextRegistry,
+        basunanda_agentic::ContextIdentity,
         ContextJoin,
     ) {
-        use zephium_agentic::*;
+        use basunanda_agentic::*;
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
@@ -911,7 +911,7 @@ mod tests {
         let successor = registry
             .begin_navigation(
                 identity.id(),
-                zephium_agentic::ContextOperationId::new(2).unwrap(),
+                basunanda_agentic::ContextOperationId::new(2).unwrap(),
             )
             .unwrap()
             .context();

@@ -25,6 +25,7 @@ use std::collections::{HashMap, VecDeque};
 use std::rc::{Rc, Weak};
 use std::time::{Duration, Instant};
 
+use basunanda_core::ports::engine::ScriptPrincipal;
 use serde_json::{json, Value};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2CallDevToolsProtocolMethodCompletedHandler,
@@ -37,7 +38,6 @@ use webview2_com::{
     NavigationStartingEventHandler,
 };
 use windows_core::{Interface, HSTRING, PWSTR};
-use zephium_core::ports::engine::ScriptPrincipal;
 
 const MAX_PRINCIPALS: usize = 32;
 const MAX_TOTAL_SOURCE_BYTES: usize = 2 * 1_024 * 1_024;
@@ -59,7 +59,7 @@ const MAX_MESSAGES_PER_RATE_WINDOW: u32 = 128;
 const MESSAGE_RATE_WINDOW: Duration = Duration::from_secs(1);
 const MAX_REPLY_AGE: Duration = Duration::from_secs(30);
 const MAX_CDP_RESULT_BYTES: usize = 128 * 1_024;
-const BRIDGE_API_NAME: &str = "__ZEPHIUM_NATIVE_V1__";
+const BRIDGE_API_NAME: &str = "__BASUNANDA_NATIVE_V1__";
 
 /// Product-facing capability remains disabled until live proof covers pre-page
 /// injection in every required frame, native-bound bounded messaging, exact
@@ -325,9 +325,9 @@ impl CdpRuntimeState {
                 return Err(CdpRejection::DuplicatePrincipal);
             }
             let namespace = principal_namespace(spec.principal);
-            let world_name = format!("zephium_{namespace}_world");
-            let binding_name = format!("__zephium_{namespace}_post");
-            let reply_name = format!("__zephium_{namespace}_reply");
+            let world_name = format!("basunanda_{namespace}_world");
+            let binding_name = format!("__basunanda_{namespace}_post");
+            let reply_name = format!("__basunanda_{namespace}_reply");
             debug_assert!(world_name.len() <= MAX_CONTEXT_NAME_BYTES);
             debug_assert!(binding_name.len() <= MAX_BINDING_NAME_BYTES);
             let record = PrincipalRecord {
@@ -1510,7 +1510,7 @@ fn validation_error(rejection: CdpRejection) -> windows_core::Error {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::ids::{ExtensionInstallId, UserscriptId};
+    use basunanda_core::ids::{ExtensionInstallId, UserscriptId};
 
     fn userscript(value: u128) -> ScriptPrincipal {
         ScriptPrincipal::Userscript(UserscriptId::from(value))

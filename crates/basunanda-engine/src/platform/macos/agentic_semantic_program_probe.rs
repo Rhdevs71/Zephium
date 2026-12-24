@@ -1,6 +1,6 @@
 //! Release-excluded, fixed source variants for local owned-view qualifications.
 
-use zephium_agentic::{SemanticActionRuntimeFault, SEMANTIC_RUNTIME_PROGRAM};
+use basunanda_agentic::{SemanticActionRuntimeFault, SEMANTIC_RUNTIME_PROGRAM};
 #[path = "agentic_form_diagnostic_probe.rs"]
 mod form_diagnostic;
 pub(super) fn normalize_form_result(bytes: &[u8]) -> (Option<u16>, &[u8]) {
@@ -23,15 +23,15 @@ pub(super) fn normalize_media_diagnostic(
     media_diagnostic::normalize_names(bytes)
 }
 pub(super) fn remember_media_names(
-    snapshot: &zephium_agentic::SemanticSnapshot,
+    snapshot: &basunanda_agentic::SemanticSnapshot,
     rows: Option<media_diagnostic::NameRows>,
     original: &[u8],
 ) {
     media_diagnostic::remember_names(snapshot, rows, original);
 }
 
-pub(super) const PREPARE_MESSAGE: &str = "ZEPHIUM_PREPARED_FILL_WAIT_V1";
-const PREPARE_CONTINUE: &str = "ZEPHIUM_PREPARED_FILL_CONTINUE_V1";
+pub(super) const PREPARE_MESSAGE: &str = "BASUNANDA_PREPARED_FILL_WAIT_V1";
+const PREPARE_CONTINUE: &str = "BASUNANDA_PREPARED_FILL_CONTINUE_V1";
 
 pub(super) struct PreparedFill {
     reply: Option<super::ReplyBlock>,
@@ -64,13 +64,14 @@ impl PreparedFill {
 
 pub(super) fn preparation_selected() -> bool {
     isolated_fill_selected()
-        && (std::env::var("ZEPHIUM_LOCAL_ISOLATED_FILL_PREPARATION_PROBE").as_deref() == Ok("1")
+        && (std::env::var("BASUNANDA_LOCAL_ISOLATED_FILL_PREPARATION_PROBE").as_deref() == Ok("1")
             || preparation_only_selected())
 }
 
 fn preparation_only_selected() -> bool {
     isolated_fill_selected()
-        && std::env::var("ZEPHIUM_LOCAL_ISOLATED_FILL_PREPARATION_ONLY_PROBE").as_deref() == Ok("1")
+        && std::env::var("BASUNANDA_LOCAL_ISOLATED_FILL_PREPARATION_ONLY_PROBE").as_deref()
+            == Ok("1")
 }
 
 impl super::SemanticRuntimeChannelState {
@@ -200,7 +201,7 @@ const POSTCONDITION_REASONS: &[&str] = &[
 
 fn isolated_fill_selected() -> bool {
     matches!(
-        std::env::var("ZEPHIUM_LOCAL_OWNED_SURFACE_PROBE").as_deref(),
+        std::env::var("BASUNANDA_LOCAL_OWNED_SURFACE_PROBE").as_deref(),
         Ok("isolated-fill-normal"
             | "isolated-fill-cancel"
             | "isolated-fill-replace"
@@ -319,7 +320,8 @@ pub(super) fn source() -> std::borrow::Cow<'static, str> {
     if isolated_fill_selected() {
         return std::borrow::Cow::Owned(isolated_fill_candidate_source());
     }
-    if std::env::var("ZEPHIUM_LOCAL_OWNED_SURFACE_PROBE").as_deref() == Ok("display-document-start")
+    if std::env::var("BASUNANDA_LOCAL_OWNED_SURFACE_PROBE").as_deref()
+        == Ok("display-document-start")
     {
         return std::borrow::Cow::Owned(format!(
             "{}\n{}",
@@ -352,7 +354,7 @@ pub(super) fn isolated_fill_candidate_source() -> String {
     };
     if preparation_selected() {
         source.replacen("  async function serveNativeInvocations(channel, post) {",
-            "  async function serveNativeInvocations(channel, post) {\n    commandPreparationBarrier = () => apply(post, channel, [\"ZEPHIUM_PREPARED_FILL_WAIT_V1\"]);", 1)
+            "  async function serveNativeInvocations(channel, post) {\n    commandPreparationBarrier = () => apply(post, channel, [\"BASUNANDA_PREPARED_FILL_WAIT_V1\"]);", 1)
     } else {
         source
     }
@@ -360,7 +362,7 @@ pub(super) fn isolated_fill_candidate_source() -> String {
 
 #[allow(clippy::print_stderr)]
 pub(super) fn record_fault(fault: &SemanticActionRuntimeFault) {
-    if std::env::var("ZEPHIUM_LOCAL_OWNED_SURFACE_PROBE")
+    if std::env::var("BASUNANDA_LOCAL_OWNED_SURFACE_PROBE")
         .is_ok_and(|case| case.starts_with("isolated-fill-"))
     {
         eprintln!("isolated-fill-terminal: {fault:?}");
@@ -383,7 +385,7 @@ mod tests {
         use super::super::*;
         let native = crate::agent_context_port::WorkActionTask::native_for_test();
         let invocation =
-            zephium_agentic::encode_semantic_action_runtime_invocation(&native).unwrap();
+            basunanda_agentic::encode_semantic_action_runtime_invocation(&native).unwrap();
         let mut state = SemanticRuntimeChannelState {
             phase: DocumentPhase::Ready,
             expected_view: Some(7),

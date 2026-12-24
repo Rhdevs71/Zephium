@@ -21,8 +21,8 @@ pub(super) fn source(original: &str) -> Option<String> {
         ("    remember(invocation,generation,records,rows);", "    md[2]=Math.min(work,16385);md[3]=rows.length;remember(invocation,generation,records,rows);"),
         ("Object.freeze({evidence,invoke})", "Object.freeze({evidence,invoke,diagnostic:()=>md})"),
         ("  function mediaEvidence(records, request) {", "  let mediaDiagnostic=[0,0,0,0];\n  function mediaEvidence(records, request) {"),
-        ("try { return globalThis.__zephiumRecordMediaV1.evidence(records,", "try { const result=globalThis.__zephiumRecordMediaV1.evidence(records,"),
-        ("imageNaturalWidthGetter,pageTitleText}); } catch (_) { return []; }", "imageNaturalWidthGetter,pageTitleText});mediaDiagnostic=globalThis.__zephiumRecordMediaV1.diagnostic();return result; } catch (_) {mediaDiagnostic=[3,0,0,0]; return []; }"),
+        ("try { return globalThis.__basunandaRecordMediaV1.evidence(records,", "try { const result=globalThis.__basunandaRecordMediaV1.evidence(records,"),
+        ("imageNaturalWidthGetter,pageTitleText}); } catch (_) { return []; }", "imageNaturalWidthGetter,pageTitleText});mediaDiagnostic=globalThis.__basunandaRecordMediaV1.diagnostic();return result; } catch (_) {mediaDiagnostic=[3,0,0,0]; return []; }"),
         ("if (utf8Length(enriched,request.b.w+1) <= request.b.w) value = enriched;", "if (utf8Length(enriched,request.b.w+1) <= request.b.w) value = enriched;else mediaDiagnostic[0]=4;"),
         ("    return encoded.value;", "    return 'MD1:'+mediaDiagnostic.join(',')+'\\n'+encoded.value;"),
         ("  async function invoke(encoded,privacy) {", "  async function invoke(encoded,privacy){mr=[0,0,0,0];const result=await runMedia(encoded,privacy);return 'MR1:'+mr.join(',')+'\\n'+result;}\n  async function runMedia(encoded,privacy) {"),
@@ -109,7 +109,7 @@ pub(super) fn normalize_names(bytes: &[u8]) -> (Option<NameRows>, &[u8]) {
     (None, normalize(bytes))
 }
 pub(super) fn remember_names(
-    snapshot: &zephium_agentic::SemanticSnapshot,
+    snapshot: &basunanda_agentic::SemanticSnapshot,
     rows: Option<NameRows>,
     original: &[u8],
 ) {
@@ -191,7 +191,7 @@ mod tests {
     }
     #[test]
     fn exact_source_anchors_fail_closed_without_changing_shipping_program() {
-        let original = zephium_agentic::SEMANTIC_RUNTIME_PROGRAM.installation_source();
+        let original = basunanda_agentic::SEMANTIC_RUNTIME_PROGRAM.installation_source();
         let instrumented = source(original).unwrap();
         assert!(instrumented.contains("MD1:"));
         assert!(!original.contains("MD1:"));

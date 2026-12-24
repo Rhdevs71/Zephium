@@ -22,6 +22,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
+use basunanda_agentic::{
+    SemanticCaptureInstant, SemanticScreenshotNativeCapture, SemanticScreenshotNativeFailure,
+    SemanticScreenshotNativeRequest, SemanticScreenshotPaintEvidence,
+};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2CapturePreviewCompletedHandler, ICoreWebView2CapturePreviewCompletedHandler_Impl,
     COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
@@ -35,10 +39,6 @@ use windows::Win32::System::Com::{
 };
 use windows_core::HRESULT;
 use wry::WebViewExtWindows as _;
-use zephium_agentic::{
-    SemanticCaptureInstant, SemanticScreenshotNativeCapture, SemanticScreenshotNativeFailure,
-    SemanticScreenshotNativeRequest, SemanticScreenshotPaintEvidence,
-};
 
 use crate::platform::agent_screenshot_buffer::{
     bounded_png_dimensions, BoundedScreenshotBuffer, PngHeaderFailure, ScreenshotBufferFailure,

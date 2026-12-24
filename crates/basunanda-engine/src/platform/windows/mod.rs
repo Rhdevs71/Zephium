@@ -147,6 +147,7 @@ use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use basunanda_core::ports::engine::{EngineEvent, Shortcut};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2, ICoreWebView2AcceleratorKeyPressedEventArgs, ICoreWebView2Controller,
     ICoreWebView2Environment, ICoreWebView2Environment10, ICoreWebView2Environment5,
@@ -185,19 +186,18 @@ use windows::Win32::{
 };
 use windows_core::{IUnknown, Interface, HSTRING, PWSTR};
 use wry::WebViewExtWindows;
-use zephium_core::ports::engine::{EngineEvent, Shortcut};
 
-const PAGE_URL_UTF16_LIMIT: usize = zephium_core::navigation::MAX_URL_BYTES;
-const PAGE_URL_UTF8_LIMIT: usize = zephium_core::navigation::MAX_URL_BYTES;
+const PAGE_URL_UTF16_LIMIT: usize = basunanda_core::navigation::MAX_URL_BYTES;
+const PAGE_URL_UTF8_LIMIT: usize = basunanda_core::navigation::MAX_URL_BYTES;
 const WINDOWS_PATH_UTF16_LIMIT: usize = 32_767;
 const WINDOWS_PATH_UTF8_LIMIT: usize = 4 * WINDOWS_PATH_UTF16_LIMIT;
 const VERSION_UTF16_LIMIT: usize = 256;
 const VERSION_UTF8_LIMIT: usize = 256;
 
 pub fn user_script_refusal(
-    script: &zephium_core::ports::engine::UserScript,
-) -> Option<zephium_core::ports::engine::UserScriptRefusalReason> {
-    use zephium_core::ports::engine::{RunAt, ScriptOwner, UserScriptRefusalReason, World};
+    script: &basunanda_core::ports::engine::UserScript,
+) -> Option<basunanda_core::ports::engine::UserScriptRefusalReason> {
+    use basunanda_core::ports::engine::{RunAt, ScriptOwner, UserScriptRefusalReason, World};
 
     if matches!(script.world, World::Isolated(_)) {
         return Some(UserScriptRefusalReason::UnsupportedWorld);
@@ -211,9 +211,9 @@ pub fn user_script_refusal(
 }
 
 pub fn user_style_refusal(
-    style: &zephium_core::ports::engine::UserStyle,
-) -> Option<zephium_core::ports::engine::UserScriptRefusalReason> {
-    use zephium_core::ports::engine::{ScriptOwner, UserScriptRefusalReason};
+    style: &basunanda_core::ports::engine::UserStyle,
+) -> Option<basunanda_core::ports::engine::UserScriptRefusalReason> {
+    use basunanda_core::ports::engine::{ScriptOwner, UserScriptRefusalReason};
 
     if matches!(style.owner, ScriptOwner::Principal(_)) {
         return Some(UserScriptRefusalReason::UnsupportedWorld);
@@ -345,7 +345,7 @@ fn configure_with_credential_denied(
 
     // HTTP authentication and client-certificate selection have independent
     // native default dialogs; PermissionRequested and script-dialog settings
-    // do not cover them. Until Zephium has an origin-labelled broker, cancel
+    // do not cover them. Until Basunanda has an origin-labelled broker, cancel
     // both surfaces and mark certificate requests handled so WebView2 cannot
     // fall back to ambient OS credentials/UI.
     let basic_credential_denied = credential_denied.clone();
@@ -443,7 +443,7 @@ fn configure_with_credential_denied(
     // evaluation failure cannot accidentally authorize the navigation.
     let frame_navigation = NavigationStartingEventHandler::create(Box::new(move |_, args| {
         // A frame navigating keeps list-update work waiting for quiet pages.
-        zephium_core::blocker::PageActivity::shared().note_navigation();
+        basunanda_core::blocker::PageActivity::shared().note_navigation();
         let Some(args) = args else {
             return Ok(());
         };
@@ -456,9 +456,9 @@ fn configure_with_credential_denied(
             // ask the person first; cancelled here, a frame's link is lost.
             if take_pwstr_bounded(uri, PAGE_URL_UTF16_LIMIT, PAGE_URL_UTF8_LIMIT).is_some_and(
                 |uri| {
-                    zephium_core::navigation::is_allowed_str(&uri)
-                        || zephium_core::navigation::is_subframe_document(&uri)
-                        || zephium_core::navigation::external_app_link(&uri).is_some()
+                    basunanda_core::navigation::is_allowed_str(&uri)
+                        || basunanda_core::navigation::is_subframe_document(&uri)
+                        || basunanda_core::navigation::external_app_link(&uri).is_some()
                         || extension_frames.admits(&uri)
                 },
             ) {
@@ -519,7 +519,7 @@ impl ExtensionFrames {
     fn admits(&self, uri: &str) -> bool {
         url::Url::parse(uri)
             .ok()
-            .is_some_and(|url| zephium_core::navigation::extension_document_id(&url).is_some())
+            .is_some_and(|url| basunanda_core::navigation::extension_document_id(&url).is_some())
             && self
                 .0
                 .try_borrow()
@@ -712,7 +712,7 @@ pub(crate) fn attest_environment(
         )
     })?;
     let actual_user_data_folder_path = Path::new(&actual_user_data_folder);
-    let matches = zephium_core::webview2::user_data_directory_matches(
+    let matches = basunanda_core::webview2::user_data_directory_matches(
         expected_user_data_folder,
         actual_user_data_folder_path,
     )
@@ -746,7 +746,7 @@ pub(crate) fn attest_environment(
                 )
             },
         )?;
-    zephium_core::webview2::admit_runtime(&reported_version).map_err(|error| {
+    basunanda_core::webview2::admit_runtime(&reported_version).map_err(|error| {
         windows_core::Error::new(
             windows::Win32::Foundation::E_ACCESSDENIED,
             format!(
@@ -1957,12 +1957,12 @@ pub(crate) fn profile_for_erasure(
 fn spawn_remove_after_proven_exit(
     process: Option<BrowserProcess>,
     roots: Vec<std::path::PathBuf>,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     completion: Arc<crate::erasure::Completion>,
 ) {
     let spawn_failure = completion.clone();
     let spawned = std::thread::Builder::new()
-        .name("zephium-webview2-erasure".into())
+        .name("basunanda-webview2-erasure".into())
         .spawn(move || {
             if let Some(process) = process {
                 let raw = HANDLE(process.handle.as_raw_handle());
@@ -1982,15 +1982,15 @@ fn spawn_remove_after_proven_exit(
             }
 
             let outcome = if crate::erasure::remove_profile_directories_verified(&roots, profile) {
-                zephium_core::ports::engine::ProfileDataErasureOutcome::Verified
+                basunanda_core::ports::engine::ProfileDataErasureOutcome::Verified
             } else {
-                zephium_core::ports::engine::ProfileDataErasureOutcome::Failed
+                basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed
             };
             completion.finish(outcome);
         });
     if let Err(error) = spawned {
         eprintln!("privacy: could not start WebView2 erasure worker: {error}");
-        spawn_failure.finish(zephium_core::ports::engine::ProfileDataErasureOutcome::Failed);
+        spawn_failure.finish(basunanda_core::ports::engine::ProfileDataErasureOutcome::Failed);
     }
 }
 
@@ -1998,7 +1998,7 @@ fn wait_for_exit_and_remove(
     process: Option<BrowserProcess>,
     exit_proof: Option<BrowserProcessExitProof>,
     roots: Vec<std::path::PathBuf>,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     completion: Arc<crate::erasure::Completion>,
 ) {
     match (process, exit_proof) {
@@ -2032,7 +2032,7 @@ pub(crate) fn erase_profile_data(
     exit_proof: Option<BrowserProcessExitProof>,
     process_provenance_valid: bool,
     roots: Vec<std::path::PathBuf>,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     completion: Arc<crate::erasure::Completion>,
 ) {
     if !process_provenance_valid {
@@ -2207,7 +2207,7 @@ pub fn install_accelerators(
     view: &wry::WebView,
     shortcuts: Arc<std::sync::RwLock<Vec<Shortcut>>>,
     sink: Arc<dyn Fn(EngineEvent) + Send + Sync>,
-    item: impl Fn() -> zephium_core::ids::ItemId + 'static,
+    item: impl Fn() -> basunanda_core::ids::ItemId + 'static,
 ) -> windows_core::Result<Option<AcceleratorRegistration>> {
     let controller = view.controller();
     let handler = AcceleratorKeyPressedEventHandler::create(Box::new(move |controller, args| {
@@ -2316,7 +2316,7 @@ pub fn install_zoom_listener(
     view: &wry::WebView,
     applied: std::rc::Rc<std::cell::Cell<f64>>,
     sink: Arc<dyn Fn(EngineEvent) + Send + Sync>,
-    item: impl Fn() -> zephium_core::ids::ItemId + 'static,
+    item: impl Fn() -> basunanda_core::ids::ItemId + 'static,
 ) -> windows_core::Result<ZoomRegistration> {
     let controller = view.controller();
     let handler = ZoomFactorChangedEventHandler::create(Box::new(move |controller, _| {

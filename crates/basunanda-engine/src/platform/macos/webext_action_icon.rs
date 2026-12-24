@@ -7,6 +7,10 @@
 
 use std::panic::AssertUnwindSafe;
 
+use basunanda_core::extensions::{
+    ExtensionActionIcon, EXTENSION_ACTION_ICON_HEIGHT, EXTENSION_ACTION_ICON_RGBA_BYTES,
+    EXTENSION_ACTION_ICON_WIDTH,
+};
 use objc2_core_foundation::CFRetained;
 use objc2_core_graphics::{
     CGBitmapContextCreate, CGColorSpace, CGContext, CGImage, CGImageAlphaInfo,
@@ -14,10 +18,6 @@ use objc2_core_graphics::{
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use objc2_web_kit::WKWebExtensionAction;
-use zephium_core::extensions::{
-    ExtensionActionIcon, EXTENSION_ACTION_ICON_HEIGHT, EXTENSION_ACTION_ICON_RGBA_BYTES,
-    EXTENSION_ACTION_ICON_WIDTH,
-};
 
 pub(crate) fn rasterize_action_icon(action: &WKWebExtensionAction) -> Option<ExtensionActionIcon> {
     objc2::exception::catch(AssertUnwindSafe(|| rasterize_action_icon_inner(action)))

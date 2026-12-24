@@ -1,6 +1,6 @@
 //! Retained action ingress owns the original recipe and callback return debt.
 use super::*;
-use zephium_agentic::{
+use basunanda_agentic::{
     SemanticActionAttemptId, SemanticActionExecutionInstant, SemanticActionNativeFailure,
     SemanticActionNativeSettlement, WorkBrowserActionCompletionCallback,
     WorkBrowserActionCompletionOwner, WorkBrowserActionDeliveryCompletion,
@@ -237,9 +237,10 @@ impl EngineAgentBrowserPort {
             request: Box::new(request),
             failure,
         };
-        if !zephium_agentic::AGENT_BROWSER_SNAPSHOT_ACTION_KINDS.contains(&request.action().kind())
-            || request.action().frame().frame() != zephium_agentic::FrameId::MAIN
-            || request.action().frame().trust() != zephium_agentic::SemanticFrameTrust::SameOrigin
+        if !basunanda_agentic::AGENT_BROWSER_SNAPSHOT_ACTION_KINDS
+            .contains(&request.action().kind())
+            || request.action().frame().frame() != basunanda_agentic::FrameId::MAIN
+            || request.action().frame().trust() != basunanda_agentic::SemanticFrameTrust::SameOrigin
         {
             return reject(request, ContextPortFailure::Unsupported);
         }

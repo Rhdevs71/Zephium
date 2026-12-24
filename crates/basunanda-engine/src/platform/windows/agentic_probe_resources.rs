@@ -14,6 +14,7 @@
 //! cross this module. WebView2 explicitly excludes crashpad from this API
 //! cohort, so this is not a whole-process-family measurement.
 
+use basunanda_agentic::{MAX_RESOURCE_RESIDENT_BYTES, MAX_RESOURCE_WEBVIEW2_PROCESSES};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2Environment, ICoreWebView2Environment8, COREWEBVIEW2_PROCESS_KIND_BROWSER,
 };
@@ -23,7 +24,6 @@ use windows_probe_sys::Win32::System::ProcessStatus::{
     GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
 };
 use windows_probe_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
-use zephium_agentic::{MAX_RESOURCE_RESIDENT_BYTES, MAX_RESOURCE_WEBVIEW2_PROCESSES};
 
 /// One bounded content-free resource observation for an exact environment.
 #[derive(Clone, Copy)]
