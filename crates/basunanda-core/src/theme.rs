@@ -62,7 +62,7 @@ pub const PRESETS: &[Preset] = &[
         dark: seeds(0x171026, 0xf3e7d3, 0xe0a83c),
     },
     Preset {
-        id: "basunanda",
+        id: "grafit",
         name: "Grafit",
         light: seeds(0xf1f1f3, 0x1c1c1f, 0x222226),
         dark: seeds(0x1a1a1d, 0xf4f4f6, 0xededf0),

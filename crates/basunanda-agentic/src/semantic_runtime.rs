@@ -94,8 +94,8 @@ pub const MAX_SEMANTIC_RUNTIME_CHANNEL_RESULT_BYTES: usize =
 
 const SEMANTIC_RUNTIME_SOURCE: &str = include_str!("../assets/semantic-runtime-v1.js");
 const SEMANTIC_RUNTIME_SOURCE_SHA256: [u8; 32] = [
-    0xcd, 0x26, 0x69, 0x89, 0xc1, 0x70, 0x63, 0x04, 0x30, 0x1b, 0xf0, 0x00, 0x08, 0xda, 0x68, 0x54,
-    0x6d, 0x34, 0x9b, 0x65, 0x48, 0x6a, 0xaf, 0x44, 0x4b, 0xa4, 0x8a, 0xb2, 0xa7, 0xf4, 0x45, 0x12,
+    0xb5, 0x63, 0x8d, 0x50, 0xf0, 0x4e, 0x39, 0x10, 0x7e, 0x41, 0x21, 0x4c, 0x15, 0xc0, 0x67, 0xce,
+    0x1b, 0xcd, 0x7a, 0xa9, 0x9b, 0x75, 0x13, 0x22, 0x2d, 0xcb, 0xc4, 0x5f, 0xdb, 0x09, 0xc9, 0xab,
 ];
 
 /// Immutable production program passed only to a trusted isolated-world adapter.
@@ -1846,7 +1846,7 @@ mod tests {
         assert!(source.len() <= 36 * 1024);
         assert_eq!(
             format!("{:x}", Sha256::digest(source.as_bytes())),
-            "46111abaf3e6cbbf0255fa65258184075d6af32b8d2be6436e9379627127bf6d"
+            "869581379cd4bd9303b8044186e114cd30a57fbc92a7d82b1171b4510c0b8bbe"
         );
         assert!(source.contains("new AbortController()"));
         assert!(source.contains("redirect:\"error\""));
@@ -1858,7 +1858,7 @@ mod tests {
         assert!(source.len() <= 8 * 1024);
         assert_eq!(
             format!("{:x}", Sha256::digest(source.as_bytes())),
-            "d035a1561338f91cbfb7fc4ace8fa65303a9f28e1c69bf0ac256b3ab45f28ace"
+            "eeef95625ef27cd3dd63ef7b0cc6740e983429aec543f94a7be738bea72107da"
         );
         assert!(source.contains("observer.takeRecords()"));
     }

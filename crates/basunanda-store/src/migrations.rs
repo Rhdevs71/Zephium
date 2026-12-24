@@ -2122,7 +2122,7 @@ pub static PROFILE: &[Migration] = &[
                      source TEXT NOT NULL
                          CHECK (length(CAST(source AS BLOB)) BETWEEN 1 AND 2097152
                                 AND instr(CAST(source AS BLOB), X'00') = 0),
-                     -- SHA-256(\"basunanda-userscript-source-v1\" || UTF-8 source).
+                     -- SHA-256(\"zephium-userscript-source-v1\" || UTF-8 source).
                      -- The versioned name prevents a future digest change
                      -- from silently reinterpreting durable bytes.
                      source_sha256_v1 BLOB NOT NULL
@@ -2848,7 +2848,7 @@ mod tests {
     fn beta_authority(channel: &str, target: &str) -> [u8; 32] {
         use sha2::{Digest, Sha256};
         let mut hash = Sha256::new();
-        hash.update(b"basunanda:beta-source-authority:v1\0");
+        hash.update(b"zephium:beta-source-authority:v1\0");
         hash.update(channel.as_bytes());
         hash.update(b"\0");
         hash.update(target.as_bytes());

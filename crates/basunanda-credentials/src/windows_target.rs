@@ -4,6 +4,8 @@ use crate::{isolated_identity, VaultError};
 
 pub(super) const MAX_TARGET_UNITS: usize = 32767;
 const TARGET_PREFIX: &str = "app.basunanda.";
+// Credential targets written before the rename keep the legacy family name.
+const LEGACY_TARGET_PREFIX: &str = "app.zephium.";
 // Keep scoped names outside the legacy family accepted from callers.
 const BUILD_PREFIX: &str = "app.basunanda-build/";
 // Leave room for the identity delimiter and the shortest enumeration filter.
@@ -37,7 +39,10 @@ impl TargetNamespace {
     }
 
     pub(super) fn wide(&self, target: &str, filter: bool) -> Result<Vec<u16>, VaultError> {
-        if !target.starts_with(TARGET_PREFIX) || target.contains('\0') || target.contains('*') {
+        if !(target.starts_with(TARGET_PREFIX) || target.starts_with(LEGACY_TARGET_PREFIX))
+            || target.contains('\0')
+            || target.contains('*')
+        {
             return Err(VaultError::Invalid);
         }
         let max_units = MAX_TARGET_UNITS - usize::from(filter);
