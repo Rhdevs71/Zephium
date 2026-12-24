@@ -1447,7 +1447,7 @@ mod metadata_limit_tests {
     fn release_policy_and_signature_are_checked_before_installation() {
         let updater = Updater {
             config: Config::default(),
-            app_name: "Zephium QA".into(),
+            app_name: "Basunanda QA".into(),
             current_version: Version::parse("1.2.3").unwrap(),
             version_comparator: None,
             timeout: None,
@@ -1751,7 +1751,7 @@ fn verify_windows_payload(
     let signature = verify_signature(data, signature, public_key)?;
     let version = Version::parse(advertised)?;
     let current = Version::parse(current)?;
-    let expected = format!("zephium-updater-v1 version={} target={target}", version);
+    let expected = format!("basunanda-updater-v1 version={} target={target}", version);
     if advertised != version.to_string()
         || !version.cmp_precedence(&current).is_gt()
         || signature.trusted_comment() != expected

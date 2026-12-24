@@ -62,6 +62,6 @@ pub(crate) fn follow(app: &AppHandle, active: bool) {
 /// inset and sidebar read this event (the F11 toggle sends the same one).
 fn tell_chrome(window: &tauri::WebviewWindow, fullscreen: bool) {
     let _ = window.eval(format!(
-        "window.dispatchEvent(new CustomEvent('zephium:fullscreen',{{detail:{fullscreen}}}))"
+        "window.dispatchEvent(new CustomEvent('basunanda:fullscreen',{{detail:{fullscreen}}}))"
     ));
 }

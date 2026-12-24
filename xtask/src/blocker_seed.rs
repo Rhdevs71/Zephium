@@ -1663,7 +1663,7 @@ fn deterministic_gzip(raw: &[u8]) -> Result<Vec<u8>, String> {
         .finish()
         .map_err(|error| format!("cannot finish blocker seed compression: {error}"))?;
     if compressed.get(..GZIP_HEADER.len()) != Some(GZIP_HEADER.as_slice()) {
-        return Err("gzip encoder did not produce Zephium's canonical header".into());
+        return Err("gzip encoder did not produce Basunanda's canonical header".into());
     }
     Ok(compressed)
 }
@@ -1718,8 +1718,8 @@ fn validate_license(license: &LicenseSpec, bytes: &[u8]) -> Result<(), String> {
 
 fn build_notice(sources: &[SourceInput]) -> String {
     let mut notice = String::from(
-        "Zephium bundled blocker seed v1\n\n\
-         This directory contains unmodified filter list subscription text. Zephium\n\
+        "Basunanda bundled blocker seed v1\n\n\
+         This directory contains unmodified filter list subscription text. Basunanda\n\
          changes only the storage representation by applying deterministic gzip\n\
          compression; the decompressed source bytes are unchanged.\n\n",
     );
@@ -1758,7 +1758,7 @@ fn build_notice(sources: &[SourceInput]) -> String {
         notice.push_str(&format!("Raw SHA-256: {}\n\n", hex_sha256(&source.raw)));
     }
     notice.push_str(
-        "The upstream authors do not endorse Zephium. Release engineering must regenerate\n\
+        "The upstream authors do not endorse Basunanda. Release engineering must regenerate\n\
          and verify this record with `cargo xtask update-blocker-seed` whenever a\n\
          subscription changes.\n",
     );
@@ -1853,7 +1853,7 @@ fn publish_verified_webkit_artifact(
         .ok_or_else(|| "verified blocker seed has no valid WebKit artifact identity".to_owned())?;
     let bytes = read_regular_file(
         staged,
-        zephium_core::blocker::MAX_DECLARATIVE_RULE_BYTES as u64,
+        basunanda_core::blocker::MAX_DECLARATIVE_RULE_BYTES as u64,
     )?;
     if bytes.len() != coverage.json_bytes
         || bytes.first() != Some(&b'[')
@@ -1863,7 +1863,7 @@ fn publish_verified_webkit_artifact(
         return Err("materialized WebKit blocker artifact is structurally invalid".into());
     }
     let mut digest = Sha256::new();
-    digest.update(b"zephium-webkit-content-rules");
+    digest.update(b"basunanda-webkit-content-rules");
     digest.update(compiler.webkit_artifact_format_version.to_be_bytes());
     digest.update(&bytes);
     if lower_hex(&digest.finalize()) != expected_digest {
@@ -2171,7 +2171,7 @@ pub(crate) fn compile_hidden(
     artifact_output: Option<&Path>,
     unpruned: bool,
 ) -> Result<(), String> {
-    use zephium_blocker::{Compiler, FilterSource, SourceFormat, SourceId};
+    use basunanda_blocker::{Compiler, FilterSource, SourceFormat, SourceId};
 
     let expected_target =
         if cfg!(feature = "blocker-seed-runtime") && !cfg!(feature = "blocker-seed-webkit") {
@@ -2225,7 +2225,7 @@ pub(crate) fn compile_hidden(
             .map_err(|_| format!("{} is not UTF-8", path.display()))?;
         Compiler::default()
             .compile(
-                zephium_blocker::CompileTarget::Runtime,
+                basunanda_blocker::CompileTarget::Runtime,
                 vec![FilterSource::new(
                     SourceId::new("ublock-badware").map_err(|error| error.to_string())?,
                     SourceFormat::Standard,
@@ -2239,8 +2239,8 @@ pub(crate) fn compile_hidden(
     #[cfg(not(feature = "blocker-seed-runtime"))]
     let badware_blocking_entries = 0;
     let native_target = match expected_target {
-        CompileTarget::Runtime => zephium_blocker::CompileTarget::Runtime,
-        CompileTarget::Webkit => zephium_blocker::CompileTarget::WebKit,
+        CompileTarget::Runtime => basunanda_blocker::CompileTarget::Runtime,
+        CompileTarget::Webkit => basunanda_blocker::CompileTarget::WebKit,
     };
     let compiler = Compiler::default();
     // The WebKit artifact is macOS's, which judges the badware list's page
@@ -2373,9 +2373,9 @@ pub(crate) fn compile_hidden(
     let golden = CompileGolden {
         target: expected_target,
         feature_graph: expected_target.argument().into(),
-        policy_format_version: zephium_blocker::POLICY_FORMAT_VERSION,
-        webkit_artifact_format_version: zephium_blocker::WEBKIT_ARTIFACT_FORMAT_VERSION,
-        adblock_engine_version: zephium_blocker::ADBLOCK_ENGINE_VERSION.into(),
+        policy_format_version: basunanda_blocker::POLICY_FORMAT_VERSION,
+        webkit_artifact_format_version: basunanda_blocker::WEBKIT_ARTIFACT_FORMAT_VERSION,
+        adblock_engine_version: basunanda_blocker::ADBLOCK_ENGINE_VERSION.into(),
         limits: CompileBudgets {
             max_sources: limits.max_sources(),
             max_source_bytes: limits.max_source_bytes(),
@@ -2417,8 +2417,8 @@ pub(crate) fn compile_hidden(
 }
 
 #[cfg(any(feature = "blocker-seed-runtime", feature = "blocker-seed-webkit"))]
-const fn input_drop_name(reason: zephium_blocker::InputDropReason) -> &'static str {
-    use zephium_blocker::InputDropReason;
+const fn input_drop_name(reason: basunanda_blocker::InputDropReason) -> &'static str {
+    use basunanda_blocker::InputDropReason;
     match reason {
         InputDropReason::InvalidNetworkRule => "invalid_network_rule",
         InputDropReason::InvalidCosmeticRule => "invalid_cosmetic_rule",
@@ -2436,8 +2436,8 @@ const fn input_drop_name(reason: zephium_blocker::InputDropReason) -> &'static s
 }
 
 #[cfg(any(feature = "blocker-seed-runtime", feature = "blocker-seed-webkit"))]
-const fn webkit_drop_name(reason: zephium_blocker::WebKitDropReason) -> &'static str {
-    use zephium_blocker::WebKitDropReason;
+const fn webkit_drop_name(reason: basunanda_blocker::WebKitDropReason) -> &'static str {
+    use basunanda_blocker::WebKitDropReason;
     match reason {
         WebKitDropReason::MixedDomainConditions => "mixed_domain_conditions",
         WebKitDropReason::UnsupportedResourceTypes => "unsupported_resource_types",
