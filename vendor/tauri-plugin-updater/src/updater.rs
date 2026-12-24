@@ -1751,10 +1751,13 @@ fn verify_windows_payload(
     let signature = verify_signature(data, signature, public_key)?;
     let version = Version::parse(advertised)?;
     let current = Version::parse(current)?;
+    // Releases signed before the Basunanda rename carry the legacy
+    // zephium-updater-v1 prefix; the version/target binding is identical.
     let expected = format!("basunanda-updater-v1 version={} target={target}", version);
+    let legacy = format!("zephium-updater-v1 version={} target={target}", version);
     if advertised != version.to_string()
         || !version.cmp_precedence(&current).is_gt()
-        || signature.trusted_comment() != expected
+        || (signature.trusted_comment() != expected && signature.trusted_comment() != legacy)
     {
         return Err(Error::ReleaseBindingMismatch);
     }
