@@ -71,7 +71,9 @@ describe("a stored page's site", () => {
     await favicons.init();
     deliver([{ origin: "https://github.com", revision: "a", rgba: raster(5) }]);
 
-    expect(favicons.forPage("HTTPS://user@GitHub.com:443/zephium/browser")?.image.data[0]).toBe(5);
+    expect(favicons.forPage("HTTPS://user@GitHub.com:443/basunanda/browser")?.image.data[0]).toBe(
+      5,
+    );
     expect(favicons.forPage("https://github.com:8443/")).toBeNull();
   });
 
@@ -79,7 +81,7 @@ describe("a stored page's site", () => {
     await favicons.init();
     deliver([{ origin: "https://example.com", revision: "a", rgba: raster(5) }]);
 
-    for (const url of ["about:blank", "file:///tmp/a.html", "zephium://settings", "nonsense", ""])
+    for (const url of ["about:blank", "file:///tmp/a.html", "basunanda://settings", "nonsense", ""])
       expect(favicons.forPage(url)).toBeNull();
   });
 });

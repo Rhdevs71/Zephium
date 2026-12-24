@@ -18,7 +18,7 @@ export type FocusTask = {
   finished: boolean;
 };
 
-const ROOT = "zephium.focus-task.";
+const ROOT = "basunanda.focus-task.";
 const MAX_TITLE = 512;
 
 let current = $state.raw<{ profile: string; task: FocusTask | null } | null>(null);

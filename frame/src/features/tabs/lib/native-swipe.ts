@@ -17,7 +17,7 @@ let live = false;
 let listening: Promise<() => void> | null = null;
 
 function listen() {
-  window.addEventListener("zephium:swipe-nudge", (event) => {
+  window.addEventListener("basunanda:swipe-nudge", (event) => {
     const step = (event as CustomEvent<{ step?: unknown }>).detail?.step;
     if (step === 1 || step === -1) owner?.sink.nudge?.(step);
   });

@@ -103,8 +103,8 @@ const roster: ProfilesView = {
 const shots = "../../../../../target/look/profiles";
 const settle = (ms = 450) => new Promise((done) => setTimeout(done, ms));
 const looks: [string, "dark" | "light", string | null][] = [
-  ["zephium", "dark", null],
-  ["zephium", "light", null],
+  ["basunanda", "dark", null],
+  ["basunanda", "light", null],
   ["nord", "dark", "nord"],
 ];
 

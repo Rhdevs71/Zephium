@@ -90,7 +90,7 @@ async function field(
     split_group: null,
   });
   const screen = await render(AddressFieldHost, props);
-  const input = screen.container.querySelector<HTMLInputElement>("[data-zephium-address]")!;
+  const input = screen.container.querySelector<HTMLInputElement>("[data-basunanda-address]")!;
   return { screen, input };
 }
 

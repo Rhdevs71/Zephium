@@ -37,7 +37,7 @@ test("a pick is optional, kept per profile, and survives being read back", () =>
   });
   expect(focusTask("profile-2")).toBeNull();
   // Stored, so a relaunch reads the same pick.
-  expect(localStorage.getItem("zephium.focus-task.profile-1")).toContain("task-1");
+  expect(localStorage.getItem("basunanda.focus-task.profile-1")).toContain("task-1");
   pickFocusTask("profile-1", null);
   expect(focusTask("profile-1")).toBeNull();
 });
@@ -60,10 +60,10 @@ test("a round that ends owes the done-or-keep choice, and keeping re-arms it", (
 });
 
 test("a damaged stored pick is dropped, not trusted", () => {
-  localStorage.setItem("zephium.focus-task.profile-9", "{not json");
+  localStorage.setItem("basunanda.focus-task.profile-9", "{not json");
   expect(focusTask("profile-9")).toBeNull();
   localStorage.setItem(
-    "zephium.focus-task.profile-8",
+    "basunanda.focus-task.profile-8",
     JSON.stringify({ id: "", title: "x".repeat(600) }),
   );
   expect(focusTask("profile-8")).toBeNull();

@@ -298,9 +298,9 @@
         duration: Math.max(0, Number(detail.duration) || 0),
       };
     };
-    window.addEventListener("zephium:caption", moved);
+    window.addEventListener("basunanda:caption", moved);
     void commands.captionReplay().catch(() => {});
-    return () => window.removeEventListener("zephium:caption", moved);
+    return () => window.removeEventListener("basunanda:caption", moved);
   });
   // The caption paints its buttons 3px inside its band: the controls stop
   // just under them, not under the band, so they step down only as far as
@@ -407,7 +407,7 @@
 
 <!--
   Drawn by the chrome, so a new tab costs no WebView and shows no paint flash.
-  The page is a window onto the Zephium sky: solid above, dissolving through
+  The page is a window onto the Basunanda sky: solid above, dissolving through
   a halftone screen into the page below the horizon. The window's own glass
   reaches down into it through the notch the field hangs in. The dots are
   baked into the picture, so the page only shows it.

@@ -1,1 +1,1 @@
-export { default } from "./ZephiumTile.svelte";
+export { default } from "./BasunandaTile.svelte";

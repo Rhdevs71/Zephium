@@ -171,7 +171,7 @@ async function choose(screen: Awaited<ReturnType<typeof render>>) {
   await expect
     .poll(() =>
       screen.container
-        .querySelector('[data-zephium-tab-id="b"]')
+        .querySelector('[data-basunanda-tab-id="b"]')
         ?.getAttribute("data-split-candidate"),
     )
     .toBe("true");
@@ -190,7 +190,7 @@ for (const mode of ["compact", "hidden"] as const) {
     expect(sidebar.isHidden()).toBe(false);
     expect(native.hidden).toHaveBeenLastCalledWith(false);
     aside.dispatchEvent(new PointerEvent("pointerleave"));
-    window.dispatchEvent(new CustomEvent("zephium:sidebar-edge", { detail: { near: false } }));
+    window.dispatchEvent(new CustomEvent("basunanda:sidebar-edge", { detail: { near: false } }));
     flushSync();
     await expect.element(screen.getByText("Choose a second tab for split view")).toBeVisible();
     await screen.getByRole("button", { name: "Cancel", exact: true }).click();

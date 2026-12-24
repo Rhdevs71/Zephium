@@ -57,7 +57,7 @@
       if (work && tool !== null) {
         tools.close();
         if (settledInWork)
-          window.dispatchEvent(new CustomEvent("zephium:work-tool", { detail: tool }));
+          window.dispatchEvent(new CustomEvent("basunanda:work-tool", { detail: tool }));
       }
       settledInWork = work;
     });
@@ -152,7 +152,7 @@
   // takes its room, or drawn back in as it gives it up.
   let leaving = $state<DOMRect | null>(null);
   const beside = () =>
-    document.querySelector<HTMLElement>("[data-zephium-new-tab], .internal-stage");
+    document.querySelector<HTMLElement>("[data-basunanda-new-tab], .internal-stage");
   const pushTiming = () => ({
     duration: duration("page"),
     easing:
@@ -401,8 +401,8 @@
       if (atEdge && preferences.value("sidebar.behavior") !== "hidden") peek();
       else if ((peeking || chromeRaised) && !pointerIn && !overCard) release();
     };
-    window.addEventListener("zephium:sidebar-edge", edge);
-    return () => window.removeEventListener("zephium:sidebar-edge", edge);
+    window.addEventListener("basunanda:sidebar-edge", edge);
+    return () => window.removeEventListener("basunanda:sidebar-edge", edge);
   });
   // The pointer can reach the edge while the column is still being covered
   // (away lags hidden by the slide): that arrival is remembered in atEdge

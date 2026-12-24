@@ -84,7 +84,7 @@ test("the menu leads with who you are, then models and settings, with no account
     expect.stringContaining("Settings"),
   ]);
   expect(page.getByRole("menuitem", { name: /^Account/u }).query()).toBeNull();
-  expect(page.getByText("Sign in to Zephium").query()).toBeNull();
+  expect(page.getByText("Sign in to Basunanda").query()).toBeNull();
   expect(page.getByText("History").query()).toBeNull();
   expect(page.getByText("Downloads").query()).toBeNull();
 
@@ -110,7 +110,7 @@ test("a lone profile has no one to switch to and no sign-in is offered", async (
   await page.viewport(520, 420);
   await open(accountFixture(), solo);
   expect(page.getByRole("menuitem", { name: /Switch to/u }).query()).toBeNull();
-  expect(page.getByText("Sign in to Zephium").query()).toBeNull();
+  expect(page.getByText("Sign in to Basunanda").query()).toBeNull();
   expect(page.getByRole("menuitem", { name: /^Account/u }).query()).toBeNull();
 });
 

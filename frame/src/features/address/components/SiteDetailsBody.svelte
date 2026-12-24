@@ -31,7 +31,7 @@
 
   const step = (command: string) => void commands.runCommand(command);
 
-  // Installing leaves a shortcut that opens this page in Zephium; the panel
+  // Installing leaves a shortcut that opens this page in Basunanda; the panel
   // stays open to say what came of it, and the answer resets with the panel.
   let install = $state<"idle" | "working" | "installed" | "unsupported" | "failed">("idle");
   $effect(() => {

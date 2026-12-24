@@ -5,7 +5,7 @@
   import * as m from "$shared/i18n/messages";
   import { commands, type WorkLocalServerV1 } from "$shared/ipc/bindings";
   import Icon from "$shared/ui/Icon";
-  import ZephiumTile from "$shared/ui/ZephiumTile";
+  import BasunandaTile from "$shared/ui/BasunandaTile";
   import type { Mind } from "../../lib/minds";
 
   let {
@@ -41,7 +41,7 @@
 
   type Option = {
     id: Mind;
-    /** Zephium shows its own app icon instead. */
+    /** Basunanda shows its own app icon instead. */
     icon?: IconSvgElement;
     title: string;
     body: string;
@@ -82,7 +82,7 @@
       />
       <span class="top">
         {#if option.icon}<span class="tile"><Icon icon={option.icon} size={18} /></span
-          >{:else}<ZephiumTile size={36} />{/if}
+          >{:else}<BasunandaTile size={36} />{/if}
         {#if option.found}<span class="found">{option.found}</span>{/if}
       </span>
       <span class="title">{option.title}</span>

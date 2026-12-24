@@ -844,8 +844,8 @@
     if ((event as CustomEvent<string>).detail === "tasks") openPanel("tasks", true);
   }
   $effect(() => {
-    window.addEventListener("zephium:work-tool", toolAsked);
-    return () => window.removeEventListener("zephium:work-tool", toolAsked);
+    window.addEventListener("basunanda:work-tool", toolAsked);
+    return () => window.removeEventListener("basunanda:work-tool", toolAsked);
   });
   let attachKind = $state<AttachKind>("tabs");
   // Reopening the panel or swapping toolbars mounts a new form, even for the same kind.

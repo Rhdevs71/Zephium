@@ -120,8 +120,8 @@ test("an unavailable image never prevents returning to the sky", async () => {
   const background = screen.getByRole("button", { name: "Background", exact: true });
   await expect.element(background).toHaveTextContent("Your own image");
   await background.click();
-  await page.getByRole("option", { name: "Zephium sky" }).click();
-  await expect.element(background).toHaveTextContent("Zephium sky");
+  await page.getByRole("option", { name: "Basunanda sky" }).click();
+  await expect.element(background).toHaveTextContent("Basunanda sky");
   expect(native.set).toHaveBeenCalledExactlyOnceWith("ui.newtab-background", "sky");
   await background.click();
   await expect
@@ -137,7 +137,7 @@ test("keyboard recovery returns to Background when the sky no longer needs the i
   const background = screen.getByRole("button", { name: "Background", exact: true });
   const retry = screen.getByRole("button", { name: "Try again · Your own image" });
   await expect.element(retry).toBeEnabled();
-  expect(background.element()).toHaveTextContent("Zephium sky");
+  expect(background.element()).toHaveTextContent("Basunanda sky");
   missing.clear();
   (retry.element() as HTMLButtonElement).focus();
   await userEvent.keyboard("{Enter}");

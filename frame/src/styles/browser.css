@@ -17,7 +17,7 @@
    column lets go of while it changes shape passes beneath it. The sidebar's
    own floating panels still rise above it. Browser pages are left alone: a
    layer here would trap their full-window dialogs beneath those panels. */
-[data-zephium-new-tab] {
+[data-basunanda-new-tab] {
   position: relative;
   z-index: 1;
 }

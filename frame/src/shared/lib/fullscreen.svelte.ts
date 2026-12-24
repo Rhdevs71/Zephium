@@ -16,7 +16,7 @@ let heard = 0;
 export function fullscreen(): boolean {
   if (!watching) {
     watching = true;
-    window.addEventListener("zephium:fullscreen", (event) => {
+    window.addEventListener("basunanda:fullscreen", (event) => {
       heard += 1;
       full = (event as CustomEvent<unknown>).detail === true;
     });
