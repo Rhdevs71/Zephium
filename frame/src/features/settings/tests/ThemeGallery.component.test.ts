@@ -33,6 +33,24 @@ test("right-to-left up and down keep their meaning in a one-column gallery", asy
   expect(choose).toHaveBeenLastCalledWith("sand");
 });
 
+test("each theme previews as a miniature browser in its own colours", async () => {
+  const { editor } = fakeEditor("basunanda");
+  const screen = await render(ThemeGallery, { editor, mode: "light" });
+  const cards = screen.getByRole("radio").elements() as HTMLElement[];
+  expect(cards.length).toBeGreaterThan(3);
+  for (const card of cards) {
+    // Sidebar with tabs, address pill and page: the whole chrome, not a
+    // bare colour swatch.
+    expect(card.querySelector(".mini-side .mini-tab.active")).not.toBeNull();
+    expect(card.querySelectorAll(".mini-tab")).toHaveLength(3);
+    expect(card.querySelector(".mini-addr .caret")).not.toBeNull();
+    expect(card.querySelector(".mini-page .mini-action")).not.toBeNull();
+    const swatch = card.querySelector<HTMLElement>(".swatch")!;
+    for (const seed of ["--bg", "--fg", "--accent", "--ground"])
+      expect(swatch.style.getPropertyValue(seed)).toMatch(/^#[0-9a-f]{6}$/);
+  }
+});
+
 test("right-to-left sideways arrows step toward what they point at", async () => {
   await page.viewport(150, 800);
   document.documentElement.dir = "rtl";
