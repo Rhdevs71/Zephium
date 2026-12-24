@@ -624,6 +624,8 @@ pub(crate) struct EngineHost {
     certificate_exceptions: HashMap<ProfileId, certificates::SharedExceptions>,
     /// Ask panel page styles: validated CSS per registrable site.
     page_styles: HashMap<ProfileId, HashMap<String, Arc<str>>>,
+    /// The custom-cursor sheet for every content document; empty is system.
+    cursor_style: Arc<str>,
     picker: Option<Arc<element_picker::PickerSession>>,
     next_picker: u64,
     // Declarative native objects are content-addressed by the SHA-256 of the
