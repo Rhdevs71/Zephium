@@ -8,10 +8,10 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 
+use basunanda_core::ids::ProfileId;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use thiserror::Error;
 use ulid::Ulid;
-use zephium_core::ids::ProfileId;
 
 use crate::{
     AgentPolicyInstant, ContextId, ContextNavigationTarget, ContextPortFailure,
@@ -19,7 +19,7 @@ use crate::{
     MAX_PENDING_NATIVE_CONTEXT_TASKS,
 };
 
-pub use zephium_core::ids::WorkId;
+pub use basunanda_core::ids::WorkId;
 crate::context::durable_id!(
     WorkBrowserResourceId,
     "Durable identity of one browser resource, independent of every actor run."

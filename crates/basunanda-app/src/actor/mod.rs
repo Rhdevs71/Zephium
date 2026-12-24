@@ -22,8 +22,8 @@ use crate::{
     Command, ContentPolicyStatusQueryOutcome, EmitFn, SharedBlocker, SharedChrome, SharedEngine,
     SharedStore, ShellTerminalFailureCallback, ShutdownOutcome,
 };
-use zephium_core::ids::{ItemId, ProfileId, SpaceId};
-use zephium_ipc::BlockerStatusView;
+use basunanda_core::ids::{ItemId, ProfileId, SpaceId};
+use basunanda_ipc::BlockerStatusView;
 
 const FAILED_SPAWN_CLEANUP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(1);
 type WorkerTask = Box<dyn FnOnce() + Send + 'static>;
@@ -647,25 +647,25 @@ impl Drop for Handle {
 impl Handle {
     pub fn work_call(
         &self,
-        profile: zephium_core::ids::ProfileId,
-        call: zephium_ipc::work::WorkCallV1,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+        profile: basunanda_core::ids::ProfileId,
+        call: basunanda_ipc::work::WorkCallV1,
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         self.submit_work_document(call.into_request()?, Some(profile))
     }
 
     pub fn work_authoring_command(
         &self,
-        profile: zephium_core::ids::ProfileId,
-        command: zephium_ipc::work::WorkAuthoringCommandV1,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+        profile: basunanda_core::ids::ProfileId,
+        command: basunanda_ipc::work::WorkAuthoringCommandV1,
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         self.submit_work_document(command.into_request()?, Some(profile))
     }
 
     pub fn work_query(
         &self,
-        profile: zephium_core::ids::ProfileId,
-        query: zephium_ipc::work::WorkQueryV1,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+        profile: basunanda_core::ids::ProfileId,
+        query: basunanda_ipc::work::WorkQueryV1,
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         self.submit_work_document(query.into_request()?, Some(profile))
     }
 
@@ -673,31 +673,31 @@ impl Handle {
     /// Store reconciliation never returns a live worker capability.
     pub fn work_command(
         &self,
-        profile: zephium_core::ids::ProfileId,
-        command: zephium_ipc::work::WorkCommandV1,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+        profile: basunanda_core::ids::ProfileId,
+        command: basunanda_ipc::work::WorkCommandV1,
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         self.submit_work_document(command.into_request()?, Some(profile))
     }
 
     pub fn work_projection(
         &self,
-        profile: zephium_core::ids::ProfileId,
-        id: zephium_core::work::WorkId,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+        profile: basunanda_core::ids::ProfileId,
+        id: basunanda_core::work::WorkId,
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         self.submit_work_document(
-            zephium_core::work::port::WorkRequest::RuntimeRead { id },
+            basunanda_core::work::port::WorkRequest::RuntimeRead { id },
             Some(profile),
         )
     }
 
     pub fn work_evidence(
         &self,
-        profile: zephium_core::ids::ProfileId,
-        id: zephium_core::work::WorkId,
-        link: zephium_core::work::artifact::WorkEvidenceLink,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+        profile: basunanda_core::ids::ProfileId,
+        id: basunanda_core::work::WorkId,
+        link: basunanda_core::work::artifact::WorkEvidenceLink,
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         self.submit_work_document(
-            zephium_core::work::port::WorkRequest::ReadEvidence { id, link },
+            basunanda_core::work::port::WorkRequest::ReadEvidence { id, link },
             Some(profile),
         )
     }
@@ -707,7 +707,7 @@ impl Handle {
     pub fn work_document(
         &self,
         intent: crate::WorkIntent,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         self.submit_work_document(intent.into_request()?, None)
     }
 
@@ -715,20 +715,20 @@ impl Handle {
     /// The reference grants no fetch, execution, or additional profile access.
     pub fn read_work_record_media(
         &self,
-        media: zephium_core::work::media::WorkRecordMediaRefV1,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+        media: basunanda_core::work::media::WorkRecordMediaRefV1,
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         let profile = media.profile;
         media.validate()?;
         self.submit_work_document(
-            zephium_core::work::port::WorkRequest::ReadRecordMedia { media },
+            basunanda_core::work::port::WorkRequest::ReadRecordMedia { media },
             Some(profile),
         )
     }
     pub(crate) fn submit_work_document(
         &self,
-        request: zephium_core::work::port::WorkRequest,
-        owner: Option<zephium_core::ids::ProfileId>,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+        request: basunanda_core::work::port::WorkRequest,
+        owner: Option<basunanda_core::ids::ProfileId>,
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         let (submission, receiver) = crate::work_authoring::WorkDocumentSubmission::prepare_bound(
             &self.workers.work_pending,
             request,
@@ -740,9 +740,9 @@ impl Handle {
     #[cfg(feature = "work-runtime")]
     pub(crate) fn submit_owned_work_runtime(
         &self,
-        request: zephium_core::work::port::WorkRequest,
-        owner: zephium_core::ids::ProfileId,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+        request: basunanda_core::work::port::WorkRequest,
+        owner: basunanda_core::ids::ProfileId,
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         let (submission, receiver) = crate::work_authoring::WorkDocumentSubmission::prepare_pinned(
             &self.workers.work_pending,
             request,
@@ -755,19 +755,19 @@ impl Handle {
         &self,
         submission: crate::WorkDocumentSubmission,
         receiver: crate::WorkDocumentRequest,
-    ) -> Result<crate::WorkDocumentRequest, zephium_core::work::WorkError> {
+    ) -> Result<crate::WorkDocumentRequest, basunanda_core::work::WorkError> {
         match self.queue.try_push(Command::WorkDocument(submission)) {
             Ok(()) => Ok(receiver),
-            Err(TryPushError::Full(_)) => Err(zephium_core::work::WorkError::Capacity),
+            Err(TryPushError::Full(_)) => Err(basunanda_core::work::WorkError::Capacity),
             Err(TryPushError::Sealed(_) | TryPushError::Closed(_)) => {
-                Err(zephium_core::work::WorkError::Shutdown)
+                Err(basunanda_core::work::WorkError::Shutdown)
             }
         }
     }
 
     pub fn web_extension_target(
         &self,
-        tab: Option<zephium_core::ids::ItemId>,
+        tab: Option<basunanda_core::ids::ItemId>,
     ) -> std::sync::mpsc::Receiver<Option<crate::shell::WebExtensionTarget>> {
         let (reply, receiver) = sync_channel(1);
         if let Err(
@@ -785,10 +785,10 @@ impl Handle {
 
     pub fn web_extension_status(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
     ) -> std::sync::mpsc::Receiver<
         Vec<(
-            zephium_core::ids::ExtensionInstallId,
+            basunanda_core::ids::ExtensionInstallId,
             crate::shell::WebExtensionStatus,
         )>,
     > {
@@ -884,7 +884,7 @@ impl Handle {
     /// it to raw page content, and callers must use the request's bounded
     /// receive method instead of blocking a native UI thread indefinitely.
     /// The persistent profiles and the one the window shows.
-    pub fn profiles(&self) -> Receiver<Option<zephium_ipc::ProfilesView>> {
+    pub fn profiles(&self) -> Receiver<Option<basunanda_ipc::ProfilesView>> {
         let (reply, receiver) = sync_channel(1);
         if let Err(
             TryPushError::Full(command)
@@ -933,9 +933,9 @@ impl Handle {
     /// a caller-selected profile identity.
     pub fn element_picker(
         &self,
-        context: zephium_ipc::BlockerSiteContext,
-        action: zephium_ipc::BlockerPickerAction,
-    ) -> Receiver<Option<zephium_ipc::BlockerPickerView>> {
+        context: basunanda_ipc::BlockerSiteContext,
+        action: basunanda_ipc::BlockerPickerAction,
+    ) -> Receiver<Option<basunanda_ipc::BlockerPickerView>> {
         let (reply, receiver) = sync_channel(1);
         let command = Command::ElementPicker {
             context: Box::new(context),
@@ -954,9 +954,9 @@ impl Handle {
     }
     pub fn translate_page(
         &self,
-        context: zephium_ipc::BlockerSiteContext,
-        action: zephium_ipc::TranslateAction,
-    ) -> Receiver<Option<zephium_ipc::TranslatePageView>> {
+        context: basunanda_ipc::BlockerSiteContext,
+        action: basunanda_ipc::TranslateAction,
+    ) -> Receiver<Option<basunanda_ipc::TranslatePageView>> {
         let (reply, receiver) = sync_channel(1);
         let command = Command::TranslatePage {
             context: Box::new(context),
@@ -976,7 +976,7 @@ impl Handle {
     pub fn blocker_statistics(
         &self,
         profile: ProfileId,
-    ) -> std::sync::mpsc::Receiver<Option<zephium_ipc::BlockerStatsView>> {
+    ) -> std::sync::mpsc::Receiver<Option<basunanda_ipc::BlockerStatsView>> {
         let (reply, receiver) = sync_channel(1);
         if let Err(
             TryPushError::Full(command)
@@ -992,8 +992,8 @@ impl Handle {
     }
     pub fn site_permissions(
         &self,
-        origin: Option<zephium_core::permissions::PageOrigin>,
-    ) -> std::sync::mpsc::Receiver<Option<zephium_ipc::SitePermissionsView>> {
+        origin: Option<basunanda_core::permissions::PageOrigin>,
+    ) -> std::sync::mpsc::Receiver<Option<basunanda_ipc::SitePermissionsView>> {
         let (reply, receiver) = sync_channel(1);
         if let Err(
             TryPushError::Full(command)
@@ -1124,8 +1124,8 @@ impl Handle {
     pub fn import_media(
         &self,
         profile: ProfileId,
-        import: zephium_core::resources::MediaImport,
-    ) -> Receiver<zephium_core::resources::ResourceReply> {
+        import: basunanda_core::resources::MediaImport,
+    ) -> Receiver<basunanda_core::resources::ResourceReply> {
         let (sender, receiver) = sync_channel(1);
         let done = crate::ResourceCompletion::new(move |reply| {
             let _ = sender.send(reply);
@@ -1150,8 +1150,8 @@ impl Handle {
     pub fn resource_call(
         &self,
         profile: ProfileId,
-        call: zephium_core::resources::ResourceCall,
-    ) -> Receiver<zephium_core::resources::ResourceReply> {
+        call: basunanda_core::resources::ResourceCall,
+    ) -> Receiver<basunanda_core::resources::ResourceReply> {
         let (sender, receiver) = sync_channel(1);
         let done = crate::ResourceCompletion::new(move |reply| {
             let _ = sender.send(reply);
@@ -1176,8 +1176,8 @@ impl Handle {
     pub fn note_call(
         &self,
         profile: ProfileId,
-        call: zephium_core::notes::NoteCall,
-    ) -> Receiver<zephium_core::notes::NoteReply> {
+        call: basunanda_core::notes::NoteCall,
+    ) -> Receiver<basunanda_core::notes::NoteReply> {
         let (sender, receiver) = sync_channel(1);
         let done = crate::NoteCompletion::new(move |reply| {
             let _ = sender.send(reply);
@@ -1218,7 +1218,7 @@ impl Handle {
 
     /// Requests ordered shutdown under a caller-started absolute deadline.
     ///
-    /// Deadlines beyond Zephium's fixed process budget are clamped; callers
+    /// Deadlines beyond Basunanda's fixed process budget are clamped; callers
     /// cannot extend teardown by supplying a later instant.
     pub fn shutdown_with_deadline(&self, deadline: std::time::Instant) -> ShutdownRequest {
         let (ack, done) = sync_channel(1);
@@ -1598,7 +1598,7 @@ fn spawn_suspended_with_worker_spawner<Agent: PendingAgentLifecycle>(
         let callback = handle.callback_handle();
         move || run_store_reader(reader_store, reader_queue, callback)
     });
-    let store_reader = match worker_spawner("zephium-store-reader", store_reader_task) {
+    let store_reader = match worker_spawner("basunanda-store-reader", store_reader_task) {
         Ok(worker) => worker,
         Err(error) => {
             let cleanup_proven = cleanup_failed_workers(&queue, &store_reads, &workers);
@@ -1667,7 +1667,7 @@ fn spawn_suspended_with_worker_spawner<Agent: PendingAgentLifecycle>(
             }
         }
     });
-    let actor = match worker_spawner("zephium-shell", actor_task) {
+    let actor = match worker_spawner("basunanda-shell", actor_task) {
         Ok(actor) => actor,
         Err(error) => {
             drop(shell_handoff);
@@ -1850,7 +1850,7 @@ fn spawn_suspended_with_worker_spawner<Agent: PendingAgentLifecycle>(
             }
         }
     });
-    let timer = match worker_spawner("zephium-timer", timer_task) {
+    let timer = match worker_spawner("basunanda-timer", timer_task) {
         Ok(timer) => timer,
         Err(error) => {
             // Wake the actor waiter before joining it. Any agent lifecycle

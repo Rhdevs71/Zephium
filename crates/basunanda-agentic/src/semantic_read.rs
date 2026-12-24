@@ -919,7 +919,7 @@ impl<'a> SemanticReadResult<'a> {
                 (priority, association.area)
             })?;
         let mut hash = Sha256::new();
-        hash.update(b"zephium-record-media-v1");
+        hash.update(b"basunanda-record-media-v1");
         hash.update(guard);
         hash.update(record.to_be_bytes());
         hash.update(association.invocation.get().to_be_bytes());
@@ -1197,7 +1197,7 @@ pub fn read_semantic_target<'a>(
     )?;
     read.selected_target = Some(target);
     let mut guard = Sha256::new();
-    guard.update(b"ZEPHIUM-SEMANTIC-TARGET-READ-1\0");
+    guard.update(b"BASUNANDA-SEMANTIC-TARGET-READ-1\0");
     guard.update(read.guard);
     guard.update(target.get().to_be_bytes());
     read.guard = guard.finalize().into();
@@ -1913,7 +1913,7 @@ impl<'a> SemanticReadBuilder<'a> {
         );
         if let Some(proof) = &subtree {
             let mut hasher = Sha256::new();
-            hasher.update(b"ZEPHIUM-SEMANTIC-SUBTREE-READ-GUARD-1\0");
+            hasher.update(b"BASUNANDA-SEMANTIC-SUBTREE-READ-GUARD-1\0");
             hasher.update(guard);
             hasher.update(proof.predecessor.guard());
             hasher.update(proof.target.get().to_be_bytes());
@@ -1993,7 +1993,7 @@ impl<'a> SemanticReadBuilder<'a> {
                         let title = title.trim();
                         let mut end = title
                             .len()
-                            .min(zephium_core::work::environment::MAX_ENVIRONMENT_TITLE_BYTES);
+                            .min(basunanda_core::work::environment::MAX_ENVIRONMENT_TITLE_BYTES);
                         while !title.is_char_boundary(end) {
                             end -= 1;
                         }
@@ -2241,7 +2241,7 @@ fn read_guard(
     url_sources: u8,
 ) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"ZEPHIUM-SEMANTIC-READ-GUARD-3\0");
+    hasher.update(b"BASUNANDA-SEMANTIC-READ-GUARD-3\0");
     if url_sources & 1 != 0 {
         hasher.update(b"LINK-DESTINATIONS-1\0");
     }
@@ -2392,8 +2392,8 @@ mod tests {
         SemanticObservationBudget, SemanticOrigin, SemanticSnapshot, SemanticSnapshotGeneration,
         SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::{json, Value};
-    use zephium_core::ids::ProfileId;
 
     fn context() -> ContextJoin {
         context_with_id(111)

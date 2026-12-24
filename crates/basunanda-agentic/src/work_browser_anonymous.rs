@@ -149,7 +149,7 @@ impl WorkBrowserAnonymousReadAuthority {
     pub(crate) fn claim_resource(
         &self,
         context: crate::ContextId,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         document: &ContextNavigationTarget,
         now: AgentPolicyInstant,
     ) -> bool {
@@ -282,7 +282,7 @@ pub(crate) mod tests {
         AgentPlanNodeId, AgentPlanNodeScope, AgentRunBudget, AgentRunManifestId, AgentRunScope,
         ContextId, SemanticEffectClass, SemanticOrigin, SemanticSensitivity,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
     fn now(value: u64) -> AgentPolicyInstant {
         AgentPolicyInstant::from_millis(value)
     }

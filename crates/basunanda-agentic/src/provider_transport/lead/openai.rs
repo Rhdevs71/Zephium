@@ -1,8 +1,8 @@
 //! OpenAI Responses: streamed tool calls, reasoning items replayed encrypted
 //! (`store: false`), and the native `web_search` tool.
 
+use basunanda_core::work::model::*;
 use serde_json::{json, Map, Value};
-use zephium_core::work::model::*;
 
 use super::sse::SseEvent;
 use super::*;
@@ -104,7 +104,7 @@ pub(super) fn body(
     body.insert("input".into(), Value::Array(input));
     body.insert("stream".into(), json!(true));
     body.insert("store".into(), json!(false));
-    // OpenAI, directly or through Zephium Cloud; xAI speaks this wire without the key.
+    // OpenAI, directly or through Basunanda Cloud; xAI speaks this wire without the key.
     if matches!(
         request.model.provider,
         WorkModelProvider::OpenAi | WorkModelProvider::Cloud

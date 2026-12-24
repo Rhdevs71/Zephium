@@ -1,11 +1,11 @@
 //! Attempt-owned anonymous storage lifetime; never an account or action grant.
 use crate::{ContextRunId, WorkId};
+use basunanda_core::ids::ProfileId;
 use std::{
     fmt,
     sync::{Arc, Mutex, Weak},
     time::Instant,
 };
-use zephium_core::ids::ProfileId;
 
 /// Process-local anonymous storage scope owned by one active Work attempt.
 #[derive(Clone)]

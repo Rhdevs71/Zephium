@@ -1,7 +1,7 @@
 use super::*;
-use zephium_core::blocker::ContentPolicyGeneration;
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::ports::engine::EngineEvent;
+use basunanda_core::blocker::ContentPolicyGeneration;
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::ports::engine::EngineEvent;
 
 use crate::shell::tests::{FakeChrome, FakeEngine, FakeStore, ImmediateAllowAllCompiler};
 
@@ -59,15 +59,15 @@ impl Drop for ProbeAgentLifecycle {
 }
 
 #[cfg(feature = "agentic-browser")]
-impl zephium_agentic::AgentBrowserLifecycle for ProbeAgentLifecycle {
+impl basunanda_agentic::AgentBrowserLifecycle for ProbeAgentLifecycle {
     fn shutdown_until(
         self: Box<Self>,
         _deadline: std::time::Instant,
-    ) -> zephium_agentic::AgentBrowserShutdownOutcome {
+    ) -> basunanda_agentic::AgentBrowserShutdownOutcome {
         self.0
             .shutdown_calls
             .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
-        zephium_agentic::AgentBrowserShutdownOutcome::Unclean
+        basunanda_agentic::AgentBrowserShutdownOutcome::Unclean
     }
 }
 
@@ -121,7 +121,11 @@ fn test_shutdown_deadline() -> std::time::Instant {
 
 #[test]
 fn every_worker_spawn_refusal_is_reported_after_bounded_cleanup() {
-    for target in ["zephium-store-reader", "zephium-shell", "zephium-timer"] {
+    for target in [
+        "basunanda-store-reader",
+        "basunanda-shell",
+        "basunanda-timer",
+    ] {
         let failure = match spawn_with_test_workers(|name, task| {
             if name == target {
                 drop(task);
@@ -136,9 +140,9 @@ fn every_worker_spawn_refusal_is_reported_after_bounded_cleanup() {
         assert!(failure.worker_cleanup_proven(), "{target} cleanup");
         assert!(matches!(
             (target, failure.error()),
-            ("zephium-store-reader", SpawnError::StoreReader(_))
-                | ("zephium-shell", SpawnError::Actor(_))
-                | ("zephium-timer", SpawnError::Timer(_))
+            ("basunanda-store-reader", SpawnError::StoreReader(_))
+                | ("basunanda-shell", SpawnError::Actor(_))
+                | ("basunanda-timer", SpawnError::Timer(_))
         ));
     }
 }
@@ -146,7 +150,7 @@ fn every_worker_spawn_refusal_is_reported_after_bounded_cleanup() {
 #[test]
 fn disconnected_actor_handoff_is_reported_after_bounded_cleanup() {
     let failure = match spawn_with_test_workers(|name, task| {
-        if name == "zephium-shell" {
+        if name == "basunanda-shell" {
             // Drop the real waiter (and therefore the one-shot receiver), but
             // return a successfully-created worker to exercise handoff
             // recovery rather than the actor-spawn refusal path.
@@ -167,7 +171,11 @@ fn disconnected_actor_handoff_is_reported_after_bounded_cleanup() {
 #[cfg(feature = "agentic-browser")]
 #[test]
 fn every_agentic_worker_refusal_returns_the_agent_lifecycle_losslessly() {
-    for target in ["zephium-store-reader", "zephium-shell", "zephium-timer"] {
+    for target in [
+        "basunanda-store-reader",
+        "basunanda-shell",
+        "basunanda-timer",
+    ] {
         let (agent_lifecycle, agent_probe) = agent_lifecycle_probe();
         let failure = match spawn_agentic_with_test_workers(agent_lifecycle, |name, task| {
             if name == target {
@@ -194,13 +202,13 @@ fn every_agentic_worker_refusal_returns_the_agent_lifecycle_losslessly() {
         let (error, agent_lifecycle) = failure.into_parts();
         assert!(matches!(
             (target, error),
-            ("zephium-store-reader", SpawnError::StoreReader(_))
-                | ("zephium-shell", SpawnError::Actor(_))
-                | ("zephium-timer", SpawnError::Timer(_))
+            ("basunanda-store-reader", SpawnError::StoreReader(_))
+                | ("basunanda-shell", SpawnError::Actor(_))
+                | ("basunanda-timer", SpawnError::Timer(_))
         ));
         assert!(matches!(
             agent_lifecycle.shutdown_until(test_shutdown_deadline()),
-            zephium_agentic::AgentBrowserShutdownOutcome::Unclean
+            basunanda_agentic::AgentBrowserShutdownOutcome::Unclean
         ));
         assert_eq!(
             agent_probe
@@ -216,7 +224,7 @@ fn every_agentic_worker_refusal_returns_the_agent_lifecycle_losslessly() {
 fn disconnected_agentic_handoff_returns_the_agent_lifecycle_losslessly() {
     let (agent_lifecycle, agent_probe) = agent_lifecycle_probe();
     let failure = match spawn_agentic_with_test_workers(agent_lifecycle, |name, task| {
-        if name == "zephium-shell" {
+        if name == "basunanda-shell" {
             drop(task);
             spawn_worker(name, Box::new(|| {}))
         } else {
@@ -239,7 +247,7 @@ fn disconnected_agentic_handoff_returns_the_agent_lifecycle_losslessly() {
     assert!(matches!(error, SpawnError::ActorHandoff(_)));
     assert!(matches!(
         agent_lifecycle.shutdown_until(test_shutdown_deadline()),
-        zephium_agentic::AgentBrowserShutdownOutcome::Unclean
+        basunanda_agentic::AgentBrowserShutdownOutcome::Unclean
     ));
     assert_eq!(
         agent_probe
@@ -316,14 +324,14 @@ fn divider_release_is_a_tracked_operation() {
 #[test]
 fn extension_action_is_a_tracked_operation() {
     assert!(tracked_operation_command(&Command::InvokeExtensionAction {
-        runtime: zephium_core::extensions::ExtensionRuntimeInstance::new(
+        runtime: basunanda_core::extensions::ExtensionRuntimeInstance::new(
             ProfileId::from(29),
-            zephium_core::ids::ExtensionInstallId::from(31),
-            zephium_core::extensions::ExtensionRuntimeGeneration::INITIAL,
+            basunanda_core::ids::ExtensionInstallId::from(31),
+            basunanda_core::extensions::ExtensionRuntimeGeneration::INITIAL,
         ),
-        revision: zephium_core::extensions::ExtensionActionRevision::INITIAL,
-        anchor: zephium_core::extensions::ExtensionPopupAnchor::new(
-            zephium_core::geometry::Rect::new(8.0, 12.0, 28.0, 28.0),
+        revision: basunanda_core::extensions::ExtensionActionRevision::INITIAL,
+        anchor: basunanda_core::extensions::ExtensionPopupAnchor::new(
+            basunanda_core::geometry::Rect::new(8.0, 12.0, 28.0, 28.0),
         )
         .unwrap(),
         menu: None,
@@ -670,14 +678,14 @@ fn a_brief_os_focus_loss_is_not_coalesced_away_by_focus_return() {
 fn scoped_launcher_actions_cross_the_real_operation_admission_boundary() {
     let queue = CommandQueue::new();
     let handle = Handle::new(queue.clone());
-    let context = zephium_ipc::SearchContext {
+    let context = basunanda_ipc::SearchContext {
         window_id: "window".into(),
         session_id: "0000000000000001".into(),
         request_id: "request-1".into(),
         profile_id: "p".into(),
         space_id: "s".into(),
     };
-    let action = zephium_ipc::SearchAction::OpenUrl {
+    let action = basunanda_ipc::SearchAction::OpenUrl {
         url: "https://example.com/".into(),
     };
     assert!(handle.dispatch_operation(

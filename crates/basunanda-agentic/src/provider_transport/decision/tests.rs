@@ -1,5 +1,6 @@
 use super::*;
 use crate::*;
+use basunanda_decision::Question;
 use serde_json::{json, Value};
 use std::{
     collections::BTreeMap,
@@ -7,7 +8,6 @@ use std::{
     net::TcpListener,
     thread,
 };
-use zephium_decision::Question;
 
 #[derive(Default)]
 struct Accounting {
@@ -61,7 +61,7 @@ fn admitted_fixture_with_nodes(
     let identity = ContextIdentity::new(
         ContextId::from_raw(11),
         ContextRunId::from_raw(12),
-        zephium_core::ids::ProfileId::from(13),
+        basunanda_core::ids::ProfileId::from(13),
         ContextKind::Owned,
     );
     let mut contexts = ContextRegistry::new();
@@ -283,7 +283,7 @@ async fn host_accounting_refusal_stops_transport_and_preserves_terminal_receipts
 
 #[tokio::test]
 async fn over_ceiling_vendor_usage_never_becomes_exact_accounting() {
-    let body = json!({"model":zephium_decision::JEV_MODEL,"answers":{},"usage":{"input_tokens":MAX_JEV_INPUT_TOKENS + 1,"output_tokens":7}});
+    let body = json!({"model":basunanda_decision::JEV_MODEL,"answers":{},"usage":{"input_tokens":MAX_JEV_INPUT_TOKENS + 1,"output_tokens":7}});
     let (endpoint, server) = server(vec![response(200, "", &body.to_string())]);
     let client = client(endpoint);
     let server = server();
@@ -1675,14 +1675,14 @@ fn read_completion_evals_match_the_production_questions_for_optional_columns() {
             true,
             include_str!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../zephium-decision/evals/yc_read_01.json"
+                "/../basunanda-decision/evals/yc_read_01.json"
             )),
         ),
         (
             false,
             include_str!(concat!(
                 env!("CARGO_MANIFEST_DIR"),
-                "/../zephium-decision/evals/yc_read_optional_01.json"
+                "/../basunanda-decision/evals/yc_read_optional_01.json"
             )),
         ),
     ] {
@@ -2409,11 +2409,11 @@ fn response(status: u16, headers: &str, body: &str) -> String {
 }
 
 fn success() -> String {
-    response(200, "", &json!({"model":zephium_decision::JEV_MODEL,"answers":{"challenge":{"type":"noul","noul":0.02}},"usage":{"input_tokens":123,"output_tokens":7}}).to_string())
+    response(200, "", &json!({"model":basunanda_decision::JEV_MODEL,"answers":{"challenge":{"type":"noul","noul":0.02}},"usage":{"input_tokens":123,"output_tokens":7}}).to_string())
 }
 
 fn server(responses: Vec<String>) -> (Url, impl FnOnce() -> thread::JoinHandle<usize>) {
-    server_for_model(responses, zephium_decision::JEV_MODEL)
+    server_for_model(responses, basunanda_decision::JEV_MODEL)
 }
 
 fn server_for_model(
@@ -2668,7 +2668,7 @@ fn cloud_endpoint_and_credentials_are_bound_independently_of_page_data() {
         assert!(cloud_endpoint(base).is_err());
     }
     let credential = AgentProviderCredential::try_new(
-        DecisionCredentialProvider::ZephiumCloud,
+        DecisionCredentialProvider::BasunandaCloud,
         "fixture-secret".into(),
     )
     .unwrap();
@@ -2683,10 +2683,10 @@ fn cloud_endpoint_and_credentials_are_bound_independently_of_page_data() {
 fn search_ranking_fixture(
     count: usize,
 ) -> (
-    zephium_core::work::search::WorkPublicSearchScope,
-    zephium_core::work::search::WorkProviderSearchEvidenceV1,
+    basunanda_core::work::search::WorkPublicSearchScope,
+    basunanda_core::work::search::WorkProviderSearchEvidenceV1,
 ) {
-    use zephium_core::work::search::*;
+    use basunanda_core::work::search::*;
     let scope = WorkPublicSearchScope {
         provider: WorkSearchProvider::OpenAi,
         model: "gpt-5.6-luna".into(),
@@ -2727,7 +2727,7 @@ fn search_ranking_projection_is_bounded_and_uses_only_admitted_public_candidates
     assert!(projection
         .questions()
         .values()
-        .all(|question| question.kind() == zephium_decision::QuestionKind::Noul));
+        .all(|question| question.kind() == basunanda_decision::QuestionKind::Noul));
     let mut different = scope.clone();
     different.model = "gpt-4.1-mini".into();
     assert!(super::search::search_projection(&different, &evidence).is_err());
@@ -2748,7 +2748,7 @@ async fn search_ranking_leaves_uncertain_sources_unranked_without_a_second_call(
         200,
         "",
         &json!({
-            "model":zephium_decision::JEV_MODEL, "answers":{
+            "model":basunanda_decision::JEV_MODEL, "answers":{
                 "source_1":{"type":"noul","noul":0.01},
                 "source_2":{"type":"noul","noul":0.5},
                 "source_3":{"type":"noul","noul":0.93}
@@ -2796,7 +2796,7 @@ async fn search_reuse_needs_the_same_request_and_a_found_answer() {
             200,
             "",
             &json!({
-                "model":zephium_decision::JEV_MODEL, "answers":{
+                "model":basunanda_decision::JEV_MODEL, "answers":{
                     "same_request":{"type":"noul","noul":same},
                     "found":{"type":"noul","noul":found}
                 }, "usage":{"input_tokens":400,"output_tokens":9}
@@ -2891,7 +2891,7 @@ async fn changed_numeric_search_constraints_never_dispatch_a_reuse_decision() {
 
 #[tokio::test]
 async fn completion_decisions_refuse_truncated_evidence_without_dispatch() {
-    use zephium_core::work::{search::WorkPublicSearchError, WorkError};
+    use basunanda_core::work::{search::WorkPublicSearchError, WorkError};
     let (scope, mut evidence) = search_ranking_fixture(2);
     evidence.answer = "é".repeat(1600);
     let request =
@@ -2941,15 +2941,15 @@ async fn completion_decisions_refuse_truncated_evidence_without_dispatch() {
 #[test]
 fn recorded_search_reuse_eval_requests_match_the_shipping_projection() {
     use sha2::Digest as _;
-    let source = include_str!("../../../../zephium-decision/evals/search_reuse_source_01.json");
+    let source = include_str!("../../../../basunanda-decision/evals/search_reuse_source_01.json");
     let fixtures = [
-        include_str!("../../../../zephium-decision/evals/search_reuse_01.json"),
-        include_str!("../../../../zephium-decision/evals/search_reuse_02.json"),
-        include_str!("../../../../zephium-decision/evals/search_reuse_03.json"),
-        include_str!("../../../../zephium-decision/evals/search_reuse_04.json"),
-        include_str!("../../../../zephium-decision/evals/search_reuse_05.json"),
-        include_str!("../../../../zephium-decision/evals/search_reuse_06.json"),
-        include_str!("../../../../zephium-decision/evals/search_reuse_07.json"),
+        include_str!("../../../../basunanda-decision/evals/search_reuse_01.json"),
+        include_str!("../../../../basunanda-decision/evals/search_reuse_02.json"),
+        include_str!("../../../../basunanda-decision/evals/search_reuse_03.json"),
+        include_str!("../../../../basunanda-decision/evals/search_reuse_04.json"),
+        include_str!("../../../../basunanda-decision/evals/search_reuse_05.json"),
+        include_str!("../../../../basunanda-decision/evals/search_reuse_06.json"),
+        include_str!("../../../../basunanda-decision/evals/search_reuse_07.json"),
     ];
     let raw: Value = serde_json::from_str(source).unwrap();
     let pairs = raw["pairs"].as_array().unwrap();
@@ -2958,9 +2958,9 @@ fn recorded_search_reuse_eval_requests_match_the_shipping_projection() {
     for (pair, fixture) in pairs.iter().zip(fixtures) {
         let fixture: Value = serde_json::from_str(fixture).unwrap();
         assert_eq!(fixture["source_sha256"], digest);
-        let scope: zephium_core::work::search::WorkPublicSearchScope =
+        let scope: basunanda_core::work::search::WorkPublicSearchScope =
             serde_json::from_value(pair["scope"].clone()).unwrap();
-        let evidence: zephium_core::work::search::WorkProviderSearchEvidenceV1 =
+        let evidence: basunanda_core::work::search::WorkProviderSearchEvidenceV1 =
             serde_json::from_value(pair["evidence"].clone()).unwrap();
         let actual = super::search::search_reuse_projection(
             &scope,
@@ -2978,18 +2978,18 @@ fn recorded_search_reuse_eval_requests_match_the_shipping_projection() {
 #[test]
 fn recorded_search_enough_eval_requests_match_the_shipping_projection() {
     use sha2::Digest as _;
-    let source = include_str!("../../../../zephium-decision/evals/search_enough_source_01.json");
+    let source = include_str!("../../../../basunanda-decision/evals/search_enough_source_01.json");
     let fixtures = [
-        include_str!("../../../../zephium-decision/evals/search_enough_01.json"),
-        include_str!("../../../../zephium-decision/evals/search_enough_02.json"),
-        include_str!("../../../../zephium-decision/evals/search_enough_03.json"),
-        include_str!("../../../../zephium-decision/evals/search_enough_04.json"),
-        include_str!("../../../../zephium-decision/evals/search_enough_05.json"),
-        include_str!("../../../../zephium-decision/evals/search_enough_06.json"),
-        include_str!("../../../../zephium-decision/evals/search_enough_07.json"),
-        include_str!("../../../../zephium-decision/evals/search_enough_08.json"),
-        include_str!("../../../../zephium-decision/evals/search_enough_09.json"),
-        include_str!("../../../../zephium-decision/evals/search_enough_10.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_01.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_02.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_03.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_04.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_05.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_06.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_07.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_08.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_09.json"),
+        include_str!("../../../../basunanda-decision/evals/search_enough_10.json"),
     ];
     let raw: Value = serde_json::from_str(source).unwrap();
     let cases = raw["cases"].as_array().unwrap();
@@ -2998,7 +2998,7 @@ fn recorded_search_enough_eval_requests_match_the_shipping_projection() {
     for (case, fixture) in cases.iter().zip(fixtures) {
         let fixture: Value = serde_json::from_str(fixture).unwrap();
         assert_eq!(fixture["source_sha256"], digest);
-        let scope: zephium_core::work::search::WorkPublicSearchScope =
+        let scope: basunanda_core::work::search::WorkPublicSearchScope =
             serde_json::from_value(case["scope"].clone()).unwrap();
         let actual =
             super::search::search_enough_projection(&scope, case["found"].as_str().unwrap())
@@ -3018,7 +3018,7 @@ async fn a_part_has_enough_only_when_jev_is_confident() {
             200,
             "",
             &json!({
-                "model":zephium_decision::JEV_MODEL,
+                "model":basunanda_decision::JEV_MODEL,
                 "answers":{"answered":{"type":"noul","noul":noul}},
                 "usage":{"input_tokens":900,"output_tokens":4}
             })
@@ -3101,22 +3101,22 @@ fn recorded_search_eval_requests_match_the_shipping_projection_and_emulation_bod
     let client = OpenAiDecisionCall::try_new(&transport, &credential, &config).unwrap();
     for (source, raw_fixture) in [
         (
-            include_str!("../../../../zephium-decision/evals/search_flow_source_01.json"),
-            include_str!("../../../../zephium-decision/evals/search_flow_01.json"),
+            include_str!("../../../../basunanda-decision/evals/search_flow_source_01.json"),
+            include_str!("../../../../basunanda-decision/evals/search_flow_01.json"),
         ),
         (
-            include_str!("../../../../zephium-decision/evals/search_flow_source_01.json"),
-            include_str!("../../../../zephium-decision/evals/search_flow_unrelated_01.json"),
+            include_str!("../../../../basunanda-decision/evals/search_flow_source_01.json"),
+            include_str!("../../../../basunanda-decision/evals/search_flow_unrelated_01.json"),
         ),
         (
-            include_str!("../../../../zephium-decision/evals/search_mixed_source_01.json"),
-            include_str!("../../../../zephium-decision/evals/search_mixed_01.json"),
+            include_str!("../../../../basunanda-decision/evals/search_mixed_source_01.json"),
+            include_str!("../../../../basunanda-decision/evals/search_mixed_01.json"),
         ),
     ] {
         let raw: Value = serde_json::from_str(source).unwrap();
-        let mut scope: zephium_core::work::search::WorkPublicSearchScope =
+        let mut scope: basunanda_core::work::search::WorkPublicSearchScope =
             serde_json::from_value(raw["scope"].clone()).unwrap();
-        let evidence: zephium_core::work::search::WorkProviderSearchEvidenceV1 =
+        let evidence: basunanda_core::work::search::WorkProviderSearchEvidenceV1 =
             serde_json::from_value(raw["evidence"].clone()).unwrap();
         let fixture: Value = serde_json::from_str(raw_fixture).unwrap();
         use sha2::Digest as _;
@@ -3190,22 +3190,22 @@ async fn search_ranking_deadline_keeps_interrupted_generation_unknown() {
     }
     assert!(matches!(
         pending.await,
-        Err(zephium_core::work::search::WorkPublicSearchError::OutcomeUnknown)
+        Err(basunanda_core::work::search::WorkPublicSearchError::OutcomeUnknown)
     ));
     hold.store(false, Ordering::SeqCst);
     assert_eq!(server.join().unwrap(), 2);
     assert!(transport.snapshot().unwrap().is_sealed());
 }
 
-fn catalog_previews() -> Vec<zephium_core::work::artifact::WorkEvidencePreviewV1> {
+fn catalog_previews() -> Vec<basunanda_core::work::artifact::WorkEvidencePreviewV1> {
     serde_json::from_str(include_str!(
-        "../../../../zephium-decision/evals/catalog_links_source_01.json"
+        "../../../../basunanda-decision/evals/catalog_links_source_01.json"
     ))
     .unwrap()
 }
 
-fn catalog_disclosure() -> zephium_core::work::agent::WorkAgentTurnDisclosure {
-    use zephium_core::work::agent::*;
+fn catalog_disclosure() -> basunanda_core::work::agent::WorkAgentTurnDisclosure {
+    use basunanda_core::work::agent::*;
     WorkAgentTurnDisclosure::try_new(
         "Read the Tower Bridge LEGO product page to obtain its displayed price and pieces count.",
         vec![],
@@ -3233,13 +3233,13 @@ fn catalog_link_projection_matches_recorded_evals_and_excludes_unadmitted_target
     let input = catalog_disclosure();
     let context = input.context();
     for raw in [
-        include_str!("../../../../zephium-decision/evals/catalog_tower_bridge_01.json"),
-        include_str!("../../../../zephium-decision/evals/catalog_absent_01.json"),
+        include_str!("../../../../basunanda-decision/evals/catalog_tower_bridge_01.json"),
+        include_str!("../../../../basunanda-decision/evals/catalog_absent_01.json"),
     ] {
         let fixture: Value = serde_json::from_str(raw).unwrap();
         use sha2::Digest as _;
         let digest = sha2::Sha256::digest(include_bytes!(
-            "../../../../zephium-decision/evals/catalog_links_source_01.json"
+            "../../../../basunanda-decision/evals/catalog_links_source_01.json"
         ));
         assert_eq!(fixture["source_sha256"], format!("{digest:x}"));
         let actual = link_projection(
@@ -3259,7 +3259,7 @@ fn catalog_link_projection_matches_recorded_evals_and_excludes_unadmitted_target
         .context()
         .sources
         .iter()
-        .map(|source| zephium_core::work::agent::WorkAgentSourceView {
+        .map(|source| basunanda_core::work::agent::WorkAgentSourceView {
             command: None,
             key: source.key,
             acquired_by: source.acquired_by,
@@ -3287,7 +3287,7 @@ fn catalog_link_projection_matches_recorded_evals_and_excludes_unadmitted_target
     let steps = context
         .sources
         .iter()
-        .map(|source| zephium_core::work::agent::WorkAgentStepView {
+        .map(|source| basunanda_core::work::agent::WorkAgentStepView {
             turn: 1,
             kind: "read",
             detail: source.link_destination.clone().unwrap(),
@@ -3307,7 +3307,7 @@ fn catalog_link_projection_matches_recorded_evals_and_excludes_unadmitted_target
 
 #[tokio::test]
 async fn catalog_link_fallback_reaches_the_work_turn_and_charges_every_call() {
-    use zephium_core::work::agent::WorkAgentTurnProvider;
+    use basunanda_core::work::agent::WorkAgentTurnProvider;
     let input = catalog_disclosure();
     let request = super::link::link_projection(
         &input.context().objective,
@@ -3344,7 +3344,7 @@ async fn catalog_link_fallback_reaches_the_work_turn_and_charges_every_call() {
             .collect();
         json!({"next_page":{"type":"choice","choice":if confident { selected.as_str() } else { "none" },"confidence":if confident { 1.0 } else { 1.0 / criteria.len() as f64 },"probabilities":probabilities}})
     };
-    let (endpoint, jev_server) = server(vec![response(200, "", &json!({"model":zephium_decision::JEV_MODEL,"answers":answer(false),"usage":{"input_tokens":123,"output_tokens":7}}).to_string())]);
+    let (endpoint, jev_server) = server(vec![response(200, "", &json!({"model":basunanda_decision::JEV_MODEL,"answers":answer(false),"usage":{"input_tokens":123,"output_tokens":7}}).to_string())]);
     let body = |text: Value| {
         json!({"object":"response","status":"completed","model":"gpt-5.6-terra","service_tier":"default","error":null,"incomplete_details":null,
         "output":[{"type":"reasoning","summary":[]},{"type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":text.to_string()}]}],
@@ -3383,7 +3383,7 @@ async fn catalog_link_fallback_reaches_the_work_turn_and_charges_every_call() {
     let output = agent
         .turn(
             &input,
-            zephium_core::work::synthesis::WorkSynthesisTrace {
+            basunanda_core::work::synthesis::WorkSynthesisTrace {
                 work: 1.into(),
                 execution: 1.into(),
                 attempt: 1.into(),

@@ -1,6 +1,6 @@
 //! Bounded Server-Sent Events framing for the lead wires.
 
-use zephium_core::work::model::WorkModelError;
+use basunanda_core::work::model::WorkModelError;
 
 const MAX_LINE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_EVENT_BYTES: usize = 4 * 1024 * 1024;
@@ -67,7 +67,7 @@ impl SseFramer {
         self.dispatch(out)
     }
 
-    /// The last `: zephium` comment seen, if any.
+    /// The last `: basunanda` comment seen, if any.
     pub(crate) fn trailer(&self) -> Option<&str> {
         self.trailer.as_deref()
     }
@@ -79,7 +79,7 @@ impl SseFramer {
         let line = std::mem::take(&mut self.line);
         let line = std::str::from_utf8(&line).map_err(|_| WorkModelError::Protocol)?;
         if let Some(comment) = line.strip_prefix(':') {
-            // Zephium Cloud's accounting comment; never a provider event.
+            // Basunanda Cloud's accounting comment; never a provider event.
             if comment.trim_start().starts_with("zephium") && line.len() <= MAX_TRAILER_BYTES {
                 self.trailer = Some(line.to_owned());
             }
@@ -159,15 +159,19 @@ mod tests {
     }
 
     #[test]
-    fn the_zephium_comment_is_kept_apart_from_events() {
+    fn the_basunanda_comment_is_kept_apart_from_events() {
         let mut framer = SseFramer::default();
         let mut out = Vec::new();
-        let stream = "data: {\"a\":1}\n\ndata: [DONE]\n\n\n\n: zephium {\"usage\":\"pending\"}\n\n";
+        let stream =
+            "data: {\"a\":1}\n\ndata: [DONE]\n\n\n\n: basunanda {\"usage\":\"pending\"}\n\n";
         framer.push(stream.as_bytes(), &mut out).unwrap();
         framer.finish(&mut out).unwrap();
         let data: Vec<_> = out.iter().map(|e| e.data.as_str()).collect();
         assert_eq!(data, vec!["{\"a\":1}", "[DONE]"]);
-        assert_eq!(framer.trailer(), Some(": zephium {\"usage\":\"pending\"}"));
+        assert_eq!(
+            framer.trailer(),
+            Some(": basunanda {\"usage\":\"pending\"}")
+        );
     }
 
     #[test]

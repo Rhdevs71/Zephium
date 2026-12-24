@@ -8,11 +8,11 @@
 use std::fmt;
 use std::sync::Arc;
 
-use sha2::{Digest as _, Sha256};
-use zephium_core::work::model::{
+use basunanda_core::work::model::{
     HostedRefusal, WorkModelClient, WorkModelEntry, WorkModelError, WorkModelEvent, WorkModelPrice,
     WorkModelRef, WorkModelUsage,
 };
+use sha2::{Digest as _, Sha256};
 
 use super::*;
 use crate::{

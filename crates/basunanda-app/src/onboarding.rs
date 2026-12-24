@@ -3,7 +3,7 @@
 //! Native asks once, before the window loads either page, so the browser
 //! never carries onboarding and onboarding never waits on the browser.
 
-use zephium_core::ports::store::{ProfileDeletionLoad, SessionLoad, Store};
+use basunanda_core::ports::store::{ProfileDeletionLoad, SessionLoad, Store};
 
 const KEY: &str = "onboarding";
 

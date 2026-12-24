@@ -1,14 +1,14 @@
 //! Speech to text through a provider's audio transcription endpoint: the
-//! person's own OpenAI or Groq key, or Zephium Cloud's OpenAI passthrough.
+//! person's own OpenAI or Groq key, or Basunanda Cloud's OpenAI passthrough.
 //! The audio is sent once and never retried, so a hosted take is never
 //! charged twice; nothing of it is kept or logged.
 
 use std::time::Duration;
 
+use basunanda_core::work::model::{WorkModelError, WorkModelProvider};
 use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE};
 use reqwest::Url;
 use serde_json::Value;
-use zephium_core::work::model::{WorkModelError, WorkModelProvider};
 
 use super::{
     bounded_body, cloud, http, idempotency_key, is_loopback, join, LeadCloudAccounting,
@@ -57,7 +57,7 @@ impl TranscriptionTarget {
         })
     }
 
-    /// Zephium Cloud's `/openai/v1/audio/transcriptions` with a hosted
+    /// Basunanda Cloud's `/openai/v1/audio/transcriptions` with a hosted
     /// catalog model, held to the model's own request limit.
     pub fn cloud(
         base: &str,
@@ -158,7 +158,7 @@ pub async fn transcribe_observed(
     if wav.is_empty() {
         return Err(WorkModelError::BadRequest);
     }
-    let boundary = format!("zephium-{}", ulid::Ulid::new());
+    let boundary = format!("basunanda-{}", ulid::Ulid::new());
     let body = multipart(
         &boundary,
         &target.model,
@@ -254,8 +254,8 @@ mod tests {
     use super::super::tests::{http_reply, serve};
     use super::super::{LeadSecret, LeadStaticCredential};
     use super::*;
+    use basunanda_core::work::model::HostedRefusal;
     use std::sync::{Arc, Mutex};
-    use zephium_core::work::model::HostedRefusal;
 
     fn credential() -> LeadStaticCredential {
         LeadStaticCredential::new(LeadSecret::new("sk-test".into()).unwrap())
@@ -311,7 +311,7 @@ mod tests {
             "{\"text\":\" Book a table for two. \"}",
         )]);
         let target = at(&base, false);
-        let wav = zephium_wav();
+        let wav = basunanda_wav();
         let transcript = transcribe(&target, &credential(), &wav, Some("en-US"))
             .await
             .unwrap();
@@ -321,7 +321,7 @@ mod tests {
         let lower = request.to_ascii_lowercase();
         assert!(request.starts_with("POST /v1/audio/transcriptions "));
         assert!(lower.contains("authorization: bearer sk-test"));
-        assert!(lower.contains("content-type: multipart/form-data; boundary=zephium-"));
+        assert!(lower.contains("content-type: multipart/form-data; boundary=basunanda-"));
         assert!(!lower.contains("idempotency-key"));
         assert!(request.contains("name=\"model\"\r\n\r\ngpt-4o-transcribe\r\n"));
         assert!(request.contains("name=\"language\"\r\n\r\nen\r\n"));
@@ -332,11 +332,11 @@ mod tests {
     async fn a_hosted_take_carries_an_idempotency_key_and_reports_its_request() {
         let (base, seen) = serve(vec![http_reply(
             "200 OK",
-            "content-type: application/json\r\nx-zephium-request-id: 6f1c1c1e-1d6b-4c86-9b77-0c1f1d3e9a10\r\n",
+            "content-type: application/json\r\nx-basunanda-request-id: 6f1c1c1e-1d6b-4c86-9b77-0c1f1d3e9a10\r\n",
             "{\"text\":\"Cześć\"}",
         )]);
         let target = at(&base, true);
-        let transcript = transcribe(&target, &credential(), &zephium_wav(), None)
+        let transcript = transcribe(&target, &credential(), &basunanda_wav(), None)
             .await
             .unwrap();
         assert_eq!(transcript.text, "Cześć");
@@ -355,7 +355,7 @@ mod tests {
             http_reply(
                 "200 OK",
                 &format!(
-                    "content-type: application/json\r\nx-zephium-request-id: r-1\r\nx-zephium-policy-revision: 4\r\nx-zephium-usage: {usage}\r\n"
+                    "content-type: application/json\r\nx-basunanda-request-id: r-1\r\nx-basunanda-policy-revision: 4\r\nx-basunanda-usage: {usage}\r\n"
                 ),
                 "{\"text\":\"\"}",
             )
@@ -365,7 +365,7 @@ mod tests {
         let records: Arc<Mutex<Vec<LeadCloudRecord>>> = Default::default();
         let log = records.clone();
         let observer: LeadCloudObserver = Arc::new(move |record| log.lock().unwrap().push(record));
-        let wav = zephium_wav();
+        let wav = basunanda_wav();
         let pending = transcribe_observed(&target, &credential(), &wav, None, Some(&observer))
             .await
             .unwrap();
@@ -418,7 +418,7 @@ mod tests {
             ),
         ]);
         let target = at(&base, true);
-        let wav = zephium_wav();
+        let wav = basunanda_wav();
         let mut got = Vec::new();
         for _ in 0..8 {
             got.push(
@@ -467,7 +467,7 @@ mod tests {
             http_reply("429 Too Many Requests", "retry-after: 7\r\n", "{}"),
         ]);
         let target = at(&base, true);
-        let wav = zephium_wav();
+        let wav = basunanda_wav();
         assert_eq!(
             transcribe(&target, &credential(), &wav, None).await,
             Err(WorkModelError::Hosted {
@@ -506,7 +506,7 @@ mod tests {
         );
     }
 
-    fn zephium_wav() -> Vec<u8> {
+    fn basunanda_wav() -> Vec<u8> {
         let mut wav = b"RIFF".to_vec();
         wav.extend_from_slice(&[0; 40]);
         wav

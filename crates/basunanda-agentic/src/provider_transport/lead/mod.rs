@@ -2,7 +2,7 @@
 //!
 //! One [`LeadClient`] speaks one wire (OpenAI Responses, Anthropic Messages,
 //! Gemini, OpenAI-compatible chat) to one endpoint, directly with the person's
-//! key or through Zephium Cloud with a bearer. Every failure leaves as a closed
+//! key or through Basunanda Cloud with a bearer. Every failure leaves as a closed
 //! [`WorkModelError`]; provider text never crosses.
 
 mod anthropic;
@@ -23,11 +23,11 @@ use std::pin::Pin;
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
+use basunanda_core::work::model::*;
 use futures_util::StreamExt as _;
 use reqwest::header::{HeaderMap, HeaderValue, CONTENT_TYPE, RETRY_AFTER};
 use reqwest::{Client, StatusCode, Url};
 use serde_json::Value;
-use zephium_core::work::model::*;
 use zeroize::Zeroizing;
 
 use cloud::classify_cloud;
@@ -47,10 +47,10 @@ const XAI_BASE: &str = "https://api.x.ai/v1";
 const MISTRAL_BASE: &str = "https://api.mistral.ai/v1";
 const GROQ_BASE: &str = "https://api.groq.com/openai/v1";
 const CEREBRAS_BASE: &str = "https://api.cerebras.ai/v1";
-/// Zephium Cloud's production base; each wire appends its provider's own path.
-pub const ZEPHIUM_CLOUD_BASE: &str = "https://api.zephium.app";
+/// Basunanda Cloud's production base; each wire appends its provider's own path.
+pub const BASUNANDA_CLOUD_BASE: &str = "https://api.zephium.app";
 const ANTHROPIC_VERSION: &str = "2023-06-01";
-const USER_AGENT: &str = "Zephium/1 (lead)";
+const USER_AGENT: &str = "Basunanda/1 (lead)";
 
 const MAX_RETRIES: u32 = 2;
 /// A longer Retry-After goes back to the caller instead of holding the call.
@@ -191,7 +191,7 @@ impl LeadTarget {
         })
     }
 
-    /// Zephium Cloud proxying `upstream`'s native wire under `base`.
+    /// Basunanda Cloud proxying `upstream`'s native wire under `base`.
     pub fn cloud(base: &str, upstream: WorkModelProvider) -> Result<Self, WorkModelError> {
         let root = Url::parse(base).map_err(|_| WorkModelError::BadRequest)?;
         if root.scheme() != "https" && !is_loopback(&root) {
@@ -274,7 +274,7 @@ impl LeadTarget {
     fn origin(&self) -> String {
         let slug = models::provider_slug(self.upstream);
         if self.cloud {
-            format!("{slug}@zephium")
+            format!("{slug}@basunanda")
         } else {
             slug.to_owned()
         }
@@ -345,7 +345,7 @@ impl LeadTarget {
             }
         }
         if self.upstream == WorkModelProvider::OpenRouter {
-            headers.insert("x-title", HeaderValue::from_static("Zephium"));
+            headers.insert("x-title", HeaderValue::from_static("Basunanda"));
             headers.insert(
                 "http-referer",
                 HeaderValue::from_static("https://zephium.app"),
@@ -578,7 +578,7 @@ impl LeadClient {
         usage.cache_write_input_tokens = total.cache_write_tokens.min(usage.input_tokens);
         if self.target.upstream == WorkModelProvider::Compatible
             && !self.target.cloud
-            && zephium_core::work::model::local_model_endpoint(self.target.base.as_str())
+            && basunanda_core::work::model::local_model_endpoint(self.target.base.as_str())
             && self.price.as_ref().is_none_or(|price| {
                 price.input == 0 && price.cached_input == 0 && price.output == 0
             })

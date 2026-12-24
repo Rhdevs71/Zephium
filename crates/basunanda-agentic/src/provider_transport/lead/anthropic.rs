@@ -1,8 +1,8 @@
 //! Anthropic Messages: streamed tool use, thinking blocks replayed with their
 //! signatures, `cache_control` breakpoints and the server web search tool.
 
+use basunanda_core::work::model::*;
 use serde_json::{json, Map, Value};
-use zephium_core::work::model::*;
 
 use super::sse::SseEvent;
 use super::*;
@@ -29,7 +29,7 @@ pub(super) fn budget_thinking(model: &str) -> bool {
 
 /// Direct search without dynamic filtering. The filtering versions run search
 /// from provisioned code execution, whose blocks a replay must carry exactly,
-/// and Zephium Cloud admits only this version.
+/// and Basunanda Cloud admits only this version.
 const SEARCH_TOOL: &str = "web_search_20250305";
 
 pub(super) fn body(

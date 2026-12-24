@@ -4,26 +4,28 @@ use std::fmt;
 use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex};
 
-use zephium_core::blocker::{ContentPolicyGeneration, ProfileContentPolicyStatus};
-use zephium_core::extensions::{
+use basunanda_core::blocker::{ContentPolicyGeneration, ProfileContentPolicyStatus};
+use basunanda_core::extensions::{
     ExtensionActionRevision, ExtensionButtonMenuRow, ExtensionPopupAnchor, ExtensionRuntimeInstance,
 };
-use zephium_core::geometry::{Rect, Size};
-use zephium_core::ids::{ItemId, ProfileId, SpaceId, WindowId};
-use zephium_core::ports::blocker::ContentBlocker;
-use zephium_core::ports::chrome::Chrome as GeometryChrome;
-use zephium_core::ports::engine::{DiscardProbeId, Engine, EngineEvent, NavigationPresentationId};
-use zephium_core::ports::store::Store;
-use zephium_core::ports::store::{
+use basunanda_core::geometry::{Rect, Size};
+use basunanda_core::ids::{ItemId, ProfileId, SpaceId, WindowId};
+use basunanda_core::ports::blocker::ContentBlocker;
+use basunanda_core::ports::chrome::Chrome as GeometryChrome;
+use basunanda_core::ports::engine::{
+    DiscardProbeId, Engine, EngineEvent, NavigationPresentationId,
+};
+use basunanda_core::ports::store::Store;
+use basunanda_core::ports::store::{
     PagePermissionCatalogLoadOutcome, PagePermissionCatalogMutationOutcome,
 };
-use zephium_core::split::Axis;
-use zephium_ipc::{BlockerStatusView, Projection, TabView};
+use basunanda_core::split::Axis;
+use basunanda_ipc::{BlockerStatusView, Projection, TabView};
 
 use crate::store_reads::StoreReadResult;
 
 #[cfg(feature = "agentic-browser")]
-use zephium_agentic::AgentBrowserLifecycle;
+use basunanda_agentic::AgentBrowserLifecycle;
 
 pub type SharedEngine = Arc<dyn Engine + Send + Sync>;
 pub type SharedStore = Arc<dyn Store + Send + Sync>;
@@ -46,7 +48,7 @@ pub enum ShellTerminalFailure {
     /// store kept it untouched; the person is told so instead of facing an
     /// empty window that cannot do anything.
     SessionUnavailable,
-    /// The saved session was written by a newer Zephium and is kept for it.
+    /// The saved session was written by a newer Basunanda and is kept for it.
     SessionFromNewerVersion,
 }
 
@@ -58,7 +60,7 @@ impl std::fmt::Display for ShellTerminalFailure {
             }
             Self::ActorExitedUnexpectedly => "application shell actor exited unexpectedly",
             Self::SessionUnavailable => "the saved session could not be opened",
-            Self::SessionFromNewerVersion => "the saved session belongs to a newer Zephium",
+            Self::SessionFromNewerVersion => "the saved session belongs to a newer Basunanda",
         })
     }
 }
@@ -104,7 +106,7 @@ pub trait PresentationChrome: GeometryChrome {
     fn restore_browser_chrome(
         &self,
         _revision: u64,
-        _items: zephium_ipc::ItemsState,
+        _items: basunanda_ipc::ItemsState,
         _done: ChromePresentationCallback,
     ) -> ChromePresentationDispatch {
         ChromePresentationDispatch::Rejected
@@ -120,7 +122,7 @@ pub trait PresentationChrome: GeometryChrome {
     /// must show the exact page before it may appear.
     fn apply_mini_presentation(
         &self,
-        _window: zephium_core::ids::WindowId,
+        _window: basunanda_core::ids::WindowId,
         _presentation: ChromePresentation,
         _done: ChromePresentationCallback,
     ) -> ChromePresentationDispatch {
@@ -241,27 +243,27 @@ pub enum TabAction {
 pub enum SpaceCommand {
     Create {
         name: String,
-        look: zephium_core::spaces::SpaceLook,
+        look: basunanda_core::spaces::SpaceLook,
     },
     Update {
-        id: zephium_core::ids::SpaceId,
+        id: basunanda_core::ids::SpaceId,
         name: String,
-        look: zephium_core::spaces::SpaceLook,
+        look: basunanda_core::spaces::SpaceLook,
     },
-    Delete(zephium_core::ids::SpaceId),
+    Delete(basunanda_core::ids::SpaceId),
     Reorder {
-        id: zephium_core::ids::SpaceId,
-        before: Option<zephium_core::ids::SpaceId>,
+        id: basunanda_core::ids::SpaceId,
+        before: Option<basunanda_core::ids::SpaceId>,
     },
-    Switch(zephium_core::ids::SpaceId),
+    Switch(basunanda_core::ids::SpaceId),
     /// The next (1) or previous (-1) space, wrapping.
     Step(i8),
     MoveTab {
         tab: ItemId,
-        space: zephium_core::ids::SpaceId,
+        space: basunanda_core::ids::SpaceId,
     },
     /// Moves the tab in front, for the menu bar.
-    MoveActive(zephium_core::ids::SpaceId),
+    MoveActive(basunanda_core::ids::SpaceId),
 }
 
 /// Something the toolbar of a mini window asks of its page.
@@ -273,7 +275,7 @@ pub enum MiniAction {
     /// Moves the page into the main window as a tab and closes the window.
     OpenInMain,
     /// The same, into the space the person picked.
-    OpenInSpace(zephium_core::ids::SpaceId),
+    OpenInSpace(basunanda_core::ids::SpaceId),
     Close,
     /// Keeps the window above other applications' windows, or stops; `None`
     /// turns it the other way.
@@ -302,7 +304,7 @@ pub enum Command {
     },
     TabSwitcher {
         session: u64,
-        action: zephium_ipc::TabSwitcherAction,
+        action: basunanda_ipc::TabSwitcherAction,
     },
     RevealTabSwitcher {
         session: u64,
@@ -319,40 +321,40 @@ pub enum Command {
         done: std::sync::mpsc::SyncSender<Option<Vec<u8>>>,
     },
     WorkDocument(crate::WorkDocumentSubmission),
-    WorkChanged(zephium_ipc::work::WorkChangedV1),
-    WorkEnvironmentChanged(zephium_ipc::work::WorkEnvironmentChangedV1),
+    WorkChanged(basunanda_ipc::work::WorkChangedV1),
+    WorkEnvironmentChanged(basunanda_ipc::work::WorkEnvironmentChangedV1),
     #[cfg(feature = "work-execution")]
     AttachRetainedWork(crate::work_resources::product::RetainedWorkAttachment),
     ResourceCall {
         expected_profile: ProfileId,
-        call: Arc<zephium_core::resources::ResourceCall>,
+        call: Arc<basunanda_core::resources::ResourceCall>,
         done: ResourceCompletion,
     },
     /// Bytes the desktop read on the user's behalf; the store sniffs, bounds,
     /// and mints the Media resource. Never constructed from IPC.
     ImportMedia {
         expected_profile: ProfileId,
-        import: Box<zephium_core::resources::MediaImport>,
+        import: Box<basunanda_core::resources::MediaImport>,
         done: ResourceCompletion,
     },
     DownloadCall {
         expected_profile: ProfileId,
-        call: Box<zephium_core::downloads::DownloadCall>,
-        done: zephium_core::downloads::DownloadCompletion,
+        call: Box<basunanda_core::downloads::DownloadCall>,
+        done: basunanda_core::downloads::DownloadCompletion,
     },
     HistoryCall {
         expected_profile: ProfileId,
-        call: Box<zephium_ipc::HistoryCall>,
+        call: Box<basunanda_ipc::HistoryCall>,
         done: HistoryCompletion,
     },
     BrowsingDataCall {
         expected_profile: ProfileId,
-        call: Box<zephium_ipc::BrowsingDataCall>,
+        call: Box<basunanda_ipc::BrowsingDataCall>,
         done: BrowsingDataCompletion,
     },
     BookmarkCall {
         expected_profile: ProfileId,
-        call: Box<zephium_ipc::BookmarkCall>,
+        call: Box<basunanda_ipc::BookmarkCall>,
         done: BookmarkCompletion,
     },
     /// The document a source tab shows, for the page that renders it.
@@ -372,32 +374,32 @@ pub enum Command {
     },
     /// The focused profile's bookmarks or history as the text of a file.
     Export {
-        kind: zephium_core::export::ExportKind,
+        kind: basunanda_core::export::ExportKind,
         done: ExportCompletion,
     },
     TimeCall {
         expected_profile: ProfileId,
-        call: Box<zephium_ipc::TimeCall>,
+        call: Box<basunanda_ipc::TimeCall>,
         done: TimeCompletion,
     },
     ZoomCall {
         expected_profile: ProfileId,
-        call: Box<zephium_ipc::ZoomCall>,
+        call: Box<basunanda_ipc::ZoomCall>,
         done: ZoomCompletion,
     },
     /// A time report the store read, coming back for icons.
     TimeReportRead {
         profile: ProfileId,
-        report: Option<zephium_core::time::TimeReport>,
+        report: Option<basunanda_core::time::TimeReport>,
         done: TimeCompletion,
     },
-    /// Whether a Zephium window is the one the person is using.
+    /// Whether a Basunanda window is the one the person is using.
     SetAppActive(bool),
     /// Whether the machine is awake and unlocked with its display on.
     SetSystemAwake(bool),
     /// Native pressure notifications only; pages cannot choose resource policy.
-    SetMemoryPressure(zephium_core::ports::engine::MemoryPressure),
-    Focus(zephium_ipc::FocusControl),
+    SetMemoryPressure(basunanda_core::ports::engine::MemoryPressure),
+    Focus(basunanda_ipc::FocusControl),
     /// The running focus session reached its next change.
     FocusWake,
     /// A quiet tab's speaker is due to go.
@@ -419,7 +421,7 @@ pub enum Command {
     AttachNotes(NotesAttachment),
     NoteCall {
         expected_profile: ProfileId,
-        call: Arc<zephium_core::notes::NoteCall>,
+        call: Arc<basunanda_core::notes::NoteCall>,
         done: NoteCompletion,
     },
     #[cfg(feature = "work-execution")]
@@ -449,7 +451,7 @@ pub enum Command {
     /// Sets or clears the mark on an Essential; every other tab is refused.
     SetTabIcon {
         id: ItemId,
-        icon: Option<zephium_core::spaces::SpaceIcon>,
+        icon: Option<basunanda_core::spaces::SpaceIcon>,
     },
     /// Keeps one of onboarding's catalog sites, named by its catalog id.
     KeepSite(String),
@@ -459,7 +461,7 @@ pub enum Command {
     /// A named profile with its own space, engine store and content policy.
     CreateProfile {
         name: String,
-        avatar: zephium_core::profiles::ProfileAvatar,
+        avatar: basunanda_core::profiles::ProfileAvatar,
         photo: Option<Arc<Vec<u8>>>,
         /// Shows the new profile in the window once it exists.
         switch: bool,
@@ -473,7 +475,7 @@ pub enum Command {
     /// A photo style carries its already downscaled bytes.
     SetProfileAvatar {
         profile: ProfileId,
-        avatar: zephium_core::profiles::ProfileAvatar,
+        avatar: basunanda_core::profiles::ProfileAvatar,
         photo: Option<Arc<Vec<u8>>>,
     },
     ProfileAvatarPhoto {
@@ -481,7 +483,7 @@ pub enum Command {
         reply: SyncSender<Option<Vec<u8>>>,
     },
     Profiles {
-        reply: SyncSender<Option<zephium_ipc::ProfilesView>>,
+        reply: SyncSender<Option<basunanda_ipc::ProfilesView>>,
     },
     Navigate {
         id: ItemId,
@@ -500,7 +502,7 @@ pub enum Command {
     AnswerHttpAuth {
         id: ItemId,
         request: u32,
-        credentials: Option<zephium_core::http_auth::HttpCredentials>,
+        credentials: Option<basunanda_core::http_auth::HttpCredentials>,
     },
     /// The person chose to continue past the certificate the tab refused,
     /// on a host on their own network, and to load it again.
@@ -539,7 +541,7 @@ pub enum Command {
     SetWindowFocused(bool),
     StopMediaCapture {
         item: ItemId,
-        navigation: zephium_core::ports::engine::NavigationPresentationId,
+        navigation: basunanda_core::ports::engine::NavigationPresentationId,
     },
     /// Mutes or unmutes one tab for as long as it is open.
     SetTabMuted {
@@ -554,7 +556,7 @@ pub enum Command {
     /// Acts on the media of the tab the sidebar's player shows.
     MediaPlayer {
         id: ItemId,
-        action: zephium_ipc::MediaPlayerAction,
+        action: basunanda_ipc::MediaPlayerAction,
     },
     /// The sidebar's width, and whether it changed by a deliberate change of
     /// shape — a toggle, a snap, a tool opening — that the content should
@@ -640,36 +642,36 @@ pub enum Command {
     RespondToPagePermissionPrompt {
         profile: ProfileId,
         item: ItemId,
-        request: zephium_core::permissions::PagePermissionRequestId,
+        request: basunanda_core::permissions::PagePermissionRequestId,
         decision: PagePermissionPromptDecision,
     },
     /// Internal callback from one admitted on-demand durable catalog read.
     PagePermissionCatalogLoaded {
         profile: ProfileId,
         item: ItemId,
-        request: zephium_core::permissions::PagePermissionRequestId,
+        request: basunanda_core::permissions::PagePermissionRequestId,
         outcome: Box<PagePermissionCatalogLoadOutcome>,
     },
     /// Internal callback from one admitted remembered-decision mutation.
     PagePermissionCatalogMutated {
         profile: ProfileId,
         item: ItemId,
-        request: zephium_core::permissions::PagePermissionRequestId,
+        request: basunanda_core::permissions::PagePermissionRequestId,
         outcome: Box<PagePermissionCatalogMutationOutcome>,
     },
     /// Hard Shell-side bound shorter than the native completion watchdog.
     PagePermissionTimeout {
         profile: ProfileId,
         item: ItemId,
-        request: zephium_core::permissions::PagePermissionRequestId,
+        request: basunanda_core::permissions::PagePermissionRequestId,
     },
     /// Replaces the extensions a profile runs.
     SetWebExtensions {
         profile: ProfileId,
-        extensions: Vec<zephium_core::ports::engine::WebExtensionLoad>,
+        extensions: Vec<basunanda_core::ports::engine::WebExtensionLoad>,
         /// Package preparation failures for this exact profile/install set.
-        failures: Vec<(zephium_core::ids::ExtensionInstallId, String)>,
-        retry: Option<zephium_core::ids::ExtensionInstallId>,
+        failures: Vec<(basunanda_core::ids::ExtensionInstallId, String)>,
+        retry: Option<basunanda_core::ids::ExtensionInstallId>,
     },
     /// Opens an extension's options page in a tab.
     OpenWebExtensionOptions {
@@ -685,12 +687,12 @@ pub enum Command {
     /// Uninstalls one extension, erasing what it stored.
     RemoveWebExtension {
         profile: ProfileId,
-        extension: Box<zephium_core::ports::engine::WebExtensionLoad>,
+        extension: Box<basunanda_core::ports::engine::WebExtensionLoad>,
     },
     /// What the install button on the Web Store listing in `tab` shows.
     ShowStoreButton {
         tab: ItemId,
-        button: zephium_core::ports::engine::StoreButton,
+        button: basunanda_core::ports::engine::StoreButton,
     },
     /// The profile an installation from `tab` would go to.
     ResolveWebExtensionTarget {
@@ -701,24 +703,24 @@ pub enum Command {
         profile: ProfileId,
         reply: SyncSender<
             Vec<(
-                zephium_core::ids::ExtensionInstallId,
+                basunanda_core::ids::ExtensionInstallId,
                 crate::shell::WebExtensionStatus,
             )>,
         >,
     },
     SearchSupplementaryFinished {
-        context: Box<zephium_ipc::SearchContext>,
+        context: Box<basunanda_ipc::SearchContext>,
         query: String,
     },
     SearchAdditional {
-        context: Box<zephium_ipc::SearchContext>,
+        context: Box<basunanda_ipc::SearchContext>,
         query: String,
-        results: Vec<zephium_ipc::SearchResult>,
+        results: Vec<basunanda_ipc::SearchResult>,
     },
     Search(String),
     SearchScoped {
         query: String,
-        context: Box<zephium_ipc::SearchContext>,
+        context: Box<basunanda_ipc::SearchContext>,
         /// The launcher is choosing a page for a mini window, so it offers
         /// only sites, and an open tab's site rather than the tab.
         mini: bool,
@@ -730,8 +732,8 @@ pub enum Command {
     /// rasters it was sent before.
     PanelLoaded,
     RunSearchAction {
-        context: Box<zephium_ipc::SearchContext>,
-        action: zephium_ipc::SearchAction,
+        context: Box<basunanda_ipc::SearchContext>,
+        action: basunanda_ipc::SearchAction,
         /// Open an address in a new tab behind the current one and keep the
         /// search alive. Ignored by every other action.
         background: bool,
@@ -747,7 +749,7 @@ pub enum Command {
         new_tab: bool,
     },
     /// Finds text in the page in front; `None` ends the search.
-    Find(Option<zephium_core::ports::engine::FindRequest>),
+    Find(Option<basunanda_core::ports::engine::FindRequest>),
     /// Addresses handed over by another application, already admitted by
     /// `navigation::external_target`. Each opens in a new tab; any that
     /// arrive before the session is restored wait for it.
@@ -755,16 +757,16 @@ pub enum Command {
     /// The desktop built the native window for a mini window the shell
     /// opened, and the engine took its handle.
     MiniAttached {
-        window: zephium_core::ids::WindowId,
+        window: basunanda_core::ids::WindowId,
         size: Size,
     },
     MiniResized {
-        window: zephium_core::ids::WindowId,
+        window: basunanda_core::ids::WindowId,
         size: Size,
     },
     /// Something a mini window's toolbar, keys or native window asked of it.
     Mini {
-        window: zephium_core::ids::WindowId,
+        window: basunanda_core::ids::WindowId,
         action: MiniAction,
     },
     SetAppSetting {
@@ -792,18 +794,18 @@ pub enum Command {
     /// settle.
     SetFocusedContentBlockerEnabled(bool),
     ElementPicker {
-        context: Box<zephium_ipc::BlockerSiteContext>,
-        action: zephium_ipc::BlockerPickerAction,
-        reply: SyncSender<Option<zephium_ipc::BlockerPickerView>>,
+        context: Box<basunanda_ipc::BlockerSiteContext>,
+        action: basunanda_ipc::BlockerPickerAction,
+        reply: SyncSender<Option<basunanda_ipc::BlockerPickerView>>,
     },
     TranslatePage {
-        context: Box<zephium_ipc::BlockerSiteContext>,
-        action: zephium_ipc::TranslateAction,
-        reply: SyncSender<Option<zephium_ipc::TranslatePageView>>,
+        context: Box<basunanda_ipc::BlockerSiteContext>,
+        action: basunanda_ipc::TranslateAction,
+        reply: SyncSender<Option<basunanda_ipc::TranslatePageView>>,
     },
     ChangeBlockerSite {
-        context: Box<zephium_ipc::BlockerSiteContext>,
-        action: zephium_ipc::BlockerSiteAction,
+        context: Box<basunanda_ipc::BlockerSiteContext>,
+        action: basunanda_ipc::BlockerSiteAction,
     },
     /// Retries the focused profile's exact failed generation without exposing
     /// a profile selector to privileged IPC.
@@ -815,25 +817,25 @@ pub enum Command {
     RefreshContentBlockerSources,
     /// The focused profile's saved site decisions, of one origin when given.
     SitePermissions {
-        origin: Option<zephium_core::permissions::PageOrigin>,
-        reply: SyncSender<Option<zephium_ipc::SitePermissionsView>>,
+        origin: Option<basunanda_core::permissions::PageOrigin>,
+        reply: SyncSender<Option<basunanda_ipc::SitePermissionsView>>,
     },
     /// Changes or, with None, forgets one decision of the focused profile.
     /// Accepted only as an operation.
     SetSitePermission {
-        origin: zephium_core::permissions::PageOrigin,
-        kind: zephium_core::permissions::SitePermissionKind,
-        decision: Option<zephium_core::permissions::SitePermissionDecision>,
+        origin: basunanda_core::permissions::PageOrigin,
+        kind: basunanda_core::permissions::SitePermissionKind,
+        decision: Option<basunanda_core::permissions::SitePermissionDecision>,
         /// The application link scheme, for app link grants.
         scheme: Option<String>,
     },
     SitePermissionCatalogLoaded {
         operation_id: String,
         profile: ProfileId,
-        origin: zephium_core::permissions::PageOrigin,
-        kind: zephium_core::permissions::PagePermissionKind,
-        decision: Option<zephium_core::permissions::RememberedPagePermission>,
-        outcome: Box<zephium_core::ports::store::PagePermissionCatalogLoadOutcome>,
+        origin: basunanda_core::permissions::PageOrigin,
+        kind: basunanda_core::permissions::PagePermissionKind,
+        decision: Option<basunanda_core::permissions::RememberedPagePermission>,
+        outcome: Box<basunanda_core::ports::store::PagePermissionCatalogLoadOutcome>,
     },
     SitePermissionSettled {
         operation_id: String,
@@ -850,7 +852,7 @@ pub enum Command {
     /// enumerate or select another profile.
     BlockerStatistics {
         profile: ProfileId,
-        reply: SyncSender<Option<zephium_ipc::BlockerStatsView>>,
+        reply: SyncSender<Option<basunanda_ipc::BlockerStatsView>>,
     },
     FocusedContentPolicyStatus {
         reply: SyncSender<BlockerStatusView>,
@@ -878,7 +880,7 @@ pub enum Command {
     /// or `None` when the profile, space, address or tab limit refuses.
     OpenBackgroundTab {
         profile: ProfileId,
-        space: zephium_core::ids::SpaceId,
+        space: basunanda_core::ids::SpaceId,
         after: Option<ItemId>,
         url: String,
         /// Show it at once instead of behind the person's work.
@@ -1006,12 +1008,14 @@ pub enum Command {
 type Completion<T> = Arc<Mutex<Option<Box<dyn FnOnce(T) + Send>>>>;
 
 #[derive(Clone)]
-pub struct ResourceCompletion(Completion<zephium_core::resources::ResourceReply>);
+pub struct ResourceCompletion(Completion<basunanda_core::resources::ResourceReply>);
 impl ResourceCompletion {
-    pub fn new(done: impl FnOnce(zephium_core::resources::ResourceReply) + Send + 'static) -> Self {
+    pub fn new(
+        done: impl FnOnce(basunanda_core::resources::ResourceReply) + Send + 'static,
+    ) -> Self {
         Self(Arc::new(Mutex::new(Some(Box::new(done)))))
     }
-    pub fn finish(self, reply: zephium_core::resources::ResourceReply) {
+    pub fn finish(self, reply: basunanda_core::resources::ResourceReply) {
         let done = self
             .0
             .lock()
@@ -1070,9 +1074,9 @@ impl fmt::Debug for FaviconProberAttachment {
     }
 }
 
-/// Told the proxy chosen in Zephium, or `None` for the system's: when
+/// Told the proxy chosen in Basunanda, or `None` for the system's: when
 /// attached, then on every change.
-pub type AppProxyReport = Arc<dyn Fn(Option<zephium_core::proxy::ProxyServer>) + Send + Sync>;
+pub type AppProxyReport = Arc<dyn Fn(Option<basunanda_core::proxy::ProxyServer>) + Send + Sync>;
 
 #[derive(Clone)]
 pub struct AppProxyAttachment(pub AppProxyReport);
@@ -1083,7 +1087,7 @@ impl fmt::Debug for AppProxyAttachment {
 }
 
 #[derive(Clone)]
-pub struct NotesAttachment(pub zephium_core::ports::notes::SharedNotes);
+pub struct NotesAttachment(pub basunanda_core::ports::notes::SharedNotes);
 impl fmt::Debug for NotesAttachment {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("NotesAttachment")
@@ -1091,12 +1095,12 @@ impl fmt::Debug for NotesAttachment {
 }
 
 #[derive(Clone)]
-pub struct NoteCompletion(Completion<zephium_core::notes::NoteReply>);
+pub struct NoteCompletion(Completion<basunanda_core::notes::NoteReply>);
 impl NoteCompletion {
-    pub fn new(done: impl FnOnce(zephium_core::notes::NoteReply) + Send + 'static) -> Self {
+    pub fn new(done: impl FnOnce(basunanda_core::notes::NoteReply) + Send + 'static) -> Self {
         Self(Arc::new(Mutex::new(Some(Box::new(done)))))
     }
-    pub fn finish(self, reply: zephium_core::notes::NoteReply) {
+    pub fn finish(self, reply: basunanda_core::notes::NoteReply) {
         let done = self
             .0
             .lock()
@@ -1137,12 +1141,12 @@ impl fmt::Debug for TabCompletion {
 }
 
 #[derive(Clone)]
-pub struct HistoryCompletion(Completion<zephium_ipc::HistoryResponse>);
+pub struct HistoryCompletion(Completion<basunanda_ipc::HistoryResponse>);
 impl HistoryCompletion {
-    pub fn new(done: impl FnOnce(zephium_ipc::HistoryResponse) + Send + 'static) -> Self {
+    pub fn new(done: impl FnOnce(basunanda_ipc::HistoryResponse) + Send + 'static) -> Self {
         Self(Arc::new(Mutex::new(Some(Box::new(done)))))
     }
-    pub fn finish(self, response: zephium_ipc::HistoryResponse) {
+    pub fn finish(self, response: basunanda_ipc::HistoryResponse) {
         let done = self
             .0
             .lock()
@@ -1154,12 +1158,12 @@ impl HistoryCompletion {
     }
 }
 #[derive(Clone)]
-pub struct BrowsingDataCompletion(Completion<zephium_ipc::BrowsingDataResponse>);
+pub struct BrowsingDataCompletion(Completion<basunanda_ipc::BrowsingDataResponse>);
 impl BrowsingDataCompletion {
-    pub fn new(done: impl FnOnce(zephium_ipc::BrowsingDataResponse) + Send + 'static) -> Self {
+    pub fn new(done: impl FnOnce(basunanda_ipc::BrowsingDataResponse) + Send + 'static) -> Self {
         Self(Arc::new(Mutex::new(Some(Box::new(done)))))
     }
-    pub fn finish(self, response: zephium_ipc::BrowsingDataResponse) {
+    pub fn finish(self, response: basunanda_ipc::BrowsingDataResponse) {
         let done = self
             .0
             .lock()
@@ -1171,12 +1175,12 @@ impl BrowsingDataCompletion {
     }
 }
 #[derive(Clone)]
-pub struct TimeCompletion(Completion<zephium_ipc::TimeResponse>);
+pub struct TimeCompletion(Completion<basunanda_ipc::TimeResponse>);
 impl TimeCompletion {
-    pub fn new(done: impl FnOnce(zephium_ipc::TimeResponse) + Send + 'static) -> Self {
+    pub fn new(done: impl FnOnce(basunanda_ipc::TimeResponse) + Send + 'static) -> Self {
         Self(Arc::new(Mutex::new(Some(Box::new(done)))))
     }
-    pub fn finish(self, response: zephium_ipc::TimeResponse) {
+    pub fn finish(self, response: basunanda_ipc::TimeResponse) {
         let done = self
             .0
             .lock()
@@ -1193,12 +1197,12 @@ impl fmt::Debug for TimeCompletion {
     }
 }
 #[derive(Clone)]
-pub struct ZoomCompletion(Completion<zephium_ipc::ZoomResponse>);
+pub struct ZoomCompletion(Completion<basunanda_ipc::ZoomResponse>);
 impl ZoomCompletion {
-    pub fn new(done: impl FnOnce(zephium_ipc::ZoomResponse) + Send + 'static) -> Self {
+    pub fn new(done: impl FnOnce(basunanda_ipc::ZoomResponse) + Send + 'static) -> Self {
         Self(Arc::new(Mutex::new(Some(Box::new(done)))))
     }
-    pub fn finish(self, response: zephium_ipc::ZoomResponse) {
+    pub fn finish(self, response: basunanda_ipc::ZoomResponse) {
         let done = self
             .0
             .lock()
@@ -1215,12 +1219,12 @@ impl fmt::Debug for ZoomCompletion {
     }
 }
 #[derive(Clone)]
-pub struct BookmarkCompletion(Completion<zephium_ipc::BookmarkResponse>);
+pub struct BookmarkCompletion(Completion<basunanda_ipc::BookmarkResponse>);
 impl BookmarkCompletion {
-    pub fn new(done: impl FnOnce(zephium_ipc::BookmarkResponse) + Send + 'static) -> Self {
+    pub fn new(done: impl FnOnce(basunanda_ipc::BookmarkResponse) + Send + 'static) -> Self {
         Self(Arc::new(Mutex::new(Some(Box::new(done)))))
     }
-    pub fn finish(self, response: zephium_ipc::BookmarkResponse) {
+    pub fn finish(self, response: basunanda_ipc::BookmarkResponse) {
         let done = self
             .0
             .lock()
@@ -1263,14 +1267,14 @@ impl fmt::Debug for SourceCompletion {
     }
 }
 #[derive(Clone)]
-pub struct HistoryListCompletion(Completion<zephium_core::ports::engine::HistoryEntries>);
+pub struct HistoryListCompletion(Completion<basunanda_core::ports::engine::HistoryEntries>);
 impl HistoryListCompletion {
     pub fn new(
-        done: impl FnOnce(zephium_core::ports::engine::HistoryEntries) + Send + 'static,
+        done: impl FnOnce(basunanda_core::ports::engine::HistoryEntries) + Send + 'static,
     ) -> Self {
         Self(Arc::new(Mutex::new(Some(Box::new(done)))))
     }
-    pub fn finish(self, entries: zephium_core::ports::engine::HistoryEntries) {
+    pub fn finish(self, entries: basunanda_core::ports::engine::HistoryEntries) {
         let done = self
             .0
             .lock()
@@ -1287,14 +1291,14 @@ impl fmt::Debug for HistoryListCompletion {
     }
 }
 #[derive(Clone)]
-pub struct ExportCompletion(Completion<Result<String, zephium_core::export::ExportRefusal>>);
+pub struct ExportCompletion(Completion<Result<String, basunanda_core::export::ExportRefusal>>);
 impl ExportCompletion {
     pub fn new(
-        done: impl FnOnce(Result<String, zephium_core::export::ExportRefusal>) + Send + 'static,
+        done: impl FnOnce(Result<String, basunanda_core::export::ExportRefusal>) + Send + 'static,
     ) -> Self {
         Self(Arc::new(Mutex::new(Some(Box::new(done)))))
     }
-    pub fn finish(self, reply: Result<String, zephium_core::export::ExportRefusal>) {
+    pub fn finish(self, reply: Result<String, basunanda_core::export::ExportRefusal>) {
         let done = self
             .0
             .lock()

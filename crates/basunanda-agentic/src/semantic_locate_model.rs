@@ -607,8 +607,8 @@ const fn match_quality_label(quality: SemanticLocateMatchQuality) -> &'static st
 
 #[cfg(test)]
 mod tests {
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     use super::*;
     use crate::semantic_diff::SemanticObservationFingerprint;

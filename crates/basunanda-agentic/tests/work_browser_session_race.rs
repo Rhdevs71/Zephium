@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use zephium_agentic::{WorkBrowserSession, WorkId};
+use basunanda_agentic::{WorkBrowserSession, WorkId};
 
 #[test]
 fn anonymous_session_close_racing_registration_cannot_lose_retirement() {

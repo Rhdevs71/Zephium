@@ -65,9 +65,9 @@ pub const MAX_SEMANTIC_RUNTIME_SAFE_INTEGER: u64 = 9_007_199_254_740_991;
 /// explicit installation bound per platform.
 pub const MAX_SEMANTIC_RUNTIME_SOURCE_BYTES: usize = 216 * 1024;
 /// Sole fixed isolated-world global installed by the production runtime.
-pub const SEMANTIC_RUNTIME_GLOBAL_NAME: &str = "__zephiumSemanticRuntimeV1";
+pub const SEMANTIC_RUNTIME_GLOBAL_NAME: &str = "__basunandaSemanticRuntimeV1";
 /// Sole fixed native message handler visible in the production isolated world.
-pub const SEMANTIC_RUNTIME_CHANNEL_NAME: &str = "zephiumSemanticRuntimeV1";
+pub const SEMANTIC_RUNTIME_CHANNEL_NAME: &str = "basunandaSemanticRuntimeV1";
 /// Exact runtime-to-native request for one pending closed invocation.
 pub const SEMANTIC_RUNTIME_CHANNEL_PULL: &str = "P1";
 /// Exact prefix on one runtime result returned to the native adapter.
@@ -121,7 +121,7 @@ impl SemanticRuntimeProgram {
         concat!(
             include_str!("../assets/semantic-record-media-v1.js"),
             include_str!("../assets/semantic-pixel-privacy-v1.js"),
-            "// Fixed passive human-wall survey; closed numeric codes only.\n(() => {\nconst NAME = \"__zephiumHumanSurveyV1\";\nif (Object.hasOwn(globalThis, NAME)) return;\nconst survey = () => { const code =\n",
+            "// Fixed passive human-wall survey; closed numeric codes only.\n(() => {\nconst NAME = \"__basunandaHumanSurveyV1\";\nif (Object.hasOwn(globalThis, NAME)) return;\nconst survey = () => { const code =\n",
             include_str!("../assets/work-human-wall-v1.js"),
             ";\nreturn typeof code === \"number\" && Number.isInteger(code) && code >= 0 && code <= 24 ? String(code) : \"E1:survey\"; };\nObject.defineProperty(globalThis, NAME, {value: Object.freeze({survey}), writable: false, configurable: false, enumerable: false});\n})();\n",
             include_str!("../assets/semantic-runtime-v1.js")
@@ -1442,9 +1442,9 @@ mod tests {
         SemanticObservationBudget, SemanticObservationId, SemanticObservationRequest,
         SemanticOrigin, SemanticReferenceId, SemanticSnapshotGeneration, SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
     use sha2::{Digest, Sha256};
-    use zephium_core::ids::ProfileId;
 
     fn context(raw: u128) -> crate::ContextJoin {
         let identity = ContextIdentity::new(
@@ -1803,7 +1803,7 @@ mod tests {
         assert!(source.contains("sweepIdentities(request.g);"));
         assert_eq!(
             source
-                .matches("handlers && handlers.zephiumSemanticRuntimeV1")
+                .matches("handlers && handlers.basunandaSemanticRuntimeV1")
                 .count(),
             1
         );
@@ -1870,7 +1870,7 @@ mod tests {
         let installation = SEMANTIC_RUNTIME_PROGRAM.installation_source();
         assert_eq!(installation.matches(survey).count(), 1);
         assert_eq!(
-            installation.matches("\"__zephiumHumanSurveyV1\"").count(),
+            installation.matches("\"__basunandaHumanSurveyV1\"").count(),
             1
         );
         assert!(installation.ends_with(SEMANTIC_RUNTIME_PROGRAM.source()));
@@ -1881,7 +1881,7 @@ mod tests {
         );
         assert!(!SEMANTIC_RUNTIME_PROGRAM
             .cdp_source()
-            .contains("__zephiumHumanSurveyV1 ="));
+            .contains("__basunandaHumanSurveyV1 ="));
     }
 
     #[test]

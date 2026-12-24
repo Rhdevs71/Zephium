@@ -58,7 +58,7 @@ impl Shell {
     /// the engine refused to discard because a reload would lose its state.
     fn archivable(&self, id: ItemId) -> bool {
         self.items.tab(id).is_some_and(|tab| {
-            tab.content == zephium_core::item::TabContent::Web
+            tab.content == basunanda_core::item::TabContent::Web
                 && tab.url.is_some()
                 && !tab.loading
                 && tab.page_request.is_none()

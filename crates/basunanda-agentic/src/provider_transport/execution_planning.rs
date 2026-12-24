@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::work::{execution_proposal::*, proposal::WorkPlanProposal};
+use basunanda_core::work::{execution_proposal::*, proposal::WorkPlanProposal};
 
 const INSTRUCTIONS: &str = "Select capabilities for the exact current draft. Return every required node_N slot bound to its exact current draft key. Do not change objectives, dependencies or outputs. Select topology independent for independent ownership, or delegated with one explicit primary key for a coordinator and its direct children. A delegated primary MUST have synthesize capability; this explicitly requests the coordinator role, which synthesizes child findings. Other slots choose public_search, public_discovery or synthesize. Prefer public_search for finding current public facts and source citations: it runs one provider-native search using the explicitly reviewed OpenAI gpt-6-luna search model, without allocating a browser or disclosing dependency artifacts. Write a focused public search request naming the subject and the decision it must support; do not copy a long responsibility checklist or combine many alternative research topics into one query. Prefer primary sources and require source links. Use public_discovery only when inspecting or interacting with a web interface is necessary. Public search returns provider-attributed findings, not independently verified page evidence. Do not emit parent fields or a coordinate capability: the explicit topology defines those roles without contradictory declarations. For complex research with final synthesis, choose delegated and the final synthesis node as primary. A primary cannot be a dependency of any child, directly or indirectly. Data dependencies are separate from ownership: each node receives compact outputs only from its declared direct dependencies. Later research must use issue identifiers supplied by those handoffs; do not invent future discoveries now. Use public_discovery with a concise initial search_query for current public web research, only when every node output has source_mapped_needs_review review. Native research starts this exact approved public query in an isolated anonymous cookie store and follows observed public links; do not predeclare origins or paths. For dependent research, use a general initial query based on information already in the draft, without invented identifiers or template variables. Search text is public disclosure: omit private information, account data and secrets. Use synthesize for responsibilities completed from the objective and direct dependency artifacts. These capabilities cannot sign in, use private account data, write to services, or perform consequential effects. Capability selection and explicit topology are a proposal for human approval, never execution or completion.";
 
@@ -37,8 +37,8 @@ fn execution_schema(draft: &WorkPlanProposal) -> Result<Value, WorkPlanningError
     let mut slots = serde_json::Map::new();
     for node in &draft.nodes {
         let capability = json!({"anyOf":[
-            object(json!({"kind":{"const":"public_search","type":"string"},"query":{"type":"string","minLength":1,"maxLength":zephium_core::work::search::PUBLIC_SEARCH_MAX_QUERY_CHARS}})),
-            object(json!({"kind":{"const":"public_discovery","type":"string"},"search_query":{"type":"string","minLength":1,"maxLength":zephium_core::work::runtime::WORK_PUBLIC_DISCOVERY_MAX_QUERY_CHARS}})),
+            object(json!({"kind":{"const":"public_search","type":"string"},"query":{"type":"string","minLength":1,"maxLength":basunanda_core::work::search::PUBLIC_SEARCH_MAX_QUERY_CHARS}})),
+            object(json!({"kind":{"const":"public_discovery","type":"string"},"search_query":{"type":"string","minLength":1,"maxLength":basunanda_core::work::runtime::WORK_PUBLIC_DISCOVERY_MAX_QUERY_CHARS}})),
             object(json!({"kind":{"const":"synthesize","type":"string"}}))
         ]});
         slots.insert(format!("node_{}", node.key), capability);
@@ -122,14 +122,14 @@ mod tests {
     fn draft() -> WorkPlanProposal {
         WorkPlanProposal {
             nodes: (0..4)
-                .map(|key| zephium_core::work::proposal::WorkNodeProposal {
+                .map(|key| basunanda_core::work::proposal::WorkNodeProposal {
                     key,
                     objective: format!("Research step {key}"),
                     dependencies: if key == 0 { vec![] } else { vec![key - 1] },
-                    outputs: vec![zephium_core::work::WorkExpectedOutput {
+                    outputs: vec![basunanda_core::work::WorkExpectedOutput {
                         name: "Findings".into(),
                         description: "Findings from source".into(),
-                        review: zephium_core::work::WorkOutputReview::SourceMappedNeedsReview,
+                        review: basunanda_core::work::WorkOutputReview::SourceMappedNeedsReview,
                     }],
                 })
                 .collect(),
@@ -145,7 +145,7 @@ mod tests {
     }
     #[test]
     fn explicit_delegated_synthesis_primary_compiles_without_contradictory_parent_fields() {
-        use zephium_core::work::{runtime::*, *};
+        use basunanda_core::work::{runtime::*, *};
         let draft = draft();
         let proposal = decode_execution_proposal(response(), &draft).unwrap();
         assert!(matches!(

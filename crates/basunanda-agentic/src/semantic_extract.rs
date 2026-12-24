@@ -2660,7 +2660,7 @@ fn extraction_result_guard(
     model_output: &[u8],
 ) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"zephium.semantic-extraction-result.v1\0");
+    hasher.update(b"basunanda.semantic-extraction-result.v1\0");
     hasher.update(schema.get().to_be_bytes());
     hasher.update(read.guard());
     hasher.update([match sensitivity_limit {
@@ -3024,8 +3024,8 @@ mod tests {
         SemanticTokenCounterError, SemanticTokenMeasurement, SemanticTokenizerRevision,
         SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::{json, Value};
-    use zephium_core::ids::ProfileId;
 
     #[test]
     fn a_single_record_keeps_whole_page_evidence_without_enabling_listing_loading() {

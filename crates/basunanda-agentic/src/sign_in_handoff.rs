@@ -746,7 +746,7 @@ mod tests {
         ContextProfileLeasePurpose, ContextProfileLeaseRegistry, ContextProfileStorageClass,
         ContextRegistry, ContextRunId, ContextSettlement,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     const OWNED_CAPABILITIES: [ContextCapability; 4] = [
         ContextCapability::Navigate,

@@ -1,9 +1,9 @@
 //! Bounded external-owner release before journal-authorized profile erasure.
+use basunanda_core::ids::ProfileId;
 use std::sync::{
     mpsc::{sync_channel, SyncSender},
     Arc,
 };
-use zephium_core::ids::ProfileId;
 
 /// Completion proves every external writer was retired and its artifacts erased.
 pub type CleanupDone = Box<dyn FnOnce(bool) + Send>;
@@ -23,7 +23,7 @@ impl CleanupWorker {
     /// Starts one worker with a bounded profile-sized mailbox.
     pub fn start(clean: impl Fn(ProfileId) -> bool + Send + 'static) -> std::io::Result<Arc<Self>> {
         let (sender, receiver) =
-            sync_channel::<(ProfileId, CleanupDone)>(zephium_core::session::MAX_SESSION_PROFILES);
+            sync_channel::<(ProfileId, CleanupDone)>(basunanda_core::session::MAX_SESSION_PROFILES);
         std::thread::Builder::new()
             .name("profile-cleanup".into())
             .spawn(move || {
@@ -69,7 +69,7 @@ mod tests {
             Box::new(move |success| first_done.send(success).unwrap())
         ));
         waiting.recv_timeout(Duration::from_secs(5)).unwrap();
-        for _ in 0..zephium_core::session::MAX_SESSION_PROFILES {
+        for _ in 0..basunanda_core::session::MAX_SESSION_PROFILES {
             let done = done.clone();
             assert!(worker.release(
                 ProfileId::from(1),
@@ -82,7 +82,7 @@ mod tests {
         );
         resume.send(()).unwrap();
         assert!(!overflow);
-        for _ in 0..=zephium_core::session::MAX_SESSION_PROFILES {
+        for _ in 0..=basunanda_core::session::MAX_SESSION_PROFILES {
             assert!(!proof.recv_timeout(Duration::from_secs(5)).unwrap());
         }
     }

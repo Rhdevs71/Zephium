@@ -558,7 +558,7 @@ fn extraction_kind_label(kind: SemanticExtractionValueKind) -> &'static str {
 
 pub(crate) fn extraction_schema_guard(schema: &SemanticExtractionSchema) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"zephium.semantic-extraction-schema.v2\0");
+    hasher.update(b"basunanda.semantic-extraction-schema.v2\0");
     hasher.update(schema.id().get().to_be_bytes());
     hasher.update(schema.source_roles().bits().to_be_bytes());
     hasher.update((schema.fields().len() as u64).to_be_bytes());
@@ -619,7 +619,7 @@ fn extraction_request_guard(
     observation_guard: [u8; 32],
 ) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"zephium.semantic-extraction-request.v1\0");
+    hasher.update(b"basunanda.semantic-extraction-request.v1\0");
     hasher.update(schema_guard);
     hasher.update(read_guard);
     hasher.update(observation_guard);
@@ -640,8 +640,8 @@ mod tests {
         SemanticTokenCountQuality, SemanticTokenCountRequirement, SemanticTokenCounterError,
         SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     #[test]
     fn money_currency_substitution_changes_the_schema_guard() {

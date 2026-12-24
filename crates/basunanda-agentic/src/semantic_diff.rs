@@ -883,7 +883,7 @@ pub fn compute_semantic_diff(
 
 fn semantic_diff_guard(baseline_guard: [u8; 32], current_guard: [u8; 32]) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"ZEPHIUM-SEMANTIC-DIFF-1\0");
+    hasher.update(b"BASUNANDA-SEMANTIC-DIFF-1\0");
     hasher.update(baseline_guard);
     hasher.update(current_guard);
     hasher.finalize().into()
@@ -1101,7 +1101,7 @@ struct FingerprintHasher(Sha256);
 impl FingerprintHasher {
     fn new() -> Self {
         let mut hasher = Sha256::new();
-        hasher.update(b"zephium-semantic-observation-ack-v2\0");
+        hasher.update(b"basunanda-semantic-observation-ack-v2\0");
         Self(hasher)
     }
 
@@ -1430,8 +1430,8 @@ mod tests {
         SemanticTokenCounter, SemanticTokenCounterError, SemanticTokenMeasurement,
         SemanticTokenizerRevision, SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::{json, Value};
-    use zephium_core::ids::ProfileId;
 
     fn context(raw: u128) -> ContextJoin {
         let identity = ContextIdentity::new(

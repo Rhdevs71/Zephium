@@ -1,7 +1,7 @@
 //! Additional revocation at model dispatch; never a source or pixel grant.
+use basunanda_core::work::model::WorkModelImageFence;
 use std::sync::{Arc, Mutex};
 use tokio::sync::Notify;
-use zephium_core::work::model::WorkModelImageFence;
 
 /// Host-owned switch whose changes invalidate every previously issued fence.
 /// A pending/unconfirmed write is closed, including a pending enable.
@@ -143,8 +143,8 @@ pub(crate) async fn fenced<F: std::future::Future>(
     }
 }
 
-pub(crate) fn request_has_image(request: &zephium_core::work::model::WorkModelRequest) -> bool {
-    use zephium_core::work::model::{WorkModelMessage, WorkModelPart};
+pub(crate) fn request_has_image(request: &basunanda_core::work::model::WorkModelRequest) -> bool {
+    use basunanda_core::work::model::{WorkModelMessage, WorkModelPart};
     request.messages.iter().any(|message| match message {
         WorkModelMessage::User(parts) | WorkModelMessage::Assistant(parts) => {
             parts.iter().any(|part| match part {
@@ -282,7 +282,7 @@ mod tests {
 
     #[test]
     fn old_replay_images_and_unbounded_replay_require_a_live_fence() {
-        use zephium_core::work::model::*;
+        use basunanda_core::work::model::*;
         let mut request = super::super::tests::request(WorkModelWire::OpenAiResponses, "fixture");
         assert!(request_has_image(&request));
         for value in [

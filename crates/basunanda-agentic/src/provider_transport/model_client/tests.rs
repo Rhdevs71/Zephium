@@ -1,11 +1,11 @@
 use std::sync::Mutex;
 
-use serde_json::json;
-use zephium_core::work::model::{
+use basunanda_core::work::model::{
     WorkModelEntry, WorkModelFuture, WorkModelMessage, WorkModelOutcome, WorkModelPart,
     WorkModelPrice, WorkModelProvider, WorkModelRequest, WorkModelStop, WorkModelSupports,
     WorkModelToolCall, WorkModelToolChoice, WorkModelUsage, WorkModelWire,
 };
+use serde_json::json;
 
 use super::super::tests::{model_reported_fixture, provider_exact_fixture};
 use super::*;

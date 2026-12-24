@@ -1,11 +1,11 @@
 //! One-call OpenAI public search with explicit model-specific token and billing bounds.
 use super::*;
 use crate::{DecisionCallDiagnostic, JevDecisionClient, OpenAiDecisionCall, WorkPlanningConfig};
+use basunanda_core::work::search::*;
+use basunanda_core::work::synthesis::WorkSynthesisDiagnostic;
+use basunanda_core::work::{runtime::*, WorkError};
 use serde::Deserialize;
 use serde_json::Value;
-use zephium_core::work::search::*;
-use zephium_core::work::synthesis::WorkSynthesisDiagnostic;
-use zephium_core::work::{runtime::*, WorkError};
 
 // Search context is bounded separately from request and output tokens. The
 // reasoning profile retains bounded reasoning within its output allowance.
@@ -28,9 +28,9 @@ pub struct OpenAiPublicSearchConfig {
     retain_public_responses: bool,
     #[cfg(feature = "probe-harness")]
     work_trace: Option<(
-        zephium_core::work::WorkId,
-        zephium_core::work::WorkExecutionId,
-        zephium_core::work::WorkAttemptId,
+        basunanda_core::work::WorkId,
+        basunanda_core::work::WorkExecutionId,
+        basunanda_core::work::WorkAttemptId,
     )>,
 }
 impl OpenAiPublicSearchConfig {
@@ -171,9 +171,9 @@ impl OpenAiPublicSearch {
     #[cfg(feature = "probe-harness")]
     pub fn with_public_work_trace(
         mut self,
-        work: zephium_core::work::WorkId,
-        execution: zephium_core::work::WorkExecutionId,
-        attempt: zephium_core::work::WorkAttemptId,
+        work: basunanda_core::work::WorkId,
+        execution: basunanda_core::work::WorkExecutionId,
+        attempt: basunanda_core::work::WorkAttemptId,
     ) -> Self {
         self.config.work_trace = Some((work, execution, attempt));
         self
@@ -186,7 +186,7 @@ impl OpenAiPublicSearch {
     pub async fn search(
         &self,
         query: &str,
-        context: &[zephium_core::work::context::WorkContextBody],
+        context: &[basunanda_core::work::context::WorkContextBody],
         limits: WorkExecutionLimits,
     ) -> Result<OpenAiPublicSearchResult, WorkPublicSearchError> {
         limits
@@ -313,7 +313,7 @@ impl OpenAiPublicSearch {
 fn request(
     config: &OpenAiPublicSearchConfig,
     query: &str,
-    context: &[zephium_core::work::context::WorkContextBody],
+    context: &[basunanda_core::work::context::WorkContextBody],
 ) -> Result<Vec<u8>, WorkError> {
     validate_public_search_query(query)?;
     if crate::semantic_wire::looks_like_secret_value(query) {
@@ -678,7 +678,7 @@ mod tests;
 /// body; the model is told they are user-selected public results, not rules.
 pub(super) fn search_input(
     query: &str,
-    context: &[zephium_core::work::context::WorkContextBody],
+    context: &[basunanda_core::work::context::WorkContextBody],
 ) -> Result<String, WorkError> {
     if context.is_empty() {
         return Ok(query.to_owned());
@@ -696,7 +696,7 @@ pub(super) fn search_input(
         input.push_str(")\n");
         input.push_str(&body.text);
     }
-    if input.len() > zephium_core::work::context::MAX_CONTEXT_TOTAL_BYTES + 4096 {
+    if input.len() > basunanda_core::work::context::MAX_CONTEXT_TOTAL_BYTES + 4096 {
         return Err(WorkError::Capacity);
     }
     Ok(input)
@@ -786,7 +786,7 @@ impl WorkPublicSearchProvider for OpenAiPublicSearch {
     fn minimum_reservation(
         &self,
         scope: &WorkPublicSearchScope,
-        context: &[zephium_core::work::context::WorkContextBody],
+        context: &[basunanda_core::work::context::WorkContextBody],
     ) -> Option<WorkUsage> {
         scope.validate().ok()?;
         if scope.model != self.config.call.model().as_str() {
@@ -801,7 +801,7 @@ impl WorkPublicSearchProvider for OpenAiPublicSearch {
     fn search<'a>(
         &'a self,
         scope: &'a WorkPublicSearchScope,
-        context: &'a [zephium_core::work::context::WorkContextBody],
+        context: &'a [basunanda_core::work::context::WorkContextBody],
         limits: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {

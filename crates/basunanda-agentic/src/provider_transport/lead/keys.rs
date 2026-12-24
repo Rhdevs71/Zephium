@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use zephium_core::work::model::{WorkModelError, WorkModelProvider};
+use basunanda_core::work::model::{WorkModelError, WorkModelProvider};
 
 use super::{LeadCredential, LeadSecret, LeadSecretFuture};
 
@@ -15,16 +15,16 @@ const ACCOUNT: &str = "development";
 /// The Keychain service holding `provider`'s key, if it takes one.
 pub fn service(provider: WorkModelProvider) -> Option<&'static str> {
     Some(match provider {
-        WorkModelProvider::OpenAi => "app.zephium.agent-provider.openai",
-        WorkModelProvider::Anthropic => "app.zephium.agent-provider.anthropic",
-        WorkModelProvider::Google => "app.zephium.agent-provider.google",
-        WorkModelProvider::DeepSeek => "app.zephium.agent-provider.deepseek",
-        WorkModelProvider::OpenRouter => "app.zephium.agent-provider.openrouter",
-        WorkModelProvider::XAi => "app.zephium.agent-provider.xai",
-        WorkModelProvider::Mistral => "app.zephium.agent-provider.mistral",
-        WorkModelProvider::Groq => "app.zephium.agent-provider.groq",
-        WorkModelProvider::Cerebras => "app.zephium.agent-provider.cerebras",
-        WorkModelProvider::Compatible => "app.zephium.agent-provider.compatible",
+        WorkModelProvider::OpenAi => "app.basunanda.agent-provider.openai",
+        WorkModelProvider::Anthropic => "app.basunanda.agent-provider.anthropic",
+        WorkModelProvider::Google => "app.basunanda.agent-provider.google",
+        WorkModelProvider::DeepSeek => "app.basunanda.agent-provider.deepseek",
+        WorkModelProvider::OpenRouter => "app.basunanda.agent-provider.openrouter",
+        WorkModelProvider::XAi => "app.basunanda.agent-provider.xai",
+        WorkModelProvider::Mistral => "app.basunanda.agent-provider.mistral",
+        WorkModelProvider::Groq => "app.basunanda.agent-provider.groq",
+        WorkModelProvider::Cerebras => "app.basunanda.agent-provider.cerebras",
+        WorkModelProvider::Compatible => "app.basunanda.agent-provider.compatible",
         WorkModelProvider::Cloud => return None,
     })
 }
@@ -135,13 +135,13 @@ pub fn store_typesafe(secret: LeadSecret) -> Result<(), LeadKeyError> {
     if secret.expose().len() > crate::MAX_AGENT_PROVIDER_CREDENTIAL_BYTES {
         return Err(LeadKeyError::Invalid);
     }
-    platform::write("app.zephium.agent-provider.typesafe", &secret)
+    platform::write("app.basunanda.agent-provider.typesafe", &secret)
 }
 
 /// Removes only the fixed TypeSafe/Jev decision credential. Missing succeeds.
 /// Blocking; no secret is read back to perform removal.
 pub fn clear_typesafe() -> Result<(), LeadKeyError> {
-    platform::delete("app.zephium.agent-provider.typesafe")
+    platform::delete("app.basunanda.agent-provider.typesafe")
 }
 
 /// Reads the provider's Keychain key once per process, again after a refusal.
@@ -205,7 +205,7 @@ mod platform {
         options
     }
 
-    fn turn() -> Result<zephium_credentials::Turn, LeadKeyError> {
+    fn turn() -> Result<basunanda_credentials::Turn, LeadKeyError> {
         crate::provider_transport::keychain_turn().map_err(|_| LeadKeyError::AwaitingApproval)
     }
 
@@ -275,7 +275,7 @@ mod platform {
 #[cfg(target_os = "windows")]
 mod platform {
     use super::{LeadKeyError, LeadSecret};
-    use zephium_credentials::VaultError;
+    use basunanda_credentials::VaultError;
 
     fn map(error: VaultError) -> LeadKeyError {
         match error {
@@ -288,10 +288,10 @@ mod platform {
 
     pub(super) fn read(service: &str) -> Result<LeadSecret, LeadKeyError> {
         let _turn = crate::provider_transport::keychain_turn().map_err(map)?;
-        let loaded = match zephium_credentials::read(service) {
+        let loaded = match basunanda_credentials::read(service) {
             Err(VaultError::Inaccessible) => {
                 std::thread::sleep(std::time::Duration::from_millis(40));
-                zephium_credentials::read(service)
+                basunanda_credentials::read(service)
             }
             loaded => loaded,
         };
@@ -302,17 +302,17 @@ mod platform {
 
     pub(super) fn write(service: &str, secret: &LeadSecret) -> Result<(), LeadKeyError> {
         let _turn = crate::provider_transport::keychain_turn().map_err(map)?;
-        zephium_credentials::write(service, secret.expose().as_bytes()).map_err(map)
+        basunanda_credentials::write(service, secret.expose().as_bytes()).map_err(map)
     }
 
     pub(super) fn delete(service: &str) -> Result<(), LeadKeyError> {
         let _turn = crate::provider_transport::keychain_turn().map_err(map)?;
-        zephium_credentials::delete(service).map_err(map)
+        basunanda_credentials::delete(service).map_err(map)
     }
 
     pub(super) fn present(service: &str) -> Result<bool, LeadKeyError> {
         let _turn = crate::provider_transport::keychain_turn().map_err(map)?;
-        zephium_credentials::present(service).map_err(map)
+        basunanda_credentials::present(service).map_err(map)
     }
 }
 
@@ -346,7 +346,7 @@ mod tests {
         // This separate target does not alter the closed LLM provider mapping.
         assert_eq!(
             service(WorkModelProvider::OpenAi),
-            Some("app.zephium.agent-provider.openai")
+            Some("app.basunanda.agent-provider.openai")
         );
         assert_eq!(service(WorkModelProvider::Cloud), None);
     }

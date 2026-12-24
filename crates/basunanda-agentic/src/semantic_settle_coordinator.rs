@@ -522,8 +522,8 @@ mod tests {
         SemanticSnapshotGeneration, SemanticState, SemanticVerification, SemanticWaitCondition,
         SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     fn observation(seed: u128) -> SemanticObservation {
         let identity = ContextIdentity::new(

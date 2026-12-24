@@ -3,11 +3,11 @@
 //! here trusts a server's declared type beyond a coarse `image/*` gate.
 //! Every fetch connects directly, and only while the shared route is direct:
 //! it never goes around the person's proxy.
+pub use basunanda_public_fetch::guard::{public_address, public_https, public_resolver};
+use basunanda_public_fetch::SYSTEM_ROUTE_TIMEOUT;
+pub use basunanda_public_fetch::{PublicRoute, RouteSource};
 use reqwest::{dns::Resolve, redirect::Policy, Client};
 use std::{future::Future, sync::Arc, time::Duration};
-pub use zephium_public_fetch::guard::{public_address, public_https, public_resolver};
-use zephium_public_fetch::SYSTEM_ROUTE_TIMEOUT;
-pub use zephium_public_fetch::{PublicRoute, RouteSource};
 
 /// Largest public image body accepted before decoding; admission scales a
 /// large photo down to display size before it is stored.
@@ -371,9 +371,9 @@ mod tests {
     }
 
     use super::*;
+    use basunanda_public_fetch::guard::public_addresses;
     use std::future::ready;
     use std::net::SocketAddr;
-    use zephium_public_fetch::guard::public_addresses;
 
     #[test]
     fn cdns_are_asked_for_a_display_sized_picture() {
@@ -566,7 +566,7 @@ mod tests {
         use futures_util::FutureExt as _;
         assert!(ROUTE_SETTLE_WAIT > SYSTEM_ROUTE_TIMEOUT);
         let routes = RouteSource::new(&tokio::runtime::Handle::current());
-        routes.set_app_proxy(zephium_core::proxy::from_settings(
+        routes.set_app_proxy(basunanda_core::proxy::from_settings(
             "http",
             "proxy.example.com:3128",
         ));
@@ -590,7 +590,7 @@ mod tests {
             .await,
             PublicRoute::Unsupported
         );
-        routes.set_app_proxy(zephium_core::proxy::from_settings(
+        routes.set_app_proxy(basunanda_core::proxy::from_settings(
             "http",
             "proxy.example.com:3128",
         ));

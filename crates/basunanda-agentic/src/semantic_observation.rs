@@ -1260,8 +1260,8 @@ mod tests {
         ContextSettlement, FrameGeneration, SemanticDecodeContext, SemanticInvocationId,
         SemanticOrigin, SemanticSnapshotGeneration, SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::{json, Value};
-    use zephium_core::ids::ProfileId;
 
     fn context(seed: u64) -> ContextJoin {
         let identity = ContextIdentity::new(

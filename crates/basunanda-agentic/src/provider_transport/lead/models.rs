@@ -1,10 +1,10 @@
 //! The built-in model list: a short, curated set of current models per
 //! provider, lead and small, checked against each provider's own model and
-//! pricing pages (and OpenRouter's catalog) on 2026-09-30; and the Zephium
+//! pricing pages (and OpenRouter's catalog) on 2026-09-30; and the Basunanda
 //! Cloud catalog parser, whose list replaces this one when signed in.
 
+use basunanda_core::work::model::*;
 use serde_json::Value;
-use zephium_core::work::model::*;
 
 use WorkModelProvider as P;
 use WorkModelRole as R;
@@ -664,7 +664,7 @@ pub fn parse_cloud_defaults(body: &Value) -> Option<CloudDefaults> {
             .get(key)
             .and_then(Value::as_str)
             .filter(|id| valid_text(id, 128))
-            .map(|id| format!("zephium/{id}"))
+            .map(|id| format!("basunanda/{id}"))
     };
     Some(CloudDefaults {
         lead: role("lead"),
@@ -716,7 +716,7 @@ fn cloud_row(row: &Value) -> Option<CloudModel> {
     };
     Some(CloudModel {
         entry: WorkModelEntry {
-            id: format!("zephium/{id}"),
+            id: format!("basunanda/{id}"),
             model: WorkModelRef {
                 provider: P::Cloud,
                 wire: wire(upstream),
@@ -939,7 +939,7 @@ mod tests {
         assert_eq!(transcriber.max_request_bytes, Some(8_388_608));
         assert!(parse_cloud(&catalog)
             .iter()
-            .all(|model| model.entry.id != "zephium/listen"));
+            .all(|model| model.entry.id != "basunanda/listen"));
 
         let mut unlocked = catalog.clone();
         unlocked["models"][2]["available"] = json!(true);
@@ -964,7 +964,7 @@ mod tests {
         ]}));
         assert_eq!(parsed.len(), 1);
         let model = &parsed[0];
-        assert_eq!(model.entry.id, "zephium/sonnet");
+        assert_eq!(model.entry.id, "basunanda/sonnet");
         assert_eq!(model.entry.model.provider, P::Cloud);
         assert_eq!(model.entry.model.wire, WorkModelWire::AnthropicMessages);
         assert_eq!(model.upstream, P::Anthropic);
@@ -999,7 +999,7 @@ mod tests {
         assert_eq!(parsed[1].max_search_calls, None);
         assert!(!parsed[1].available);
         let defaults = parse_cloud_defaults(&body).unwrap();
-        assert_eq!(defaults.get(R::Lead), Some("zephium/fast"));
+        assert_eq!(defaults.get(R::Lead), Some("basunanda/fast"));
         assert_eq!(defaults.get(R::Page), None);
         assert_eq!(defaults.get(R::Decision), None);
         assert_eq!(parse_cloud_defaults(&json!({"data": []})), None);

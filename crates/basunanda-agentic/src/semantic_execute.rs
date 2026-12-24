@@ -86,7 +86,7 @@ impl fmt::Debug for SemanticActionNativeTargetId {
 /// platform policy must choose only from separately qualified routes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SemanticActionExecutionBackend {
-    /// One fixed semantic recipe in Zephium's immutable isolated runtime.
+    /// One fixed semantic recipe in Basunanda's immutable isolated runtime.
     FixedSemanticRecipe,
     /// Fixed owned-view page-world compatibility recipe for form value updates.
     ///
@@ -1225,7 +1225,7 @@ fn execution_guard(
     deadline: SemanticActionExecutionInstant,
 ) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"ZEPHIUM-SEMANTIC-NATIVE-EXECUTION-1\0");
+    hasher.update(b"BASUNANDA-SEMANTIC-NATIVE-EXECUTION-1\0");
     hasher.update(active.id().get().to_be_bytes());
     hasher.update(active.attempt().get().to_be_bytes());
     hasher.update(action.verification_guard());
@@ -1390,8 +1390,8 @@ mod tests {
         SemanticObservationId, SemanticOrigin, SemanticReferenceId, SemanticSettleBudget,
         SemanticState, SemanticVerification, SemanticWaitCondition, SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     fn observation(seed: u128, nodes: serde_json::Value) -> SemanticObservation {
         let identity = ContextIdentity::new(

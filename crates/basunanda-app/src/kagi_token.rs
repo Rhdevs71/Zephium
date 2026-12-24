@@ -8,7 +8,7 @@ use std::sync::{Mutex, PoisonError};
 
 /// The vault item, shared by every profile like the account bearer.
 #[cfg(all(any(target_os = "macos", target_os = "windows"), not(test)))]
-const ITEM: &str = "app.zephium.search.kagi";
+const ITEM: &str = "app.basunanda.search.kagi";
 
 /// `None` until first read; then the token, or its absence.
 static CACHED: Mutex<Option<Option<String>>> = Mutex::new(None);
@@ -61,26 +61,26 @@ mod platform {
     use super::ITEM;
 
     pub fn read() -> Option<String> {
-        let _turn = zephium_credentials::turn().ok()?;
-        let bytes = zephium_credentials::read(ITEM).ok()?;
+        let _turn = basunanda_credentials::turn().ok()?;
+        let bytes = basunanda_credentials::read(ITEM).ok()?;
         let token = String::from_utf8(bytes.to_vec()).ok()?;
-        zephium_core::search::normalize_kagi_token(&token)
+        basunanda_core::search::normalize_kagi_token(&token)
     }
 
     pub fn write(token: &str) -> bool {
-        let Ok(_turn) = zephium_credentials::turn() else {
+        let Ok(_turn) = basunanda_credentials::turn() else {
             return false;
         };
-        zephium_credentials::write(ITEM, token.as_bytes()).is_ok()
+        basunanda_credentials::write(ITEM, token.as_bytes()).is_ok()
     }
 
     pub fn delete() -> bool {
-        let Ok(_turn) = zephium_credentials::turn() else {
+        let Ok(_turn) = basunanda_credentials::turn() else {
             return false;
         };
         matches!(
-            zephium_credentials::delete(ITEM),
-            Ok(()) | Err(zephium_credentials::VaultError::Missing)
+            basunanda_credentials::delete(ITEM),
+            Ok(()) | Err(basunanda_credentials::VaultError::Missing)
         )
     }
 }

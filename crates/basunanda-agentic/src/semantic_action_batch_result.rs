@@ -989,8 +989,8 @@ mod tests {
         SemanticSettleEvent, SemanticSettleFact, SemanticSnapshotGeneration, SemanticState,
         SemanticVerification, SemanticWaitCondition, SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     fn context_with_registry() -> (ContextJoin, ContextRegistry) {
         let identity = ContextIdentity::new(

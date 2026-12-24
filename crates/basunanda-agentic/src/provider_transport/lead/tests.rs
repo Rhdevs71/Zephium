@@ -447,12 +447,12 @@ fn targets_build_exact_urls_for_direct_and_cloud() {
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse"
     );
     assert!(gemini.call_url("../../x", false).is_err());
-    let cloud = LeadTarget::cloud(ZEPHIUM_CLOUD_BASE, WorkModelProvider::DeepSeek).unwrap();
+    let cloud = LeadTarget::cloud(BASUNANDA_CLOUD_BASE, WorkModelProvider::DeepSeek).unwrap();
     assert_eq!(
         cloud.call_url("deepseek-flash", false).unwrap().as_str(),
         "https://api.zephium.app/deepseek/v1/chat/completions"
     );
-    let cloud = LeadTarget::cloud(ZEPHIUM_CLOUD_BASE, WorkModelProvider::OpenAi).unwrap();
+    let cloud = LeadTarget::cloud(BASUNANDA_CLOUD_BASE, WorkModelProvider::OpenAi).unwrap();
     assert_eq!(
         cloud.call_url("gpt-6-sol", false).unwrap().as_str(),
         "https://api.zephium.app/openai/v1/responses"
@@ -799,7 +799,7 @@ async fn a_409_on_the_key_is_already_sent_and_is_never_sent_again() {
     let (base, seen) = serve(vec![
         http_reply(
             "409 Conflict",
-            &format!("x-zephium-request-id: {id}\r\n"),
+            &format!("x-basunanda-request-id: {id}\r\n"),
             &format!("{{\"error\":{{\"code\":\"request_in_progress\"}},\"request_id\":\"{id}\"}}"),
         ),
         http_reply(
@@ -899,7 +899,7 @@ async fn cloud_keeps_one_key_per_generation_unless_an_attempt_was_admitted() {
     let (base, seen) = serve(vec![
         http_reply(
             "429 Too Many Requests",
-            "retry-after: 0\r\nx-zephium-request-id: 0b3c6a3e-8f7d-4a59-9a3c-1d2e3f4a5b6c\r\n",
+            "retry-after: 0\r\nx-basunanda-request-id: 0b3c6a3e-8f7d-4a59-9a3c-1d2e3f4a5b6c\r\n",
             "{\"error\":{\"code\":\"provider_rate_limited\"},\"request_id\":\"0b3c6a3e-8f7d-4a59-9a3c-1d2e3f4a5b6c\"}",
         ),
         http_reply(
@@ -920,7 +920,7 @@ async fn cloud_keeps_one_key_per_generation_unless_an_attempt_was_admitted() {
 #[tokio::test]
 async fn a_cloud_stream_is_read_to_its_end_for_the_accounting_trailer() {
     let stream = format!(
-        "{}: zephium {{\"request_id\":\"0b3c6a3e-8f7d-4a59-9a3c-1d2e3f4a5b6c\",\"usage\":\"settled\",\"charged\":\"812\"}}\n\n",
+        "{}: basunanda {{\"request_id\":\"0b3c6a3e-8f7d-4a59-9a3c-1d2e3f4a5b6c\",\"usage\":\"settled\",\"charged\":\"812\"}}\n\n",
         sse(&[
             (
                 "response.output_text.delta",
@@ -940,7 +940,7 @@ async fn a_cloud_stream_is_read_to_its_end_for_the_accounting_trailer() {
     );
     let (base, _) = serve(vec![http_reply(
         "200 OK",
-        "content-type: text/event-stream\r\nx-zephium-request-id: 0b3c6a3e-8f7d-4a59-9a3c-1d2e3f4a5b6c\r\nx-zephium-policy-revision: 7\r\n",
+        "content-type: text/event-stream\r\nx-basunanda-request-id: 0b3c6a3e-8f7d-4a59-9a3c-1d2e3f4a5b6c\r\nx-basunanda-policy-revision: 7\r\n",
         &stream,
     )]);
     let (client, records) = cloud_client(&base);
@@ -983,7 +983,7 @@ async fn a_cloud_call_that_may_have_run_is_never_sent_again() {
     let (base, seen) = serve(vec![
         http_reply(
             "502 Bad Gateway",
-            &format!("x-zephium-request-id: {id}\r\n"),
+            &format!("x-basunanda-request-id: {id}\r\n"),
             &format!(
                 "{{\"error\":{{\"code\":\"provider_request_failed\"}},\"request_id\":\"{id}\"}}"
             ),
@@ -1006,7 +1006,7 @@ async fn a_cloud_call_that_may_have_run_is_never_sent_again() {
     // A stream cut after admission, before any output, is not retried either,
     // and its interruption trailer still reaches the record.
     let cut = format!(
-        "event: response.created\ndata: {}\n\n: zephium {{\"request_id\":\"{id}\",\"error\":\"provider_idle_timeout\"}}\n\n",
+        "event: response.created\ndata: {}\n\n: basunanda {{\"request_id\":\"{id}\",\"error\":\"provider_idle_timeout\"}}\n\n",
         json!({"type": "response.created", "response": {}})
     );
     let (base, seen) = serve(vec![
@@ -1073,7 +1073,7 @@ fn another_providers_reasoning_is_never_replayed() {
     request.messages.push(WorkModelMessage::Assistant(vec![
         from(Some("deepseek")),
         from(Some("groq")),
-        from(Some("deepseek@zephium")),
+        from(Some("deepseek@basunanda")),
         from(None),
         WorkModelPart::Text("answer".into()),
     ]));

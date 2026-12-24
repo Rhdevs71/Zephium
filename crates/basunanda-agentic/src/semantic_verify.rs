@@ -1074,8 +1074,8 @@ mod tests {
         SemanticScrollDirection, SemanticSettleBudget, SemanticSettleEvent, SemanticSettleFact,
         SemanticVerification, SemanticWaitCondition, SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     fn observation() -> (SemanticObservation, ContextRegistry) {
         observation_with_fill_role("textbox")

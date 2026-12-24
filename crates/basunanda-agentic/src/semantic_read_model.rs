@@ -782,8 +782,8 @@ mod tests {
         SemanticTokenCountRequirement, SemanticTokenCounterError, SemanticTokenMeasurement,
         SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     fn observation() -> SemanticObservation {
         let identity = ContextIdentity::new(

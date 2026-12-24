@@ -24,7 +24,7 @@ pub(crate) use diagnostic;
 macro_rules! contract_failure {
     () => {{
         #[cfg(feature = "work-execution")]
-        zephium_agent_controller::mark_contract_site(concat!(file!(), ":", line!()));
+        basunanda_agent_controller::mark_contract_site(concat!(file!(), ":", line!()));
         AgentWorkFailure::Contract
     }};
 }

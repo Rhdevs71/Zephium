@@ -1114,8 +1114,8 @@ mod tests {
         ContextOperationId, ContextRegistry, ContextRunId, ContextSettlement, FrameGeneration,
         FrameId, SemanticFrameTrust, SemanticOrigin,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     #[test]
     fn destinations_lose_opaque_state_and_keep_the_page() {

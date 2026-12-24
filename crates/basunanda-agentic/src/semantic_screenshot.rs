@@ -103,7 +103,7 @@ pub trait SemanticModelImageHost: Send + Sync {
         Box<
             dyn std::future::Future<
                     Output = Option<
-                        std::sync::Arc<dyn zephium_core::work::model::WorkModelImageFence>,
+                        std::sync::Arc<dyn basunanda_core::work::model::WorkModelImageFence>,
                     >,
                 > + Send
                 + 'a,
@@ -515,7 +515,7 @@ fn screenshot_request_guard(
     public_page: bool,
 ) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"zephium.semantic-screenshot-request.v1\0");
+    hasher.update(b"basunanda.semantic-screenshot-request.v1\0");
     hasher.update(id.get().to_be_bytes());
     hasher.update([match scope {
         SemanticScreenshotScope::Viewport => 0,
@@ -1361,7 +1361,7 @@ impl fmt::Debug for SemanticScreenshotDeliveryReceipt {
 
 fn screenshot_delivery_guard(screenshot: &SemanticScreenshot) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"zephium.semantic-screenshot-delivery.v1\0");
+    hasher.update(b"basunanda.semantic-screenshot-delivery.v1\0");
     hasher.update(screenshot.id.get().to_be_bytes());
     hasher.update([match screenshot.scope {
         SemanticScreenshotScope::Viewport => 0,
@@ -1860,8 +1860,8 @@ mod tests {
         SemanticTokenCountRequirement, SemanticTokenCounter, SemanticTokenCounterError,
         SemanticTokenMeasurement, SemanticTokenizerRevision, SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     fn observation(seed: u64) -> SemanticObservation {
         observation_with(seed, "complete", false)

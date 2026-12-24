@@ -250,8 +250,10 @@ mod tests {
                 self.0.fetch_add(1, Ordering::AcqRel);
             }
         }
-        let mut rows =
-            WorkBrowserResources::new(WorkId::generate(), zephium_core::ids::ProfileId::generate());
+        let mut rows = WorkBrowserResources::new(
+            WorkId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
+        );
         let request = rows
             .construct(
                 WorkBrowserResourceId::generate(),
@@ -289,7 +291,7 @@ mod tests {
         for timed_out in [false, true] {
             let mut rows = WorkBrowserResources::new(
                 WorkId::generate(),
-                zephium_core::ids::ProfileId::generate(),
+                basunanda_core::ids::ProfileId::generate(),
             );
             let request = rows
                 .construct(
@@ -321,8 +323,10 @@ mod tests {
         impl std::task::Wake for WakeOnce {
             fn wake(self: Arc<Self>) {}
         }
-        let mut rows =
-            WorkBrowserResources::new(WorkId::generate(), zephium_core::ids::ProfileId::generate());
+        let mut rows = WorkBrowserResources::new(
+            WorkId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
+        );
         let request = rows
             .construct(
                 WorkBrowserResourceId::generate(),

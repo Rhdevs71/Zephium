@@ -31,7 +31,7 @@ fn config() -> WorkPlanningConfig {
 }
 fn disclosure() -> WorkPlanningDisclosure {
     WorkPlanningDisclosure::from_snapshot(
-        &zephium_core::work::WorkSnapshot::create(
+        &basunanda_core::work::WorkSnapshot::create(
             100.into(),
             200.into(),
             "Compare two public libraries".into(),
@@ -329,8 +329,8 @@ fn planner(transport: AgentProviderTransport) -> OpenAiWorkPlanner {
     .unwrap()
 }
 
-fn synthesis_disclosure(tokens: u32) -> zephium_core::work::synthesis::WorkSynthesisDisclosure {
-    use zephium_core::work::{runtime::*, synthesis::*, *};
+fn synthesis_disclosure(tokens: u32) -> basunanda_core::work::synthesis::WorkSynthesisDisclosure {
+    use basunanda_core::work::{runtime::*, synthesis::*, *};
     WorkSynthesisDisclosure::try_new(
         &WorkPlanNode {
             id: 1.into(),
@@ -358,7 +358,7 @@ fn synthesis_disclosure(tokens: u32) -> zephium_core::work::synthesis::WorkSynth
 #[tokio::test]
 async fn synthesis_transport_counts_exact_context_and_returns_semantic_artifacts_without_authority()
 {
-    use zephium_core::work::{artifact::*, synthesis::*};
+    use basunanda_core::work::{artifact::*, synthesis::*};
     let mut terminal = response();
     terminal["output"][1]["content"][0]["text"] = json!(
         r#"{"artifacts":[{"output":0,"title":"Release checks","data":{"kind":"checklist","value":{"items":[{"text":"Review release notes","completed":false}]}},"evidence":[]}]}"#
@@ -410,7 +410,7 @@ async fn synthesis_transport_counts_exact_context_and_returns_semantic_artifacts
 
 #[tokio::test]
 async fn synthesis_counts_before_refusing_an_insufficient_original_node_budget() {
-    use zephium_core::work::{synthesis::*, WorkError};
+    use basunanda_core::work::{synthesis::*, WorkError};
     let server = Server::new(vec![
         br#"{"object":"response.input_tokens","input_tokens":100}"#.to_vec(),
     ]);
@@ -577,7 +577,7 @@ async fn planning_shares_the_existing_four_slot_admission_ceiling() {
 fn planning_request_rejects_secret_shaped_content_without_disclosure() {
     let planner =
         planner(AgentProviderTransport::try_new(AgentProviderTransportConfig::STANDARD).unwrap());
-    let work = zephium_core::work::WorkSnapshot::create(
+    let work = basunanda_core::work::WorkSnapshot::create(
         1.into(),
         2.into(),
         "Please use sk-development-secret-value".into(),
@@ -591,7 +591,7 @@ fn planning_request_rejects_secret_shaped_content_without_disclosure() {
 
 #[tokio::test]
 async fn synthesis_count_refusal_reports_closed_numeric_diagnostic_without_generation() {
-    use zephium_core::work::{synthesis::*, WorkError};
+    use basunanda_core::work::{synthesis::*, WorkError};
     static DIAGNOSTIC: std::sync::Mutex<Option<WorkSynthesisDiagnostic>> =
         std::sync::Mutex::new(None);
     let server = Server::new(vec![
@@ -629,7 +629,7 @@ async fn synthesis_count_refusal_reports_closed_numeric_diagnostic_without_gener
 
 #[tokio::test]
 async fn synthesis_phase_accepts_8529_count_only_within_original_attempt_budget() {
-    use zephium_core::work::{synthesis::*, WorkError};
+    use basunanda_core::work::{synthesis::*, WorkError};
     let count = br#"{"object":"response.input_tokens","input_tokens":8529}"#.to_vec();
     let server = Server::new(vec![count.clone()]);
     assert!(matches!(
@@ -690,7 +690,7 @@ async fn synthesis_phase_accepts_8529_count_only_within_original_attempt_budget(
 #[tokio::test]
 #[cfg(feature = "probe-harness")]
 async fn synthesis_trace_is_per_call_opt_in_and_excluded_from_counted_context() {
-    use zephium_core::work::synthesis::*;
+    use basunanda_core::work::synthesis::*;
     for retain in [false, true] {
         let mut terminal = response();
         terminal["output"][1]["content"][0]["text"] = json!(

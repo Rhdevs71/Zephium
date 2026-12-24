@@ -43,12 +43,12 @@ pub struct WorkBrowserCropGeometry {
 /// Sanitized native bytes joined to a private source-record plan. Local canvas
 /// custody only: this is not a provider screenshot or serializable model input.
 /// ```compile_fail
-/// fn disclose(image: zephium_agentic::WorkBrowserRecordImage) -> zephium_agentic::SemanticScreenshot {
+/// fn disclose(image: basunanda_agentic::WorkBrowserRecordImage) -> basunanda_agentic::SemanticScreenshot {
 ///     image
 /// }
 /// ```
 /// ```compile_fail
-/// fn serialize(image: zephium_agentic::WorkBrowserRecordImage) {
+/// fn serialize(image: basunanda_agentic::WorkBrowserRecordImage) {
 ///     let _ = serde_json::to_vec(&image);
 /// }
 /// ```

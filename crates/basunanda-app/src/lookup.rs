@@ -3,14 +3,14 @@
 
 use std::sync::Arc;
 
-use jiff::civil::Date;
-use jiff::ToSpan;
-use zephium_core::ids::ProfileId;
-use zephium_core::notes::{NoteCall, NoteQuery, NoteReply, NoteResponse, NoteSummary};
-use zephium_core::resources::{
+use basunanda_core::ids::ProfileId;
+use basunanda_core::notes::{NoteCall, NoteQuery, NoteReply, NoteResponse, NoteSummary};
+use basunanda_core::resources::{
     ResourceCall, ResourceReply, ResourceResponse, ResourceSummary, TaskMetadata, TaskQuery,
     TaskStatus, TaskView,
 };
+use jiff::civil::Date;
+use jiff::ToSpan;
 
 use crate::{reply, Command, Handle, NoteCompletion, ResourceCompletion};
 

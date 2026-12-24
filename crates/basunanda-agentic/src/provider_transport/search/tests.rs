@@ -397,9 +397,9 @@ async fn typed_scope_yields_valid_durable_provider_evidence() {
 fn public_qualification_retention_is_opt_in_and_counted_in_exact_body() {
     let provider = adapter("http://127.0.0.1:9/v1/responses");
     let ordinary = request(&provider.config, "public query", &[]).unwrap();
-    let work = zephium_core::work::WorkId::generate();
-    let execution = zephium_core::work::WorkExecutionId::generate();
-    let attempt = zephium_core::work::WorkAttemptId::generate();
+    let work = basunanda_core::work::WorkId::generate();
+    let execution = basunanda_core::work::WorkExecutionId::generate();
+    let attempt = basunanda_core::work::WorkAttemptId::generate();
     let provider = provider.with_public_work_trace(work, execution, attempt);
     assert_eq!(
         request(&provider.config, "public query", &[]).unwrap(),
@@ -570,7 +570,7 @@ async fn scheduling_hint_matches_the_unchanged_search_admission_ceiling() {
         )
         .unwrap();
         let scope = WorkPublicSearchScope {
-            provider: zephium_core::work::search::WorkSearchProvider::OpenAi,
+            provider: basunanda_core::work::search::WorkSearchProvider::OpenAi,
             model: model.into(),
             query: "public query".into(),
         };
@@ -597,7 +597,7 @@ async fn scheduling_hint_matches_the_unchanged_search_admission_ceiling() {
 #[test]
 fn a_recorded_answer_cites_its_pages_without_provider_tracking() {
     let recorded: Value = serde_json::from_str(include_str!(
-        "../../../../zephium-decision/evals/search_flow_source_01.json"
+        "../../../../basunanda-decision/evals/search_flow_source_01.json"
     ))
     .unwrap();
     let evidence = &recorded["evidence"];

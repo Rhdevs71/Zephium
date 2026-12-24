@@ -1031,8 +1031,8 @@ mod tests {
         SemanticSettleBudget, SemanticSnapshotGeneration, SemanticState, SemanticVerification,
         SemanticWaitCondition, SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     fn button_observation(seed: u128, geometry: bool) -> SemanticObservation {
         let identity = ContextIdentity::new(

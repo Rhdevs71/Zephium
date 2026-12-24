@@ -111,7 +111,7 @@ impl SemanticOrigin {
             || url.host_str().is_none()
             || !url.username().is_empty()
             || url.password().is_some()
-            || !zephium_core::navigation::is_allowed(&url)
+            || !basunanda_core::navigation::is_allowed(&url)
         {
             return Err(SemanticContractError::InvalidOrigin);
         }
@@ -1605,7 +1605,7 @@ mod tests {
         ContextCapabilities, ContextCapability, ContextId, ContextIdentity, ContextKind,
         ContextOperationId, ContextRegistry, ContextRunId, ContextSettlement,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn context() -> ContextJoin {
         let identity = ContextIdentity::new(

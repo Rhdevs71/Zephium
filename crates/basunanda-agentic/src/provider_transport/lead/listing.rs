@@ -1,9 +1,9 @@
 //! A provider's own model list ("More models") and a cheap key check.
 
+use basunanda_core::work::model::*;
 use futures_util::StreamExt as _;
 use reqwest::header::HeaderMap;
 use serde_json::Value;
-use zephium_core::work::model::*;
 
 use super::models::{builtin_price, entry_id, valid_text};
 use super::{http, join, LeadSecret, LeadTarget};
@@ -132,7 +132,7 @@ pub struct LocalServer {
     pub models: usize,
 }
 
-/// The local model servers Zephium recognises.
+/// The local model servers Basunanda recognises.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LocalServerKind {
     /// Ollama, on port 11434.
@@ -220,7 +220,7 @@ pub struct CloudCatalog {
     pub transcriber: Option<super::models::CloudTranscriber>,
 }
 
-/// Fetches Zephium Cloud's `GET /v1/models` for a signed-in session.
+/// Fetches Basunanda Cloud's `GET /v1/models` for a signed-in session.
 pub async fn fetch_cloud_catalog(
     base: &str,
     secret: &LeadSecret,
@@ -686,7 +686,7 @@ fn openrouter_price(row: &Value) -> Option<WorkModelPrice> {
 mod tests {
     #[test]
     fn current_builtins_survive_and_retired_models_are_hidden() {
-        use zephium_core::work::model::WorkModelProvider as P;
+        use basunanda_core::work::model::WorkModelProvider as P;
         for entry in super::super::models::builtin() {
             assert!(!super::deprecated(entry.model.provider, &entry.model.model));
         }

@@ -6,10 +6,10 @@ mod tests;
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
 
-use zephium_core::blocker::ContentPolicyGeneration;
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::permissions::PagePermissionRequestId;
-use zephium_core::ports::engine::{
+use basunanda_core::blocker::ContentPolicyGeneration;
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::permissions::PagePermissionRequestId;
+use basunanda_core::ports::engine::{
     ContentScope, DiscardProbeId, EngineEvent, NavigationPresentationId,
 };
 
@@ -61,7 +61,7 @@ enum CoalescedKey {
     ExtensionActions(ProfileId),
     ExtensionPageClosed(ItemId),
     ExtensionPageChanged(ItemId),
-    Split(zephium_core::ids::WindowId),
+    Split(basunanda_core::ids::WindowId),
     WindowSize,
     WindowVisible,
     MediaCapture(ItemId),
@@ -136,10 +136,10 @@ const NORMAL_COMMAND_CAPACITY: usize = 960;
 // have one native split fact, and the process can have one sticky
 // runtime-update fact. Reserve all of those independently of the
 // already-accepted user FIFO.
-const MAX_CRITICAL_LIFECYCLE_FACTS: usize = zephium_core::session::MAX_SESSION_ITEMS * 11
-    + zephium_core::session::MAX_SESSION_PROFILES * 7
-    + zephium_core::extensions::MAX_PENDING_EXTENSION_BROWSER_REQUESTS
-    + zephium_core::permissions::MAX_PENDING_PAGE_PERMISSION_REQUESTS
+const MAX_CRITICAL_LIFECYCLE_FACTS: usize = basunanda_core::session::MAX_SESSION_ITEMS * 11
+    + basunanda_core::session::MAX_SESSION_PROFILES * 7
+    + basunanda_core::extensions::MAX_PENDING_EXTENSION_BROWSER_REQUESTS
+    + basunanda_core::permissions::MAX_PENDING_PAGE_PERMISSION_REQUESTS
     + 6 // Includes the single preview capture and replaceable memory-pressure and guide-cleanup facts.
     + cfg!(feature = "work-execution") as usize;
 const COMMAND_QUEUE_CAPACITY: usize = NORMAL_COMMAND_CAPACITY + MAX_CRITICAL_LIFECYCLE_FACTS + 1;
@@ -286,7 +286,7 @@ enum RecoveryKey {
     ContentRules(ProfileId, ContentPolicyGeneration),
     UserContent(ContentScope),
     ProfileDeletion(ProfileId),
-    Split(zephium_core::ids::WindowId),
+    Split(basunanda_core::ids::WindowId),
 }
 
 fn recovery_key(command: &Command) -> Option<RecoveryKey> {

@@ -1,5 +1,5 @@
-//! Zephium Cloud's accounting around a provider-native call: the request id
-//! and policy revision headers, the `: zephium` trailer after a stream, and
+//! Basunanda Cloud's accounting around a provider-native call: the request id
+//! and policy revision headers, the `: basunanda` trailer after a stream, and
 //! which refusals prove nothing was generated.
 //!
 //! A call that may have reached a provider is never sent again on its own:
@@ -8,14 +8,14 @@
 use std::sync::Arc;
 use std::time::{Duration, SystemTime};
 
+use basunanda_core::work::model::{HostedRefusal, WorkModelError};
 use reqwest::header::HeaderMap;
 use reqwest::StatusCode;
 use serde_json::Value;
-use zephium_core::work::model::{HostedRefusal, WorkModelError};
 
-const REQUEST_ID_HEADER: &str = "x-zephium-request-id";
-const POLICY_HEADER: &str = "x-zephium-policy-revision";
-const USAGE_HEADER: &str = "x-zephium-usage";
+const REQUEST_ID_HEADER: &str = "x-basunanda-request-id";
+const POLICY_HEADER: &str = "x-basunanda-policy-revision";
+const USAGE_HEADER: &str = "x-basunanda-usage";
 const MAX_ID_BYTES: usize = 64;
 const MAX_UNITS_DIGITS: usize = 20;
 
@@ -103,7 +103,7 @@ pub(crate) struct Trailer {
 }
 
 impl Trailer {
-    /// `line` is a whole SSE comment line, such as `: zephium {...}`.
+    /// `line` is a whole SSE comment line, such as `: basunanda {...}`.
     pub(crate) fn parse(line: &str) -> Option<Self> {
         let json = line
             .strip_prefix(':')?
@@ -170,7 +170,7 @@ pub(crate) fn error_request_id(body: &[u8], headers: &Answered) -> Option<String
         .or_else(|| headers.request_id.clone())
 }
 
-/// Zephium Cloud's own refusals come before the provider's: only a 401 means
+/// Basunanda Cloud's own refusals come before the provider's: only a 401 means
 /// the session is over, and a model outside the plan is not a bad bearer.
 pub(crate) fn classify_cloud(status: StatusCode, body: &[u8]) -> WorkModelError {
     let json: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
@@ -297,7 +297,7 @@ mod tests {
     #[test]
     fn trailers_read_settled_pending_and_interrupted_accounting() {
         let settled = Trailer::parse(
-            r#": zephium {"request_id":"0b3c6a3e-8f7d-4a59-9a3c-1d2e3f4a5b6c","usage":"settled","charged":"812"}"#,
+            r#": basunanda {"request_id":"0b3c6a3e-8f7d-4a59-9a3c-1d2e3f4a5b6c","usage":"settled","charged":"812"}"#,
         )
         .unwrap();
         assert_eq!(
@@ -310,16 +310,17 @@ mod tests {
                 charged: Some("812".into())
             }
         );
-        let pending = Trailer::parse(r#":zephium {"request_id":"r1","usage":"pending"}"#).unwrap();
+        let pending =
+            Trailer::parse(r#":basunanda {"request_id":"r1","usage":"pending"}"#).unwrap();
         assert_eq!(pending.accounting, LeadCloudAccounting::Pending);
         let broken =
-            Trailer::parse(r#": zephium {"request_id":"r1","error":"provider_idle_timeout"}"#)
+            Trailer::parse(r#": basunanda {"request_id":"r1","error":"provider_idle_timeout"}"#)
                 .unwrap();
         assert_eq!(broken.accounting, LeadCloudAccounting::Interrupted);
         assert_eq!(Trailer::parse(": keepalive"), None);
-        assert_eq!(Trailer::parse(": zephium {not json"), None);
+        assert_eq!(Trailer::parse(": basunanda {not json"), None);
         assert_eq!(
-            Trailer::parse(r#": zephium {"request_id":"r1","usage":"settled","charged":"-1"}"#)
+            Trailer::parse(r#": basunanda {"request_id":"r1","usage":"settled","charged":"-1"}"#)
                 .unwrap()
                 .accounting,
             LeadCloudAccounting::Settled { charged: None }

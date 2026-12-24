@@ -1,13 +1,13 @@
 use super::*;
 use crate::actor::Handle;
+use basunanda_core::ids::WindowId;
 use std::sync::mpsc::sync_channel;
-use zephium_core::ids::WindowId;
 
-use zephium_core::ports::engine::{
+use basunanda_core::ports::engine::{
     ContentScope, NativeAction, UserContentApplyFailure, UserContentGeneration,
     UserContentSettlement, ZoomRequestId,
 };
-use zephium_core::split::Pane;
+use basunanda_core::split::Pane;
 
 fn test_shutdown_deadline() -> std::time::Instant {
     std::time::Instant::now() + crate::shell::END_TO_END_SHUTDOWN_TIMEOUT
@@ -68,7 +68,7 @@ fn foreground_capacity_deadlines_are_bounded_and_wake_before_maintenance() {
 
 #[test]
 fn normal_memory_pressure_replaces_warning_across_fifo_at_capacity() {
-    use zephium_core::ports::engine::MemoryPressure;
+    use basunanda_core::ports::engine::MemoryPressure;
     let mut queue = VecDeque::from([
         Command::SetMemoryPressure(MemoryPressure::Critical),
         Command::Open,
@@ -150,7 +150,7 @@ fn page_permission_timer_is_single_flight_exact_and_cancellable() {
     let queue = CommandQueue::new();
     let profile = ProfileId::from(71);
     let item = ItemId::from(72);
-    let request = zephium_core::permissions::PagePermissionRequestId::new(73).unwrap();
+    let request = basunanda_core::permissions::PagePermissionRequestId::new(73).unwrap();
     let now = std::time::Instant::now();
 
     queue.schedule_page_permission(profile, item, request, now);
@@ -682,7 +682,7 @@ fn blocker_completion_wake_has_profile_bounded_lifecycle_admission() {
 #[test]
 fn lifecycle_band_can_retain_a_whole_process_crash_and_shutdown() {
     let queue = CommandQueue::new();
-    for value in 0..zephium_core::session::MAX_SESSION_ITEMS {
+    for value in 0..basunanda_core::session::MAX_SESSION_ITEMS {
         queue
             .try_push(Command::Engine(EngineEvent::Crashed {
                 id: ItemId::from(value as u128 + 1),
@@ -700,7 +700,10 @@ fn lifecycle_band_can_retain_a_whole_process_crash_and_shutdown() {
         .expect("the shutdown barrier remains reserved after the crash burst");
 
     let drained: Vec<_> = std::iter::from_fn(|| queue.try_recv()).collect();
-    assert_eq!(drained.len(), zephium_core::session::MAX_SESSION_ITEMS + 1);
+    assert_eq!(
+        drained.len(),
+        basunanda_core::session::MAX_SESSION_ITEMS + 1
+    );
     assert!(matches!(drained.last(), Some(Command::Shutdown { .. })));
 }
 
@@ -854,7 +857,7 @@ fn a_navigation_failure_report_is_never_dropped_for_a_full_queue() {
     assert!(command_is_critical(&Command::Engine(
         EngineEvent::NavigationFailureReported {
             id: ItemId::from(1),
-            reason: zephium_core::ports::engine::NavigationFailureReason::Unreachable,
+            reason: basunanda_core::ports::engine::NavigationFailureReason::Unreachable,
             url: None,
             replaced_page: false,
         }

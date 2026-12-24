@@ -1190,7 +1190,7 @@ fn locate_result_guard(
     stats: SemanticLocateStats,
 ) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"ZEPHIUM-SEMANTIC-LOCATE-RESULT-1\0");
+    hasher.update(b"BASUNANDA-SEMANTIC-LOCATE-RESULT-1\0");
     hasher.update(request.id.get().to_be_bytes());
     hasher.update(request.fingerprint.digest());
     hasher.update((request.query.source.len() as u64).to_be_bytes());
@@ -1310,8 +1310,8 @@ pub(crate) fn invalid_query_character(character: char) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     use super::*;
     use crate::{

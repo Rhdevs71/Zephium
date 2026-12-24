@@ -5,7 +5,7 @@ use std::fmt;
 /// They are not model references, serializable artifacts, or public IPC data.
 ///
 /// ```compile_fail
-/// fn expose(value: zephium_agentic::SemanticApprovalBinding) {
+/// fn expose(value: basunanda_agentic::SemanticApprovalBinding) {
 ///     let _ = serde_json::to_string(&value);
 /// }
 /// ```
