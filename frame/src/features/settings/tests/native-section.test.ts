@@ -6,7 +6,6 @@ test("every settings page a menu or command names is the one that opens", () => 
     "general",
     "about",
     "shortcuts",
-    "account",
     "profiles",
     "newtab",
     "ai",
@@ -26,6 +25,8 @@ test("every settings page a menu or command names is the one that opens", () => 
     handleNativeSection(`settings.section.${id}`);
     expect(section()).toBe(id);
   }
+  handleNativeSection("settings.section.account");
+  expect(section()).toBe("privacy");
   handleNativeSection("settings.section.unknown");
   expect(section()).toBe("privacy");
 });
