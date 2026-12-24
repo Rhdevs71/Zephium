@@ -130,7 +130,7 @@ impl ContextNavigationTarget {
     /// Validates an already-parsed absolute browser target.
     pub fn try_new(target: Url) -> Result<Self, ContextPortContractError> {
         if target.as_str().len() > MAX_CONTEXT_NAVIGATION_TARGET_BYTES
-            || !zephium_core::navigation::is_allowed(&target)
+            || !basunanda_core::navigation::is_allowed(&target)
         {
             return Err(ContextPortContractError::NavigationTarget);
         }
@@ -541,7 +541,7 @@ pub enum ContextNativePlatform {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ContextConstructionProof {
     /// Selected macOS profile data store, no extension controller, extension,
-    /// or ordinary Zephium script principal attached; the sole user script is
+    /// or ordinary Basunanda script principal attached; the sole user script is
     /// the exact private semantic-runtime program in its dedicated world.
     MacOsOwnedSelectedProfileExtensionFree,
     /// Selected Windows profile used only after its extension inventory was
@@ -1212,7 +1212,7 @@ mod tests {
         ContextProfileLeasePurpose, ContextProfileLeaseRegistry, ContextProfileStorageClass,
         ContextRegistry, ContextRunId,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     const OWNED_CAPABILITIES: [ContextCapability; 3] = [
         ContextCapability::Navigate,
@@ -1408,7 +1408,7 @@ mod tests {
         assert!(expanded.len() <= MAX_CONTEXT_NAVIGATION_TARGET_BYTES);
         let parsed = Url::parse(&expanded).unwrap();
         assert!(parsed.as_str().len() > MAX_CONTEXT_NAVIGATION_TARGET_BYTES);
-        assert!(zephium_core::navigation::is_allowed(&parsed));
+        assert!(basunanda_core::navigation::is_allowed(&parsed));
         assert!(ContextNavigationTarget::parse(&expanded).is_err());
         assert!(ContextNavigationTarget::try_new(parsed).is_err());
     }

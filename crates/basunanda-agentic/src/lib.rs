@@ -1,4 +1,4 @@
-//! Bounded domain contracts for Zephium's browser-execution proof.
+//! Bounded domain contracts for Basunanda's browser-execution proof.
 //!
 //! The default contract deliberately contains no browser engine, native
 //! object, page script, selector, navigable page URL, profile path, provider
@@ -40,7 +40,7 @@ pub use agent_work_evidence::{
     MAX_WORK_EVIDENCE_CONTENT_BYTES, MAX_WORK_EVIDENCE_ENTRIES,
 };
 /// Existing product profile identity used by durable Work result contracts.
-pub use zephium_core::ids::ProfileId as AgentWorkProfileId;
+pub use basunanda_core::ids::ProfileId as AgentWorkProfileId;
 mod agent_work_journal;
 pub use agent_work_artifact::{
     AgentWorkArchivedExtraction, AgentWorkArtifactCompletion, AgentWorkArtifactDescriptor,
@@ -723,6 +723,9 @@ pub use provider_transport::planning::{OpenAiWorkPlanner, WorkPlanningConfig};
 #[cfg(feature = "provider-transport")]
 pub use provider_transport::synthesis::OpenAiWorkSynthesizer;
 
+/// The provider-neutral model vocabulary a chosen-model client speaks.
+#[cfg(feature = "provider-transport")]
+pub use basunanda_core::work::model as work_model;
 #[cfg(feature = "provider-transport")]
 pub use provider_transport::browser_search::{BrowserSearch, BROWSER_SEARCH_FALLBACKS};
 #[cfg(feature = "provider-transport")]
@@ -734,6 +737,3 @@ pub use provider_transport::search::{
     OpenAiPublicSearch, OpenAiPublicSearchCitation, OpenAiPublicSearchConfig,
     OpenAiPublicSearchResult,
 };
-/// The provider-neutral model vocabulary a chosen-model client speaks.
-#[cfg(feature = "provider-transport")]
-pub use zephium_core::work::model as work_model;

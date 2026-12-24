@@ -554,7 +554,7 @@ pub enum AgentWorkJournalRequest {
 pub struct AgentWorkJournalMutation {
     expected: Option<AgentWorkRecord>,
     next: AgentWorkRecord,
-    result_profile: Option<zephium_core::ids::ProfileId>,
+    result_profile: Option<basunanda_core::ids::ProfileId>,
 }
 
 impl fmt::Debug for AgentWorkJournalMutation {
@@ -580,7 +580,7 @@ impl AgentWorkJournalMutation {
     pub fn admit_with_result(
         manifest: &AgentRunManifest,
         owner: AgentWorkIncarnation,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
     ) -> Result<Self, AgentWorkJournalError> {
         if !manifest
             .plan_nodes()
@@ -595,7 +595,7 @@ impl AgentWorkJournalMutation {
         })
     }
     /// Explicit durable-result destination, present only on original admission.
-    pub const fn result_profile(self) -> Option<zephium_core::ids::ProfileId> {
+    pub const fn result_profile(self) -> Option<basunanda_core::ids::ProfileId> {
         self.result_profile
     }
     /// Creates a non-success transition, including one-use human review.

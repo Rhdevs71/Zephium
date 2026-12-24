@@ -94,13 +94,13 @@ const OPENAI_RESPONSES_URL: &str = "https://api.openai.com/v1/responses";
 const OPENAI_INPUT_TOKENS_URL: &str = "https://api.openai.com/v1/responses/input_tokens";
 const ANTHROPIC_MESSAGES_URL: &str = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION: &str = "2023-06-01";
-pub(crate) const PRODUCT_USER_AGENT: &str = "Zephium-Agent-Browser/0.1";
+pub(crate) const PRODUCT_USER_AGENT: &str = "Basunanda-Agent-Browser/0.1";
 const OPENAI_CLIENT_REQUEST_ID_HEADER: &str = "x-client-request-id";
-const OPENAI_CLIENT_REQUEST_ID_DOMAIN: &[u8] = b"ZEPHIUM-OPENAI-CLIENT-REQUEST-ID-1\0";
+const OPENAI_CLIENT_REQUEST_ID_DOMAIN: &[u8] = b"BASUNANDA-OPENAI-CLIENT-REQUEST-ID-1\0";
 
 /// Login-Keychain service holding the development OpenAI provider credential.
 #[cfg(target_os = "macos")]
-pub const MACOS_OPENAI_KEYCHAIN_SERVICE: &str = "app.zephium.agent-provider.openai";
+pub const MACOS_OPENAI_KEYCHAIN_SERVICE: &str = "app.basunanda.agent-provider.openai";
 /// Login-Keychain account holding the development OpenAI provider credential.
 #[cfg(target_os = "macos")]
 pub const MACOS_OPENAI_KEYCHAIN_ACCOUNT: &str = "development";
@@ -198,8 +198,8 @@ impl AgentCredentialBinding for DecisionCredentialProvider {}
 pub enum DecisionCredentialProvider {
     /// Direct TypeSafe BYOK endpoint.
     TypeSafe,
-    /// Session bearer for the Zephium decision proxy.
-    ZephiumCloud,
+    /// Session bearer for the Basunanda decision proxy.
+    BasunandaCloud,
 }
 
 impl<P: AgentCredentialBinding> AgentProviderCredential<P> {
@@ -272,7 +272,7 @@ pub fn load_development_openai_credential(
     {
         load_windows_credential(
             AgentProviderKind::OpenAiResponses,
-            "app.zephium.agent-provider.openai",
+            "app.basunanda.agent-provider.openai",
         )
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -292,7 +292,7 @@ pub fn load_development_typesafe_credential(
     {
         load_windows_credential(
             DecisionCredentialProvider::TypeSafe,
-            "app.zephium.agent-provider.typesafe",
+            "app.basunanda.agent-provider.typesafe",
         )
     }
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -307,9 +307,9 @@ fn load_windows_credential<P: AgentCredentialBinding>(
     target: &str,
 ) -> Result<AgentProviderCredential<P>, AgentProviderVaultError> {
     let _turn = keychain_turn().map_err(vault_error)?;
-    let read = || zephium_credentials::read(target);
+    let read = || basunanda_credentials::read(target);
     let loaded = match read() {
-        Err(zephium_credentials::VaultError::Inaccessible) => {
+        Err(basunanda_credentials::VaultError::Inaccessible) => {
             std::thread::sleep(Duration::from_millis(40));
             read()
         }
@@ -351,7 +351,7 @@ pub fn load_macos_development_openai_credential(
 
 /// Fixed TypeSafe item in the person's login Keychain.
 #[cfg(target_os = "macos")]
-pub const MACOS_TYPESAFE_KEYCHAIN_SERVICE: &str = "app.zephium.agent-provider.typesafe";
+pub const MACOS_TYPESAFE_KEYCHAIN_SERVICE: &str = "app.basunanda.agent-provider.typesafe";
 /// Fixed development account for TypeSafe BYOK.
 #[cfg(target_os = "macos")]
 pub const MACOS_TYPESAFE_KEYCHAIN_ACCOUNT: &str = "development";
@@ -386,19 +386,19 @@ pub fn load_macos_development_typesafe_credential(
 /// session, takes the same turn. A call stuck behind an unanswered OS prompt
 /// fails the ones after it fast instead of queueing them forever.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(crate) fn keychain_turn() -> Result<zephium_credentials::Turn, zephium_credentials::VaultError>
-{
-    zephium_credentials::turn()
+pub(crate) fn keychain_turn(
+) -> Result<basunanda_credentials::Turn, basunanda_credentials::VaultError> {
+    basunanda_credentials::turn()
 }
 
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-const fn vault_error(error: zephium_credentials::VaultError) -> AgentProviderVaultError {
+const fn vault_error(error: basunanda_credentials::VaultError) -> AgentProviderVaultError {
     match error {
-        zephium_credentials::VaultError::Missing => AgentProviderVaultError::Missing,
-        zephium_credentials::VaultError::Inaccessible => AgentProviderVaultError::Inaccessible,
-        zephium_credentials::VaultError::Invalid => AgentProviderVaultError::Invalid,
-        zephium_credentials::VaultError::Capacity => AgentProviderVaultError::Capacity,
-        zephium_credentials::VaultError::AwaitingApproval => {
+        basunanda_credentials::VaultError::Missing => AgentProviderVaultError::Missing,
+        basunanda_credentials::VaultError::Inaccessible => AgentProviderVaultError::Inaccessible,
+        basunanda_credentials::VaultError::Invalid => AgentProviderVaultError::Invalid,
+        basunanda_credentials::VaultError::Capacity => AgentProviderVaultError::Capacity,
+        basunanda_credentials::VaultError::AwaitingApproval => {
             AgentProviderVaultError::AwaitingApproval
         }
     }
@@ -1899,7 +1899,7 @@ impl AgentProviderImmediateSettlementError {
 /// still let the borrowed drive finish and return its normal terminal.
 #[must_use]
 pub struct AgentProviderAttempt {
-    image_fence: Option<Arc<dyn zephium_core::work::model::WorkModelImageFence>>,
+    image_fence: Option<Arc<dyn basunanda_core::work::model::WorkModelImageFence>>,
     client: Client,
     endpoint: Url,
     input_token_endpoint: Option<Url>,
@@ -2832,7 +2832,7 @@ fn openai_client_request_id(
     hasher.update([phase.tag()]);
     let digest: [u8; 32] = hasher.finalize().into();
     let encoded = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(digest);
-    HeaderValue::from_str(&format!("zephium-v1-{encoded}")).ok()
+    HeaderValue::from_str(&format!("basunanda-v1-{encoded}")).ok()
 }
 
 fn provider_request(
@@ -3211,8 +3211,8 @@ mod tests {
         SemanticTokenMeasurement, SemanticTokenizerRevision, MAX_AGENT_PROVIDER_REQUEST_BYTES,
         SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     use super::*;
 

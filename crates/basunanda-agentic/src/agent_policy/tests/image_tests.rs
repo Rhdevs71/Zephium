@@ -5,6 +5,7 @@ use crate::{
     WorkBrowserAnonymousReadAuthority, WorkBrowserExecutionLease, WorkBrowserResourceEvent,
     WorkBrowserResourceId, WorkBrowserResourceNativeOutcome as Native, WorkBrowserResources,
 };
+use basunanda_core::work::model::WorkModelImageFence;
 use std::{
     future::Future,
     pin::Pin,
@@ -15,7 +16,6 @@ use std::{
     task::{Context, Poll},
     time::{Duration, Instant},
 };
-use zephium_core::work::model::WorkModelImageFence;
 struct NativeSource {
     id: crate::SemanticScreenshotRequestId,
     digest: [u8; 32],

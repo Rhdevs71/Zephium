@@ -6,8 +6,8 @@ use crate::{
     SemanticScreenshotRequestId, SemanticScreenshotSource, SemanticScreenshotSourcePort,
     WorkBrowserAnonymousReadAuthority, WorkBrowserAnonymousReadLoss,
 };
+use basunanda_core::work::model::WorkModelImageFence;
 use std::{future::Future, pin::Pin, sync::Arc, task::Poll, time::Instant};
-use zephium_core::work::model::WorkModelImageFence;
 const MAX_IMAGE_CLAIMS: usize = 32;
 
 pub(super) struct ImageOwners {

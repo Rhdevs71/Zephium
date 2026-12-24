@@ -6,11 +6,11 @@
 
 use std::sync::atomic::{AtomicU8, Ordering};
 
-use zephium_core::search::SearchEngine;
-use zephium_core::work::context::WorkContextBody;
-use zephium_core::work::runtime::{WorkExecutionLimits, WorkUsage, WorkUsageAccounting};
-use zephium_core::work::search::*;
-use zephium_core::work::WorkError;
+use basunanda_core::search::SearchEngine;
+use basunanda_core::work::context::WorkContextBody;
+use basunanda_core::work::runtime::{WorkExecutionLimits, WorkUsage, WorkUsageAccounting};
+use basunanda_core::work::search::*;
+use basunanda_core::work::WorkError;
 
 /// Provider searches one run may fall back to when a results page cannot
 /// be used. Each costs a model call and a search fee.
@@ -80,7 +80,7 @@ impl BrowserSearch {
     /// `template` is the person's custom engine address with
     /// `{searchTerms}`; it is refused for a custom engine without a valid one.
     pub fn try_new(engine: SearchEngine, template: &str) -> Result<Self, WorkError> {
-        if engine == SearchEngine::Custom && !zephium_core::search::valid_template(template) {
+        if engine == SearchEngine::Custom && !basunanda_core::search::valid_template(template) {
             return Err(WorkError::Unavailable);
         }
         Ok(Self {

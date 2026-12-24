@@ -137,7 +137,7 @@ pub(super) fn observation_of(page: &str, snapshot: &Value) -> SemanticObservatio
     let identity = ContextIdentity::new(
         ContextId::from_raw(11),
         ContextRunId::from_raw(12),
-        zephium_core::ids::ProfileId::from(13),
+        basunanda_core::ids::ProfileId::from(13),
         ContextKind::Owned,
     );
     let mut contexts = ContextRegistry::new();

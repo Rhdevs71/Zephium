@@ -4,13 +4,13 @@ use std::ffi::OsString;
 use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
-use zephium_agentic::{
+use basunanda_agentic::{
     decode_windows_semantic_probe_response, evidence_metadata_is_direct_directory,
     evidence_metadata_is_direct_file, qualify_windows_semantic_probe_evidence, Platform,
     RuntimeFingerprint, WindowsSemanticProbeAggregate, WindowsSemanticProbeReply,
     MAX_WINDOWS_SEMANTIC_PROBE_OUTPUT_BYTES, WINDOWS_SEMANTIC_PHYSICAL_REVIEW_MODES,
 };
+use serde::Serialize;
 
 const REVIEW_SCHEMA_VERSION: u16 = 5;
 const REVIEW_SUMMARY_FILENAME: &str = "windows-semantic-review-summary-v5.json";
@@ -208,12 +208,12 @@ fn read_record(directory: &Path, filename: &str) -> Result<Vec<u8>, ReviewError>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicU64, Ordering};
-    use zephium_agentic::{
+    use basunanda_agentic::{
         encode_windows_semantic_probe_response, EvidenceLabel, WindowsSemanticProbeEvidence,
         WindowsSemanticProbeMode, WindowsSemanticProbeResponse, WindowsSemanticResourceEvidence,
         WindowsSemanticTeardownEvidence, WINDOWS_SEMANTIC_PROBE_PROTOCOL_VERSION,
     };
+    use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(1);
 
@@ -223,7 +223,7 @@ mod tests {
         fn new() -> Self {
             let sequence = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "zephium-windows-semantic-evidence-review-test-{}-{sequence}",
+                "basunanda-windows-semantic-evidence-review-test-{}-{sequence}",
                 std::process::id()
             ));
             std::fs::create_dir(&path).expect("create isolated test directory");
@@ -295,7 +295,7 @@ mod tests {
             redirect_chain_hops_observed: if redirects { 2 } else { 0 },
             redirect_limit_refused: redirects,
             redirect_limit_hops_observed: if redirects {
-                zephium_agentic::MAX_CONTEXT_NAVIGATION_REDIRECTS as u8
+                basunanda_agentic::MAX_CONTEXT_NAVIGATION_REDIRECTS as u8
             } else {
                 0
             },

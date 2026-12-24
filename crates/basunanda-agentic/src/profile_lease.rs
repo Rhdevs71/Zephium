@@ -8,8 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::num::NonZeroU64;
 
+use basunanda_core::ids::ProfileId;
 use thiserror::Error;
-use zephium_core::ids::ProfileId;
 
 use crate::{
     AgentSupervisorContextRelease, AgentSupervisorContextReleaseOutcome, ContextId,
@@ -17,7 +17,7 @@ use crate::{
 };
 
 /// Maximum number of profile tombstones retained by the process.
-pub const MAX_CONTEXT_PROFILE_TOMBSTONES: usize = zephium_core::session::MAX_SESSION_PROFILES;
+pub const MAX_CONTEXT_PROFILE_TOMBSTONES: usize = basunanda_core::session::MAX_SESSION_PROFILES;
 
 /// Nonzero process-local identity for one exact profile lease.
 #[derive(Clone, Copy, Eq, Hash, Ord, PartialEq, PartialOrd)]

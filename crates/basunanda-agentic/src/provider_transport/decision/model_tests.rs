@@ -1,10 +1,10 @@
 use std::sync::{Arc, Mutex};
 
-use serde_json::Value;
-use zephium_core::work::model::{
+use basunanda_core::work::model::{
     WorkModelClient, WorkModelEntry, WorkModelFuture, WorkModelPrice, WorkModelProvider,
     WorkModelRef, WorkModelSupports, WorkModelToolCall, WorkModelUsage, WorkModelWire,
 };
+use serde_json::Value;
 
 use super::super::tests::{admitted_fixture, fixture_answers};
 use super::*;

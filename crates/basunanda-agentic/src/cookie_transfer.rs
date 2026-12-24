@@ -207,7 +207,7 @@ impl ContextCookieOrigin {
             || url.host_str().is_none()
             || !url.username().is_empty()
             || url.password().is_some()
-            || !zephium_core::navigation::is_allowed(&url)
+            || !basunanda_core::navigation::is_allowed(&url)
         {
             return Err(ContextCookieTransferError::InvalidOrigin);
         }
@@ -786,7 +786,7 @@ mod tests {
         ContextProfileLeasePurpose, ContextProfileLeaseRegistry, ContextProfileStorageClass,
         ContextRegistry, ContextRunId, ContextSettlement,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     const OWNED_CAPABILITIES: [ContextCapability; 2] = [
         ContextCapability::Navigate,

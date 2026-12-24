@@ -6,10 +6,10 @@ use crate::*;
 #[cfg(test)]
 #[path = "agent_work_artifact_tests.rs"]
 mod tests;
+use basunanda_core::ids::ProfileId;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{collections::BTreeMap, fmt, sync::Arc};
-use zephium_core::ids::ProfileId;
 
 /// Small result bodies remain transactional; large artifacts need a blob vault.
 pub const MAX_AGENT_WORK_ARTIFACT_BYTES: usize = 256 * 1024;
@@ -569,7 +569,7 @@ impl AgentWorkArchivedExtraction {
             .flatten()
             .nth(usize::from(index))?;
         let mut hash = Sha256::new();
-        hash.update(b"zephium-record-media-source-v1\0");
+        hash.update(b"basunanda-record-media-source-v1\0");
         hash.update(self.descriptor.id());
         hash.update(self.descriptor.digest());
         hash.update(index.to_le_bytes());
@@ -597,14 +597,14 @@ impl ArchivedDocument {
         if let Some(title) = &self.page_title {
             valid_text(
                 title,
-                zephium_core::work::environment::MAX_ENVIRONMENT_TITLE_BYTES,
+                basunanda_core::work::environment::MAX_ENVIRONMENT_TITLE_BYTES,
             )?;
         }
         if !matches!(self.version, 1..=8)
             || self.page_title.as_ref().is_some_and(|title| {
                 self.version < 8
                     || title.is_empty()
-                    || title.len() > zephium_core::work::environment::MAX_ENVIRONMENT_TITLE_BYTES
+                    || title.len() > basunanda_core::work::environment::MAX_ENVIRONMENT_TITLE_BYTES
                     || title.chars().any(char::is_control)
             })
             || self.id == [0; 16]

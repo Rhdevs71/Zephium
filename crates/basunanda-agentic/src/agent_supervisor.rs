@@ -369,7 +369,7 @@ fn topology_guard(
     nodes: &[AgentDelegationNode],
 ) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"ZEPHIUM-AGENT-DELEGATION-TOPOLOGY-1\0");
+    hasher.update(b"BASUNANDA-AGENT-DELEGATION-TOPOLOGY-1\0");
     hasher.update(manifest_guard);
     hasher.update(root.bytes());
     hasher.update((nodes.len() as u64).to_be_bytes());
@@ -402,7 +402,7 @@ mod tests {
         ContextTerminal, SemanticActionAttemptId, SemanticActionFailure, SemanticEffectClass,
         SemanticOrigin, SemanticSensitivity,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn profile(value: u128) -> ProfileId {
         ProfileId::from(value)

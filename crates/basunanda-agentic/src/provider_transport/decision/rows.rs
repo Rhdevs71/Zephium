@@ -5,8 +5,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use basunanda_decision::{AnswerValue, Question, ResolvedDecision};
 use serde_json::{json, Value};
-use zephium_decision::{AnswerValue, Question, ResolvedDecision};
 
 use super::projection::{
     choice, document_metadata, DecisionObservationAnswers, DecisionProjectionError,
@@ -165,8 +165,8 @@ pub(super) fn row_questions(
 pub(super) fn purpose(
     projection: &ReadProjection,
     key: &str,
-) -> Option<zephium_decision::DecisionPurpose> {
-    use zephium_decision::DecisionPurpose;
+) -> Option<basunanda_decision::DecisionPurpose> {
+    use basunanda_decision::DecisionPurpose;
     let numbered = |prefix: &str| {
         key.strip_prefix(prefix)
             .is_some_and(|index| index.parse::<usize>().is_ok())

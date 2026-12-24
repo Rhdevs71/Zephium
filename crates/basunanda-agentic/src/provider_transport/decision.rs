@@ -5,9 +5,9 @@ use super::{planning::*, *};
 use crate::{
     AgentModelCallBudget, AgentModelCallRequest, SemanticObservation, SemanticTokenCountQuality,
 };
+use basunanda_core::work::{planning::WorkPlanningError, runtime::WorkExecutionLimits};
+use basunanda_decision::{DecisionRequest, DecisionResponse, DecisionUsage, MAX_RESPONSE_BYTES};
 use std::time::SystemTime;
-use zephium_core::work::{planning::WorkPlanningError, runtime::WorkExecutionLimits};
-use zephium_decision::{DecisionRequest, DecisionResponse, DecisionUsage, MAX_RESPONSE_BYTES};
 
 mod apps;
 mod capture;
@@ -128,9 +128,9 @@ pub struct DecisionCallDiagnostic {
 }
 
 fn confidence_buckets(
-    response: &Result<zephium_decision::DecisionResponse, DecisionCallFailure>,
+    response: &Result<basunanda_decision::DecisionResponse, DecisionCallFailure>,
 ) -> [[u8; 4]; 3] {
-    use zephium_decision::AnswerValue;
+    use basunanda_decision::AnswerValue;
     let mut counts = [[0u8; 4]; 3];
     if let Ok(response) = response {
         for answer in response
@@ -424,7 +424,7 @@ impl JevDecisionClient {
         credential: AgentProviderCredential<DecisionCredentialProvider>,
         base_url: &str,
     ) -> Result<Self, DecisionCallFailure> {
-        if credential.provider() != DecisionCredentialProvider::ZephiumCloud {
+        if credential.provider() != DecisionCredentialProvider::BasunandaCloud {
             return Err(DecisionCallFailure::Unauthorized);
         }
         Self::new(
@@ -489,7 +489,7 @@ impl JevDecisionClient {
             .min(started + self.transport.config.request_timeout);
         let mut diagnostic = DecisionCallDiagnostic {
             backend: self.backend,
-            model: zephium_decision::JEV_MODEL,
+            model: basunanda_decision::JEV_MODEL,
             question_count: request.questions().len(),
             state_bytes: request.state_bytes(),
             input_tokens: None,
@@ -691,8 +691,8 @@ impl JevDecisionClient {
         &self,
         index: usize,
     ) -> Result<DecisionCallOutput, DecisionCallFailure> {
-        let fixtures =
-            zephium_decision::evals::fixtures().map_err(|_| DecisionCallFailure::InvalidRequest)?;
+        let fixtures = basunanda_decision::evals::fixtures()
+            .map_err(|_| DecisionCallFailure::InvalidRequest)?;
         let fixture = fixtures
             .get(index)
             .ok_or(DecisionCallFailure::InvalidRequest)?;
@@ -792,8 +792,8 @@ impl OpenAiDecisionClient {
         &self,
         index: usize,
     ) -> Result<DecisionCallOutput, DecisionCallFailure> {
-        let fixtures =
-            zephium_decision::evals::fixtures().map_err(|_| DecisionCallFailure::InvalidRequest)?;
+        let fixtures = basunanda_decision::evals::fixtures()
+            .map_err(|_| DecisionCallFailure::InvalidRequest)?;
         let fixture = fixtures
             .get(index)
             .ok_or(DecisionCallFailure::InvalidRequest)?;

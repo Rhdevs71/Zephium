@@ -4,12 +4,12 @@ use std::ffi::OsString;
 use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 
-use serde::Serialize;
-use zephium_agentic::{
+use basunanda_agentic::{
     decode_response_line, evidence_metadata_is_direct_directory, evidence_metadata_is_direct_file,
     qualify_windows_probe_evidence, Platform, ProbeReply, RuntimeFingerprint,
     WindowsProbeAggregate, MAX_PROTOCOL_OUTPUT_BYTES, WINDOWS_PHYSICAL_REVIEW_MODES,
 };
+use serde::Serialize;
 
 const REVIEW_SCHEMA_VERSION: u16 = 2;
 const REVIEW_SUMMARY_FILENAME: &str = "windows-review-summary-v2.json";
@@ -201,7 +201,7 @@ mod tests {
         fn new() -> Self {
             let sequence = NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed);
             let path = std::env::temp_dir().join(format!(
-                "zephium-windows-evidence-review-test-{}-{sequence}",
+                "basunanda-windows-evidence-review-test-{}-{sequence}",
                 std::process::id()
             ));
             std::fs::create_dir(&path).expect("create isolated test directory");

@@ -5,7 +5,7 @@
 //! checks an emulated answer checks them. Admission, the reservation and the
 //! transport's capacity and shutdown are the OpenAI emulation's own.
 
-use zephium_core::work::model::{
+use basunanda_core::work::model::{
     WorkModelError, WorkModelEvent, WorkModelMessage, WorkModelOutcome, WorkModelPart,
     WorkModelRequest, WorkModelStop, WorkModelSystemBlock, WorkModelTool, WorkModelToolChoice,
 };
@@ -58,7 +58,7 @@ impl<'a> ModelDecisionCall<'a> {
         }
         let content =
             serde_json::to_string(&context).map_err(|_| AgentPolicyError::PayloadMismatch)?;
-        if content.len() > zephium_core::work::agent::MAX_AGENT_CONTEXT_BYTES {
+        if content.len() > basunanda_core::work::agent::MAX_AGENT_CONTEXT_BYTES {
             return Err(AgentPolicyError::Budget);
         }
         Ok(WorkModelRequest {

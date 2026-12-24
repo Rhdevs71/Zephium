@@ -1,9 +1,9 @@
 //! Tolerant turn decoding: a fetch, question or object outside its schema is
 //! dropped on its own and counted as malformed; only a turn whose own fields
 //! cannot be read is refused. Faults name schema paths, never values.
+use basunanda_core::work::agent::{WorkAgentFetch, WorkAgentQuestion};
 use serde::Deserialize;
 use serde_json::Value;
-use zephium_core::work::agent::{WorkAgentFetch, WorkAgentQuestion};
 
 use super::super::synthesis::WireData;
 

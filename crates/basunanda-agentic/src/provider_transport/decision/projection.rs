@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use basunanda_decision::{DecisionRequest, Question, MAX_CHOICE_OPTIONS};
 use serde_json::{json, Value};
-use zephium_decision::{DecisionRequest, Question, MAX_CHOICE_OPTIONS};
 
 use crate::{
     semantic_diff::SemanticObservationFingerprint,
@@ -353,7 +353,7 @@ impl DecisionObservation {
     #[cfg(feature = "probe-harness")]
     pub fn record_anonymous_eval_request(&self) {
         static RECORDED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let Some(directory) = std::env::var_os("ZEPHIUM_PROBE_DECISION_RECORD") else {
+        let Some(directory) = std::env::var_os("BASUNANDA_PROBE_DECISION_RECORD") else {
             return;
         };
         if self.account.account() != AgentAccountScope::Anonymous {
@@ -395,13 +395,13 @@ impl DecisionObservation {
 pub struct DecisionObservationFallback {
     original: DecisionObservation,
     fallback: Option<DecisionObservation>,
-    routing: zephium_decision::DecisionFallback,
+    routing: basunanda_decision::DecisionFallback,
 }
 
 /// Consumed, confidence-checked results still requiring native binding and policy.
 pub struct DecisionObservationAnswers {
     pub(super) projection: DecisionObservation,
-    pub(super) results: zephium_decision::DecisionResults,
+    pub(super) results: basunanda_decision::DecisionResults,
 }
 
 /// Semantic operation selection; this value carries no native effect authority.
@@ -464,9 +464,9 @@ impl DecisionObservation {
     /// Keeps accepted heads and repeats only uncertain, unavailable or invalid ones.
     pub fn route(
         self,
-        primary: Result<zephium_decision::DecisionResponse, super::DecisionCallFailure>,
+        primary: Result<basunanda_decision::DecisionResponse, super::DecisionCallFailure>,
     ) -> Result<DecisionObservationFallback, DecisionProjectionError> {
-        use zephium_decision::{DecisionFallback, DecisionPurpose, FallbackReason};
+        use basunanda_decision::{DecisionFallback, DecisionPurpose, FallbackReason};
         let purposes = self
             .request
             .questions()
@@ -507,7 +507,7 @@ impl DecisionObservation {
         // per-question emulation the contract grants, and a read never
         // emulates a whole batch.
         {
-            use zephium_decision::{AnswerValue, FallbackReason, ResolvedDecision};
+            use basunanda_decision::{AnswerValue, FallbackReason, ResolvedDecision};
             let accepted_true = |key| matches!(routing.resolved(key), Some(ResolvedDecision::Answer { answer, .. }) if matches!(answer.value(), AnswerValue::Noul { noul } if *noul >= 0.5));
             let challenged = accepted_true("challenge");
             let complete = accepted_true("done");
@@ -552,7 +552,7 @@ impl DecisionObservationFallback {
     /// Counts for Noul, Choice and Score, split by unavailable, rate limited,
     /// invalid answer and low confidence. No question or option text escapes.
     pub fn fallback_counts(&self) -> [[u8; 4]; 3] {
-        use zephium_decision::{FallbackReason, QuestionKind};
+        use basunanda_decision::{FallbackReason, QuestionKind};
         let mut counts = [[0u8; 4]; 3];
         for (key, reason) in self.routing.reasons() {
             let Some(question) = self.original.request.questions().get(key) else {
@@ -576,8 +576,8 @@ impl DecisionObservationFallback {
 
     /// Unresolved head counts by declared purpose, in the closed purpose order.
     /// No question key, option or page text escapes.
-    pub fn fallback_purposes(&self) -> [u8; zephium_decision::DecisionPurpose::COUNT] {
-        let mut counts = [0u8; zephium_decision::DecisionPurpose::COUNT];
+    pub fn fallback_purposes(&self) -> [u8; basunanda_decision::DecisionPurpose::COUNT] {
+        let mut counts = [0u8; basunanda_decision::DecisionPurpose::COUNT];
         for key in self.routing.reasons().keys() {
             if let Some(purpose) = self.routing.purpose(key) {
                 let slot = &mut counts[purpose.index()];
@@ -595,7 +595,7 @@ impl DecisionObservationFallback {
     /// Validates emulation against the exact subset, preserving primary answers.
     pub fn finish(
         self,
-        emulation: Option<zephium_decision::DecisionResponse>,
+        emulation: Option<basunanda_decision::DecisionResponse>,
     ) -> DecisionObservationAnswers {
         DecisionObservationAnswers {
             projection: self.original,
@@ -625,11 +625,12 @@ impl DecisionObservationAnswers {
             return Err(DecisionProjectionError::Authority);
         }
         match self.results.take("more_below") {
-            Some(zephium_decision::ResolvedDecision::Answer { answer, .. }) => match answer.value()
-            {
-                zephium_decision::AnswerValue::Noul { noul } => Ok(Some(*noul >= 0.5)),
-                _ => Err(DecisionProjectionError::Authority),
-            },
+            Some(basunanda_decision::ResolvedDecision::Answer { answer, .. }) => {
+                match answer.value() {
+                    basunanda_decision::AnswerValue::Noul { noul } => Ok(Some(*noul >= 0.5)),
+                    _ => Err(DecisionProjectionError::Authority),
+                }
+            }
             _ => Ok(None),
         }
     }
@@ -692,8 +693,8 @@ impl DecisionObservationAnswers {
         }
         let consent = matches!(
             self.results.take("wall"),
-            Some(zephium_decision::ResolvedDecision::Answer { answer, .. })
-                if matches!(answer.value(), zephium_decision::AnswerValue::Choice { choice, .. } if choice == "cookie")
+            Some(basunanda_decision::ResolvedDecision::Answer { answer, .. })
+                if matches!(answer.value(), basunanda_decision::AnswerValue::Choice { choice, .. } if choice == "cookie")
         );
         let Some(target) = consent.then(target).flatten() else {
             return Ok(None);
@@ -746,11 +747,12 @@ impl DecisionObservationAnswers {
             return Err(DecisionProjectionError::Authority);
         }
         match self.results.take("challenge") {
-            Some(zephium_decision::ResolvedDecision::Answer { answer, .. }) => match answer.value()
-            {
-                zephium_decision::AnswerValue::Noul { noul } => Ok(Some(*noul >= 0.5)),
-                _ => Err(DecisionProjectionError::Authority),
-            },
+            Some(basunanda_decision::ResolvedDecision::Answer { answer, .. }) => {
+                match answer.value() {
+                    basunanda_decision::AnswerValue::Noul { noul } => Ok(Some(*noul >= 0.5)),
+                    _ => Err(DecisionProjectionError::Authority),
+                }
+            }
             _ => Ok(None),
         }
     }
@@ -764,12 +766,12 @@ impl DecisionObservationAnswers {
         if !self.projection.matches(observation, account) {
             return Err(DecisionProjectionError::Authority);
         }
-        let Some(zephium_decision::ResolvedDecision::Answer { answer, .. }) =
+        let Some(basunanda_decision::ResolvedDecision::Answer { answer, .. }) =
             self.results.take("operation")
         else {
             return Ok(None);
         };
-        let zephium_decision::AnswerValue::Choice { choice, .. } = answer.value() else {
+        let basunanda_decision::AnswerValue::Choice { choice, .. } = answer.value() else {
             return Err(DecisionProjectionError::Authority);
         };
         let (head, operation): (_, fn(SemanticReferenceId) -> DecisionOperation) =
@@ -781,12 +783,12 @@ impl DecisionObservationAnswers {
                 "scroll" => ("scroll_target", DecisionOperation::Scroll),
                 _ => return Err(DecisionProjectionError::Authority),
             };
-        let Some(zephium_decision::ResolvedDecision::Answer { answer, .. }) =
+        let Some(basunanda_decision::ResolvedDecision::Answer { answer, .. }) =
             self.results.take(head)
         else {
             return Ok(None);
         };
-        let zephium_decision::AnswerValue::Choice { choice, .. } = answer.value() else {
+        let basunanda_decision::AnswerValue::Choice { choice, .. } = answer.value() else {
             return Err(DecisionProjectionError::Authority);
         };
         SemanticReferenceId::parse(choice)
@@ -917,7 +919,7 @@ fn compact(
         BoundedModelBuffer,
     };
     let encode = || -> Result<String, SemanticModelEncodingError> {
-        let mut out = BoundedModelBuffer::new(8192, zephium_decision::MAX_STATE_BYTES as u32);
+        let mut out = BoundedModelBuffer::new(8192, basunanda_decision::MAX_STATE_BYTES as u32);
         checked_write(
             &mut out,
             format_args!(

@@ -7,10 +7,10 @@
 
 use std::fmt;
 
+use basunanda_core::ids::ProfileId;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use thiserror::Error;
 use ulid::Ulid;
-use zephium_core::ids::ProfileId;
 
 const MAX_CONTEXT_CAPABILITIES: usize = 11;
 

@@ -1,7 +1,9 @@
 use super::*;
+use basunanda_core::work::{
+    agent::*, runtime::WorkUsage, search::WorkPublicSearchError, WorkError,
+};
+use basunanda_decision::{AnswerValue, DecisionPurpose, Question, ResolvedDecision};
 use std::collections::{BTreeMap, BTreeSet};
-use zephium_core::work::{agent::*, runtime::WorkUsage, search::WorkPublicSearchError, WorkError};
-use zephium_decision::{AnswerValue, DecisionPurpose, Question, ResolvedDecision};
 
 const MAX_LINK_CANDIDATES: usize = 32;
 
@@ -118,7 +120,7 @@ pub(super) fn link_projection(
 }
 
 fn already_assigned(request: &DecisionRequest, artifacts: &[WorkAgentArtifactView]) -> bool {
-    use zephium_core::work::artifact::WorkArtifactDataV1;
+    use basunanda_core::work::artifact::WorkArtifactDataV1;
     let assigned: BTreeSet<_> = artifacts
         .iter()
         .filter_map(|artifact| match &artifact.data {
@@ -167,7 +169,7 @@ mod tests {
         artifact.evidence.clear();
         assert!(!already_assigned(&request, std::slice::from_ref(&artifact)));
         artifact.evidence.push(0);
-        let Some(zephium_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix {
+        let Some(basunanda_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix {
             subjects,
             ..
         }) = &mut artifact.data

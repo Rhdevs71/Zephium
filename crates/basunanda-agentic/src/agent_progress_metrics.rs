@@ -1036,7 +1036,7 @@ mod tests {
         ContextRegistry, ContextRunId, ContextSettlement, SemanticActionAttemptId,
         SemanticEffectClass, SemanticEffectProofKind, SemanticOrigin, SemanticSensitivity,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn make_manifest(id: u128, operations: u32, child: bool) -> AgentRunManifest {
         let profile = ProfileId::from(1);

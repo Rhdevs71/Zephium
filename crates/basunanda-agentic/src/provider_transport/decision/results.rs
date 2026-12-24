@@ -4,8 +4,8 @@
 //! out; a page that shows no result says what stood in its way instead.
 
 use base64::Engine as _;
-use zephium_core::search::SearchEngine;
-use zephium_core::work::search::{
+use basunanda_core::search::SearchEngine;
+use basunanda_core::work::search::{
     WorkSearchHit, WorkSearchPage, WorkSearchWall, BROWSER_SEARCH_SNIPPET_BYTES,
 };
 

@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use basunanda_decision::{AnswerValue, Question, ResolvedDecision};
 use serde_json::{json, Value};
-use zephium_decision::{AnswerValue, Question, ResolvedDecision};
 
 use super::projection::{
     choice, document_metadata, page_title, DecisionObservationAnswers, DecisionProjectionError,
@@ -231,18 +231,18 @@ impl ReadProjection {
                 .is_some_and(|field| field.kind() == SemanticExtractionValueKind::Text)
     }
 
-    pub(super) fn purpose(&self, key: &str) -> Option<zephium_decision::DecisionPurpose> {
+    pub(super) fn purpose(&self, key: &str) -> Option<basunanda_decision::DecisionPurpose> {
         if self.findings {
             return if key
                 .strip_prefix("any_")
                 .is_some_and(|index| index.parse::<usize>().is_ok())
             {
-                Some(zephium_decision::DecisionPurpose::Relevance)
+                Some(basunanda_decision::DecisionPurpose::Relevance)
             } else if key
                 .strip_prefix("find_")
                 .is_some_and(|index| index.parse::<usize>().is_ok())
             {
-                Some(zephium_decision::DecisionPurpose::Evidence)
+                Some(basunanda_decision::DecisionPurpose::Evidence)
             } else {
                 None
             };
@@ -253,9 +253,9 @@ impl ReadProjection {
         let index: usize = key.strip_prefix("locate_")?.parse().ok()?;
         self.columns.get(index).map(|field| {
             if field.kind() == SemanticExtractionValueKind::ImageUrl {
-                zephium_decision::DecisionPurpose::Picture
+                basunanda_decision::DecisionPurpose::Picture
             } else {
-                zephium_decision::DecisionPurpose::Locate
+                basunanda_decision::DecisionPurpose::Locate
             }
         })
     }

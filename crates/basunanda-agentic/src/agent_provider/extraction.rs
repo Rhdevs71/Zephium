@@ -234,8 +234,8 @@ mod tests {
         SemanticTokenCountRequirement, SemanticTokenCounter, SemanticTokenCounterError,
         SemanticTokenMeasurement, SemanticTokenizerRevision, SEMANTIC_WIRE_VERSION,
     };
+    use basunanda_core::ids::ProfileId;
     use serde_json::json;
-    use zephium_core::ids::ProfileId;
 
     struct ByteCounter {
         revision: SemanticTokenizerRevision,
