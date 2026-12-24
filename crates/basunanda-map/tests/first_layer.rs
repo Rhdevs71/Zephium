@@ -1,10 +1,10 @@
-use url::Url;
-use zephium_core::search::SearchEngine;
-use zephium_map::{
+use basunanda_core::search::SearchEngine;
+use basunanda_map::{
     doc::{Doc, DocLimits},
     query::read_query,
     results::*,
 };
+use url::Url;
 
 fn read(query: &str, html: &str) -> ResultsRead {
     let url = Url::parse("https://search.example/results").unwrap();
@@ -326,7 +326,7 @@ fn the_reference_reader_deduplicates_www_slashes_and_campaigns() {
 }
 #[test]
 fn an_oversized_custom_host_is_unreadable() {
-    use zephium_map::key::MAX_URL_BYTES;
+    use basunanda_map::key::MAX_URL_BYTES;
     let doc = Doc::from_html(
         &Url::parse("https://search.example/").unwrap(),
         card("acme.com", "Acme").as_bytes(),
@@ -368,8 +368,8 @@ fn repeat_count(html: &str) -> u32 {
         DocLimits::RESULTS,
     )
     .unwrap();
-    let mut stats = zephium_map::results::ResultStats::default();
-    zephium_map::results::read_results_with_stats(
+    let mut stats = basunanda_map::results::ResultStats::default();
+    basunanda_map::results::read_results_with_stats(
         SearchEngine::Google,
         None,
         &read_query("acme").unwrap(),

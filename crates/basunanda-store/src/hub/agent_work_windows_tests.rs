@@ -2,15 +2,15 @@
 
 use super::tests::{initial, simulate_process_exit, work_test_guard, Fault, FAULT};
 use super::*;
+use basunanda_core::work::{artifact::WorkEvidenceLink, WorkError};
 use sha2::{Digest, Sha256};
-use zephium_core::work::{artifact::WorkEvidenceLink, WorkError};
 
 fn fixture() -> (tempfile::TempDir, tempfile::TempDir, Hub) {
     let profile = tempfile::tempdir().unwrap();
     let ordinary = tempfile::tempdir().unwrap();
     let selector = super::super::WindowsWorkStorage::for_validation_fixture(
         profile.path(),
-        "app.zephium.work-integration",
+        "app.basunanda.work-integration",
         None,
     )
     .unwrap();

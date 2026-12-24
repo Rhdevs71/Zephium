@@ -4,7 +4,7 @@
 
 use super::*;
 
-use zephium_core::bookmarks::{
+use basunanda_core::bookmarks::{
     clean_title, BookmarkChange, BookmarkEntry, BookmarkFailure, BookmarkNode, BookmarkReply,
     BookmarkRequest, ImportNode, MAX_BOOKMARKS, MAX_DEPTH, MAX_ENTRIES, MAX_FOLDER_LINKS,
     MAX_LISTING, MAX_QUERY_BYTES, MAX_SEARCH_RESULTS, MAX_SUBTREE, MAX_URL_BYTES,
@@ -57,10 +57,10 @@ struct Refused(BookmarkFailure);
 
 type Outcome<T> = Result<Result<T, Refused>, rusqlite::Error>;
 
-/// An address a bookmark can keep: one Zephium opens, within the table's
+/// An address a bookmark can keep: one Basunanda opens, within the table's
 /// bound. Navigation admits longer addresses than a bookmark row holds.
 fn storable_url(url: &str) -> bool {
-    url.len() <= MAX_URL_BYTES && zephium_core::navigation::is_allowed_str(url)
+    url.len() <= MAX_URL_BYTES && basunanda_core::navigation::is_allowed_str(url)
 }
 
 impl Hub {
@@ -404,7 +404,7 @@ fn apply(conn: &mut Connection, request: BookmarkRequest) -> Outcome<BookmarkRep
                 while let Some(node) = remaining.pop() {
                     match node {
                         ImportNode::Link { url, .. } => {
-                            if url.len() <= zephium_core::bookmarks::MAX_URL_BYTES
+                            if url.len() <= basunanda_core::bookmarks::MAX_URL_BYTES
                                 && navigation::is_allowed_str(url)
                             {
                                 partial = true;
@@ -1830,9 +1830,9 @@ mod tests {
         // so a full profile did not stop this import.
         let long = format!(
             "https://example.com/{}",
-            "a".repeat(zephium_core::bookmarks::MAX_URL_BYTES)
+            "a".repeat(basunanda_core::bookmarks::MAX_URL_BYTES)
         );
-        assert!(zephium_core::navigation::is_allowed_str(&long));
+        assert!(basunanda_core::navigation::is_allowed_str(&long));
         assert_eq!(
             hub.bookmarks(
                 profile,
@@ -2158,7 +2158,7 @@ mod tests {
     fn an_address_past_the_bookmark_bound_is_refused_as_invalid() {
         let (mut hub, profile) = hub();
         let long = long_url();
-        assert!(zephium_core::navigation::is_allowed_str(&long));
+        assert!(basunanda_core::navigation::is_allowed_str(&long));
         assert_eq!(
             hub.bookmarks(profile, link(None, "Long", &long)),
             BookmarkReply::Failed(BookmarkFailure::Invalid)

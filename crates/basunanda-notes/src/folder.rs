@@ -6,7 +6,7 @@ use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use zephium_core::notes::MAX_NOTE_BYTES;
+use basunanda_core::notes::MAX_NOTE_BYTES;
 
 use crate::names::{self, MAX_DEPTH, TRASH};
 
@@ -155,7 +155,7 @@ fn rename_no_replace(source: &Path, target: &Path) -> io::Result<()> {
     }
     #[cfg(windows)]
     {
-        zephium_private_fs::rename_file_no_replace(source, target)
+        basunanda_private_fs::rename_file_no_replace(source, target)
     }
 }
 
@@ -339,7 +339,7 @@ impl Folder {
         // and reserve it atomically rather than treating any stat error as free.
         let mut reserved = None;
         for n in 0..16 {
-            let temporary = directory.join(format!(".{}.{n}.zephium-save", std::process::id()));
+            let temporary = directory.join(format!(".{}.{n}.basunanda-save", std::process::id()));
             match options.open(&temporary) {
                 Ok(file) => {
                     reserved = Some((temporary, file));
@@ -443,7 +443,7 @@ mod tests {
                 .unwrap()
                 .file_name()
                 .to_string_lossy()
-                .ends_with("zephium-save")));
+                .ends_with("basunanda-save")));
     }
 
     #[test]

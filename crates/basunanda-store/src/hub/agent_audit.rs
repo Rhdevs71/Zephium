@@ -7,11 +7,11 @@
     deny(clippy::panic, clippy::unreachable, clippy::unwrap_used)
 )]
 
-use rusqlite::{params, Connection, OptionalExtension, Transaction};
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentAuditDelivery, AgentAuditSinkFailure, AGENT_AUDIT_RECORD_V1_BYTES,
     MAX_AGENT_AUDIT_DELIVERY_EVENTS,
 };
+use rusqlite::{params, Connection, OptionalExtension, Transaction};
 
 use super::Hub;
 
@@ -280,14 +280,14 @@ fn exact_delivery_exists(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentAccountScope, AgentAuditDeliveryId, AgentAuditEventId, AgentAuditLedger,
         AgentDelegationSpec, AgentDelegationTopology, AgentEffectScope, AgentPlanNodeAuthority,
         AgentPlanNodeId, AgentPlanNodeScope, AgentPolicyInstant, AgentRunBudget, AgentRunManifest,
         AgentRunManifestId, AgentRunScope, AgentRunSupervisor, AgentSupervisorAttemptId,
         AgentSupervisorId, ContextRunId, SemanticEffectClass, SemanticOrigin, SemanticSensitivity,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn manifest_and_node() -> (AgentRunManifest, AgentPlanNodeId) {
         let profile = ProfileId::from(1);

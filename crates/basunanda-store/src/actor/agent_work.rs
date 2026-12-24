@@ -4,13 +4,13 @@
 #![deny(clippy::dbg_macro, clippy::print_stderr, clippy::print_stdout)]
 
 use super::{Cmd, SqliteStore};
+use basunanda_agentic::{
+    AgentWorkJournalCompletion, AgentWorkJournalError as Error, AgentWorkJournalPort,
+    AgentWorkJournalRequest,
+};
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
     mpsc, Arc, OnceLock, TryLockError,
-};
-use zephium_agentic::{
-    AgentWorkJournalCompletion, AgentWorkJournalError as Error, AgentWorkJournalPort,
-    AgentWorkJournalRequest,
 };
 
 const MAX_PENDING_WORK_WRITES: usize = 4;
@@ -48,8 +48,8 @@ impl Drop for WorkPermit {
 impl AgentWorkJournalPort for SqliteStore {
     fn artifact(
         &self,
-        request: zephium_agentic::AgentWorkArtifactRequest,
-        completion: zephium_agentic::AgentWorkArtifactCompletion,
+        request: basunanda_agentic::AgentWorkArtifactRequest,
+        completion: basunanda_agentic::AgentWorkArtifactCompletion,
     ) -> Result<(), Error> {
         let lifecycle = match self.lifecycle.try_read() {
             Ok(value) => value,
@@ -146,7 +146,7 @@ fn classify_unavailable(request: AgentWorkJournalRequest, error: Error) -> Error
 
 fn refuse_artifact(
     error: Error,
-    completion: zephium_agentic::AgentWorkArtifactCompletion,
+    completion: basunanda_agentic::AgentWorkArtifactCompletion,
 ) -> Result<(), Error> {
     let _discard = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| drop(completion)));
     Err(error)
@@ -154,13 +154,13 @@ fn refuse_artifact(
 
 pub(super) fn settle_artifact(
     hub: &mut crate::hub::Hub,
-    request: zephium_agentic::AgentWorkArtifactRequest,
-    completion: zephium_agentic::AgentWorkArtifactCompletion,
+    request: basunanda_agentic::AgentWorkArtifactRequest,
+    completion: basunanda_agentic::AgentWorkArtifactCompletion,
 ) {
     let result = hub.agent_work_artifact(request);
     let settled = matches!(
         &result,
-        Ok(zephium_agentic::AgentWorkArtifactReply::Published { .. })
+        Ok(basunanda_agentic::AgentWorkArtifactReply::Published { .. })
     );
     let _completed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| completion(result)));
     if settled {
@@ -178,7 +178,7 @@ pub(super) fn settle(
         .map_err(|error| classify_unavailable(request, error));
     let settled = matches!(
         &result,
-        Ok(zephium_agentic::AgentWorkJournalReply::Record(Some(record))) if record.is_clean_terminal()
+        Ok(basunanda_agentic::AgentWorkJournalReply::Record(Some(record))) if record.is_clean_terminal()
     );
     // A foreign callback (or destructor) cannot kill the shared Store worker.
     let _completed = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| completion(result)));

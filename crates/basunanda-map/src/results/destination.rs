@@ -1,6 +1,6 @@
 use crate::key::{check_url, MAX_URL_BYTES};
+use basunanda_core::search::SearchEngine;
 use url::Url;
-use zephium_core::search::SearchEngine;
 
 pub(super) struct Rules<'a> {
     pub engine: SearchEngine,

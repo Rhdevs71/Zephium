@@ -2,9 +2,9 @@ use crate::doc::{Doc, Landmark, Marks, Node, Role};
 use crate::flatten;
 use crate::key::{PageKey, SiteKey, MAX_URL_BYTES};
 use crate::query::{Confidence, QueryRead};
+use basunanda_core::search::SearchEngine;
 use destination::{Drop, Rules};
 use url::Url;
-use zephium_core::search::SearchEngine;
 
 mod destination;
 mod entity;

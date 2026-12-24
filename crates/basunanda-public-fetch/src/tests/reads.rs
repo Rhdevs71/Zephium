@@ -902,7 +902,7 @@ async fn through_the_persons_proxy_the_destination_is_never_resolved_or_reached_
     );
     reader
         .routes()
-        .set_app_proxy(zephium_core::proxy::from_settings(
+        .set_app_proxy(basunanda_core::proxy::from_settings(
             "http",
             &format!("127.0.0.1:{}", proxy.port),
         ));
@@ -929,7 +929,7 @@ async fn a_proxy_that_never_answers_is_a_connect_timeout() {
     });
     reader
         .routes()
-        .set_app_proxy(zephium_core::proxy::from_settings(
+        .set_app_proxy(basunanda_core::proxy::from_settings(
             "http",
             &format!("127.0.0.1:{}", proxy.port),
         ));
@@ -947,7 +947,7 @@ async fn a_proxy_setting_that_cannot_be_reproduced_sends_nothing() {
     let (reader, fixture) = reader();
     reader
         .routes()
-        .set_app_proxy(zephium_core::proxy::from_settings(
+        .set_app_proxy(basunanda_core::proxy::from_settings(
             "socks5",
             "127.0.0.1:9050",
         ));
@@ -985,7 +985,7 @@ async fn changing_the_proxy_refuses_reads_in_flight_and_reroutes_the_session() {
     wait_for(|| !hang.seen().is_empty()).await;
     reader
         .routes()
-        .set_app_proxy(zephium_core::proxy::from_settings(
+        .set_app_proxy(basunanda_core::proxy::from_settings(
             "http",
             &format!("127.0.0.1:{}", proxy.port),
         ));

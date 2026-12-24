@@ -4,8 +4,8 @@
 
 use super::*;
 
-use zephium_core::navigation::{app_link_scheme, MAX_APP_LINK_SITES};
-use zephium_core::permissions::PageOrigin;
+use basunanda_core::navigation::{app_link_scheme, MAX_APP_LINK_SITES};
+use basunanda_core::permissions::PageOrigin;
 
 impl Hub {
     fn app_link_sites_available(&self, profile: ProfileId) -> bool {
@@ -134,7 +134,15 @@ mod tests {
     #[test]
     fn the_list_is_bounded_refuses_unusable_schemes_and_an_unknown_profile() {
         let (mut hub, profile) = registered_hub();
-        for scheme in ["https", "file", "javascript", "zephium", "", "Zoom", "a b"] {
+        for scheme in [
+            "https",
+            "file",
+            "javascript",
+            "basunanda",
+            "",
+            "Zoom",
+            "a b",
+        ] {
             assert!(
                 !hub.set_app_link_site(profile, &origin("https://a.example"), scheme, true),
                 "{scheme}"

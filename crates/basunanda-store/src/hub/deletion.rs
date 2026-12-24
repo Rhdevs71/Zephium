@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use zephium_core::ports::store::{PendingProfileDeletion, ProfileDeletionAuthorizeOutcome};
+use basunanda_core::ports::store::{PendingProfileDeletion, ProfileDeletionAuthorizeOutcome};
 
 use super::filesystem::profile_artifacts_absent;
 use super::*;
@@ -530,11 +530,13 @@ fn remove_extension_profile_artifacts(dir: &Path, profile: ProfileId) -> rusqlit
     let [registry, temporary, staged] =
         super::filesystem::extension_profile_artifacts(dir, profile)?;
     {
-        let mut registry_io = zephium_core::extensions::REGISTRY_IO.lock().map_err(|_| {
-            rusqlite::Error::ToSqlConversionFailure(Box::new(std::io::Error::other(
-                "Extension registry state is unavailable.",
-            )))
-        })?;
+        let mut registry_io = basunanda_core::extensions::REGISTRY_IO
+            .lock()
+            .map_err(|_| {
+                rusqlite::Error::ToSqlConversionFailure(Box::new(std::io::Error::other(
+                    "Extension registry state is unavailable.",
+                )))
+            })?;
         registry_io.cancel(registry.parent().unwrap().parent().unwrap(), profile);
         remove_file_if_present(&temporary)?;
         remove_file_if_present(&registry)?;
@@ -682,7 +684,7 @@ mod tests {
     use super::*;
     use rusqlite::{params, Connection};
 
-    const PROFILE_SCRUB_MARKER: &str = "zephiumscrubmarker97613";
+    const PROFILE_SCRUB_MARKER: &str = "basunandascrubmarker97613";
 
     #[test]
     fn profile_erasure_inventory_and_purge_include_external_file_owners() {
@@ -862,19 +864,19 @@ mod tests {
         conn.execute("INSERT INTO work_environment_commands(command_id,digest,environment_id,revision,view_revision) VALUES ('00000000000000000000000009',zeroblob(32),'00000000000000000000000007',1,1)", []).unwrap();
         conn.execute("INSERT INTO work_memories(id,text,kind,work,execution,created_ms) VALUES ('0000000000000000000000000A',?1,'fact','00000000000000000000000001',NULL,1)", [PROFILE_SCRUB_MARKER]).unwrap();
         conn.execute("INSERT INTO work_context_consent(work,source,allowed) VALUES ('00000000000000000000000001','history',1)", []).unwrap();
-        let body = serde_json::to_string(&zephium_core::resources::ResourceDraft {
+        let body = serde_json::to_string(&basunanda_core::resources::ResourceDraft {
             title: PROFILE_SCRUB_MARKER.into(),
             pinned: false,
             related: vec![],
-            content: zephium_core::resources::ResourceContent::Task {
+            content: basunanda_core::resources::ResourceContent::Task {
                 details: Default::default(),
                 description: PROFILE_SCRUB_MARKER.into(),
                 completed: false,
                 due_date: None,
                 due_time: None,
-                status: zephium_core::resources::TaskStatus::Open,
-                assignee: zephium_core::resources::TaskActor::User,
-                origin: zephium_core::resources::TaskActor::User,
+                status: basunanda_core::resources::TaskStatus::Open,
+                assignee: basunanda_core::resources::TaskActor::User,
+                origin: basunanda_core::resources::TaskActor::User,
                 context: None,
                 sort_key: None,
                 work: None,

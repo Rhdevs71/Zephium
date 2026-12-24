@@ -2,5 +2,5 @@
 //! `flood` and one resource.
 #[tokio::main(flavor = "current_thread")]
 async fn main() {
-    zephium_mcp::fixture::serve_stdio().await;
+    basunanda_mcp::fixture::serve_stdio().await;
 }

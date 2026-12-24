@@ -1,11 +1,11 @@
 [package]
-name = "zephium-notes"
+name = "basunanda-notes"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-zephium-core.workspace = true
+basunanda-core.workspace = true
 rusqlite.workspace = true
 tracing.workspace = true
 notify = { version = "=8.2.2", default-features = false, features = ["macos_fsevent"] }
@@ -17,7 +17,7 @@ unicode-normalization = "=0.1.26"
 rustix = { version = "=1.1.6", features = ["fs"] }
 
 [target.'cfg(windows)'.dependencies]
-zephium-private-fs.workspace = true
+basunanda-private-fs.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true

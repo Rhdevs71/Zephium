@@ -20,7 +20,7 @@ pub(crate) fn open(path: &Path) -> Result<Snapshot, ImportError> {
         return Err(ImportError::Missing);
     }
     let dir = tempfile::Builder::new()
-        .prefix("zephium-import-")
+        .prefix("basunanda-import-")
         .tempdir()?;
     let copy = dir.path().join("snapshot.sqlite");
     std::fs::copy(path, &copy)?;

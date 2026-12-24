@@ -1,9 +1,9 @@
-use proptest::prelude::*;
-use url::Url;
-use zephium_map::{
+use basunanda_map::{
     site::{read_site, MAX_ACTIONS, MAX_PRIMARY_LABEL_CHARS},
     Doc, DocLimits, Place, Tier,
 };
+use proptest::prelude::*;
+use url::Url;
 
 fn card(markup: &str) -> Place {
     let url = Url::parse("https://workshop.example/").unwrap();
@@ -237,7 +237,7 @@ fn an_observed_directory_represents_three_or_more_deep_sibling_articles() {
 
 #[test]
 fn a_shared_clipped_display_path_preserves_distinct_destinations() {
-    let common = "x".repeat(zephium_map::site::MAX_PATH_CHARS);
+    let common = "x".repeat(basunanda_map::site::MAX_PATH_CHARS);
     let p=card(&format!("<nav><ul><li><a href='/guide'>Guide</a><ul><li><a href='/{common}1'>Index</a></li><li><a href='/{common}2'>Index</a></li><li><a href='/{common}3'>Index C#</a></li><li><a href='/{common}4'>Index C++</a></li></ul></li></ul></nav>"));
     assert_eq!(
         p.sections[0]
@@ -334,7 +334,7 @@ fn only_path_names_change_case_and_thin_counts_primary_rows() {
 
 #[test]
 fn supplemental_roles_keep_the_navigation_id_and_fill_sparse_cards_roles_first() {
-    use zephium_map::site::SiteInputs;
+    use basunanda_map::site::SiteInputs;
     let url = Url::parse("https://workshop.example/").unwrap();
     for (extra, sparse) in [("", true), ("<a href='/three'>Three</a>", false)] {
         let html = format!("<nav><a href='/manual'>Docs</a><a href='/two'>Two</a>{extra}</nav>");
@@ -359,7 +359,7 @@ fn an_index_heading_does_not_take_its_first_footer_links_role() {
     let doc=Doc::from_html(&url,b"<nav><div><button>Resources</button><a href='/one'>One</a><a href='/two'>Two</a></div><a href='/three'>Three</a><a href='/four'>Four</a></nav><footer><a href='/help'>Support</a></footer>",None,DocLimits::SITE_PAGE).unwrap();
     let p = read_site(
         &doc,
-        &zephium_map::site::SiteInputs {
+        &basunanda_map::site::SiteInputs {
             llms: Some("## Resources\n- [Help center](/help)\n- [Reports](/reports)"),
             ..Default::default()
         },

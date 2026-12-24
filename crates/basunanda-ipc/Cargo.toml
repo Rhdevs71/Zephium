@@ -1,11 +1,11 @@
 [package]
-name = "zephium-ipc"
+name = "basunanda-ipc"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-zephium-core = { workspace = true, features = ["ipc-types"] }
+basunanda-core = { workspace = true, features = ["ipc-types"] }
 serde.workspace = true
 specta.workspace = true
 url.workspace = true

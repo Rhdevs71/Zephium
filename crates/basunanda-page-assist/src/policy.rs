@@ -17,7 +17,7 @@ pub struct TabFacts<'a> {
     pub sensitive: bool,
     /// The page has not finished its first load.
     pub loading: bool,
-    /// A model is set up: a Zephium account or a key.
+    /// A model is set up: a Basunanda account or a key.
     pub has_model: bool,
     /// This platform can read live tabs.
     pub supported: bool,
@@ -104,7 +104,7 @@ mod tests {
             ("view-source:https://example.com", false),
             ("chrome-extension://abc/page.html", false),
             ("safari-web-extension://abc/page.html", false),
-            ("zephium://settings", false),
+            ("basunanda://settings", false),
             ("javascript:alert(1)", false),
             ("", false),
         ] {

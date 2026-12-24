@@ -258,7 +258,7 @@ pub enum TabFailureReason {
     Insecure,
     /// The page's process ended and it could not be brought back on its own.
     Crashed,
-    /// The profile's browser engine can be trusted again only after Zephium
+    /// The profile's browser engine can be trusted again only after Basunanda
     /// restarts; every tab in it says so.
     RestartRequired,
     /// The filter lists refused the page; `blocked` says why.
@@ -447,7 +447,7 @@ pub struct PagePermissionPromptEntryView {
     /// the page still on screen. Otherwise a window-modal sheet, with the
     /// page taken off screen until it is answered.
     pub in_sidebar: bool,
-    /// The operating system refuses Zephium this capability; chrome says
+    /// The operating system refuses Basunanda this capability; chrome says
     /// where to turn it on.
     pub blocked_by_system: bool,
 }
@@ -944,13 +944,13 @@ impl HistoryCall {
                         url.len() <= MAX_HISTORY_URL_BYTES
                             && url::Url::parse(url).is_ok_and(|target| {
                                 target.as_str().len() <= MAX_HISTORY_URL_BYTES
-                                    && zephium_core::navigation::is_allowed(&target)
+                                    && basunanda_core::navigation::is_allowed(&target)
                             })
                     })
             }
             Self::Clear { .. } | Self::ClosedTabs => true,
             Self::ClearSince { since } => *since > 0,
-            Self::ReopenClosed { id } => zephium_core::ids::ClosedSessionId::parse(id)
+            Self::ReopenClosed { id } => basunanda_core::ids::ClosedSessionId::parse(id)
                 .is_some_and(|parsed| parsed.to_string() == *id),
         }
     }
@@ -1062,9 +1062,9 @@ impl BrowsingDataCall {
                 ..
             } => *history || *cookies || *cache || *downloads,
             Self::Sites => true,
-            Self::ForgetSite { site } => zephium_core::browsing_data::is_site_name(site),
-            Self::ForgetPage { origin } => zephium_core::browsing_data::page_origin_host(origin)
-                .is_some_and(|host| zephium_core::browsing_data::is_site_name(&host)),
+            Self::ForgetSite { site } => basunanda_core::browsing_data::is_site_name(site),
+            Self::ForgetPage { origin } => basunanda_core::browsing_data::page_origin_host(origin)
+                .is_some_and(|host| basunanda_core::browsing_data::is_site_name(&host)),
         }
     }
 }
@@ -1188,7 +1188,8 @@ impl BookmarkCall {
             Self::List { folder } => parent(folder),
             Self::Reveal { id: target } => id(target),
             Self::Search { query } => {
-                !query.trim().is_empty() && query.len() <= zephium_core::bookmarks::MAX_QUERY_BYTES
+                !query.trim().is_empty()
+                    && query.len() <= basunanda_core::bookmarks::MAX_QUERY_BYTES
             }
             Self::AddFolder {
                 parent: at,
@@ -1207,7 +1208,7 @@ impl BookmarkCall {
                 parent(at)
                     && name.len() <= MAX_BOOKMARK_TITLE_INPUT_BYTES
                     && !url.trim().is_empty()
-                    && url.len() <= zephium_core::bookmarks::MAX_URL_BYTES
+                    && url.len() <= basunanda_core::bookmarks::MAX_URL_BYTES
             }
             Self::Rename {
                 id: target,
@@ -1321,11 +1322,11 @@ pub enum WorkPaneTarget {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum MediaImportV1 {
     Imported {
-        record: Box<zephium_core::resources::ResourceRecord>,
+        record: Box<basunanda_core::resources::ResourceRecord>,
     },
     Cancelled,
     Refused {
-        error: zephium_core::resources::ResourceError,
+        error: basunanda_core::resources::ResourceError,
     },
 }
 
@@ -1335,10 +1336,10 @@ pub enum MediaImportV1 {
 pub enum MediaAdmitV1 {
     /// The media element now on the canvas, related to the subject.
     Admitted {
-        element: zephium_core::work::WorkElementId,
+        element: basunanda_core::work::WorkElementId,
     },
     Refused {
-        error: zephium_core::resources::ResourceError,
+        error: basunanda_core::resources::ResourceError,
     },
 }
 
@@ -1360,10 +1361,10 @@ pub struct MiniView {
     #[specta(type = f64)]
     pub window: u64,
     pub tab: Option<TabView>,
-    /// Where "Open in Zephium" can put the page: its profile's spaces, in
+    /// Where "Open in Basunanda" can put the page: its profile's spaces, in
     /// sidebar order.
     pub spaces: Vec<MiniSpaceView>,
-    /// The space "Open in Zephium" uses unless the person picks another.
+    /// The space "Open in Basunanda" uses unless the person picks another.
     pub space: Option<String>,
     /// The window stays above other applications' windows.
     pub pinned: bool,
@@ -1539,7 +1540,7 @@ pub enum RuntimeSecurityAdvisoryKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "snake_case")]
 pub enum RuntimeSecurityUpdateTarget {
-    Zephium,
+    Basunanda,
     OperatingSystem,
     BrowserRuntime,
 }
@@ -1948,7 +1949,7 @@ pub enum Projection {
 }
 
 /// Shared Rust-owned Notes/Tasks wire model.
-pub use zephium_core::resources::{ResourceCall, ResourceReply, ResourceResponse};
+pub use basunanda_core::resources::{ResourceCall, ResourceReply, ResourceResponse};
 
 #[cfg(test)]
 mod blocker_status_tests {
@@ -2072,7 +2073,7 @@ mod browsing_data_tests {
         )
         .is_err());
         assert!(
-            serde_json::from_str::<zephium_core::downloads::DownloadCall>(
+            serde_json::from_str::<basunanda_core::downloads::DownloadCall>(
                 r#"{"kind":"clear_since","since":1}"#
             )
             .is_err()
@@ -2175,7 +2176,7 @@ mod history_bounds_tests {
             "é".repeat((MAX_HISTORY_URL_BYTES - prefix.len()) / 2)
         );
         assert!(expanded.len() <= MAX_HISTORY_URL_BYTES);
-        assert!(zephium_core::navigation::is_allowed_str(&expanded));
+        assert!(basunanda_core::navigation::is_allowed_str(&expanded));
         assert!(!forget(expanded).validate());
     }
 

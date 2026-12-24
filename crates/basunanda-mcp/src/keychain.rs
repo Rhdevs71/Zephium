@@ -61,13 +61,13 @@ fn service(profile: &str, server: &str) -> String {
         let encode =
             |value: &str| -> String { value.bytes().map(|byte| format!("{byte:02x}")).collect() };
         format!(
-            "app.zephium.connection.{}.{}",
+            "app.basunanda.connection.{}.{}",
             encode(profile),
             encode(server)
         )
     }
     #[cfg(not(target_os = "windows"))]
-    format!("app.zephium.connection.{profile}.{server}")
+    format!("app.basunanda.connection.{profile}.{server}")
 }
 
 /// Reads one secret. Blocking.
@@ -143,11 +143,11 @@ pub fn delete_profile(profile: &str) -> Result<(), KeychainError> {
     let prefix = service(profile, "");
     #[cfg(target_os = "windows")]
     {
-        let _turn = zephium_credentials::turn().map_err(|_| KeychainError::Inaccessible)?;
+        let _turn = basunanda_credentials::turn().map_err(|_| KeychainError::Inaccessible)?;
         erase_namespace(
             &prefix,
-            || zephium_credentials::list(&prefix).map_err(|_| KeychainError::Inaccessible),
-            |name| zephium_credentials::delete(name).map_err(|_| KeychainError::Inaccessible),
+            || basunanda_credentials::list(&prefix).map_err(|_| KeychainError::Inaccessible),
+            |name| basunanda_credentials::delete(name).map_err(|_| KeychainError::Inaccessible),
         )
     }
     #[cfg(not(target_os = "windows"))]

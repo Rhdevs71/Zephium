@@ -1,4 +1,4 @@
-use zephium_core::proxy::{ProxyKind, ProxyServer};
+use basunanda_core::proxy::{ProxyKind, ProxyServer};
 
 /// How a session reaches sites: the way the person's web views would, or not at all.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -84,7 +84,7 @@ pub(crate) fn http_proxy(entry: &str) -> Route {
     } else {
         format!("{rest}:80")
     };
-    match zephium_core::proxy::parse_address(&address) {
+    match basunanda_core::proxy::parse_address(&address) {
         Some((host, port)) => Route::Http { host, port },
         None => Route::Unsupported,
     }
@@ -93,7 +93,7 @@ pub(crate) fn http_proxy(entry: &str) -> Route {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::proxy::from_settings;
+    use basunanda_core::proxy::from_settings;
 
     #[test]
     fn the_apps_proxy_wins_and_socks_is_never_bypassed() {

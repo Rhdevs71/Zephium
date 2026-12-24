@@ -19,14 +19,14 @@ use std::thread;
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use zephium_agentic::{AgentAuditCompletion, AgentAuditDelivery};
-use zephium_core::blocker::{BlockerConfig, BlockerConfigRevision, BlockerSitePreferences};
-use zephium_core::downloads::{DownloadStoreCall, DownloadStoreReply};
-use zephium_core::ids::ProfileId;
-use zephium_core::item::sanitize_page_title;
-use zephium_core::navigation;
-use zephium_core::permissions::{PagePermissionCatalogRevision, PagePermissionPatch};
-use zephium_core::ports::store::{
+use basunanda_agentic::{AgentAuditCompletion, AgentAuditDelivery};
+use basunanda_core::blocker::{BlockerConfig, BlockerConfigRevision, BlockerSitePreferences};
+use basunanda_core::downloads::{DownloadStoreCall, DownloadStoreReply};
+use basunanda_core::ids::ProfileId;
+use basunanda_core::item::sanitize_page_title;
+use basunanda_core::navigation;
+use basunanda_core::permissions::{PagePermissionCatalogRevision, PagePermissionPatch};
+use basunanda_core::ports::store::{
     BlockerConfigLoadOutcome, BlockerConfigUpdateOutcome, BlockerSiteLoadOutcome,
     BlockerSiteUpdateOutcome, ChatSummary, HistoryHit, HistoryPageError, HistoryVisit,
     PagePermissionCatalogLoadOutcome, PagePermissionCatalogMutationOutcome,
@@ -34,13 +34,13 @@ use zephium_core::ports::store::{
     SessionLoad, Store, StoreShutdownOutcome, UserscriptCatalogLoadOutcome,
     UserscriptCatalogMutationOutcome, MAX_CHATS, MAX_FAVICON_BATCH_ORIGINS,
 };
-use zephium_core::profiles::{ProfileAvatar, ProfileKind};
-use zephium_core::session::{
+use basunanda_core::profiles::{ProfileAvatar, ProfileKind};
+use basunanda_core::session::{
     PersistedKind, SessionState, MAX_RECENTLY_CLOSED_TABS, MAX_SESSION_ITEMS,
     MAX_SESSION_NAME_CHARS, MAX_SESSION_PROFILES, MAX_SESSION_SPACES, MAX_SPLIT_DEPTH,
 };
-use zephium_core::split::Pane;
-use zephium_core::userscripts::{UserscriptCatalogMutation, UserscriptCatalogRevision};
+use basunanda_core::split::Pane;
+use basunanda_core::userscripts::{UserscriptCatalogMutation, UserscriptCatalogRevision};
 
 use crate::hub::{
     self, Hub, MAX_HISTORY_QUERY_BYTES, MAX_HISTORY_RESULTS, MAX_SETTING_KEY_BYTES,
@@ -280,35 +280,35 @@ impl Drop for ResourcePermit {
 enum Cmd {
     WorkDocument(
         ProfileId,
-        Box<zephium_core::work::port::WorkRequest>,
+        Box<basunanda_core::work::port::WorkRequest>,
         work_document::Permit,
-        zephium_core::work::port::WorkCompletion,
+        basunanda_core::work::port::WorkCompletion,
     ),
     ResourceCall(
         ProfileId,
-        zephium_core::resources::ResourceCall,
-        zephium_core::resources::ResourceDone,
+        basunanda_core::resources::ResourceCall,
+        basunanda_core::resources::ResourceDone,
         ResourcePermit,
     ),
     ImportMedia(
         ProfileId,
-        zephium_core::resources::MediaImport,
-        zephium_core::resources::ResourceDone,
+        basunanda_core::resources::MediaImport,
+        basunanda_core::resources::ResourceDone,
         ResourcePermit,
     ),
-    LegacyNotes(ProfileId, zephium_core::ports::store::LegacyNotesDone),
+    LegacyNotes(ProfileId, basunanda_core::ports::store::LegacyNotesDone),
     RetireLegacyNotes(ProfileId, Vec<String>, Box<dyn FnOnce(bool) + Send>),
     #[cfg(feature = "work-execution")]
     AgentWork(
-        zephium_agentic::AgentWorkJournalRequest,
+        basunanda_agentic::AgentWorkJournalRequest,
         agent_work::WorkPermit,
-        zephium_agentic::AgentWorkJournalCompletion,
+        basunanda_agentic::AgentWorkJournalCompletion,
     ),
     #[cfg(feature = "work-execution")]
     AgentWorkArtifact(
-        zephium_agentic::AgentWorkArtifactRequest,
+        basunanda_agentic::AgentWorkArtifactRequest,
         agent_work::WorkPermit,
-        zephium_agentic::AgentWorkArtifactCompletion,
+        basunanda_agentic::AgentWorkArtifactCompletion,
     ),
     SaveWake,
     VisitWake,
@@ -336,21 +336,21 @@ enum Cmd {
     Activity(ActivityWrite, ActivityWritePermit),
     TimeReport(
         ProfileId,
-        zephium_core::time::TimeQuery,
-        Box<dyn FnOnce(Option<zephium_core::time::TimeReport>) + Send>,
+        basunanda_core::time::TimeQuery,
+        Box<dyn FnOnce(Option<basunanda_core::time::TimeReport>) + Send>,
     ),
     FocusDays(
         i64,
         u32,
-        Box<dyn FnOnce(Option<Vec<zephium_core::time::FocusDay>>) + Send>,
+        Box<dyn FnOnce(Option<Vec<basunanda_core::time::FocusDay>>) + Send>,
     ),
     LoadBlockerStatistics(
         ProfileId,
-        Box<dyn FnOnce(Option<zephium_core::blocker::BlockerStatistics>) + Send>,
+        Box<dyn FnOnce(Option<basunanda_core::blocker::BlockerStatistics>) + Send>,
     ),
     SaveBlockerStatistics(
         ProfileId,
-        zephium_core::blocker::BlockerStatistics,
+        basunanda_core::blocker::BlockerStatistics,
         Box<dyn FnOnce(bool) + Send>,
     ),
     UpdateProfileBlockerSites(
@@ -384,7 +384,7 @@ enum Cmd {
     GetSetting(String, Sender<Option<String>>),
     ReadSetting(
         String,
-        Sender<zephium_core::ports::store::AppSettingReadback>,
+        Sender<basunanda_core::ports::store::AppSettingReadback>,
     ),
     SearchHistory(ProfileId, String, u32, Sender<Vec<HistoryHit>>),
     RecordSearch(ProfileId, String, String),
@@ -400,27 +400,27 @@ enum Cmd {
     ForgetHistoryUrls(ProfileId, Vec<String>, Sender<Option<u32>>),
     ImportHistory(
         ProfileId,
-        Vec<zephium_core::ports::store::ImportedVisit>,
+        Vec<basunanda_core::ports::store::ImportedVisit>,
         Sender<Option<u32>>,
     ),
     ImportFavicons(ProfileId, Vec<(String, Vec<u8>)>, Sender<Option<u32>>),
     Bookmarks(
         ProfileId,
-        zephium_core::bookmarks::BookmarkRequest,
-        Sender<zephium_core::bookmarks::BookmarkReply>,
+        basunanda_core::bookmarks::BookmarkRequest,
+        Sender<basunanda_core::bookmarks::BookmarkReply>,
     ),
     BookmarksObserved(
         ProfileId,
-        zephium_core::bookmarks::BookmarkRequest,
+        basunanda_core::bookmarks::BookmarkRequest,
         Sender<(
-            zephium_core::bookmarks::BookmarkReply,
-            Option<zephium_core::bookmarks::BookmarkChange>,
+            basunanda_core::bookmarks::BookmarkReply,
+            Option<basunanda_core::bookmarks::BookmarkChange>,
         )>,
     ),
     ExtensionHistory(
         ProfileId,
-        zephium_core::extension_data::HistoryRequest,
-        Sender<zephium_core::extension_data::HistoryReply>,
+        basunanda_core::extension_data::HistoryRequest,
+        Sender<basunanda_core::extension_data::HistoryReply>,
     ),
     ClearHistory(ProfileId, Option<i64>, Sender<Option<u32>>),
     DiscardSessionBackup(ProfileId, Box<dyn FnOnce(bool) + Send>),
@@ -438,19 +438,19 @@ enum Cmd {
     },
     DeleteChat(ProfileId, String, Sender<bool>),
     ClearChats(ProfileId, Option<i64>, Sender<u32>),
-    ZoomLevels(ProfileId, Sender<Vec<zephium_core::zoom::SavedLevel>>),
+    ZoomLevels(ProfileId, Sender<Vec<basunanda_core::zoom::SavedLevel>>),
     SaveZoomLevel(ProfileId, String, Option<u16>, i64, Sender<bool>),
     PopupSites(
         ProfileId,
-        Sender<Option<Vec<zephium_core::permissions::PageOrigin>>>,
+        Sender<Option<Vec<basunanda_core::permissions::PageOrigin>>>,
     ),
     AppLinkSites(
         ProfileId,
-        Sender<Option<Vec<(zephium_core::permissions::PageOrigin, String)>>>,
+        Sender<Option<Vec<(basunanda_core::permissions::PageOrigin, String)>>>,
     ),
     SetAppLinkSite(
         ProfileId,
-        zephium_core::permissions::PageOrigin,
+        basunanda_core::permissions::PageOrigin,
         String,
         bool,
         Sender<bool>,
@@ -460,21 +460,21 @@ enum Cmd {
         Sender<
             Option<
                 Vec<(
-                    zephium_core::permissions::PageOrigin,
-                    zephium_core::permissions::DownloadSiteDecision,
+                    basunanda_core::permissions::PageOrigin,
+                    basunanda_core::permissions::DownloadSiteDecision,
                 )>,
             >,
         >,
     ),
     SetDownloadSite(
         ProfileId,
-        zephium_core::permissions::PageOrigin,
-        Option<zephium_core::permissions::DownloadSiteDecision>,
+        basunanda_core::permissions::PageOrigin,
+        Option<basunanda_core::permissions::DownloadSiteDecision>,
         Sender<bool>,
     ),
     SetPopupSite(
         ProfileId,
-        zephium_core::permissions::PageOrigin,
+        basunanda_core::permissions::PageOrigin,
         bool,
         Sender<bool>,
     ),
@@ -625,7 +625,7 @@ impl SqliteStore {
             Arc::new(Mutex::new(PagePermissionMutationAdmission::default()));
         let (actor_exited, actor_exit) = mpsc::sync_channel(1);
         let join = thread::Builder::new()
-            .name("zephium-store".into())
+            .name("basunanda-store".into())
             .spawn(move || {
                 // Send the exit proof only after `actor` has returned and its
                 // Hub/SQLite connections have been dropped. Preserve panic
@@ -790,19 +790,19 @@ impl Store for SqliteStore {
     fn work_document(
         &self,
         profile: ProfileId,
-        request: zephium_core::work::port::WorkRequest,
-        completion: zephium_core::work::port::WorkCompletion,
-    ) -> Result<(), zephium_core::work::WorkError> {
+        request: basunanda_core::work::port::WorkRequest,
+        completion: basunanda_core::work::port::WorkCompletion,
+    ) -> Result<(), basunanda_core::work::WorkError> {
         self.dispatch_work_document(profile, request, completion)
     }
 
     fn resource_call(
         &self,
         profile: ProfileId,
-        call: zephium_core::resources::ResourceCall,
-        done: zephium_core::resources::ResourceDone,
+        call: basunanda_core::resources::ResourceCall,
+        done: basunanda_core::resources::ResourceDone,
     ) {
-        use zephium_core::resources::{ResourceError, ResourceResponse};
+        use basunanda_core::resources::{ResourceError, ResourceResponse};
         if !call.validate() {
             done(ResourceResponse::Error {
                 error: ResourceError::Invalid,
@@ -841,10 +841,10 @@ impl Store for SqliteStore {
     fn import_media(
         &self,
         profile: ProfileId,
-        import: zephium_core::resources::MediaImport,
-        done: zephium_core::resources::ResourceDone,
+        import: basunanda_core::resources::MediaImport,
+        done: basunanda_core::resources::ResourceDone,
     ) {
-        use zephium_core::resources::{ResourceError, ResourceResponse};
+        use basunanda_core::resources::{ResourceError, ResourceResponse};
         if self
             .resource_admission
             .fetch_update(Ordering::AcqRel, Ordering::Acquire, |n| {
@@ -874,7 +874,11 @@ impl Store for SqliteStore {
         }
     }
 
-    fn legacy_notes(&self, profile: ProfileId, done: zephium_core::ports::store::LegacyNotesDone) {
+    fn legacy_notes(
+        &self,
+        profile: ProfileId,
+        done: basunanda_core::ports::store::LegacyNotesDone,
+    ) {
         if let Err(
             mpsc::TrySendError::Full(Cmd::LegacyNotes(_, done))
             | mpsc::TrySendError::Disconnected(Cmd::LegacyNotes(_, done)),
@@ -984,7 +988,7 @@ impl Store for SqliteStore {
     fn load_blocker_statistics(
         &self,
         profile: ProfileId,
-        done: Box<dyn FnOnce(Option<zephium_core::blocker::BlockerStatistics>) + Send>,
+        done: Box<dyn FnOnce(Option<basunanda_core::blocker::BlockerStatistics>) + Send>,
     ) -> bool {
         let lifecycle = self.lifecycle.read().unwrap_or_else(|p| p.into_inner());
         if lifecycle.terminal_admitted || self.shutdown_clean.load(Ordering::Acquire) {
@@ -997,7 +1001,7 @@ impl Store for SqliteStore {
     fn save_blocker_statistics(
         &self,
         profile: ProfileId,
-        statistics: zephium_core::blocker::BlockerStatistics,
+        statistics: basunanda_core::blocker::BlockerStatistics,
         done: Box<dyn FnOnce(bool) + Send>,
     ) -> bool {
         let lifecycle = self.lifecycle.read().unwrap_or_else(|p| p.into_inner());
@@ -1011,7 +1015,7 @@ impl Store for SqliteStore {
     fn record_time(
         &self,
         profile: ProfileId,
-        tallies: Vec<zephium_core::time::HourTally>,
+        tallies: Vec<basunanda_core::time::HourTally>,
         keep_from_hour: i64,
     ) -> bool {
         self.queue_activity(ActivityWrite::RecordTime(
@@ -1024,8 +1028,8 @@ impl Store for SqliteStore {
     fn time_report(
         &self,
         profile: ProfileId,
-        query: zephium_core::time::TimeQuery,
-        done: Box<dyn FnOnce(Option<zephium_core::time::TimeReport>) + Send>,
+        query: basunanda_core::time::TimeQuery,
+        done: Box<dyn FnOnce(Option<basunanda_core::time::TimeReport>) + Send>,
     ) -> bool {
         self.admits_writes()
             && self
@@ -1036,14 +1040,14 @@ impl Store for SqliteStore {
     fn clear_time(&self, profile: ProfileId, since_hour: Option<i64>) -> bool {
         self.queue_activity(ActivityWrite::ClearTime(profile, since_hour))
     }
-    fn record_focus(&self, record: zephium_core::time::FocusRecord, day: i64) -> bool {
+    fn record_focus(&self, record: basunanda_core::time::FocusRecord, day: i64) -> bool {
         self.queue_activity(ActivityWrite::RecordFocus(record, day))
     }
     fn focus_days(
         &self,
         from_day: i64,
         days: u32,
-        done: Box<dyn FnOnce(Option<Vec<zephium_core::time::FocusDay>>) + Send>,
+        done: Box<dyn FnOnce(Option<Vec<basunanda_core::time::FocusDay>>) + Send>,
     ) -> bool {
         self.admits_writes()
             && self
@@ -1246,8 +1250,8 @@ impl Store for SqliteStore {
         rx.recv_timeout(STORE_RPC_TIMEOUT).ok().flatten()
     }
 
-    fn app_setting_readback(&self, key: &str) -> zephium_core::ports::store::AppSettingReadback {
-        use zephium_core::ports::store::AppSettingReadback as Readback;
+    fn app_setting_readback(&self, key: &str) -> basunanda_core::ports::store::AppSettingReadback {
+        use basunanda_core::ports::store::AppSettingReadback as Readback;
         if key.is_empty() || key.len() > MAX_SETTING_KEY_BYTES {
             return Readback::Unavailable;
         }
@@ -1481,7 +1485,7 @@ impl Store for SqliteStore {
     fn import_history(
         &self,
         profile: ProfileId,
-        visits: Vec<zephium_core::ports::store::ImportedVisit>,
+        visits: Vec<basunanda_core::ports::store::ImportedVisit>,
     ) -> Option<u32> {
         let (tx, rx) = mpsc::channel();
         self.tx
@@ -1503,9 +1507,9 @@ impl Store for SqliteStore {
     fn bookmarks(
         &self,
         profile: ProfileId,
-        request: zephium_core::bookmarks::BookmarkRequest,
-    ) -> zephium_core::bookmarks::BookmarkReply {
-        use zephium_core::bookmarks::{BookmarkFailure, BookmarkReply, BookmarkRequest};
+        request: basunanda_core::bookmarks::BookmarkRequest,
+    ) -> basunanda_core::bookmarks::BookmarkReply {
+        use basunanda_core::bookmarks::{BookmarkFailure, BookmarkReply, BookmarkRequest};
         let timeout = if matches!(request, BookmarkRequest::Import { .. }) {
             IMPORT_RPC_TIMEOUT
         } else {
@@ -1526,12 +1530,12 @@ impl Store for SqliteStore {
     fn bookmarks_observed(
         &self,
         profile: ProfileId,
-        request: zephium_core::bookmarks::BookmarkRequest,
+        request: basunanda_core::bookmarks::BookmarkRequest,
     ) -> (
-        zephium_core::bookmarks::BookmarkReply,
-        Option<zephium_core::bookmarks::BookmarkChange>,
+        basunanda_core::bookmarks::BookmarkReply,
+        Option<basunanda_core::bookmarks::BookmarkChange>,
     ) {
-        use zephium_core::bookmarks::{BookmarkFailure, BookmarkReply, BookmarkRequest};
+        use basunanda_core::bookmarks::{BookmarkFailure, BookmarkReply, BookmarkRequest};
         let timeout = if matches!(request, BookmarkRequest::Import { .. }) {
             IMPORT_RPC_TIMEOUT
         } else {
@@ -1552,9 +1556,9 @@ impl Store for SqliteStore {
     fn extension_history(
         &self,
         profile: ProfileId,
-        request: zephium_core::extension_data::HistoryRequest,
-    ) -> zephium_core::extension_data::HistoryReply {
-        use zephium_core::extension_data::HistoryReply;
+        request: basunanda_core::extension_data::HistoryRequest,
+    ) -> basunanda_core::extension_data::HistoryReply {
+        use basunanda_core::extension_data::HistoryReply;
         let (tx, rx) = mpsc::channel();
         if self
             .tx
@@ -1600,7 +1604,7 @@ impl Store for SqliteStore {
         site: String,
         done: Box<dyn FnOnce(Vec<String>, bool) + Send>,
     ) -> bool {
-        zephium_core::browsing_data::is_site_name(&site)
+        basunanda_core::browsing_data::is_site_name(&site)
             && self
                 .tx
                 .try_send(Cmd::SiteOrigins(profile, site, done))
@@ -1660,7 +1664,7 @@ impl Store for SqliteStore {
             .unwrap_or_default()
     }
 
-    fn zoom_levels(&self, profile: ProfileId) -> Vec<zephium_core::zoom::SavedLevel> {
+    fn zoom_levels(&self, profile: ProfileId) -> Vec<basunanda_core::zoom::SavedLevel> {
         self.ask(|reply| Cmd::ZoomLevels(profile, reply))
             .unwrap_or_default()
     }
@@ -1673,7 +1677,7 @@ impl Store for SqliteStore {
         set_at: i64,
     ) -> bool {
         hub::valid_zoom_site(&site)
-            && percent.is_none_or(zephium_core::zoom::valid_percent)
+            && percent.is_none_or(basunanda_core::zoom::valid_percent)
             && self
                 .ask(|reply| Cmd::SaveZoomLevel(profile, site, percent, set_at, reply))
                 .unwrap_or(false)
@@ -1682,14 +1686,14 @@ impl Store for SqliteStore {
     fn popup_sites(
         &self,
         profile: ProfileId,
-    ) -> Option<Vec<zephium_core::permissions::PageOrigin>> {
+    ) -> Option<Vec<basunanda_core::permissions::PageOrigin>> {
         self.ask(|reply| Cmd::PopupSites(profile, reply)).flatten()
     }
 
     fn set_popup_site(
         &self,
         profile: ProfileId,
-        origin: zephium_core::permissions::PageOrigin,
+        origin: basunanda_core::permissions::PageOrigin,
         allowed: bool,
     ) -> bool {
         self.ask(|reply| Cmd::SetPopupSite(profile, origin, allowed, reply))
@@ -1699,7 +1703,7 @@ impl Store for SqliteStore {
     fn app_link_sites(
         &self,
         profile: ProfileId,
-    ) -> Option<Vec<(zephium_core::permissions::PageOrigin, String)>> {
+    ) -> Option<Vec<(basunanda_core::permissions::PageOrigin, String)>> {
         self.ask(|reply| Cmd::AppLinkSites(profile, reply))
             .flatten()
     }
@@ -1707,7 +1711,7 @@ impl Store for SqliteStore {
     fn set_app_link_site(
         &self,
         profile: ProfileId,
-        origin: zephium_core::permissions::PageOrigin,
+        origin: basunanda_core::permissions::PageOrigin,
         scheme: String,
         allowed: bool,
     ) -> bool {
@@ -1720,8 +1724,8 @@ impl Store for SqliteStore {
         profile: ProfileId,
     ) -> Option<
         Vec<(
-            zephium_core::permissions::PageOrigin,
-            zephium_core::permissions::DownloadSiteDecision,
+            basunanda_core::permissions::PageOrigin,
+            basunanda_core::permissions::DownloadSiteDecision,
         )>,
     > {
         self.ask(|reply| Cmd::DownloadSites(profile, reply))
@@ -1731,8 +1735,8 @@ impl Store for SqliteStore {
     fn set_download_site(
         &self,
         profile: ProfileId,
-        origin: zephium_core::permissions::PageOrigin,
-        decision: Option<zephium_core::permissions::DownloadSiteDecision>,
+        origin: basunanda_core::permissions::PageOrigin,
+        decision: Option<basunanda_core::permissions::DownloadSiteDecision>,
     ) -> bool {
         self.ask(|reply| Cmd::SetDownloadSite(profile, origin, decision, reply))
             .unwrap_or(false)
@@ -1767,7 +1771,7 @@ impl Store for SqliteStore {
                 .profiles
                 .iter()
                 .any(|candidate| candidate.id == profile)
-            || zephium_core::session::canonicalize(filtered_session.clone()) != filtered_session
+            || basunanda_core::session::canonicalize(filtered_session.clone()) != filtered_session
         {
             return ProfileDeletionAuthorizeOutcome::InvalidSession;
         }
@@ -1839,7 +1843,7 @@ impl Store for SqliteStore {
 fn admissible_session(session: &SessionState) -> bool {
     const MAX_NAME_BYTES: usize = MAX_SESSION_NAME_CHARS * 4;
     const MAX_URL_BYTES: usize = 8 * 1024;
-    const MAX_TITLE_BYTES: usize = zephium_core::item::MAX_PAGE_TITLE_CHARS * 4;
+    const MAX_TITLE_BYTES: usize = basunanda_core::item::MAX_PAGE_TITLE_CHARS * 4;
 
     session.profiles.len() <= MAX_SESSION_PROFILES
         && session.spaces.len() <= MAX_SESSION_SPACES
@@ -2160,8 +2164,8 @@ fn actor(
             }
             Some(Cmd::ResourceCall(profile, call, done, admission)) => {
                 let response = if !hub.knows(profile) && !flush(&mut hub, &mut pending) {
-                    zephium_core::resources::ResourceResponse::Error {
-                        error: zephium_core::resources::ResourceError::Unavailable,
+                    basunanda_core::resources::ResourceResponse::Error {
+                        error: basunanda_core::resources::ResourceError::Unavailable,
                     }
                 } else {
                     hub.resource_call(profile, call)
@@ -2171,8 +2175,8 @@ fn actor(
             }
             Some(Cmd::ImportMedia(profile, import, done, admission)) => {
                 let response = if !hub.knows(profile) && !flush(&mut hub, &mut pending) {
-                    zephium_core::resources::ResourceResponse::Error {
-                        error: zephium_core::resources::ResourceError::Unavailable,
+                    basunanda_core::resources::ResourceResponse::Error {
+                        error: basunanda_core::resources::ResourceError::Unavailable,
                     }
                 } else {
                     hub.import_media(profile, import)
@@ -2238,7 +2242,7 @@ fn actor(
                 let _ = reply.send(hub.bookmarks_observed(profile, request));
             }
             Some(Cmd::ExtensionHistory(profile, request, reply)) => {
-                use zephium_core::extension_data::{HistoryReply, HistoryRequest};
+                use basunanda_core::extension_data::{HistoryReply, HistoryRequest};
                 // A removal must also take visits still waiting to be written.
                 let removes = matches!(
                     request,
@@ -2473,14 +2477,14 @@ fn actor(
             Some(Cmd::WorkDocument(profile, request, _permit, completion)) => {
                 let composer = matches!(
                     request.as_ref(),
-                    zephium_core::work::port::WorkRequest::Environment {
-                        call: zephium_core::work::environment::WorkEnvironmentCall::ComposerRead { .. }
-                            | zephium_core::work::environment::WorkEnvironmentCall::ComposerSave { .. },
+                    basunanda_core::work::port::WorkRequest::Environment {
+                        call: basunanda_core::work::environment::WorkEnvironmentCall::ComposerRead { .. }
+                            | basunanda_core::work::environment::WorkEnvironmentCall::ComposerSave { .. },
                         ..
                     }
                 );
                 let result = if composer && !flush(&mut hub, &mut pending) {
-                    Err(zephium_core::work::WorkError::Unavailable)
+                    Err(basunanda_core::work::WorkError::Unavailable)
                 } else {
                     hub.work_document(profile, *request)
                 };

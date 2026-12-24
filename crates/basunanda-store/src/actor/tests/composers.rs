@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::work::{
+use basunanda_core::work::{
     environment::{WorkComposerDraft, WorkEnvironmentCall, WorkEnvironmentReply},
     port::{WorkReply, WorkRequest},
     WorkError, WorkRevision,

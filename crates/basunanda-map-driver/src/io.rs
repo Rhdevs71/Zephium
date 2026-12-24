@@ -5,8 +5,8 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
+use basunanda_map::session::{Expect, Failure, FetchResult};
 use url::Url;
-use zephium_map::session::{Expect, Failure, FetchResult};
 
 use crate::memo::Memo;
 

@@ -1,4 +1,4 @@
-use zephium_map::{session::Failure, Doc, DocLimits};
+use basunanda_map::{session::Failure, Doc, DocLimits};
 
 use crate::io::ResultsPage;
 

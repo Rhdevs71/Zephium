@@ -1,6 +1,6 @@
 //! Reads bookmarks and history from other browsers on this device. Pure
 //! readers: they find profiles, copy what a running browser holds open, and
-//! return neutral values. Nothing here writes to Zephium's own storage.
+//! return neutral values. Nothing here writes to Basunanda's own storage.
 //!
 //! Every browser keeps its data in one of four layouts: Chromium's (Chrome
 //! and what is built on it), Firefox's (and its forks), Safari's, or Arc's
@@ -19,9 +19,9 @@ mod zen;
 
 use std::path::{Path, PathBuf};
 
+pub use basunanda_core::bookmarks::ImportNode;
+pub use basunanda_core::ports::store::ImportedVisit;
 pub use icons::{https_origin, SourceIcon, MAX_ICONS};
-pub use zephium_core::bookmarks::ImportNode;
-pub use zephium_core::ports::store::ImportedVisit;
 
 /// Imported trees are opened into their parent past this depth. Real
 /// browsers nest a handful of levels; a hostile file cannot exhaust the stack.
@@ -226,7 +226,7 @@ pub struct Profile {
     pub name: String,
     pub bookmarks: bool,
     pub history: bool,
-    /// Sites kept in the sidebar, which Zephium calls Essentials.
+    /// Sites kept in the sidebar, which Basunanda calls Essentials.
     pub essentials: bool,
 }
 
@@ -353,7 +353,7 @@ pub fn history(
     now: i64,
 ) -> Result<Vec<ImportedVisit>, ImportError> {
     let since = now - HISTORY_DAYS * 24 * 3600;
-    let limit = zephium_core::ports::store::MAX_IMPORTED_VISITS;
+    let limit = basunanda_core::ports::store::MAX_IMPORTED_VISITS;
     match browser {
         Browser::Safari => safari::history(locations, since, limit),
         browser if browser.is_firefox_family() => {
@@ -397,7 +397,7 @@ pub fn essentials(
 
 /// Caps a tree's size and depth: folders past the depth limit are opened
 /// into their parent, and reading stops at the node budget. Only links
-/// Zephium would open are kept, so what is counted is what can be added.
+/// Basunanda would open are kept, so what is counted is what can be added.
 fn bound(
     nodes: Vec<ImportNode>,
     depth: usize,
@@ -421,7 +421,8 @@ fn bound(
             ImportNode::Folder { children, .. } => {
                 kept.extend(bound(children, depth, budget, partial))
             }
-            ImportNode::Link { ref url, .. } if !zephium_core::navigation::is_allowed_str(url) => {}
+            ImportNode::Link { ref url, .. }
+                if !basunanda_core::navigation::is_allowed_str(url) => {}
             link => {
                 *budget -= 1;
                 kept.push(link);

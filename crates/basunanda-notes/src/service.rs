@@ -7,9 +7,11 @@ use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender, TryS
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
+use basunanda_core::ids::ProfileId;
+use basunanda_core::notes::{
+    ChangedNote, NoteCall, NoteChanges, NoteDone, NoteError, NoteResponse,
+};
 use notify::{RecursiveMode, Watcher};
-use zephium_core::ids::ProfileId;
-use zephium_core::notes::{ChangedNote, NoteCall, NoteChanges, NoteDone, NoteError, NoteResponse};
 
 use crate::legacy::{to_markdown, LegacyNote};
 use crate::library::{Changes, Library};
@@ -98,7 +100,7 @@ impl NoteService {
         let worker_releases = releases.clone();
         let own = sender.clone();
         let thread = std::thread::Builder::new()
-            .name("zephium-notes".into())
+            .name("basunanda-notes".into())
             .spawn(move || {
                 // Receiver disconnection can precede destruction of the
                 // libraries and watchers. Catch outside the owning frame so
@@ -160,7 +162,7 @@ impl NoteService {
             complete_release(done);
             return true;
         }
-        if releases.pending.len() >= zephium_core::session::MAX_SESSION_PROFILES {
+        if releases.pending.len() >= basunanda_core::session::MAX_SESSION_PROFILES {
             return false;
         }
         releases.pending.push_back(Release { profile, done });
@@ -172,7 +174,7 @@ impl NoteService {
     }
 }
 
-impl zephium_core::ports::notes::Notes for NoteService {
+impl basunanda_core::ports::notes::Notes for NoteService {
     fn call(&self, profile: ProfileId, call: NoteCall, done: NoteDone) {
         NoteService::call(self, profile, call, done);
     }
@@ -484,7 +486,7 @@ impl Worker {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::notes::NoteQuery;
+    use basunanda_core::notes::NoteQuery;
 
     #[derive(Default)]
     struct Recorder {
@@ -701,7 +703,7 @@ mod tests {
         let started = revealed.recv_timeout(Duration::from_secs(5));
         let (done, proof) = std::sync::mpsc::channel();
         let mut admitted = 0;
-        for index in 0..zephium_core::session::MAX_SESSION_PROFILES {
+        for index in 0..basunanda_core::session::MAX_SESSION_PROFILES {
             let done = done.clone();
             let marker = marker.clone();
             admitted += usize::from(notes.release(
@@ -732,7 +734,7 @@ mod tests {
         let panicked = notes.thread.take().unwrap().join().is_err();
         let completed: Vec<_> = proof.try_iter().collect();
         assert!(started.is_ok() && entered.is_ok() && panicked);
-        assert_eq!(admitted, zephium_core::session::MAX_SESSION_PROFILES);
+        assert_eq!(admitted, basunanda_core::session::MAX_SESSION_PROFILES);
         assert!(!overflow_admitted && overflow_proof.try_recv().is_err());
         assert!(!before_panic && !during_cleanup && !marker_before);
         assert_eq!(

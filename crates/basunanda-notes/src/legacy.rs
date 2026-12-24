@@ -2,7 +2,7 @@
 //! profile database. Each becomes a Markdown file once, under its old id.
 use std::collections::HashMap;
 
-use zephium_core::resources::{DocumentNode, NoteDocument};
+use basunanda_core::resources::{DocumentNode, NoteDocument};
 
 pub struct LegacyNote {
     pub id: String,
@@ -251,7 +251,7 @@ pub fn to_markdown(note: &LegacyNote, titles: &HashMap<String, String>) -> Strin
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::resources::{DocumentAttrs, DocumentMark};
+    use basunanda_core::resources::{DocumentAttrs, DocumentMark};
 
     fn node(kind: &str, content: Vec<DocumentNode>) -> DocumentNode {
         DocumentNode {

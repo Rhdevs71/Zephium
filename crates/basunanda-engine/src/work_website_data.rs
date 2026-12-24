@@ -1,10 +1,10 @@
 //! Work's own website data: one persistent store per profile for the pages
 //! Work opens without the person's session. It is apart from the profile's
 //! store and from every run's anonymous store, and is erased with the profile.
+use basunanda_core::ids::ProfileId;
 use sha2::{Digest, Sha256};
-use zephium_core::ids::ProfileId;
 
-const DOMAIN: &[u8] = b"zephium.work-website-data.v1\0";
+const DOMAIN: &[u8] = b"basunanda.work-website-data.v1\0";
 
 /// Stable native identifier of the profile's Work store; never the profile's.
 pub(crate) fn identifier(profile: ProfileId) -> [u8; 16] {

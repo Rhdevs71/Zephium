@@ -1,5 +1,5 @@
 [package]
-name = "zephium-page-assist"
+name = "basunanda-page-assist"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,7 +7,7 @@ publish = false
 build = false
 
 [dependencies]
-zephium-ipc.workspace = true
+basunanda-ipc.workspace = true
 cssparser = "0.37"
 
 [dev-dependencies]

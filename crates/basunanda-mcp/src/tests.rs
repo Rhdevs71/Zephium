@@ -113,14 +113,14 @@ fn programs_resolve_on_the_given_path() {
     );
     assert_eq!(program_path("./program", path.to_str().unwrap()), None);
     assert_eq!(
-        program_path("no-such-program-zephium", path.to_str().unwrap()),
+        program_path("no-such-program-basunanda", path.to_str().unwrap()),
         None
     );
 }
 #[tokio::test]
 async fn a_missing_program_is_a_closed_failure() {
     let endpoint = Endpoint::Stdio(StdioServer {
-        program: PathBuf::from("/nonexistent/zephium-mcp"),
+        program: PathBuf::from("/nonexistent/basunanda-mcp"),
         args: vec![],
         env: vec![],
         cwd: None,

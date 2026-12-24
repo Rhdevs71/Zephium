@@ -1,8 +1,8 @@
-use url::Url;
-use zephium_map::{
+use basunanda_map::{
     site::{read_site_with_stats, PlaceStats, MAX_SITE_NAME_BYTES},
     Doc, DocLimits, Entry, Place, Tier,
 };
+use url::Url;
 
 fn read(html: &str) -> (Place, PlaceStats) {
     let base = Url::parse("https://workshop.example/").unwrap();
@@ -248,8 +248,8 @@ fn an_observed_redirect_to_a_member_cannot_become_the_menu_page() {
         <li><a href='/one'>One</a></li><li><a href='/two'>Two</a></li></ul></li></ul></nav>",
     );
     let landing = parse(&base.join("/one").unwrap(), "<p>First topic</p>");
-    let key = zephium_map::PageKey::from_url(&base.join("/topics").unwrap()).unwrap();
-    let inputs = zephium_map::site::SiteInputs {
+    let key = basunanda_map::PageKey::from_url(&base.join("/topics").unwrap()).unwrap();
+    let inputs = basunanda_map::site::SiteInputs {
         pages: [(key, &landing)].into(),
         ..Default::default()
     };
@@ -420,7 +420,7 @@ fn a_home_link_and_peer_utility_buttons_do_not_own_neighbouring_destinations() {
 
 #[test]
 fn oversized_link_language_cannot_hide_an_ordinary_menu() {
-    let too_long = "a".repeat(zephium_map::doc::MAX_LANGUAGE_BYTES + 1);
+    let too_long = "a".repeat(basunanda_map::doc::MAX_LANGUAGE_BYTES + 1);
     let (p, _) = read(&format!(
         "<nav><div><button>Topics</button><a lang='{too_long}' href='/a'>One</a>
         <a lang='fr' href='/b'>Two</a></div></nav>"

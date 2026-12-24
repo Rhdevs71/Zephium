@@ -6,8 +6,8 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use zephium_core::ids::ProfileId;
-use zephium_core::time::{FocusRecord, HourTally, Place, MAX_PENDING_TALLIES, MAX_SITE_BYTES};
+use basunanda_core::ids::ProfileId;
+use basunanda_core::time::{FocusRecord, HourTally, Place, MAX_PENDING_TALLIES, MAX_SITE_BYTES};
 
 use super::{flush, Hub, PendingSession, WriteRetry};
 use crate::hub::TimeBatchId;
@@ -238,7 +238,7 @@ impl PendingActivityWrites {
     }
 
     pub(super) fn quarantine_profile(&mut self, profile: ProfileId) {
-        if self.uncertain_profiles.len() < zephium_core::session::MAX_SESSION_PROFILES {
+        if self.uncertain_profiles.len() < basunanda_core::session::MAX_SESSION_PROFILES {
             self.uncertain_profiles.insert(profile);
         } else {
             self.authorization_limit_uncertain = true;

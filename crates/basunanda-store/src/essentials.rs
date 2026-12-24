@@ -5,9 +5,9 @@
 
 use std::collections::HashMap;
 
-use zephium_core::ids::{ItemId, ProfileId, SpaceId};
-use zephium_core::item::Placement;
-use zephium_core::session::{space_placements, PersistedItem, PersistedSpace, MAX_SESSION_ITEMS};
+use basunanda_core::ids::{ItemId, ProfileId, SpaceId};
+use basunanda_core::item::Placement;
+use basunanda_core::session::{space_placements, PersistedItem, PersistedSpace, MAX_SESSION_ITEMS};
 
 /// The space of `profile` that keeps the original items: the one the person
 /// was in, else the profile's first. The original ids stay with it, so a kept
@@ -117,8 +117,8 @@ pub(crate) fn spread(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::item::SpaceSection;
-    use zephium_core::session::PersistedKind;
+    use basunanda_core::item::SpaceSection;
+    use basunanda_core::session::PersistedKind;
 
     fn space(id: u128, profile: u128) -> PersistedSpace {
         PersistedSpace {

@@ -1,8 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use serde::{Deserialize, Serialize};
-use url::Url;
-use zephium_map::{
+use basunanda_map::{
     compare,
     query::{self, SectionRole},
     results::{self, FirstLayer, Profile},
@@ -10,6 +8,8 @@ use zephium_map::{
     session::{self, ReadState},
     site, PageKey, PlaceKey, SiteKey,
 };
+use serde::{Deserialize, Serialize};
+use url::Url;
 
 pub const MAX_TEXT_BYTES: usize = 300;
 pub use site::MAX_PATH_CHARS;
@@ -336,7 +336,7 @@ impl Targets {
 pub(crate) fn text(raw: &str) -> String {
     let mut out = String::new();
     let mut space = false;
-    for c in zephium_map::clean_text(raw).chars() {
+    for c in basunanda_map::clean_text(raw).chars() {
         if c.is_whitespace() || c.is_control() {
             space = !out.is_empty();
             continue;

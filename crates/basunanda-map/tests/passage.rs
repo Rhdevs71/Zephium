@@ -1,5 +1,5 @@
+use basunanda_map::{passage::*, *};
 use url::Url;
-use zephium_map::{passage::*, *};
 fn doc(path: &str, text: &str) -> Doc {
     Doc::from_html(
         &Url::parse(&format!("https://workshop.example/{path}")).unwrap(),
@@ -143,7 +143,7 @@ fn main_article_density_and_sponsored_marks() {
 
 #[test]
 fn answer_marks_language_and_term_boundaries() {
-    use zephium_map::doc::{Marks, Role, MAX_LANGUAGE_BYTES};
+    use basunanda_map::doc::{Marks, Role, MAX_LANGUAGE_BYTES};
     let length = |n| {
         format!(
             "<pre><code class='language-{}'>  reset timer()\n</code></pre>",
@@ -200,7 +200,7 @@ fn an_adjacent_solution_heading_can_scope_the_fix() {
 
 #[test]
 fn selectors_reanchor_with_context_and_element_fallback() {
-    use zephium_map::key::{LocatorText, TextPosition, TextQuote};
+    use basunanda_map::key::{LocatorText, TextPosition, TextQuote};
     let read = |markup: &str| {
         Doc::from_html(
             &Url::parse("https://example.com/").unwrap(),
@@ -259,7 +259,7 @@ fn selectors_reanchor_with_context_and_element_fallback() {
 
 #[test]
 fn fragment_encoding_and_unknown_selector_fields() {
-    use zephium_map::key::LocatorText;
+    use basunanda_map::key::LocatorText;
     let locator: Locator =
         serde_json::from_str(r#"{"element":"standard-pricing.v2_é","future":{"enabled":true}}"#)
             .unwrap();
@@ -600,7 +600,7 @@ fn comparison_skips_an_alias_to_find_a_distinct_second_source() {
 
 #[test]
 fn invisible_heading_does_not_end_the_visible_anchor_scope() {
-    use zephium_map::{
+    use basunanda_map::{
         doc::{Marks, Role},
         key::{LocatorText, TextQuote},
     };

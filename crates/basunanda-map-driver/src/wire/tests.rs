@@ -1,7 +1,7 @@
 use super::*;
+use basunanda_map::{site::SiteInputs, Doc, DocLimits};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
-use zephium_map::{site::SiteInputs, Doc, DocLimits};
 
 fn long_host() -> String {
     format!("{}example.com", "ab.".repeat(MAX_HOST_BYTES / 3))

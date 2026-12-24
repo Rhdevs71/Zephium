@@ -1,5 +1,5 @@
-//! cargo run -p zephium-ipc --example export_work -- <output.ts>
-use zephium_ipc::work::*;
+//! cargo run -p basunanda-ipc --example export_work -- <output.ts>
+use basunanda_ipc::work::*;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let path = std::env::args_os()

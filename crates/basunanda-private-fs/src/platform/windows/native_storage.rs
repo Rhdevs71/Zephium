@@ -16,8 +16,8 @@ use windows::Win32::Storage::FileSystem::{
 use windows::Win32::System::Com::CoTaskMemFree;
 use windows::Win32::UI::Shell::{FOLDERID_Profile, SHGetKnownFolderPath, KF_FLAG_DEFAULT};
 
-const ANCHOR: &str = ".zephium-native-v1";
-const LEASE: &str = ".zephium-native-anchor-lock-v1";
+const ANCHOR: &str = ".basunanda-native-v1";
+const LEASE: &str = ".basunanda-native-anchor-lock-v1";
 
 mod work;
 pub use work::{NativeWorkStorageAnchor, NativeWorkStorageFile};
@@ -29,7 +29,7 @@ pub use work_fixture::NativeWorkStorageTestSession;
 /// Closed application identities; callers cannot select an arbitrary directory.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum NativeApplication {
-    /// The ordinary Zephium installation.
+    /// The ordinary Basunanda installation.
     Product,
     /// `pnpm dev` builds, kept apart from the installed product's profile.
     Development,
@@ -56,14 +56,14 @@ impl NativeApplication {
         match self {
             Self::Product => "app.basunanda",
             Self::Development => "app.basunanda.dev",
-            Self::ReviewQa => "app.zephium.review-qa",
-            Self::ExtensionQa => "app.zephium.webext-qa",
-            Self::FilesIntegrationQa => "app.zephium.files-integration-qa",
-            Self::Performance => "app.zephium.performance",
-            Self::ProtectionQa => "app.zephium.protection-qa",
-            Self::WorkIntegration => "app.zephium.work-integration",
-            Self::WorkNavigationProbe => "app.zephium.work-navigation-probe",
-            Self::WorkRenderingProbe => "app.zephium.work-rendering-probe",
+            Self::ReviewQa => "app.basunanda.review-qa",
+            Self::ExtensionQa => "app.basunanda.webext-qa",
+            Self::FilesIntegrationQa => "app.basunanda.files-integration-qa",
+            Self::Performance => "app.basunanda.performance",
+            Self::ProtectionQa => "app.basunanda.protection-qa",
+            Self::WorkIntegration => "app.basunanda.work-integration",
+            Self::WorkNavigationProbe => "app.basunanda.work-navigation-probe",
+            Self::WorkRenderingProbe => "app.basunanda.work-rendering-probe",
         }
     }
 }

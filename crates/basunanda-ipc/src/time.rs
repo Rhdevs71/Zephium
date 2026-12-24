@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::IconRef;
-use zephium_core::time::{MAX_REPORT_BUCKETS, MAX_SITE_BYTES};
+use basunanda_core::time::{MAX_REPORT_BUCKETS, MAX_SITE_BYTES};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -156,7 +156,7 @@ impl FocusControl {
     pub fn validate(&self) -> bool {
         match self {
             Self::Start { minutes, .. } => u16::try_from(*minutes).is_ok_and(|minutes| {
-                (zephium_core::time::MIN_FOCUS_MINUTES..=zephium_core::time::MAX_FOCUS_MINUTES)
+                (basunanda_core::time::MIN_FOCUS_MINUTES..=basunanda_core::time::MAX_FOCUS_MINUTES)
                     .contains(&minutes)
             }),
             Self::Allow { site } => !site.is_empty() && site.len() <= MAX_SITE_BYTES,

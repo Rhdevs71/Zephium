@@ -1,7 +1,7 @@
 //! Versioned connection secrets stored exclusively in Windows generic credentials.
 use super::KeychainError;
+use basunanda_credentials::VaultError;
 use sha2::{Digest, Sha256};
-use zephium_credentials::VaultError;
 use zeroize::Zeroizing;
 
 const CHUNK: usize = 2560;
@@ -17,16 +17,16 @@ trait Store {
 struct Native;
 impl Store for Native {
     fn read(&self, target: &str) -> Result<Zeroizing<Vec<u8>>, VaultError> {
-        zephium_credentials::read(target)
+        basunanda_credentials::read(target)
     }
     fn write(&self, target: &str, bytes: &[u8]) -> Result<(), VaultError> {
-        zephium_credentials::write(target, bytes)
+        basunanda_credentials::write(target, bytes)
     }
     fn delete(&self, target: &str) -> Result<(), VaultError> {
-        zephium_credentials::delete(target)
+        basunanda_credentials::delete(target)
     }
     fn list(&self, prefix: &str) -> Result<Vec<String>, VaultError> {
-        zephium_credentials::list(prefix)
+        basunanda_credentials::list(prefix)
     }
 }
 
@@ -160,7 +160,7 @@ fn write_to(store: &impl Store, prefix: &str, bytes: &[u8]) -> Result<(), VaultE
 }
 
 pub(super) fn read(service: &str, account: &str) -> Result<String, KeychainError> {
-    let _turn = zephium_credentials::turn().map_err(map)?;
+    let _turn = basunanda_credentials::turn().map_err(map)?;
     let prefix = prefix(service, account);
     let loaded = match read_from(&Native, &prefix) {
         Err(VaultError::Inaccessible) => {
@@ -175,18 +175,18 @@ pub(super) fn read(service: &str, account: &str) -> Result<String, KeychainError
         .map_err(|_| KeychainError::Inaccessible)
 }
 pub(super) fn write(service: &str, account: &str, secret: &str) -> Result<(), KeychainError> {
-    let _turn = zephium_credentials::turn().map_err(map)?;
+    let _turn = basunanda_credentials::turn().map_err(map)?;
     write_to(&Native, &prefix(service, account), secret.as_bytes()).map_err(map)
 }
 pub(super) fn delete(service: &str, account: &str) -> Result<(), KeychainError> {
-    let _turn = zephium_credentials::turn().map_err(map)?;
+    let _turn = basunanda_credentials::turn().map_err(map)?;
     let prefix = prefix(service, account);
     // Withdraw publication before retiring chunks, so interrupted deletion fails closed.
     Native.delete(&format!("{prefix}manifest")).map_err(map)?;
     clean(&Native, &prefix, None).map_err(map)
 }
 pub(super) fn delete_server(service: &str) -> Result<(), KeychainError> {
-    let _turn = zephium_credentials::turn().map_err(map)?;
+    let _turn = basunanda_credentials::turn().map_err(map)?;
     let prefix = format!("{service}/");
     let targets = Native.list(&prefix).map_err(map)?;
     for target in targets
@@ -201,10 +201,11 @@ pub(super) fn delete_server(service: &str) -> Result<(), KeychainError> {
     Ok(())
 }
 pub(super) fn present(service: &str, account: &str) -> bool {
-    let Ok(_turn) = zephium_credentials::turn() else {
+    let Ok(_turn) = basunanda_credentials::turn() else {
         return false;
     };
-    zephium_credentials::present(&format!("{}manifest", prefix(service, account))).unwrap_or(false)
+    basunanda_credentials::present(&format!("{}manifest", prefix(service, account)))
+        .unwrap_or(false)
 }
 
 #[cfg(test)]
@@ -255,7 +256,7 @@ mod tests {
     #[test]
     fn complete_large_secret_replaces_and_retires_old_chunks() {
         let store = Memory::default();
-        let namespace = prefix("app.zephium.connection.profile.server", "oauth");
+        let namespace = prefix("app.basunanda.connection.profile.server", "oauth");
         let bytes = vec![b'x'; MAX_SECRET];
         write_to(&store, &namespace, &bytes).unwrap();
         assert_eq!(&*read_from(&store, &namespace).unwrap(), &bytes);
@@ -267,7 +268,7 @@ mod tests {
     fn each_failed_chunk_or_manifest_keeps_previous_secret_and_cleans_partial_generation() {
         for offset in 1..=4 {
             let store = Memory::default();
-            let namespace = prefix("app.zephium.connection.p.s", "oauth");
+            let namespace = prefix("app.basunanda.connection.p.s", "oauth");
             write_to(&store, &namespace, b"previous").unwrap();
             store.fail.set(Some(store.writes.get() + offset));
             assert_eq!(
@@ -281,7 +282,7 @@ mod tests {
     #[test]
     fn corrupt_missing_and_wrong_length_chunks_fail_closed() {
         let store = Memory::default();
-        let namespace = prefix("app.zephium.connection.p.s", "oauth");
+        let namespace = prefix("app.basunanda.connection.p.s", "oauth");
         write_to(&store, &namespace, &vec![b'x'; CHUNK + 1]).unwrap();
         let target = store
             .items
@@ -309,15 +310,15 @@ mod tests {
     #[test]
     fn accounts_and_server_prefixes_do_not_overlap() {
         assert_ne!(
-            prefix("app.zephium.connection.p.s", "env.Key"),
-            prefix("app.zephium.connection.p.s", "env.key")
+            prefix("app.basunanda.connection.p.s", "env.Key"),
+            prefix("app.basunanda.connection.p.s", "env.key")
         );
-        assert!(!prefix("app.zephium.connection.p.server2", "oauth")
-            .starts_with("app.zephium.connection.p.server/"));
+        assert!(!prefix("app.basunanda.connection.p.server2", "oauth")
+            .starts_with("app.basunanda.connection.p.server/"));
         assert_eq!(
             write_to(
                 &Memory::default(),
-                "app.zephium.test/",
+                "app.basunanda.test/",
                 &vec![0; MAX_SECRET + 1]
             ),
             Err(VaultError::Invalid)

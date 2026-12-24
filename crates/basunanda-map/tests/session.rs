@@ -1,10 +1,10 @@
+use basunanda_map::{query::Confidence, robots::RobotsOutcome, session::*, *};
 use proptest::prelude::*;
 use std::{
     collections::{BTreeSet, VecDeque},
     time::Duration,
 };
 use url::Url;
-use zephium_map::{query::Confidence, robots::RobotsOutcome, session::*, *};
 const ENGINE: &str = "https://duckduckgo.com/";
 const HOME: &str = "https://acme.com/";
 const RESULT: &str =
@@ -396,7 +396,7 @@ fn open_from_a_fresh_memo_matches_the_eager_section_and_keeps_other_rows() {
 
 #[test]
 fn opening_can_show_children_on_a_card_that_filled_its_discovery_budget() {
-    use zephium_map::site::{MAX_CHILDREN, MAX_PLACE_CHILDREN};
+    use basunanda_map::site::{MAX_CHILDREN, MAX_PLACE_CHILDREN};
     let mut markup = String::from("<nav><a href='/pricing'>Pricing</a><ul>");
     for group in 0..MAX_PLACE_CHILDREN / MAX_CHILDREN {
         markup.push_str(&format!(
@@ -2006,11 +2006,11 @@ fn duplicate_ids_and_session_evidence_are_invalid_in_a_memo() {
 #[test]
 fn stats_keep_engine_repeat_and_engine_owned_drop_counts() {
     let markup = include_str!(
-        "../../zephium-agentic/src/provider_transport/decision/fixtures/search/google.html"
+        "../../basunanda-agentic/src/provider_transport/decision/fixtures/search/google.html"
     );
     let r = run(
         Config {
-            engine: zephium_core::search::SearchEngine::Google,
+            engine: basunanda_core::search::SearchEngine::Google,
             ..cfg()
         },
         "rust async runtime",
@@ -2052,7 +2052,7 @@ fn robots_uses_its_own_ceiling_and_enforces_complete_rules_from_a_prefix() {
         };
         match url.path() {
             "/robots.txt" => {
-                assert_eq!(*max_bytes as usize, zephium_map::robots::MAX_ROBOTS_BYTES);
+                assert_eq!(*max_bytes as usize, basunanda_map::robots::MAX_ROBOTS_BYTES);
                 let mut bytes = b"User-agent: *\nDisallow: /pricing\n#".to_vec();
                 bytes.resize(*max_bytes as usize - b"\nDisallow: /".len(), b' ');
                 bytes.extend_from_slice(b"\nDisallow: /");

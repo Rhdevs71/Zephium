@@ -1,5 +1,7 @@
 use super::*;
-use zephium_core::ports::store::{ChatSummary, MAX_CHATS, MAX_CHAT_BODY_BYTES, MAX_CHAT_ID_BYTES};
+use basunanda_core::ports::store::{
+    ChatSummary, MAX_CHATS, MAX_CHAT_BODY_BYTES, MAX_CHAT_ID_BYTES,
+};
 
 const PROFILE: u128 = 1;
 

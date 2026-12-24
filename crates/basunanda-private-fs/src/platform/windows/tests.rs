@@ -272,14 +272,14 @@ mod validation {
 
     #[test]
     fn namespace_lock_child() {
-        let Some(root) = std::env::var_os("ZEPHIUM_PRIVATE_FS_LOCK_TEST_ROOT") else {
+        let Some(root) = std::env::var_os("BASUNANDA_PRIVATE_FS_LOCK_TEST_ROOT") else {
             return;
         };
-        if let Some(slot) = std::env::var_os("ZEPHIUM_PRIVATE_FS_LOCK_TEST_SLOT") {
+        if let Some(slot) = std::env::var_os("BASUNANDA_PRIVATE_FS_LOCK_TEST_SLOT") {
             first_creation_child(std::path::Path::new(&root), &slot);
             return;
         }
-        let expected_busy = std::env::var_os("ZEPHIUM_PRIVATE_FS_LOCK_TEST_BUSY").is_some();
+        let expected_busy = std::env::var_os("BASUNANDA_PRIVATE_FS_LOCK_TEST_BUSY").is_some();
         let result = LockedPrivateNamespace::open_or_create(std::path::PathBuf::from(root));
         if expected_busy {
             assert!(matches!(result, Err(PrivateFsError::LockUnavailable)));
@@ -301,10 +301,10 @@ mod validation {
                     "platform::windows::tests::validation::namespace_lock_child",
                     "--nocapture",
                 ])
-                .env("ZEPHIUM_PRIVATE_FS_LOCK_TEST_ROOT", &root)
-                .env_remove("ZEPHIUM_PRIVATE_FS_LOCK_TEST_BUSY");
+                .env("BASUNANDA_PRIVATE_FS_LOCK_TEST_ROOT", &root)
+                .env_remove("BASUNANDA_PRIVATE_FS_LOCK_TEST_BUSY");
             if busy {
-                command.env("ZEPHIUM_PRIVATE_FS_LOCK_TEST_BUSY", "1");
+                command.env("BASUNANDA_PRIVATE_FS_LOCK_TEST_BUSY", "1");
             }
             let mut process = command.spawn().unwrap();
             let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
@@ -469,11 +469,11 @@ mod validation {
                 "--nocapture",
             ])
             .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-            .env("ZEPHIUM_PRIVATE_FS_LOCK_TEST_ROOT", root)
-            .env_remove("ZEPHIUM_PRIVATE_FS_LOCK_TEST_BUSY")
-            .env_remove("ZEPHIUM_PRIVATE_FS_LOCK_TEST_SLOT");
+            .env("BASUNANDA_PRIVATE_FS_LOCK_TEST_ROOT", root)
+            .env_remove("BASUNANDA_PRIVATE_FS_LOCK_TEST_BUSY")
+            .env_remove("BASUNANDA_PRIVATE_FS_LOCK_TEST_SLOT");
         if let Some(slot) = slot {
-            command.env("ZEPHIUM_PRIVATE_FS_LOCK_TEST_SLOT", slot);
+            command.env("BASUNANDA_PRIVATE_FS_LOCK_TEST_SLOT", slot);
         }
         FixtureProcess(command.spawn().unwrap())
     }
@@ -504,7 +504,7 @@ mod validation {
 
     #[test]
     fn simultaneous_first_lock_creation_and_terminated_owner_recover_exactly() {
-        const MARKER: &[u8] = b"zephium-private-fs\nlock-format=1\n";
+        const MARKER: &[u8] = b"basunanda-private-fs\nlock-format=1\n";
         for _ in 0..4 {
             let temp = tempfile::tempdir().unwrap();
             let root = temp.path().join("first-namespace");
@@ -551,7 +551,7 @@ mod validation {
             let before = open_regular(
                 &directory,
                 &root,
-                ".zephium-private-fs-lock-v1",
+                ".basunanda-private-fs-lock-v1",
                 OpenPurpose::Read,
             )
             .unwrap()
@@ -568,15 +568,15 @@ mod validation {
             recovered.directory().sync().unwrap();
             drop(recovered);
             assert_eq!(
-                std::fs::read(root.join(".zephium-private-fs-lock-v1")).unwrap(),
+                std::fs::read(root.join(".basunanda-private-fs-lock-v1")).unwrap(),
                 MARKER
             );
-            assert!(!root.join(".zephium-private-fs-lock-staging-v1").exists());
+            assert!(!root.join(".basunanda-private-fs-lock-staging-v1").exists());
             assert_eq!(
                 open_regular(
                     &directory,
                     &root,
-                    ".zephium-private-fs-lock-v1",
+                    ".basunanda-private-fs-lock-v1",
                     OpenPurpose::Read
                 )
                 .unwrap()
@@ -589,9 +589,9 @@ mod validation {
 
     #[test]
     fn canonical_and_staging_lock_residue_admit_only_exact_protocol_bytes() {
-        const MARKER: &[u8] = b"zephium-private-fs\nlock-format=1\n";
-        const CANONICAL: &str = ".zephium-private-fs-lock-v1";
-        const STAGING: &str = ".zephium-private-fs-lock-staging-v1";
+        const MARKER: &[u8] = b"basunanda-private-fs\nlock-format=1\n";
+        const CANONICAL: &str = ".basunanda-private-fs-lock-v1";
+        const STAGING: &str = ".basunanda-private-fs-lock-staging-v1";
         let mut payloads: Vec<Vec<u8>> = (0..=MARKER.len())
             .map(|length| MARKER[..length].to_vec())
             .collect();
@@ -643,9 +643,9 @@ mod validation {
         assert!(!link.exists());
         let mut child = FixtureProcess(
             std::process::Command::new("powershell.exe")
-                .args(["-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'; New-Item -ItemType Junction -Path $env:ZEPHIUM_TEST_JUNCTION_LINK -Value $env:ZEPHIUM_TEST_JUNCTION_TARGET | Out-Null"])
-                .env("ZEPHIUM_TEST_JUNCTION_LINK", link)
-                .env("ZEPHIUM_TEST_JUNCTION_TARGET", target)
+                .args(["-NoProfile", "-NonInteractive", "-Command", "$ErrorActionPreference='Stop'; New-Item -ItemType Junction -Path $env:BASUNANDA_TEST_JUNCTION_LINK -Value $env:BASUNANDA_TEST_JUNCTION_TARGET | Out-Null"])
+                .env("BASUNANDA_TEST_JUNCTION_LINK", link)
+                .env("BASUNANDA_TEST_JUNCTION_TARGET", target)
                 .creation_flags(0x0800_0000)
                 .spawn().unwrap(),
         );

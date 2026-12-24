@@ -3,7 +3,7 @@
 
 use super::*;
 
-use zephium_core::ports::store::{
+use basunanda_core::ports::store::{
     ChatSummary, MAX_CHATS, MAX_CHAT_BODY_BYTES, MAX_CHAT_ID_BYTES, MAX_CHAT_SPACE_BYTES,
     MAX_CHAT_TITLE_BYTES,
 };

@@ -1,11 +1,11 @@
 [package]
-name = "zephium-import"
+name = "basunanda-import"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-zephium-core.workspace = true
+basunanda-core.workspace = true
 rusqlite.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true

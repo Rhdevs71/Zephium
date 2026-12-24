@@ -1,10 +1,10 @@
-use url::Url;
-use zephium_core::search::SearchEngine;
-use zephium_map::{
+use basunanda_core::search::SearchEngine;
+use basunanda_map::{
     doc::{Doc, DocLimits, Role},
     query::read_query,
     results::{read_results, FirstLayer, ResultsRead, Wall},
 };
+use url::Url;
 
 fn read(engine: SearchEngine, page: &str, html: &str) -> ResultsRead {
     read_with_stats(engine, page, html).0
@@ -13,11 +13,11 @@ fn read_with_stats(
     engine: SearchEngine,
     page: &str,
     html: &str,
-) -> (ResultsRead, zephium_map::results::ResultStats) {
+) -> (ResultsRead, basunanda_map::results::ResultStats) {
     let url = Url::parse(page).unwrap();
     let doc = Doc::from_html(&url, html.as_bytes(), None, DocLimits::default()).unwrap();
-    let mut stats = zephium_map::results::ResultStats::default();
-    let read = zephium_map::results::read_results_with_stats(
+    let mut stats = basunanda_map::results::ResultStats::default();
+    let read = basunanda_map::results::read_results_with_stats(
         engine,
         url.host_str(),
         &read_query("rust async runtime").unwrap(),
@@ -59,7 +59,7 @@ fn google_results_skip_its_ads_and_own_links_and_unwrap_its_redirect() {
         SearchEngine::Google,
         "https://www.google.com/search?q=rust+async+runtime",
         include_str!(
-            "../../zephium-agentic/src/provider_transport/decision/fixtures/search/google.html"
+            "../../basunanda-agentic/src/provider_transport/decision/fixtures/search/google.html"
         ),
     );
     let found = hits(&read);
@@ -96,7 +96,7 @@ fn duckduckgo_results_drop_its_ad_click_and_follow_uddg() {
         SearchEngine::DuckDuckGo,
         "https://duckduckgo.com/?q=rust+async+runtime",
         include_str!(
-            "../../zephium-agentic/src/provider_transport/decision/fixtures/search/duckduckgo.html"
+            "../../basunanda-agentic/src/provider_transport/decision/fixtures/search/duckduckgo.html"
         ),
     );
     assert_eq!(
@@ -123,7 +123,7 @@ fn bing_results_decode_ck_redirects_and_skip_labelled_ads_and_repeats() {
         SearchEngine::Bing,
         "https://www.bing.com/search?q=rust+async+runtime",
         include_str!(
-            "../../zephium-agentic/src/provider_transport/decision/fixtures/search/bing.html"
+            "../../basunanda-agentic/src/provider_transport/decision/fixtures/search/bing.html"
         ),
     );
     // The repeat carries a campaign parameter and still names the same page.
@@ -151,7 +151,7 @@ fn brave_results_read_titles_held_as_text_and_skip_sponsored() {
         SearchEngine::Brave,
         "https://search.brave.com/search?q=rust+async+runtime",
         include_str!(
-            "../../zephium-agentic/src/provider_transport/decision/fixtures/search/brave.html"
+            "../../basunanda-agentic/src/provider_transport/decision/fixtures/search/brave.html"
         ),
     );
     assert_eq!(
@@ -178,7 +178,7 @@ fn a_custom_engine_reads_heading_links_and_drops_its_own() {
         SearchEngine::Custom,
         "https://search.example.net/search?q=rust+async+runtime",
         include_str!(
-            "../../zephium-agentic/src/provider_transport/decision/fixtures/search/custom.html"
+            "../../basunanda-agentic/src/provider_transport/decision/fixtures/search/custom.html"
         ),
     );
     assert_eq!(
@@ -200,25 +200,25 @@ fn walls_say_what_stood_in_the_way() {
         (
             SearchEngine::Google,
             "https://www.google.com/sorry/index?continue=https://www.google.com/search",
-            include_str!("../../zephium-agentic/src/provider_transport/decision/fixtures/search/google-sorry.html"),
+            include_str!("../../basunanda-agentic/src/provider_transport/decision/fixtures/search/google-sorry.html"),
             Wall::Challenge,
         ),
         (
             SearchEngine::DuckDuckGo,
             "https://duckduckgo.com/?q=rust+async+runtime",
-            include_str!("../../zephium-agentic/src/provider_transport/decision/fixtures/search/duckduckgo-anomaly.html"),
+            include_str!("../../basunanda-agentic/src/provider_transport/decision/fixtures/search/duckduckgo-anomaly.html"),
             Wall::Challenge,
         ),
         (
             SearchEngine::Google,
             "https://consent.google.com/ml?continue=https://www.google.com/search",
-            include_str!("../../zephium-agentic/src/provider_transport/decision/fixtures/search/google-consent.html"),
+            include_str!("../../basunanda-agentic/src/provider_transport/decision/fixtures/search/google-consent.html"),
             Wall::Consent,
         ),
         (
             SearchEngine::Bing,
             "https://www.bing.com/search?q=qzxv+wkrrt+plorb",
-            include_str!("../../zephium-agentic/src/provider_transport/decision/fixtures/search/bing-none.html"),
+            include_str!("../../basunanda-agentic/src/provider_transport/decision/fixtures/search/bing-none.html"),
             Wall::NoResults,
         ),
         (
@@ -345,10 +345,10 @@ fn redirect_destinations_through_html() {
 
 #[test]
 fn live_nodes_and_html_return_the_same_three_cited_rows() {
-    use zephium_map::doc::{DocBuilder, Node};
+    use basunanda_map::doc::{DocBuilder, Node};
     let url = Url::parse("https://duckduckgo.com/").unwrap();
     let html = include_str!(
-        "../../zephium-agentic/src/provider_transport/decision/fixtures/search/duckduckgo.html"
+        "../../basunanda-agentic/src/provider_transport/decision/fixtures/search/duckduckgo.html"
     );
     let doc = Doc::from_html(&url, html.as_bytes(), None, DocLimits::default()).unwrap();
     let mut builder = DocBuilder::new(&url, DocLimits::default()).unwrap();

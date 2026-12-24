@@ -32,4 +32,4 @@ pub mod stream;
 pub mod suggest;
 pub mod text;
 
-pub use zephium_ipc::page_assist as ipc;
+pub use basunanda_ipc::page_assist as ipc;

@@ -1,4 +1,4 @@
-use zephium_map::query::*;
+use basunanda_map::query::*;
 
 #[test]
 fn query_corpus() {

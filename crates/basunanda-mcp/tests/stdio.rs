@@ -2,13 +2,13 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
+use basunanda_mcp::{Endpoint, McpSession, StdioServer, CALL};
 use serde_json::json;
-use zephium_mcp::{Endpoint, McpSession, StdioServer, CALL};
 
 #[tokio::test]
 async fn a_stdio_server_runs_in_its_own_process() {
     let endpoint = Endpoint::Stdio(StdioServer {
-        program: PathBuf::from(env!("CARGO_BIN_EXE_zephium-mcp-fixture")),
+        program: PathBuf::from(env!("CARGO_BIN_EXE_basunanda-mcp-fixture")),
         args: vec![],
         env: vec![("PATH".into(), "/usr/bin:/bin".into())],
         cwd: None,

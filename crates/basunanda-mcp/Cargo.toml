@@ -1,5 +1,5 @@
 [package]
-name = "zephium-mcp"
+name = "basunanda-mcp"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,12 +8,12 @@ license.workspace = true
 # Streamable HTTP servers, with OAuth sign-in.
 http = ["rmcp/transport-streamable-http-client-reqwest", "rmcp/auth", "dep:reqwest", "dep:url", "dep:async-trait"]
 # Connection secrets in the login Keychain.
-keychain = ["http", "dep:security-framework", "dep:security-framework-sys", "dep:core-foundation", "dep:zephium-credentials", "dep:zeroize", "dep:sha2", "dep:ulid"]
-# The `zephium-mcp-fixture` stdio server that tests connect to.
+keychain = ["http", "dep:security-framework", "dep:security-framework-sys", "dep:core-foundation", "dep:basunanda-credentials", "dep:zeroize", "dep:sha2", "dep:ulid"]
+# The `basunanda-mcp-fixture` stdio server that tests connect to.
 fixture = ["rmcp/server", "rmcp/transport-io"]
 
 [[bin]]
-name = "zephium-mcp-fixture"
+name = "basunanda-mcp-fixture"
 path = "src/bin/fixture.rs"
 required-features = ["fixture"]
 
@@ -30,7 +30,7 @@ sha2 = { version = "=0.10.9", optional = true }
 ulid = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-zephium-credentials = { workspace = true, optional = true }
+basunanda-credentials = { workspace = true, optional = true }
 windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Diagnostics_ToolHelp", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

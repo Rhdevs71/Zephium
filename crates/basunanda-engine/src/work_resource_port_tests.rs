@@ -1,5 +1,5 @@
 use super::*;
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextRunId, WorkBrowserResourceEvent, WorkBrowserResourceId, WorkBrowserResources, WorkId,
 };
 
@@ -32,8 +32,10 @@ fn admission() -> Arc<AgentPortAdmission> {
     Arc::new(AgentPortAdmission::new(Arc::new(|_| {})))
 }
 fn source() -> (WorkBrowserResources, WorkBrowserResourceRequest) {
-    let mut rows =
-        WorkBrowserResources::new(WorkId::generate(), zephium_core::ids::ProfileId::generate());
+    let mut rows = WorkBrowserResources::new(
+        WorkId::generate(),
+        basunanda_core::ids::ProfileId::generate(),
+    );
     let request = rows
         .construct_document(
             WorkBrowserResourceId::generate(),
@@ -72,7 +74,7 @@ fn frame_projection_preserves_final_revocation_but_discards_closed_authority() {
         );
     }
     guard.state.lock().unwrap().phase = Phase::Constructing;
-    let session = zephium_agentic::WorkBrowserSession::new(
+    let session = basunanda_agentic::WorkBrowserSession::new(
         request.resource().identity().profile(),
         request.resource().identity().work(),
         Instant::now() + std::time::Duration::from_secs(10),
@@ -98,7 +100,7 @@ fn frame_capture_diagnostic_notifies_once_while_original_debt_is_live() {
     let guard = Arc::new(WorkResourceGuard::new(&request, &admission));
     let pending = Arc::new(AtomicBool::new(false));
     let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let session = zephium_agentic::WorkBrowserSession::new(
+    let session = basunanda_agentic::WorkBrowserSession::new(
         request.resource().identity().profile(),
         request.resource().identity().work(),
         Instant::now() + std::time::Duration::from_secs(10),
@@ -183,7 +185,7 @@ fn human_native_delivery_seals_continue_and_acquire_until_physical_callback_retu
     let _ = rows
         .settle_at(construct.complete(Outcome::Constructed), tick(1))
         .unwrap();
-    let region = zephium_agentic::WorkBrowserHumanRegion::try_new(0, 0, 600, 400).unwrap();
+    let region = basunanda_agentic::WorkBrowserHumanRegion::try_new(0, 0, 600, 400).unwrap();
     let present = rows
         .present_human(&resource, region, tick(2), tick(100_000))
         .unwrap();
@@ -227,7 +229,7 @@ fn unreturned_human_callback_keeps_native_actor_admission_closed() {
     let _ = rows
         .settle_at(construct.complete(Outcome::Constructed), tick(1))
         .unwrap();
-    let region = zephium_agentic::WorkBrowserHumanRegion::try_new(0, 0, 600, 400).unwrap();
+    let region = basunanda_agentic::WorkBrowserHumanRegion::try_new(0, 0, 600, 400).unwrap();
     let present = rows
         .present_human(&resource, region, tick(2), tick(100_000))
         .unwrap();
@@ -388,7 +390,7 @@ pub(super) fn leased(
 }
 fn drained() -> Outcome {
     Outcome::Revoked {
-        debt: zephium_agentic::WorkBrowserLeaseNativeDebt::default(),
+        debt: basunanda_agentic::WorkBrowserLeaseNativeDebt::default(),
         resource_retained: true,
     }
 }
@@ -403,7 +405,7 @@ pub(super) fn port(
     }
 }
 fn zero() -> ContextNativeResourceSnapshot {
-    ContextNativeResourceSnapshot::try_new(zephium_agentic::ContextNativeResourceCounts {
+    ContextNativeResourceSnapshot::try_new(basunanda_agentic::ContextNativeResourceCounts {
         known_bindings: 0,
         resident_views: 0,
         owned_reservations: 0,
@@ -428,7 +430,7 @@ fn tracked() -> (
     WorkBrowserResources,
     Arc<AgentPortAdmission>,
     Arc<WorkResourceGuard>,
-    zephium_agentic::WorkBrowserResourceHealth,
+    basunanda_agentic::WorkBrowserResourceHealth,
 ) {
     tracked_wake(|_| Arc::new(HealthWake::default()).into())
 }
@@ -438,7 +440,7 @@ fn tracked_wake(
     WorkBrowserResources,
     Arc<AgentPortAdmission>,
     Arc<WorkResourceGuard>,
-    zephium_agentic::WorkBrowserResourceHealth,
+    basunanda_agentic::WorkBrowserResourceHealth,
 ) {
     let (mut rows, request) = source();
     let (mut request, mut health) = request.track_resource_health().unwrap();
@@ -473,7 +475,7 @@ fn idle_resource_health_is_sticky_without_an_actor_and_receiver_loss_closes_nati
             guard.fail();
             assert_eq!(
                 health.snapshot(),
-                zephium_agentic::WorkBrowserResourceHealthState::Uncertain
+                basunanda_agentic::WorkBrowserResourceHealthState::Uncertain
             );
         }
         let request = rows
@@ -503,13 +505,13 @@ fn reporter_installation_independently_rejects_a_foreign_resource_guard() {
     assert!(!guard.construction_current());
     assert_eq!(
         health.snapshot(),
-        zephium_agentic::WorkBrowserResourceHealthState::Uncertain
+        basunanda_agentic::WorkBrowserResourceHealthState::Uncertain
     );
 }
 
 #[test]
 fn destruction_retirement_waits_for_exact_callback_task_ingress_and_reporter_lane() {
-    use zephium_agentic::WorkBrowserResourceHealthState as H;
+    use basunanda_agentic::WorkBrowserResourceHealthState as H;
     struct CountWake(std::sync::Weak<AgentPortAdmission>, Arc<Mutex<Vec<usize>>>);
     impl std::task::Wake for CountWake {
         fn wake(self: Arc<Self>) {
@@ -590,7 +592,7 @@ fn tracked_rejected_construct_breaks_original_reporter_admission_cycle_without_n
     assert!(admission.work.lock().unwrap().rows.is_empty());
     assert_eq!(
         health.poll(),
-        zephium_agentic::WorkBrowserResourceHealthState::Retired
+        basunanda_agentic::WorkBrowserResourceHealthState::Retired
     );
     let _ = rows.dispatch_refused(*request, failure).unwrap();
     rows.seal();
@@ -602,7 +604,7 @@ fn tracked_rejected_construct_breaks_original_reporter_admission_cycle_without_n
 
 #[test]
 fn resource_health_race_observes_publication_or_retains_a_successor_wake() {
-    use zephium_agentic::WorkBrowserResourceHealthState as H;
+    use basunanda_agentic::WorkBrowserResourceHealthState as H;
     // Native test threads only: the functional core retains no thread/runtime
     // authority. No join/barrier precedes the consumer snapshot in these races.
     // The mutation gate additionally pins the acquire RMW instead of treating
@@ -784,7 +786,7 @@ fn core_terminal_transfer_cannot_admit_reentrant_native_acquire_before_delivery_
                 .unwrap();
             assert_eq!(
                 rows.phase(in_callback.resource()).unwrap(),
-                zephium_agentic::WorkBrowserResourcePhase::Retained
+                basunanda_agentic::WorkBrowserResourcePhase::Retained
             );
         })),
     }
@@ -1051,7 +1053,7 @@ fn delivery_notification_reenters_outside_native_lock_without_opening_acquire_or
         if panic {
             assert!(matches!(
                 ticket.try_take(),
-                Err(zephium_agentic::WorkBrowserLeaseDeliveryPollError::Notification)
+                Err(basunanda_agentic::WorkBrowserLeaseDeliveryPollError::Notification)
             ));
         } else {
             assert!(ticket.try_take().unwrap().unwrap().returned());
@@ -1085,7 +1087,7 @@ fn concurrent_delivery_registration_and_notification_loss_cannot_miss_each_other
         drop(completion);
         assert!(matches!(
             ticket.try_take(),
-            Err(zephium_agentic::WorkBrowserLeaseDeliveryPollError::Notification)
+            Err(basunanda_agentic::WorkBrowserLeaseDeliveryPollError::Notification)
         ));
         assert!(!admission.work_is_absent());
     }
@@ -1267,7 +1269,7 @@ fn registration_never_owns_wake_and_native_reservation_covers_held_return_or_pan
                     .as_mut()
                     .unwrap()
                     .register_waker(Arc::new(HealthWake::default()).into()),
-                Err(zephium_agentic::WorkBrowserLeaseDeliveryPollError::RegistrationClosed)
+                Err(basunanda_agentic::WorkBrowserLeaseDeliveryPollError::RegistrationClosed)
             ));
         }
         let mut delayed_registration = None;
@@ -1313,7 +1315,7 @@ fn registration_never_owns_wake_and_native_reservation_covers_held_return_or_pan
             );
             assert_eq!(
                 health.snapshot(),
-                zephium_agentic::WorkBrowserResourceHealthState::Uncertain
+                basunanda_agentic::WorkBrowserResourceHealthState::Uncertain
             );
             assert!(physical_receipt.as_ref().unwrap().returned());
             let next = rows
@@ -1339,7 +1341,7 @@ fn registration_never_owns_wake_and_native_reservation_covers_held_return_or_pan
             let (returned_ticket, result) = registration.join().unwrap();
             assert!(matches!(
                 result,
-                Err(zephium_agentic::WorkBrowserLeaseDeliveryPollError::RegistrationClosed)
+                Err(basunanda_agentic::WorkBrowserLeaseDeliveryPollError::RegistrationClosed)
             ));
             ticket = Some(returned_ticket);
         }
@@ -1357,11 +1359,11 @@ fn registration_never_owns_wake_and_native_reservation_covers_held_return_or_pan
         } else {
             assert_eq!(
                 health.snapshot(),
-                zephium_agentic::WorkBrowserResourceHealthState::Uncertain
+                basunanda_agentic::WorkBrowserResourceHealthState::Uncertain
             );
             assert!(matches!(
                 ticket.as_mut().unwrap().try_take(),
-                Err(zephium_agentic::WorkBrowserLeaseDeliveryPollError::Notification)
+                Err(basunanda_agentic::WorkBrowserLeaseDeliveryPollError::Notification)
             ));
         }
         assert!(
@@ -1408,7 +1410,7 @@ fn concurrent_missing_notifier_publication_and_registration_have_one_winner() {
                 );
                 if register && !notifier_present {
                     if published.0 {
-                        assert!(matches!(published.1.unwrap(), Err(zephium_agentic::WorkBrowserLeaseDeliveryPollError::RegistrationClosed)));
+                        assert!(matches!(published.1.unwrap(), Err(basunanda_agentic::WorkBrowserLeaseDeliveryPollError::RegistrationClosed)));
                     } else {
                         assert!(
                             published.1.unwrap().is_ok(),
@@ -1417,7 +1419,7 @@ fn concurrent_missing_notifier_publication_and_registration_have_one_winner() {
                     }
                     assert!(matches!(
                         ticket.try_take(),
-                        Err(zephium_agentic::WorkBrowserLeaseDeliveryPollError::Notification)
+                        Err(basunanda_agentic::WorkBrowserLeaseDeliveryPollError::Notification)
                     ));
                 } else {
                     assert!(published.0);
@@ -1699,7 +1701,7 @@ fn shared_ingress_counts_acquiring_leases_from_distinct_work_registries() {
         Arc::new(|_| panic!("capacity check must precede dispatch")),
     );
     let mut owners = Vec::new();
-    for _ in 0..=zephium_agentic::MAX_EXECUTING_CONTEXTS {
+    for _ in 0..=basunanda_agentic::MAX_EXECUTING_CONTEXTS {
         let (mut rows, construct) = source();
         let guard = Arc::new(WorkResourceGuard::new(&construct, &admission));
         guard.outcome(&construct, Outcome::Constructed);
@@ -1716,7 +1718,7 @@ fn shared_ingress_counts_acquiring_leases_from_distinct_work_registries() {
     }
     for (rows, guard) in owners
         .iter_mut()
-        .take(zephium_agentic::MAX_EXECUTING_CONTEXTS)
+        .take(basunanda_agentic::MAX_EXECUTING_CONTEXTS)
     {
         let request = rows
             .acquire(
@@ -1955,9 +1957,9 @@ impl WorkResourceGuard {
 #[test]
 fn closed_anonymous_session_refuses_execution_but_preserves_native_drain() {
     for close_before_acquire in [true, false] {
-        let profile = zephium_core::ids::ProfileId::generate();
+        let profile = basunanda_core::ids::ProfileId::generate();
         let work = WorkId::generate();
-        let session = zephium_agentic::WorkBrowserSession::new(
+        let session = basunanda_agentic::WorkBrowserSession::new(
             profile,
             work,
             Instant::now() + std::time::Duration::from_secs(60),
@@ -1969,7 +1971,7 @@ fn closed_anonymous_session_refuses_execution_but_preserves_native_drain() {
                 ContextId::generate(),
                 ContextProfileStorageClass::Durable,
                 ContextNavigationTarget::parse("https://example.test/").unwrap(),
-                zephium_agentic::WorkBrowserDocumentPolicy::Exact,
+                basunanda_agentic::WorkBrowserDocumentPolicy::Exact,
                 true,
                 tick(0),
             )
@@ -2007,8 +2009,8 @@ fn closed_anonymous_session_refuses_execution_but_preserves_native_drain() {
 
 #[test]
 fn work_construction_retry_is_closed_and_preserves_the_original_deadline() {
+    use basunanda_agentic::{WorkBrowserConstructionAttempt as Attempt, WorkBrowserDocumentPolicy};
     use std::time::Duration;
-    use zephium_agentic::{WorkBrowserConstructionAttempt as Attempt, WorkBrowserDocumentPolicy};
     let now = Instant::now();
     let admission = admission();
     let (_, ordinary) = source();
@@ -2025,8 +2027,10 @@ fn work_construction_retry_is_closed_and_preserves_the_original_deadline() {
         (Attempt::Initial, 12, 12),
         (Attempt::SlowPageRetry, 12, 12),
     ] {
-        let mut rows =
-            WorkBrowserResources::new(WorkId::generate(), zephium_core::ids::ProfileId::generate());
+        let mut rows = WorkBrowserResources::new(
+            WorkId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
+        );
         let request = rows
             .construct_document_with_isolation(
                 WorkBrowserResourceId::generate(),
@@ -2059,9 +2063,9 @@ fn work_construction_retry_is_closed_and_preserves_the_original_deadline() {
 #[test]
 fn anonymous_retirement_dispatch_cannot_retain_its_own_session() {
     use std::sync::atomic::{AtomicUsize, Ordering};
-    let profile = zephium_core::ids::ProfileId::generate();
+    let profile = basunanda_core::ids::ProfileId::generate();
     let work = WorkId::generate();
-    let session = zephium_agentic::WorkBrowserSession::new(
+    let session = basunanda_agentic::WorkBrowserSession::new(
         profile,
         work,
         Instant::now() + std::time::Duration::from_secs(60),
@@ -2074,7 +2078,7 @@ fn anonymous_retirement_dispatch_cannot_retain_its_own_session() {
             ContextId::generate(),
             ContextProfileStorageClass::Durable,
             ContextNavigationTarget::parse("https://example.test/").unwrap(),
-            zephium_agentic::WorkBrowserDocumentPolicy::Exact,
+            basunanda_agentic::WorkBrowserDocumentPolicy::Exact,
             true,
             tick(0),
         )

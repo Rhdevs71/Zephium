@@ -2,10 +2,7 @@
 //! have separate owners; failure is scoped unless the shared executor fails.
 
 use super::*;
-use std::collections::BTreeMap;
-use std::sync::OnceLock;
-use std::time::Instant;
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentPolicyInstant, ContextId, ContextNavigationTarget, ContextProfileStorageClass,
     WorkBrowserExecutionLease, WorkBrowserLeaseDeliveryCompletion,
     WorkBrowserObservationCompletionCallback, WorkBrowserObservationDispatch,
@@ -14,6 +11,9 @@ use zephium_agentic::{
     WorkBrowserResourceNativeOutcome as Outcome, WorkBrowserResourceOperation as Operation,
     WorkBrowserResourceRequest, MAX_LIVE_CONTEXTS,
 };
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+use std::time::Instant;
 
 /// Process-monotonic Work clock, initialized only at the explicit Work edge.
 /// Original core deadlines must use this domain; no lease rebases its origin.
@@ -71,12 +71,12 @@ struct State {
     media_delivery: bool,
     human_deadline: Option<AgentPolicyInstant>,
     reads: usize,
-    navigation: Option<zephium_agentic::ContextOperationJoin>,
-    action: Option<zephium_agentic::SemanticActionAttemptId>,
+    navigation: Option<basunanda_agentic::ContextOperationJoin>,
+    action: Option<basunanda_agentic::SemanticActionAttemptId>,
     // Explicit lease retirement closes evidence waiting too, even when sticky
     // quarantine prevents admission of the retirement lifecycle itself.
     action_drain_closed: bool,
-    observed: Option<zephium_agentic::ContextJoin>,
+    observed: Option<basunanda_agentic::ContextJoin>,
     document_epoch: u64,
     callbacks: usize,
     uncertain: bool,
@@ -107,13 +107,13 @@ pub(crate) struct WorkResourceGuard {
     resource: WorkBrowserResourceJoin,
     storage: ContextProfileStorageClass,
     isolated_public: bool,
-    anonymous_session: Option<zephium_agentic::WorkBrowserSession>,
+    anonymous_session: Option<basunanda_agentic::WorkBrowserSession>,
     work_website_data: bool,
     document: Option<ContextNavigationTarget>,
-    document_policy: zephium_agentic::WorkBrowserDocumentPolicy,
-    construction_window: Option<(zephium_agentic::WorkBrowserConstructionAttempt, Instant)>,
-    redirect: Option<zephium_agentic::WorkBrowserRedirect>,
-    unreachable: Option<zephium_agentic::WorkBrowserUnreachable>,
+    document_policy: basunanda_agentic::WorkBrowserDocumentPolicy,
+    construction_window: Option<(basunanda_agentic::WorkBrowserConstructionAttempt, Instant)>,
+    redirect: Option<basunanda_agentic::WorkBrowserRedirect>,
+    unreachable: Option<basunanda_agentic::WorkBrowserUnreachable>,
     state: Mutex<State>,
     image_receipt: Mutex<image_receipt::NativeImageSlot>,
     fresh_native_store: Mutex<Option<crate::host::FreshNativeStore>>,
@@ -338,7 +338,7 @@ impl WorkResourceGuard {
             })
         })
     }
-    pub(crate) fn anonymous_session(&self) -> Option<&zephium_agentic::WorkBrowserSession> {
+    pub(crate) fn anonymous_session(&self) -> Option<&basunanda_agentic::WorkBrowserSession> {
         self.anonymous_session.as_ref()
     }
     pub(crate) fn isolated_public(&self) -> bool {
@@ -386,8 +386,8 @@ impl WorkResourceGuard {
     }
     pub(crate) fn construction_deadline(&self, now: Instant) -> Option<Instant> {
         let (attempt, original) = self.construction_window.unwrap_or((
-            zephium_agentic::WorkBrowserConstructionAttempt::Initial,
-            now.checked_add(zephium_agentic::WorkBrowserConstructionAttempt::Initial.budget())?,
+            basunanda_agentic::WorkBrowserConstructionAttempt::Initial,
+            now.checked_add(basunanda_agentic::WorkBrowserConstructionAttempt::Initial.budget())?,
         ));
         now.checked_add(attempt.budget())
             .map(|deadline| deadline.min(original))
@@ -399,7 +399,7 @@ impl WorkResourceGuard {
             }
         }
     }
-    pub(crate) fn document_policy(&self) -> zephium_agentic::WorkBrowserDocumentPolicy {
+    pub(crate) fn document_policy(&self) -> basunanda_agentic::WorkBrowserDocumentPolicy {
         self.document_policy
     }
     #[cfg_attr(feature = "native-agentic-work-lifetime-diagnostic", track_caller)]
@@ -556,7 +556,7 @@ impl WorkResourceGuard {
                     .filter(|deadline| {
                         *deadline > now
                             && deadline.millis() - now.millis()
-                                <= zephium_agentic::MAX_WORK_HUMAN_WAIT_MILLIS
+                                <= basunanda_agentic::MAX_WORK_HUMAN_WAIT_MILLIS
                     })
                     .ok_or(ContextPortFailure::TimedOut)?;
                 if request.human_source().is_none() {
@@ -855,7 +855,7 @@ impl WorkResourceGuard {
                 },
             ) if state.phase == Phase::Revoking
                 && !state.uncertain
-                && debt == zephium_agentic::WorkBrowserLeaseNativeDebt::default()
+                && debt == basunanda_agentic::WorkBrowserLeaseNativeDebt::default()
                 && resource_retained
                 && state.reads == 0
                 && state.navigation.is_none()
@@ -1322,7 +1322,7 @@ impl Drop for WorkLifecycleTask {
 
 pub(crate) struct WorkObservationTask {
     request: Option<WorkBrowserObservationRequest>,
-    terminal: Option<zephium_agentic::WorkBrowserObservationCompletion>,
+    terminal: Option<basunanda_agentic::WorkBrowserObservationCompletion>,
     completion: Option<WorkBrowserObservationCompletionCallback>,
     guard: Arc<WorkResourceGuard>,
     permit: AgentTaskPermit,
@@ -1341,7 +1341,7 @@ impl WorkObservationTask {
     }
     pub(crate) fn complete(
         mut self,
-        outcome: Result<zephium_agentic::SemanticSnapshot, SemanticRuntimePortFailure>,
+        outcome: Result<basunanda_agentic::SemanticSnapshot, SemanticRuntimePortFailure>,
     ) {
         if let Some(owner) = self.terminal.take() {
             self.deliver(owner.settle(outcome));
@@ -1355,7 +1355,7 @@ impl WorkObservationTask {
             self.deliver(owner.settle(Err(failure)));
         }
     }
-    fn deliver(&mut self, owner: zephium_agentic::WorkBrowserObservationCompletion) {
+    fn deliver(&mut self, owner: basunanda_agentic::WorkBrowserObservationCompletion) {
         self.guard.read_terminal_begin();
         if let Some(completion) = self.completion.take() {
             if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| completion(owner))).is_err()
@@ -1400,7 +1400,7 @@ impl EngineAgentBrowserPort {
     pub(super) fn native_image_public_candidate(
         &self,
         lease: &WorkBrowserExecutionLease,
-        context: zephium_agentic::ContextJoin,
+        context: basunanda_agentic::ContextJoin,
     ) -> bool {
         let guard = self
             .admission
@@ -1414,8 +1414,8 @@ impl EngineAgentBrowserPort {
     pub(super) fn claim_native_image_source(
         &self,
         lease: &WorkBrowserExecutionLease,
-        image: &zephium_agentic::SemanticScreenshot,
-    ) -> Option<Arc<dyn zephium_agentic::SemanticScreenshotSource>> {
+        image: &basunanda_agentic::SemanticScreenshot,
+    ) -> Option<Arc<dyn basunanda_agentic::SemanticScreenshotSource>> {
         let guard = self
             .admission
             .work
@@ -1496,7 +1496,7 @@ impl EngineAgentBrowserPort {
                         .values()
                         .filter(|guard| guard.execution_reserved())
                         .count()
-                        >= zephium_agentic::MAX_EXECUTING_CONTEXTS
+                        >= basunanda_agentic::MAX_EXECUTING_CONTEXTS
                 {
                     return reject(request, ContextPortFailure::ResourceExhausted);
                 }

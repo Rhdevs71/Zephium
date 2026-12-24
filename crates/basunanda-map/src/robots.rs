@@ -96,7 +96,9 @@ impl Robots {
                         selected = 0;
                         directives = false;
                     }
-                    if value.eq_ignore_ascii_case("zephium") {
+                    if value.eq_ignore_ascii_case("basunanda")
+                        || value.eq_ignore_ascii_case("zephium")
+                    {
                         selected = 2;
                         specific = true;
                     } else if value == "*" && selected == 0 {

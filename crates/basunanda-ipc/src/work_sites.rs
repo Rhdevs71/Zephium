@@ -1,6 +1,6 @@
 //! Sites the agent may work on as the person: the profile's standing answers.
 use super::*;
-pub use zephium_core::work::sites::WorkSiteAccessV1;
+pub use basunanda_core::work::sites::WorkSiteAccessV1;
 
 /// One site as Settings lists it.
 #[derive(Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Type)]

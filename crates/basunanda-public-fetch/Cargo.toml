@@ -1,5 +1,5 @@
 [package]
-name = "zephium-public-fetch"
+name = "basunanda-public-fetch"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,7 +14,7 @@ tokio = { workspace = true, features = ["net", "sync", "time"] }
 tower-layer = "=0.3.3"
 tower-service = "=0.3.3"
 url.workspace = true
-zephium-core.workspace = true
+basunanda-core.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 system-configuration = "=0.7.0"

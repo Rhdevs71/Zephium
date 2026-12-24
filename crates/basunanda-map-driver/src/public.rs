@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Instant};
 
-use zephium_map::session::{Expect, Failure, FetchResult};
-use zephium_public_fetch::{
+use basunanda_map::session::{Expect, Failure, FetchResult};
+use basunanda_public_fetch::{
     Expect as PublicExpect, PublicBody, PublicReader, ReadRefusal, ReadRequest, ReadSession,
     StatusRefusal,
 };
@@ -123,7 +123,7 @@ mod tests {
         let body = |media: Option<&str>| PublicBody {
             final_url: url::Url::parse("https://acme.com/sitemap.xml").unwrap(),
             hops: 0,
-            status: zephium_public_fetch::StatusClass::Ok,
+            status: basunanda_public_fetch::StatusClass::Ok,
             media_type: media.map(str::to_owned),
             charset: None,
             bytes: Vec::new(),

@@ -4,7 +4,7 @@
 
 use super::*;
 
-use zephium_core::permissions::{DownloadSiteDecision, PageOrigin, MAX_DOWNLOAD_SITES};
+use basunanda_core::permissions::{DownloadSiteDecision, PageOrigin, MAX_DOWNLOAD_SITES};
 
 /// The stored form: 0 blocks, 1 allows clicked downloads, 2 always allows.
 /// Rows written before always-allow existed hold 0 or 1 and keep exactly

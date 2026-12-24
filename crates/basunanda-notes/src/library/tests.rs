@@ -1,6 +1,6 @@
 use std::fs;
 
-use zephium_core::notes::{NoteQuery, NoteSummary};
+use basunanda_core::notes::{NoteQuery, NoteSummary};
 
 use super::*;
 
@@ -424,7 +424,7 @@ fn notes_that_cannot_be_edited_safely_are_read_only() {
     let (_base, mut library) = library();
     fs::write(
         library.root().join("Big.md"),
-        vec![b'a'; zephium_core::notes::MAX_NOTE_BYTES + 1],
+        vec![b'a'; basunanda_core::notes::MAX_NOTE_BYTES + 1],
     )
     .unwrap();
     fs::write(library.root().join("Latin1.md"), b"caf\xe9").unwrap();

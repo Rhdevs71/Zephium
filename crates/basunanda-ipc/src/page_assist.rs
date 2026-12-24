@@ -2,9 +2,9 @@
 //! person across tabs. Rust owns the conversation, every page read, the model
 //! loop and every effect; the panel renders blocks and sends the person's
 //! choices. Tabs cross as their `TabView::id`, Spaces as their id.
+pub use basunanda_core::work::runtime::{WorkConfirmCategoryV1, WorkModelFaultV1};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-pub use zephium_core::work::runtime::{WorkConfirmCategoryV1, WorkModelFaultV1};
 
 /// Longest message the panel may send, in UTF-8 bytes.
 pub const PAGE_ASSIST_MAX_QUESTION_BYTES: usize = 8 * 1024;
@@ -56,7 +56,7 @@ pub enum PageAssistAvailabilityV1 {
     NotWeb,
     /// Banks, payments, health and government sites are never read.
     Sensitive,
-    /// No model is set up: no Zephium account and no key.
+    /// No model is set up: no Basunanda account and no key.
     NoModel,
     /// The page is still loading; ask again when it settles.
     Loading,
@@ -74,7 +74,7 @@ pub struct PageAssistModelV1 {
     pub id: String,
     /// Display name, such as GPT-6 Luna.
     pub name: String,
-    /// Zephium AI (credits) rather than the person's own key.
+    /// Basunanda AI (credits) rather than the person's own key.
     pub hosted: bool,
     /// The effort it runs at, such as "high"; null when it has none.
     pub effort: Option<String>,
@@ -341,8 +341,8 @@ pub enum PageAssistBringKindV1 {
 #[serde(deny_unknown_fields)]
 pub struct PageAssistBringV1 {
     pub kind: PageAssistBringKindV1,
-    /// Such as "Set up status.zephium.app", "zephium-browser/Zephium" or
-    /// "~/Dev/zephium-infra".
+    /// Such as "Set up status.basunanda.example", "Rhdevs71/Basunanda" or
+    /// "~/Dev/basunanda-infra".
     pub label: String,
     /// The quiet word on the right, such as "This week", "Open tab",
     /// "Releases" or "Local folder".
@@ -427,7 +427,7 @@ pub enum PageAssistBlockV1 {
 #[derive(Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PageAssistCostV1 {
-    /// Zephium AI. `credits` is a decimal string such as "0.3"; null while
+    /// Basunanda AI. `credits` is a decimal string such as "0.3"; null while
     /// the charge is being confirmed.
     Hosted {
         model: String,
@@ -654,7 +654,7 @@ pub enum PageAssistEventV1 {
     Invalidated,
 }
 
-/// Payload of `zephium:page-assist-changed`.
+/// Payload of `basunanda:page-assist-changed`.
 #[derive(Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Type)]
 #[serde(deny_unknown_fields)]
 pub struct PageAssistChangedV1 {

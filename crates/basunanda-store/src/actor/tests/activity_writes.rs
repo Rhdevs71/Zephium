@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::time::{FocusRecord, HourTally, Place, Tally, TimeQuery, MAX_PENDING_TALLIES};
+use basunanda_core::time::{FocusRecord, HourTally, Place, Tally, TimeQuery, MAX_PENDING_TALLIES};
 
 fn tally(hour: i64, spent_ms: i64) -> Vec<HourTally> {
     vec![HourTally {

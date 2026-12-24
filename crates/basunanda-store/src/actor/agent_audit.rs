@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, OnceLock, TryLockError};
 
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentAuditCompletion, AgentAuditDelivery, AgentAuditDeliveryOutcome, AgentAuditDeliveryProof,
     AgentAuditDeliverySettlement, AgentAuditDispatch, AgentAuditPort, AgentAuditSinkFailure,
 };

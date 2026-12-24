@@ -1,12 +1,12 @@
 use super::*;
-use zephium_agentic::{AgentWorkDebt, AgentWorkJournalMutation};
+use basunanda_agentic::{AgentWorkDebt, AgentWorkJournalMutation};
 
 static SERIAL: Mutex<()> = Mutex::new(());
 #[cfg(windows)]
 static WINDOWS_SESSIONS: Mutex<
     Vec<(
         std::path::PathBuf,
-        zephium_private_fs::NativeWorkStorageTestSession,
+        basunanda_private_fs::NativeWorkStorageTestSession,
     )>,
 > = Mutex::new(Vec::new());
 pub(crate) struct WorkTestGuard {
@@ -47,19 +47,19 @@ pub(crate) fn work_test_storage(directory: &std::path::Path) -> super::super::Wi
     );
     // The parent alone creates and retires the scope. Child processes derive
     // the same selector and retain their original lease until actual OS exit.
-    if std::env::var_os("ZEPHIUM_TEST_WORK_DIRECTORY").is_none() {
+    if std::env::var_os("BASUNANDA_TEST_WORK_DIRECTORY").is_none() {
         let mut sessions = WINDOWS_SESSIONS
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         if !sessions.iter().any(|(known, _)| known == &directory) {
-            let session = zephium_private_fs::NativeSession::new(&label).unwrap();
+            let session = basunanda_private_fs::NativeSession::new(&label).unwrap();
             sessions.push((
                 directory,
-                zephium_private_fs::NativeWorkStorageTestSession::create(&session).unwrap(),
+                basunanda_private_fs::NativeWorkStorageTestSession::create(&session).unwrap(),
             ));
         }
     }
-    super::super::WindowsWorkStorage::for_application("app.zephium.webext-qa", Some(&label))
+    super::super::WindowsWorkStorage::for_application("app.basunanda.webext-qa", Some(&label))
         .unwrap()
 }
 
@@ -675,8 +675,8 @@ fn process_fence_outlives_store_and_is_released_by_real_child_process_exit() {
                 "hub::agent_work::tests::process_fence_child",
                 "--ignored",
             ])
-            .env("ZEPHIUM_TEST_WORK_DIRECTORY", directory.path())
-            .env("ZEPHIUM_TEST_WORK_EXPECTED", expected)
+            .env("BASUNANDA_TEST_WORK_DIRECTORY", directory.path())
+            .env("BASUNANDA_TEST_WORK_EXPECTED", expected)
             .output()
             .unwrap();
         assert!(
@@ -697,10 +697,10 @@ fn process_fence_outlives_store_and_is_released_by_real_child_process_exit() {
 #[ignore = "executed only by the process-fence parent fixture"]
 fn process_fence_child() {
     let directory =
-        std::path::PathBuf::from(std::env::var_os("ZEPHIUM_TEST_WORK_DIRECTORY").unwrap());
+        std::path::PathBuf::from(std::env::var_os("BASUNANDA_TEST_WORK_DIRECTORY").unwrap());
     let mut hub = open_hub(&directory).unwrap();
     let result = hub.agent_work(Request::Claim);
-    match std::env::var("ZEPHIUM_TEST_WORK_EXPECTED")
+    match std::env::var("BASUNANDA_TEST_WORK_EXPECTED")
         .unwrap()
         .as_str()
     {

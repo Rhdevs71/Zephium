@@ -146,7 +146,7 @@ fn element_capacity_stops_feeding_before_the_tail() {
         .all(|n| !n.text.contains("after capacity")));
     assert!(matches!(
         crate::read_results(
-            zephium_core::search::SearchEngine::Bing,
+            basunanda_core::search::SearchEngine::Bing,
             None,
             &crate::read_query("example").unwrap(),
             &doc

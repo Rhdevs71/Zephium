@@ -1,19 +1,19 @@
 [package]
-name = "zephium-store"
+name = "basunanda-store"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [features]
 default = []
-work-execution = ["dep:zephium-private-fs"]
+work-execution = ["dep:basunanda-private-fs"]
 # Explicit non-shipping OS fixture campaign; private-fs rejects release builds.
-windows-namespace-validation = ["work-execution", "zephium-private-fs/windows-namespace-validation"]
+windows-namespace-validation = ["work-execution", "basunanda-private-fs/windows-namespace-validation"]
 
 [dependencies]
-zephium-agentic.workspace = true
-zephium-core.workspace = true
-zephium-private-fs = { workspace = true, optional = true }
+basunanda-agentic.workspace = true
+basunanda-core.workspace = true
+basunanda-private-fs = { workspace = true, optional = true }
 rusqlite.workspace = true
 serde.workspace = true
 sha2 = "=0.10.9"
@@ -29,4 +29,4 @@ tempfile.workspace = true
 windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
 
 [target.'cfg(target_os = "windows")'.dev-dependencies]
-zephium-private-fs = { workspace = true, features = ["windows-work-test-fixtures"] }
+basunanda-private-fs = { workspace = true, features = ["windows-work-test-fixtures"] }

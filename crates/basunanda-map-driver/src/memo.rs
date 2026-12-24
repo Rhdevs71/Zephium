@@ -3,7 +3,7 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
-use zephium_map::PlaceKey;
+use basunanda_map::PlaceKey;
 
 pub const MAX_MEMO_PLACES: usize = 64;
 pub const MAX_MEMO_BYTES: usize = 8 * 1024 * 1024;

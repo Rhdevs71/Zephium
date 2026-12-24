@@ -1,11 +1,11 @@
-use url::Url;
-use zephium_core::search::SearchEngine;
-use zephium_map::{
+use basunanda_core::search::SearchEngine;
+use basunanda_map::{
     doc::*,
     key::{KeyError, MAX_URL_BYTES},
     query::read_query,
     results::{read_results, ResultsRead, Wall},
 };
+use url::Url;
 fn page() -> Url {
     Url::parse("https://example.com/start/page").unwrap()
 }
@@ -406,7 +406,7 @@ fn page_strings_strip_directional_and_zero_width_controls() {
     assert!(!kept.element_id_cleaned);
     assert!(doc.nodes().iter().any(|n| n.name == "XY"));
     assert_eq!(
-        zephium_map::key::LocatorText::new("a\u{200d}b")
+        basunanda_map::key::LocatorText::new("a\u{200d}b")
             .unwrap()
             .as_str(),
         "ab"

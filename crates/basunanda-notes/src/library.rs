@@ -4,11 +4,11 @@ use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use sha2::{Digest, Sha256};
-use zephium_core::ids::ResourceId;
-use zephium_core::notes::{
+use basunanda_core::ids::ResourceId;
+use basunanda_core::notes::{
     NoteCall, NoteError, NoteRecord, NoteResponse, NoteTarget, MAX_NOTES, MAX_NOTE_BYTES,
 };
+use sha2::{Digest, Sha256};
 
 use crate::folder::{Contents, Entry, FileMeta, Folder};
 use crate::index::{Index, Row};
@@ -247,7 +247,7 @@ impl Library {
             }
             let name = parts.last().copied().unwrap_or_default();
             // Save temporaries, and hidden files other than the trash, are never notes.
-            if name.ends_with(".zephium-save") || (name.starts_with('.') && path != TRASH) {
+            if name.ends_with(".basunanda-save") || (name.starts_with('.') && path != TRASH) {
                 return false;
             }
             if !names::valid_path(&path) {

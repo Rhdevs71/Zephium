@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::work::{port::*, WorkError};
+use basunanda_core::work::{port::*, WorkError};
 
 pub(super) struct Permit(Arc<AtomicUsize>);
 impl Drop for Permit {

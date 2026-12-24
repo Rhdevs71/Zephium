@@ -3,8 +3,8 @@
 //! note; everything else is rebuilt from the files.
 use std::path::Path;
 
+use basunanda_core::notes::NoteSummary;
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension, Row as SqlRow};
-use zephium_core::notes::NoteSummary;
 
 const SCHEMA: i64 = 1;
 const MAX_RECEIPTS: i64 = 512;
@@ -438,7 +438,7 @@ impl Index {
                     parts.next(),
                 ) {
                     (Some(pinned @ 0..=1), Some(modified), Some(id))
-                        if zephium_core::resources::valid_id(id) =>
+                        if basunanda_core::resources::valid_id(id) =>
                     {
                         (pinned, modified, id.to_string())
                     }

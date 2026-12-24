@@ -1,5 +1,5 @@
+use basunanda_map::{results::Link, robots::*, site::*, *};
 use url::Url;
-use zephium_map::{results::Link, robots::*, site::*, *};
 const BASE: &str = "https://workshop.example/";
 fn url(path: &str) -> Url {
     Url::parse(BASE).unwrap().join(path).unwrap()
@@ -474,7 +474,7 @@ fn metadata_and_section_page_boundaries() {
         );
     }
     let p = Robots::parse(
-        "User-agent: Zephium\nDisallow: /draft\nDisallow: /café\nDisallow: /%2fprivate",
+        "User-agent: Basunanda\nDisallow: /draft\nDisallow: /café\nDisallow: /%2fprivate",
     );
     for path in ["/%64raft", "/caf%C3%A9", "/%2Fprivate"] {
         assert!(!p.allows(path));

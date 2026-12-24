@@ -4,22 +4,22 @@ mod chats;
 mod composers;
 mod startup_recovery;
 mod zoom;
-use rusqlite::{params, Connection};
-use zephium_core::blocker::{BlockerConfig, BlockerConfigRevision, ProfileBlockerConfig};
-use zephium_core::ids::{ItemId, PagePermissionGrantId, SpaceId, UserscriptId};
-use zephium_core::item::{Placement, SpaceSection};
-use zephium_core::permissions::{
+use basunanda_core::blocker::{BlockerConfig, BlockerConfigRevision, ProfileBlockerConfig};
+use basunanda_core::ids::{ItemId, PagePermissionGrantId, SpaceId, UserscriptId};
+use basunanda_core::item::{Placement, SpaceSection};
+use basunanda_core::permissions::{
     PageOrigin, PagePermissionCatalogRevision, PagePermissionChange, PagePermissionGrantRevision,
     PagePermissionKind, PagePermissionPatch, RememberedPagePermission,
 };
-use zephium_core::profiles::ProfileKind;
-use zephium_core::session::{
+use basunanda_core::profiles::ProfileKind;
+use basunanda_core::session::{
     PersistedClosedTab, PersistedItem, PersistedKind, PersistedProfile, PersistedSpace,
 };
-use zephium_core::split::{Axis, Pane};
-use zephium_core::userscripts::{
+use basunanda_core::split::{Axis, Pane};
+use basunanda_core::userscripts::{
     UserscriptCatalogMutation, UserscriptCatalogRevision, UserscriptRevision,
 };
+use rusqlite::{params, Connection};
 
 // Replies wait on durable SQLite commits, which hosted Windows runners can
 // stall for seconds; only a hung actor should fail these waits.
@@ -44,7 +44,7 @@ fn tab(id: u128, space: SpaceId, url: &str) -> PersistedItem {
 }
 
 fn rgba() -> Vec<u8> {
-    vec![0x7f; zephium_core::icon::RGBA32_BYTES]
+    vec![0x7f; basunanda_core::icon::RGBA32_BYTES]
 }
 
 fn test_store_with_sender(tx: SyncSender<Cmd>) -> SqliteStore {
@@ -118,7 +118,7 @@ fn non_session_history_admission_keeps_the_eight_kib_queue_bound() {
 #[cfg(feature = "work-execution")]
 #[test]
 fn work_journal_mailbox_is_lazy_bounded_and_refusal_never_calls_completion() {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentWorkArtifactRequest, AgentWorkIncarnation, AgentWorkJournalError,
         AgentWorkJournalPort, AgentWorkJournalRequest, AgentWorkRecord, AGENT_WORK_RECORD_BYTES,
     };
@@ -194,7 +194,7 @@ fn work_journal_mailbox_is_lazy_bounded_and_refusal_never_calls_completion() {
 #[test]
 fn work_journal_callback_loss_and_panic_do_not_reclaim_process_identity_or_kill_store() {
     let _process = crate::hub::work_test_guard();
-    use zephium_agentic::{AgentWorkJournalPort, AgentWorkJournalReply, AgentWorkJournalRequest};
+    use basunanda_agentic::{AgentWorkJournalPort, AgentWorkJournalReply, AgentWorkJournalRequest};
     let directory = tempfile::tempdir().unwrap();
     #[cfg(windows)]
     let store = SqliteStore::open_with_windows_work_storage(
@@ -243,7 +243,7 @@ fn work_journal_callback_loss_and_panic_do_not_reclaim_process_identity_or_kill_
     );
     assert_eq!(
         store.shutdown_until(Instant::now() + REPLY_TIMEOUT),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }
 
@@ -691,7 +691,7 @@ fn oversized_userscript_source_is_refused_without_callback_transfer() {
             id: UserscriptId::from(1),
             enabled: true,
             source: "x"
-                .repeat(zephium_core::ports::engine::MAX_USER_SCRIPT_BYTES + 1)
+                .repeat(basunanda_core::ports::engine::MAX_USER_SCRIPT_BYTES + 1)
                 .into(),
         },
         Box::new(move |result| {
@@ -1068,7 +1068,7 @@ fn browser_owned_tab_roundtrips_as_typed_page_without_a_url() {
             section: SpaceSection::Today,
         },
         kind: PersistedKind::BrowserTab {
-            page: zephium_core::item::BrowserOwnedTab::Extensions,
+            page: basunanda_core::item::BrowserOwnedTab::Extensions,
         },
     });
     session.active_item = Some(id);
@@ -1087,7 +1087,7 @@ fn recently_closed_tabs_roundtrip_in_the_authoritative_bounded_snapshot() {
         url: "https://closed.example/path".into(),
         title: "Closed tab".into(),
         zoom: 1.25,
-        session_id: Some(zephium_core::ids::ClosedSessionId::from(42)),
+        session_id: Some(basunanda_core::ids::ClosedSessionId::from(42)),
         closed_at_ms: Some(1_700_000_000_123),
         position: None,
     });
@@ -1383,7 +1383,7 @@ fn actor_boundary_retains_last_good_session_after_oversized_or_private_input() {
     let PersistedKind::Tab { title, .. } = &mut oversized.items[2].kind else {
         panic!("sample item changed kind")
     };
-    *title = "x".repeat(zephium_core::item::MAX_PAGE_TITLE_CHARS * 4 + 1);
+    *title = "x".repeat(basunanda_core::item::MAX_PAGE_TITLE_CHARS * 4 + 1);
     store.save_session(oversized);
 
     assert_eq!(store.load_session(), loaded_session(good));
@@ -1660,7 +1660,7 @@ fn best_effort_actor_calls_remain_bounded_at_a_full_queue() {
     store.save_favicon(
         ProfileId::from(1),
         "https://example.com".into(),
-        Some(zephium_core::icon::RGBA32_MIME.into()),
+        Some(basunanda_core::icon::RGBA32_MIME.into()),
         rgba(),
     );
     assert_eq!(
@@ -1760,7 +1760,7 @@ fn favicons_roundtrip_with_age() {
     hub.save_favicon(profile, origin, Some("text/html"), &bytes);
     assert!(hub.favicon_age(profile, origin).unwrap() < 5);
     let (ct, stored) = hub.favicon_bytes(profile, origin).unwrap();
-    assert_eq!(ct.as_deref(), Some(zephium_core::icon::RGBA32_MIME));
+    assert_eq!(ct.as_deref(), Some(basunanda_core::icon::RGBA32_MIME));
     assert_eq!(stored, bytes);
     let (raster, age) = hub.favicon_raster_with_age(profile, origin).unwrap();
     assert_eq!(raster, bytes);
@@ -1794,7 +1794,7 @@ fn a_page_keeps_its_own_icon_beside_the_origin_row() {
     let profile = ProfileId::from(1);
     let origin = "https://example.com";
     let page = "https://example.com/sheets/d/1";
-    let (site, sheet) = (rgba(), vec![9; zephium_core::icon::RGBA32_BYTES]);
+    let (site, sheet) = (rgba(), vec![9; basunanda_core::icon::RGBA32_BYTES]);
 
     hub.save_favicon(profile, origin, None, &site);
     assert!(hub.favicon_bytes(profile, page).is_none());
@@ -1930,7 +1930,7 @@ fn imported_favicons_fill_free_rows_and_never_replace_held_ones() {
     let profile = ProfileId::from(1);
     let held = rgba();
     hub.save_favicon(profile, "https://held.example", None, &held);
-    let other = vec![9; zephium_core::icon::RGBA32_BYTES];
+    let other = vec![9; basunanda_core::icon::RGBA32_BYTES];
     let added = hub.import_favicons(
         profile,
         &[
@@ -1953,7 +1953,7 @@ fn imported_favicons_fill_free_rows_and_never_replace_held_ones() {
     );
     assert_eq!(hub.import_favicons(ProfileId::from(99), &[]), None);
 
-    // A full store takes nothing, so nothing Zephium fetched is evicted.
+    // A full store takes nothing, so nothing Basunanda fetched is evicted.
     for index in 0..1100 {
         hub.save_favicon(
             profile,
@@ -1975,8 +1975,8 @@ fn favicon_raster_batch_is_single_request_bounded_and_exact() {
     let profile = ProfileId::from(1);
     let first = "https://one.example";
     let second = "https://two.example";
-    let first_rgba = vec![11; zephium_core::icon::RGBA32_BYTES];
-    let second_rgba = vec![19; zephium_core::icon::RGBA32_BYTES];
+    let first_rgba = vec![11; basunanda_core::icon::RGBA32_BYTES];
+    let second_rgba = vec![19; basunanda_core::icon::RGBA32_BYTES];
     hub.save_favicon(profile, first, None, &first_rgba);
     hub.save_favicon(profile, second, None, &second_rgba);
     let store = SqliteStore::spawn(hub).unwrap();
@@ -2005,7 +2005,7 @@ fn page_icons_travel_the_actor_like_origin_icons() {
     hub.save(&sample()).unwrap();
     let profile = ProfileId::from(1);
     let (origin, page) = ("https://example.com", "https://example.com/sheets/");
-    let (site, sheet) = (rgba(), vec![9; zephium_core::icon::RGBA32_BYTES]);
+    let (site, sheet) = (rgba(), vec![9; basunanda_core::icon::RGBA32_BYTES]);
     let store = SqliteStore::spawn(hub).unwrap();
 
     store.save_favicon(profile, origin.into(), None, site.clone());
@@ -2047,7 +2047,7 @@ fn page_icons_travel_the_actor_like_origin_icons() {
 
 #[test]
 fn permission_setting_readback_distinguishes_missing_value_and_unavailable() {
-    use zephium_core::ports::store::AppSettingReadback as Readback;
+    use basunanda_core::ports::store::AppSettingReadback as Readback;
     let store = SqliteStore::in_memory().unwrap();
     assert!(matches!(
         store.app_setting_readback("work.screenshots"),
@@ -2325,7 +2325,7 @@ fn compatibility_reader_rejects_lossy_limits_without_purging_source() {
         let mut insert = tx
             .prepare("INSERT INTO spaces(id, name, position) VALUES (?1, ?2, ?3)")
             .unwrap();
-        for index in 0..(zephium_core::session::MAX_SESSION_SPACES + 100) {
+        for index in 0..(basunanda_core::session::MAX_SESSION_SPACES + 100) {
             insert
                 .execute(rusqlite::params![
                     SpaceId::from(1_000 + index as u128).to_string(),
@@ -2367,7 +2367,7 @@ fn compatibility_reader_rejects_lossy_limits_without_purging_source() {
                 .unwrap();
             parent = Some(ItemId::from(10_000 + depth).to_string());
         }
-        for index in 0..(zephium_core::session::MAX_SESSION_ITEMS + 100) {
+        for index in 0..(basunanda_core::session::MAX_SESSION_ITEMS + 100) {
             insert
                 .execute(rusqlite::params![
                     ItemId::from(20_000 + index as u128).to_string(),
@@ -2414,8 +2414,8 @@ fn compatibility_reader_rejects_lossy_limits_without_purging_source() {
     let focus: i64 = conn
         .query_row("SELECT count(*) FROM focus", [], |row| row.get(0))
         .unwrap();
-    assert!(spaces > zephium_core::session::MAX_SESSION_SPACES as i64);
-    assert!(items > zephium_core::session::MAX_SESSION_ITEMS as i64);
+    assert!(spaces > basunanda_core::session::MAX_SESSION_SPACES as i64);
+    assert!(items > basunanda_core::session::MAX_SESSION_ITEMS as i64);
     assert_eq!(focus, 1);
 }
 
@@ -3055,7 +3055,7 @@ fn authoritative_snapshot_must_exactly_match_validated_registry_before_purge() {
 
 #[test]
 fn blocker_site_preferences_survive_session_saves_restart_and_stale_writes() {
-    use zephium_core::blocker::{
+    use basunanda_core::blocker::{
         BlockerSite, BlockerSitePreferences, PersonalHide, SitePreferenceChange,
     };
     fn load(store: &SqliteStore, profile: ProfileId) -> Arc<BlockerSitePreferences> {
@@ -3254,7 +3254,7 @@ fn maximum_valid_session_fits_snapshot_budget() {
     let space = SpaceId::from(2);
     let prefix = "https://example.com/";
     let url = format!("{prefix}{}", "a".repeat(hub::MAX_URL_BYTES - prefix.len()));
-    let items = (0..zephium_core::session::MAX_SESSION_ITEMS)
+    let items = (0..basunanda_core::session::MAX_SESSION_ITEMS)
         .map(|index| PersistedItem {
             id: ItemId::from(100 + index as u128),
             parent: None,
@@ -3264,14 +3264,14 @@ fn maximum_valid_session_fits_snapshot_budget() {
             },
             kind: PersistedKind::Tab {
                 url: url.clone(),
-                title: "\\".repeat(zephium_core::item::MAX_PAGE_TITLE_CHARS),
+                title: "\\".repeat(basunanda_core::item::MAX_PAGE_TITLE_CHARS),
                 zoom: 1.0,
                 last_active_ms: None,
                 custom_icon: None,
             },
         })
         .collect();
-    let state = zephium_core::session::canonicalize(SessionState {
+    let state = basunanda_core::session::canonicalize(SessionState {
         profiles: vec![PersistedProfile {
             id: profile,
             name: "Personal".into(),
@@ -3327,7 +3327,7 @@ fn deletion_authorization_atomically_publishes_filtered_session_and_journal() {
     );
     assert_eq!(
         hub.pending_profile_deletions().unwrap(),
-        vec![zephium_core::ports::store::PendingProfileDeletion {
+        vec![basunanda_core::ports::store::PendingProfileDeletion {
             profile,
             native_erasure_verified: false,
         }]
@@ -3401,7 +3401,7 @@ fn ambiguous_committed_deletion_reloads_durable_truth_before_pending_snapshot_re
     );
     assert_eq!(
         store.pending_profile_deletions(),
-        ProfileDeletionLoad::Loaded(vec![zephium_core::ports::store::PendingProfileDeletion {
+        ProfileDeletionLoad::Loaded(vec![basunanda_core::ports::store::PendingProfileDeletion {
             profile,
             native_erasure_verified: false,
         },])
@@ -3441,7 +3441,7 @@ fn removed_profile_database_waits_for_native_proof_then_purges_sidecars() {
     assert!(notes.exists());
     assert_eq!(
         hub.pending_profile_deletions().unwrap(),
-        vec![zephium_core::ports::store::PendingProfileDeletion {
+        vec![basunanda_core::ports::store::PendingProfileDeletion {
             profile,
             native_erasure_verified: false,
         }]
@@ -3770,7 +3770,7 @@ fn profile_deletion_rejects_a_hard_link_to_another_profile_database() {
 
 #[test]
 fn actor_exposes_exact_profile_deletion_phases() {
-    use zephium_core::ports::store::{
+    use basunanda_core::ports::store::{
         PendingProfileDeletion, ProfileDeletionAuthorizeOutcome, ProfileDeletionFinalizeOutcome,
         ProfileDeletionLoad,
     };
@@ -3808,7 +3808,7 @@ fn actor_exposes_exact_profile_deletion_phases() {
 
 #[test]
 fn unauthorized_profile_finalization_never_deletes_an_orphan() {
-    use zephium_core::ports::store::ProfileDeletionFinalizeOutcome;
+    use basunanda_core::ports::store::ProfileDeletionFinalizeOutcome;
 
     let dir = tempfile::tempdir().unwrap();
     let store = SqliteStore::open(dir.path()).unwrap();
@@ -3983,8 +3983,8 @@ fn legacy_import_resumes_without_duplicating_committed_history() {
     assert!(!legacy_path.exists());
 }
 
-fn agent_audit_ledger() -> zephium_agentic::AgentAuditLedger {
-    use zephium_agentic::{
+fn agent_audit_ledger() -> basunanda_agentic::AgentAuditLedger {
+    use basunanda_agentic::{
         AgentAccountScope, AgentAuditEventId, AgentDelegationSpec, AgentDelegationTopology,
         AgentEffectScope, AgentPlanNodeAuthority, AgentPlanNodeId, AgentPlanNodeScope,
         AgentPolicyInstant, AgentRunBudget, AgentRunManifest, AgentRunManifestId, AgentRunScope,
@@ -4033,7 +4033,7 @@ fn agent_audit_ledger() -> zephium_agentic::AgentAuditLedger {
     let supervisor =
         AgentRunSupervisor::new(AgentSupervisorId::new(1).expect("supervisor"), topology);
     let mut ledger =
-        zephium_agentic::AgentAuditLedger::try_new(&manifest, &supervisor).expect("ledger");
+        basunanda_agentic::AgentAuditLedger::try_new(&manifest, &supervisor).expect("ledger");
     ledger
         .record_current(
             &supervisor,
@@ -4047,7 +4047,7 @@ fn agent_audit_ledger() -> zephium_agentic::AgentAuditLedger {
 
 #[test]
 fn agent_audit_actor_commits_and_reconciles_the_exact_in_flight_delivery() {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentAuditDeliveryId, AgentAuditDeliveryOutcome, AgentAuditDispatch, AgentAuditPort,
     };
 
@@ -4098,7 +4098,7 @@ fn agent_audit_actor_commits_and_reconciles_the_exact_in_flight_delivery() {
 
 #[test]
 fn agent_audit_admission_shares_live_readers_but_respects_terminal_exclusion() {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentAuditDeliveryId, AgentAuditDeliveryOutcome, AgentAuditDispatch, AgentAuditPort,
         AgentAuditSinkFailure,
     };
@@ -4131,7 +4131,7 @@ fn agent_audit_admission_shares_live_readers_but_respects_terminal_exclusion() {
 
 #[test]
 fn agent_audit_actor_admission_is_independently_bounded_and_releases_commands() {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentAuditDeliveryId, AgentAuditDeliveryOutcome, AgentAuditDispatch, AgentAuditPort,
         AgentAuditSinkFailure,
     };
@@ -4197,7 +4197,7 @@ fn agent_audit_actor_admission_is_independently_bounded_and_releases_commands() 
 
 #[test]
 fn agent_audit_completion_panic_is_contained_by_the_actor() {
-    use zephium_agentic::{AgentAuditDeliveryId, AgentAuditDispatch, AgentAuditPort};
+    use basunanda_agentic::{AgentAuditDeliveryId, AgentAuditDispatch, AgentAuditPort};
 
     let store = SqliteStore::in_memory().expect("store");
     let mut ledger = agent_audit_ledger();
@@ -4234,7 +4234,7 @@ fn agent_audit_completion_panic_is_contained_by_the_actor() {
 
 #[test]
 fn work_document_mailbox_is_lazy_bounded_and_releases_refused_owners() {
-    use zephium_core::work::{port::WorkRequest, WorkError};
+    use basunanda_core::work::{port::WorkRequest, WorkError};
     let (tx, rx) = mpsc::sync_channel(8);
     let store = test_store_with_sender(tx);
     assert!(store.work_document_admission.get().is_none());
@@ -4331,8 +4331,8 @@ fn history_pages_every_visit_newest_first_without_gaps_or_repeats() {
 
 #[test]
 fn downloads_are_profile_scoped_and_recover_interrupted_native_ownership() {
-    use zephium_core::downloads::*;
-    use zephium_core::ids::DownloadId;
+    use basunanda_core::downloads::*;
+    use basunanda_core::ids::DownloadId;
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&sample()).unwrap();
     let profile = ProfileId::from(1);
@@ -4405,8 +4405,8 @@ fn downloads_are_profile_scoped_and_recover_interrupted_native_ownership() {
 
 #[test]
 fn clearing_downloads_forgets_finished_records_and_keeps_live_ones() {
-    use zephium_core::downloads::*;
-    use zephium_core::ids::DownloadId;
+    use basunanda_core::downloads::*;
+    use basunanda_core::ids::DownloadId;
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&sample()).unwrap();
     let profile = ProfileId::from(1);
@@ -4455,8 +4455,8 @@ fn clearing_downloads_forgets_finished_records_and_keeps_live_ones() {
 
 #[test]
 fn clearing_downloads_since_keeps_older_and_live_records() {
-    use zephium_core::downloads::*;
-    use zephium_core::ids::DownloadId;
+    use basunanda_core::downloads::*;
+    use basunanda_core::ids::DownloadId;
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&sample()).unwrap();
     let profile = ProfileId::from(1);
@@ -4507,7 +4507,7 @@ fn clearing_downloads_since_keeps_older_and_live_records() {
 
 #[test]
 fn download_preferences_are_validated_and_persist_only_in_registered_profiles() {
-    use zephium_core::downloads::*;
+    use basunanda_core::downloads::*;
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&sample()).unwrap();
     let profile = ProfileId::from(1);
@@ -4710,7 +4710,7 @@ fn blocker_statistics_roundtrip_and_clear_with_browsing_data() {
     let session = sample();
     let profile = session.profiles[0].id;
     hub.save(&session).unwrap();
-    let mut statistics = zephium_core::blocker::BlockerStatistics::default();
+    let mut statistics = basunanda_core::blocker::BlockerStatistics::default();
     statistics.record(700_000, 12);
     statistics.record(700_001, 9);
     hub.save_blocker_statistics(profile, &statistics).unwrap();
@@ -4727,7 +4727,7 @@ fn blocker_statistics_roundtrip_and_clear_with_browsing_data() {
 
 #[test]
 fn imported_history_keeps_its_times_and_is_not_added_twice() {
-    use zephium_core::ports::store::ImportedVisit;
+    use basunanda_core::ports::store::ImportedVisit;
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&sample()).unwrap();
     let profile = ProfileId::from(1);
@@ -4799,7 +4799,7 @@ fn checked_history_pages_skip_disallowed_rows_without_shortening_export_pages() 
     let mut hub = Hub::open(dir.path().to_path_buf()).unwrap();
     hub.save(&sample()).unwrap();
     let visits: Vec<_> = (1..=405)
-        .map(|id| zephium_core::ports::store::ImportedVisit {
+        .map(|id| basunanda_core::ports::store::ImportedVisit {
             url: format!("https://visit{id}.example/"),
             title: "Kept".into(),
             visited_at: id,
@@ -5024,7 +5024,7 @@ fn extension_profile_deletion_revokes_publication_without_waiting_for_ticket_dro
     std::fs::create_dir_all(&root).unwrap();
     let root = std::fs::canonicalize(root).unwrap();
     let (ticket, unrelated) = {
-        let mut io = zephium_core::extensions::REGISTRY_IO.lock().unwrap();
+        let mut io = basunanda_core::extensions::REGISTRY_IO.lock().unwrap();
         (
             io.register(root.clone(), profile).unwrap(),
             io.register(root.clone(), ProfileId::from(999)).unwrap(),
@@ -5036,7 +5036,7 @@ fn extension_profile_deletion_revokes_publication_without_waiting_for_ticket_dro
         ProfileDeletionAuthorizeOutcome::Authorized
     );
     assert!(hub.finalize_profile_deletion(profile).unwrap());
-    let _io = zephium_core::extensions::REGISTRY_IO.lock().unwrap();
+    let _io = basunanda_core::extensions::REGISTRY_IO.lock().unwrap();
     assert!(!ticket.allows(&root, profile));
     assert!(unrelated.allows(&root, ProfileId::from(999)));
 }
@@ -5131,7 +5131,7 @@ fn a_sites_origins_stop_at_their_cap() {
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&sample()).unwrap();
     let profile = ProfileId::from(1);
-    let visits: Vec<(String, String)> = (0..zephium_core::browsing_data::MAX_SITE_ORIGINS + 20)
+    let visits: Vec<(String, String)> = (0..basunanda_core::browsing_data::MAX_SITE_ORIGINS + 20)
         .map(|n| (format!("https://s{n}.example.com/"), "Page".to_owned()))
         .collect();
     for (url, title) in &visits {
@@ -5139,13 +5139,16 @@ fn a_sites_origins_stop_at_their_cap() {
     }
     let (origins, complete) = hub.site_origins(profile, "example.com");
     assert!(!complete, "stopped at the cap, so some may be left out");
-    assert_eq!(origins.len(), zephium_core::browsing_data::MAX_SITE_ORIGINS);
+    assert_eq!(
+        origins.len(),
+        basunanda_core::browsing_data::MAX_SITE_ORIGINS
+    );
     // Newest visits first.
     assert_eq!(
         origins[0],
         format!(
             "https://s{}.example.com",
-            zephium_core::browsing_data::MAX_SITE_ORIGINS + 19
+            basunanda_core::browsing_data::MAX_SITE_ORIGINS + 19
         )
     );
 }

@@ -30,7 +30,7 @@ pub use windows::native_storage::{
 pub(crate) use windows::*;
 
 #[cfg(not(any(unix, target_os = "windows")))]
-compile_error!("zephium-private-fs supports only Unix and Windows targets");
+compile_error!("basunanda-private-fs supports only Unix and Windows targets");
 
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
 mod tree_removal;

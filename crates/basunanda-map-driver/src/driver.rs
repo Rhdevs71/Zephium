@@ -7,19 +7,19 @@ use std::{
     time::Duration,
 };
 
+use basunanda_core::search::SearchEngine;
+use basunanda_map::{
+    query::Confidence,
+    read_query,
+    session::{Failure, HeldSite, Id, ReadState, Sections, MAX_CONCURRENT, MAX_HOST_CONCURRENT},
+    Config, Effect, Input, MapEvent, QueryKind, Session,
+};
 use tokio::{
     runtime::Handle,
     sync::{mpsc, watch},
     task::{self, JoinError, JoinHandle, JoinSet},
 };
 use url::Url;
-use zephium_core::search::SearchEngine;
-use zephium_map::{
-    query::Confidence,
-    read_query,
-    session::{Failure, HeldSite, Id, ReadState, Sections, MAX_CONCURRENT, MAX_HOST_CONCURRENT},
-    Config, Effect, Input, MapEvent, QueryKind, Session,
-};
 
 use crate::{
     io::{FetchRequest, Io},
@@ -713,8 +713,8 @@ impl Run {
         let shared = Arc::clone(&self.shared);
         let read = self.reads.spawn(async move {
             let elapsed = clock.now().saturating_sub(started);
-            let remaining = zephium_map::session::MAX_ELAPSED.saturating_sub(elapsed);
-            if elapsed >= zephium_map::session::LAST_START || remaining.is_zero() {
+            let remaining = basunanda_map::session::MAX_ELAPSED.saturating_sub(elapsed);
+            if elapsed >= basunanda_map::session::LAST_START || remaining.is_zero() {
                 return Input::Fetch {
                     id,
                     result: Err(Failure::Timeout),

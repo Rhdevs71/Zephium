@@ -5,12 +5,12 @@ use crate::{
     wire::{Failure as WireFailure, Network, Outcome, Target},
     Reading,
 };
-use std::sync::atomic::AtomicUsize;
-use tokio::sync::oneshot;
-use zephium_map::{
+use basunanda_map::{
     session::{FetchResult, FETCH_TIMEOUT, LAST_START, MAX_ELAPSED},
     PlaceKey,
 };
+use std::sync::atomic::AtomicUsize;
+use tokio::sync::oneshot;
 
 const RESULT: &str =
     "<main><article><h2><a href='https://acme.com/'>Acme workshop</a></h2></article></main>";
@@ -469,7 +469,7 @@ async fn the_driver_refuses_reads_over_the_ceilings() {
             },
             FetchRequest {
                 url: Url::parse(&format!("https://{host}/")).unwrap(),
-                expect: zephium_map::session::Expect::Html,
+                expect: basunanda_map::session::Expect::Html,
                 max_bytes: 1,
                 timeout: Duration::from_secs(1),
             },
@@ -555,7 +555,7 @@ async fn cancel_ends_once_and_starts_nothing_after() {
 
 #[tokio::test(start_paused = true)]
 async fn a_blocked_place_cannot_dispatch_a_fetch_after_the_deadline() {
-    for deadline in [zephium_map::session::LAST_START, MAX_ELAPSED] {
+    for deadline in [basunanda_map::session::LAST_START, MAX_ELAPSED] {
         let fake = Arc::new(acme(Fake::new(html(RESULT))));
         let (driver, mut rx) = stalled(&fake);
         while driver.counts().bytes < NAV.len() as u64 {

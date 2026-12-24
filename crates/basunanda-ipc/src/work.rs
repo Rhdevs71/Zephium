@@ -1,8 +1,8 @@
 //! Versioned semantic Work boundary. Layout, live handles, credentials and
 //! model transcripts do not participate in these contracts.
+use basunanda_core::work::{runtime::*, *};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use zephium_core::work::{runtime::*, *};
 
 #[path = "work_human.rs"]
 mod human;
@@ -302,10 +302,12 @@ pub enum WorkPlanningFailureV1 {
     ProviderRefused,
     Store { error: WorkFailureV1 },
 }
-pub use zephium_core::work::artifact::{
+pub use basunanda_core::work::artifact::{
     WorkArtifactDataV1, WorkArtifactV1, WorkEvidenceLink, WorkEvidencePreviewV1,
 };
-pub use zephium_core::work::authoring::{WorkAuthoringIntent, WorkAuthoringReceipt, WorkUserEdit};
+pub use basunanda_core::work::authoring::{
+    WorkAuthoringIntent, WorkAuthoringReceipt, WorkUserEdit,
+};
 
 /// The command ID is profile-scoped and survives lost replies and restart.
 /// New Work, question and plan identities are minted by Rust exactly once.
@@ -473,7 +475,7 @@ impl From<WorkError> for WorkFailureV1 {
 }
 impl WorkResponseV1 {
     pub fn from_result(
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         result: Result<port::WorkReply, WorkError>,
     ) -> Self {
         let reply = match result {
@@ -555,7 +557,7 @@ impl WorkCommandV1 {
         if self.version != 1 || match &self.intent {
             WorkRuntimeIntent::BeginAgent { grant, .. } => grant.no_usage_charge,
             WorkRuntimeIntent::Approve { spec } => spec.nodes.iter().any(|node| matches!(&node.capability,
-                zephium_core::work::runtime::WorkCapability::Agent { grant } if grant.no_usage_charge)),
+                basunanda_core::work::runtime::WorkCapability::Agent { grant } if grant.no_usage_charge)),
             _ => false,
         } {
             return Err(WorkError::Invalid);

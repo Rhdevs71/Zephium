@@ -8,7 +8,7 @@
 //! to the store before each page, and a sign-in made in a Work page is added
 //! back to the profile. Neither direction deletes a cookie the other lacks.
 
-use zephium_agentic::{ContextCookieOrigin, ContextCookieScope, ContextNavigationTarget};
+use basunanda_agentic::{ContextCookieOrigin, ContextCookieScope, ContextNavigationTarget};
 
 /// What is known about a site store when one of its pages asks to open.
 #[derive(Clone, Copy, Debug, Default)]
@@ -131,14 +131,14 @@ pub(crate) fn session_scope(
     document: &ContextNavigationTarget,
     current: Option<&url::Url>,
 ) -> Result<ContextCookieScope, ()> {
-    let site = zephium_agentic::registrable_site(document).ok_or(())?;
+    let site = basunanda_agentic::registrable_site(document).ok_or(())?;
     let mut root = document.as_url().clone();
     root.set_host(Some(&site)).map_err(|_| ())?;
     let mut candidates = vec![document.as_url().clone(), root];
     if let Some(current) = current {
         let same_site = ContextNavigationTarget::parse(current.as_str())
             .ok()
-            .and_then(|target| zephium_agentic::registrable_site(&target))
+            .and_then(|target| basunanda_agentic::registrable_site(&target))
             .is_some_and(|current_site| current_site == site);
         if same_site
             && current.scheme() == document.as_url().scheme()

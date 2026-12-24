@@ -1,12 +1,12 @@
 //! Authoritative, per-profile content-blocker preferences.
 
 use super::*;
+use basunanda_core::blocker::BlockerSitePreferences;
+use basunanda_core::blocker::{BlockerConfig, BlockerConfigRevision, ProfileBlockerConfig};
+use basunanda_core::ports::store::{BlockerConfigLoadOutcome, BlockerConfigUpdateOutcome};
+use basunanda_core::ports::store::{BlockerSiteLoadOutcome, BlockerSiteUpdateOutcome};
 use rusqlite::Transaction;
 use std::sync::Arc;
-use zephium_core::blocker::BlockerSitePreferences;
-use zephium_core::blocker::{BlockerConfig, BlockerConfigRevision, ProfileBlockerConfig};
-use zephium_core::ports::store::{BlockerConfigLoadOutcome, BlockerConfigUpdateOutcome};
-use zephium_core::ports::store::{BlockerSiteLoadOutcome, BlockerSiteUpdateOutcome};
 
 const INITIAL_REVISION: i64 = BlockerConfigRevision::INITIAL.get() as i64;
 const DEFAULT_ENABLED: i64 = 1;
@@ -324,7 +324,7 @@ impl Hub {
     pub(crate) fn load_blocker_statistics(
         &mut self,
         profile: ProfileId,
-    ) -> rusqlite::Result<zephium_core::blocker::BlockerStatistics> {
+    ) -> rusqlite::Result<basunanda_core::blocker::BlockerStatistics> {
         if !self.registry.contains(&profile)
             || self.degraded_profiles.contains(&profile)
             || self.recovery_required.is_some()
@@ -349,7 +349,7 @@ impl Hub {
     pub(crate) fn save_blocker_statistics(
         &mut self,
         profile: ProfileId,
-        statistics: &zephium_core::blocker::BlockerStatistics,
+        statistics: &basunanda_core::blocker::BlockerStatistics,
     ) -> rusqlite::Result<()> {
         if !self.registry.contains(&profile)
             || self.degraded_profiles.contains(&profile)

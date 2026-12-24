@@ -1,9 +1,9 @@
 //! The client against a small streamable HTTP server written by hand, so the
 //! wire format is checked independently of the SDK's own server.
+use basunanda_mcp::oauth::{HttpAuth, HttpServer};
+use basunanda_mcp::{Endpoint, McpError, McpSession, CALL};
 use serde_json::{json, Value};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use zephium_mcp::oauth::{HttpAuth, HttpServer};
-use zephium_mcp::{Endpoint, McpError, McpSession, CALL};
 
 async fn serve(listener: tokio::net::TcpListener, token: Option<&'static str>) {
     loop {
@@ -271,8 +271,8 @@ async fn ticktick_style_bearer_server_reconnects_and_lists_tools() {
 
 #[tokio::test]
 async fn oauth_refresh_persists_rotations_and_rejection_needs_sign_in() {
+    use basunanda_mcp::oauth::{MemoryTokens, TokenStore};
     use std::sync::Arc;
-    use zephium_mcp::oauth::{MemoryTokens, TokenStore};
     for mode in ["oauth-good", "oauth-bad"] {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());

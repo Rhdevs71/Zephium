@@ -7,9 +7,7 @@
     deny(clippy::panic, clippy::unreachable, clippy::unwrap_used)
 )]
 
-use rusqlite::{params, Connection, OptionalExtension};
-use std::sync::{Arc, Mutex};
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentWorkArchivedExtraction, AgentWorkArtifactDescriptor, AgentWorkArtifactPublication,
     AgentWorkArtifactReply, AgentWorkArtifactRequest, AgentWorkDisposition, AgentWorkIncarnation,
     AgentWorkJournalError as Error, AgentWorkJournalMutation, AgentWorkJournalReply as Reply,
@@ -17,8 +15,10 @@ use zephium_agentic::{
     MAX_AGENT_WORK_ARTIFACT_BYTES, MAX_AGENT_WORK_ARTIFACT_TOTAL_BYTES, MAX_AGENT_WORK_INVENTORY,
     MAX_DURABLE_AGENT_WORK_RUNS, RETAINED_CLEAN_AGENT_WORK_RUNS,
 };
-use zephium_core::ids::ProfileId;
-use zephium_private_fs::LockedPrivateNamespace;
+use basunanda_core::ids::ProfileId;
+use basunanda_private_fs::LockedPrivateNamespace;
+use rusqlite::{params, Connection, OptionalExtension};
+use std::sync::{Arc, Mutex};
 
 use super::Hub;
 
@@ -65,7 +65,7 @@ pub(super) struct WorkOwnership {
 enum WorkLease {
     Legacy(LockedPrivateNamespace),
     #[cfg(windows)]
-    Native(Arc<zephium_private_fs::NativeWorkStorageAnchor>),
+    Native(Arc<basunanda_private_fs::NativeWorkStorageAnchor>),
 }
 
 impl WorkOwnership {
@@ -130,10 +130,12 @@ impl Hub {
     pub(super) fn read_agent_work_evidence(
         &mut self,
         profile: ProfileId,
-        link: zephium_core::work::artifact::WorkEvidenceLink,
-    ) -> Result<zephium_core::work::artifact::WorkEvidencePreviewV1, zephium_core::work::WorkError>
-    {
-        use zephium_core::work::WorkError;
+        link: basunanda_core::work::artifact::WorkEvidenceLink,
+    ) -> Result<
+        basunanda_core::work::artifact::WorkEvidencePreviewV1,
+        basunanda_core::work::WorkError,
+    > {
+        use basunanda_core::work::WorkError;
         if self
             .work_profile_retired(profile)
             .map_err(|_| WorkError::Unavailable)?
@@ -778,10 +780,11 @@ pub(super) fn read_artifact(
 pub(super) fn read_work_evidence(
     connection: &Connection,
     profile: ProfileId,
-    link: zephium_core::work::artifact::WorkEvidenceLink,
-) -> Result<zephium_core::work::artifact::WorkEvidencePreviewV1, zephium_core::work::WorkError> {
-    use zephium_agentic::ArchivedSourceContent;
-    use zephium_core::work::{artifact::WorkEvidencePreviewV1, WorkError};
+    link: basunanda_core::work::artifact::WorkEvidenceLink,
+) -> Result<basunanda_core::work::artifact::WorkEvidencePreviewV1, basunanda_core::work::WorkError>
+{
+    use basunanda_agentic::ArchivedSourceContent;
+    use basunanda_core::work::{artifact::WorkEvidencePreviewV1, WorkError};
     let key: Option<Vec<u8>> = connection.query_row(
         "SELECT CASE WHEN length(run_key) = 32 THEN run_key END FROM agent_work_artifacts WHERE profile_id = ?1 AND artifact_id = ?2",
         params![profile.to_string(), link.extraction_id.bytes().as_slice()],
@@ -830,6 +833,6 @@ pub(super) fn read_work_evidence(
         truncated,
         source_bytes: bytes.to_string(),
         link_destination: source.link_destination().map(str::to_owned),
-        source: zephium_core::work::artifact::WorkEvidenceSourceV1::NativeExtraction,
+        source: basunanda_core::work::artifact::WorkEvidenceSourceV1::NativeExtraction,
     })
 }

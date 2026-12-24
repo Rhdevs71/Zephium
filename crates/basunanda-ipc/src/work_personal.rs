@@ -1,6 +1,6 @@
 //! Settings and the canvas over the person's memory and skills.
 use super::*;
-pub use zephium_core::work::personal::{WorkMemoryKindV1, WorkMemoryV1};
+pub use basunanda_core::work::personal::{WorkMemoryKindV1, WorkMemoryV1};
 
 /// Which memories to list: the words to look for, or one work's.
 #[derive(Clone, Debug, Serialize, Deserialize, Eq, PartialEq, Type)]

@@ -5,9 +5,9 @@ use std::path::Path;
 
 use rusqlite::{params, Connection, OptionalExtension};
 
-use zephium_core::ids::{ItemId, ProfileId, SpaceId};
-use zephium_core::item::{Placement, SpaceSection};
-use zephium_core::session::{
+use basunanda_core::ids::{ItemId, ProfileId, SpaceId};
+use basunanda_core::item::{Placement, SpaceSection};
+use basunanda_core::session::{
     space_placements, PersistedItem, PersistedKind, PersistedSpace, SessionState,
     MAX_ITEM_TREE_DEPTH,
 };

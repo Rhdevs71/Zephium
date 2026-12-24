@@ -5,7 +5,7 @@ use super::tests::{
     work_test_guard, Fault, FAULT,
 };
 use super::*;
-use zephium_agentic::AgentWorkDebt;
+use basunanda_agentic::AgentWorkDebt;
 
 const EMPTY_ARCHIVE: &[u8] = br#"{"version":1,"id":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"profile":"00000000000000000000000001","key":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],"schema":1,"observation":1,"generation":1,"captured_millis":1,"fields":[],"sources":[]}"#;
 const EMPTY_DIGEST: [u8; 32] = [
@@ -15,8 +15,8 @@ const EMPTY_DIGEST: [u8; 32] = [
 
 #[test]
 fn historical_evidence_requires_exact_profile_source_and_verified_archive_bytes() {
+    use basunanda_core::work::{artifact::WorkEvidenceLink, WorkError};
     use sha2::{Digest, Sha256};
-    use zephium_core::work::{artifact::WorkEvidenceLink, WorkError};
     let _process = work_test_guard();
     let (_directory, mut hub, owner) = open();
     let (running, succeeded, original) = fixture(&mut hub, owner);
@@ -96,7 +96,7 @@ fn artifact_migration_limits_and_profile_erasure_match_the_closed_contract() {
 }
 
 fn register(hub: &mut Hub) {
-    use zephium_core::{
+    use basunanda_core::{
         profiles::ProfileKind,
         session::{PersistedProfile, PersistedSpace, SessionState},
     };
@@ -344,7 +344,7 @@ fn restart_reads_archived_data_with_new_fence_but_never_reopens_the_terminal() {
     assert_eq!(result.descriptor(), artifact.descriptor);
     assert_eq!(
         result.trust(),
-        zephium_agentic::SemanticExtractionTrust::ModelMapped
+        basunanda_agentic::SemanticExtractionTrust::ModelMapped
     );
     assert_eq!(
         read(journal(&mut hub), running.key()).unwrap(),
@@ -448,7 +448,7 @@ fn result_retention_pressure_never_evicts_and_corrupt_bodies_fail_closed() {
 #[test]
 #[cfg(windows)]
 fn protected_deletion_hooks_preserve_tombstone_on_purge_and_restart_failure() {
-    use zephium_core::ports::store::ProfileDeletionAuthorizeOutcome;
+    use basunanda_core::ports::store::ProfileDeletionAuthorizeOutcome;
     let _process = work_test_guard();
     let (directory, mut hub, owner) = open();
     let profile: ProfileId = 1_u128.into();
@@ -462,7 +462,7 @@ fn protected_deletion_hooks_preserve_tombstone_on_purge_and_restart_failure() {
     )
     .unwrap();
     assert_eq!(
-        hub.authorize_profile_deletion(profile, &zephium_core::session::SessionState::default())
+        hub.authorize_profile_deletion(profile, &basunanda_core::session::SessionState::default())
             .unwrap(),
         ProfileDeletionAuthorizeOutcome::Authorized
     );

@@ -6,9 +6,9 @@ use std::{
     time::Duration,
 };
 
+use basunanda_core::proxy::ProxyServer;
 use tokio::sync::{mpsc, watch};
 use tokio::time::Instant;
-use zephium_core::proxy::ProxyServer;
 
 use crate::limits::{SYSTEM_ROUTE_MIN_GAP, SYSTEM_ROUTE_REFRESH, SYSTEM_ROUTE_TIMEOUT};
 use crate::route::{self, PublicRoute, Route};
@@ -79,7 +79,7 @@ impl Shared {
     }
 }
 
-/// The one route every anonymous reader takes: the proxy chosen in Zephium,
+/// The one route every anonymous reader takes: the proxy chosen in Basunanda,
 /// else the operating system's, read on a blocking thread and refreshed.
 /// Unsupported until the app's setting is reported and, in system mode, the
 /// first system read has settled. Cheap to clone; the refresh task stops
@@ -129,7 +129,7 @@ impl RouteSource {
         Self { shared }
     }
 
-    /// The proxy the person chose in Zephium, or `None` for the system's.
+    /// The proxy the person chose in Basunanda, or `None` for the system's.
     pub fn set_app_proxy(&self, proxy: Option<ProxyServer>) {
         self.shared.update(|state| state.app = Some(proxy));
     }
@@ -317,9 +317,9 @@ impl RouteSource {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use basunanda_core::proxy::from_settings;
     use std::sync::atomic::{AtomicU64, Ordering};
     use std::sync::Mutex;
-    use zephium_core::proxy::from_settings;
 
     fn cadence(refresh: u64, timeout: u64, min_gap: u64) -> Cadence {
         Cadence {
@@ -559,7 +559,7 @@ mod tests {
 async fn an_old_generation_is_refused_before_admission_even_if_its_class_returns() {
     let routes = RouteSource::primed(Arc::new(|| Route::Direct), RouteSource::FIXTURE);
     let (direct, _) = routes.current();
-    routes.set_app_proxy(zephium_core::proxy::from_settings(
+    routes.set_app_proxy(basunanda_core::proxy::from_settings(
         "http",
         "proxy.example.com:3128",
     ));
@@ -595,7 +595,7 @@ async fn a_direct_operation_cannot_start_its_fallback_after_the_route_changes() 
         }
     });
     first.await.unwrap();
-    routes.set_app_proxy(zephium_core::proxy::from_settings(
+    routes.set_app_proxy(basunanda_core::proxy::from_settings(
         "http",
         "proxy.example.com:3128",
     ));

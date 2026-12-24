@@ -1,6 +1,6 @@
+use basunanda_map::key::*;
 use proptest::prelude::*;
 use url::Url;
-use zephium_map::key::*;
 
 fn key(s: &str) -> PageKey {
     PageKey::from_url(&Url::parse(s).unwrap()).unwrap()

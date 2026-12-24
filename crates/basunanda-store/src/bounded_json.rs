@@ -11,9 +11,9 @@ use serde::de::{
 };
 use serde::{Deserialize, Deserializer};
 
-use zephium_core::ids::ItemId;
-use zephium_core::session::{MAX_SESSION_ITEMS, MAX_SPLIT_DEPTH};
-use zephium_core::split::{Axis, Pane};
+use basunanda_core::ids::ItemId;
+use basunanda_core::session::{MAX_SESSION_ITEMS, MAX_SPLIT_DEPTH};
+use basunanda_core::split::{Axis, Pane};
 
 // Generic record URLs are capped at 8 KiB. JSON escaping can double these
 // display strings, so their lexical bound remains 16 KiB. Session and Work
@@ -33,7 +33,7 @@ pub(crate) fn preflight(input: &str) -> Result<PreflightedJson<'_>, &'static str
 /// Session tabs preserve every URL admitted by the browser. Their complete
 /// snapshot cap and typed collection/string checks remain independently enforced.
 pub(crate) fn preflight_session(input: &str) -> Result<PreflightedJson<'_>, &'static str> {
-    preflight_with_string_limit(input, 2 * zephium_core::navigation::MAX_URL_BYTES)
+    preflight_with_string_limit(input, 2 * basunanda_core::navigation::MAX_URL_BYTES)
 }
 
 /// Work execution rows are independently capped at 512 KiB before this pass.
@@ -42,7 +42,7 @@ pub(crate) fn preflight_session(input: &str) -> Result<PreflightedJson<'_>, &'st
 pub(crate) fn preflight_work_execution(input: &str) -> Result<PreflightedJson<'_>, &'static str> {
     preflight_with_string_limit(
         input,
-        2 * zephium_core::work::artifact::MAX_ARTIFACT_TEXT_BYTES,
+        2 * basunanda_core::work::artifact::MAX_ARTIFACT_TEXT_BYTES,
     )
 }
 
@@ -165,7 +165,7 @@ impl PreflightedJson<'_> {
 /// Deserializes only after the allocation-free lexical limits have passed.
 /// Serde JSON's built-in recursion limit is disabled because the recursive
 /// fields below have stricter schema-aware depth counters of their own. This
-/// lets a snapshot at Zephium's documented split-depth limit round-trip while
+/// lets a snapshot at Basunanda's documented split-depth limit round-trip while
 /// keeping arbitrary JSON nesting bounded by `preflight`.
 pub(crate) fn from_str<T>(input: &str) -> Result<T, &'static str>
 where
@@ -425,7 +425,7 @@ mod tests {
 
     #[test]
     fn work_text_ingress_does_not_expand_generic_record_string_admission() {
-        let text = "\t".repeat(zephium_core::work::artifact::MAX_ARTIFACT_TEXT_BYTES);
+        let text = "\t".repeat(basunanda_core::work::artifact::MAX_ARTIFACT_TEXT_BYTES);
         let body = serde_json::to_string(&text).unwrap();
         assert!(preflight_work_execution(&body).is_ok());
         assert!(preflight(&body).is_err());
@@ -441,7 +441,7 @@ mod tests {
         assert!(preflight_session(&long).is_ok());
         assert!(preflight(&long).is_err());
         assert!(preflight_session(
-            &serde_json::to_string(&"x".repeat(2 * zephium_core::navigation::MAX_URL_BYTES + 1))
+            &serde_json::to_string(&"x".repeat(2 * basunanda_core::navigation::MAX_URL_BYTES + 1))
                 .unwrap()
         )
         .is_err());
