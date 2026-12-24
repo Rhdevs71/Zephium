@@ -1881,6 +1881,53 @@ fn startup_deadline_opens_held_views_unprotected_and_counts_them() {
 }
 
 #[test]
+fn terminal_compile_failure_releases_startup_views_without_the_deadline() {
+    let (mut shell, engine, compiler, store, screen) = controlled_shell();
+    store.saved.lock().unwrap().take();
+    store.blocker_configs.lock().unwrap().take();
+    shell.handle(Command::Bootstrap);
+    let profile = shell.windows.focused().unwrap().profile;
+    let provisional = initial_installation(&shell, profile);
+    shell.handle(Command::Engine(EngineEvent::ContentRulesSettled {
+        profile,
+        requested: provisional,
+        settlement: ContentRuleSettlement::Applied {
+            generation: provisional,
+        },
+    }));
+    shell.handle(Command::Navigate {
+        id: active_id(&screen),
+        input: "failed-protection.example".into(),
+    });
+    let created = |engine: &FakeEngine| {
+        engine
+            .calls()
+            .iter()
+            .filter(|call| {
+                call.starts_with("create ") && call.contains("failed-protection.example")
+            })
+            .count()
+    };
+    assert_eq!(created(&engine), 0, "the first page waits for protection");
+
+    compiler.complete_next(BlockerCompileOutcome::Failed(
+        BlockerCompileFailure::Internal,
+    ));
+    shell.handle(Command::BlockerReady(profile));
+    assert_eq!(
+        created(&engine),
+        1,
+        "a policy that will not arrive must not hold views until the deadline: {:?}",
+        engine.calls()
+    );
+    assert_eq!(shell.blocker.startup_unprotected_views, 1);
+    assert_ne!(
+        shell.focused_blocker_status_view().protection,
+        BlockerProtection::Active
+    );
+}
+
+#[test]
 fn fresh_profile_defaults_on_and_its_first_page_waits_for_protection() {
     let (mut shell, engine, compiler, store, screen) = controlled_shell();
     store.saved.lock().unwrap().take();
