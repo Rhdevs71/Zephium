@@ -7601,11 +7601,11 @@ dependencies = [
  "toml 0.9.12+spec-1.1.0",
  "url",
  "windows",
- "zephium-blocker",
- "zephium-core",
- "zephium-map",
- "zephium-map-driver",
- "zephium-public-fetch",
+ "basunanda-blocker",
+ "basunanda-core",
+ "basunanda-map",
+ "basunanda-map-driver",
+ "basunanda-public-fetch",
 ]
 
 [[package]]
@@ -7693,7 +7693,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zephium-account"
+name = "basunanda-account"
 version = "0.1.0"
 dependencies = [
  "reqwest",
@@ -7701,50 +7701,50 @@ dependencies = [
  "serde_json",
  "tokio",
  "url",
- "zephium-credentials",
+ "basunanda-credentials",
  "zeroize",
 ]
 
 [[package]]
-name = "zephium-agent-controller"
+name = "basunanda-agent-controller"
 version = "0.1.0"
 dependencies = [
  "serde_json",
  "thiserror 2.0.18",
  "tokio",
- "zephium-agent-model-catalog",
- "zephium-agent-provider-transport",
- "zephium-agent-runtime",
- "zephium-agentic",
- "zephium-decision",
+ "basunanda-agent-model-catalog",
+ "basunanda-agent-provider-transport",
+ "basunanda-agent-runtime",
+ "basunanda-agentic",
+ "basunanda-decision",
 ]
 
 [[package]]
-name = "zephium-agent-model-catalog"
+name = "basunanda-agent-model-catalog"
 version = "0.1.0"
 dependencies = [
- "zephium-agentic",
+ "basunanda-agentic",
 ]
 
 [[package]]
-name = "zephium-agent-provider-transport"
+name = "basunanda-agent-provider-transport"
 version = "0.1.0"
 dependencies = [
- "zephium-agentic",
+ "basunanda-agentic",
 ]
 
 [[package]]
-name = "zephium-agent-runtime"
+name = "basunanda-agent-runtime"
 version = "0.1.0"
 dependencies = [
  "crossbeam-queue",
  "thiserror 2.0.18",
  "tokio",
- "zephium-agentic",
+ "basunanda-agentic",
 ]
 
 [[package]]
-name = "zephium-agentic"
+name = "basunanda-agentic"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
@@ -7766,15 +7766,15 @@ dependencies = [
  "tokio",
  "ulid",
  "url",
- "zephium-core",
- "zephium-credentials",
- "zephium-decision",
- "zephium-public-fetch",
+ "basunanda-core",
+ "basunanda-credentials",
+ "basunanda-decision",
+ "basunanda-public-fetch",
  "zeroize",
 ]
 
 [[package]]
-name = "zephium-app"
+name = "basunanda-app"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
@@ -7803,21 +7803,21 @@ dependencies = [
  "url",
  "windows",
  "windows-core 0.61.2",
- "zephium-agent-controller",
- "zephium-agent-model-catalog",
- "zephium-agent-provider-transport",
- "zephium-agent-runtime",
- "zephium-agentic",
- "zephium-core",
- "zephium-credentials",
- "zephium-ipc",
- "zephium-mcp",
- "zephium-private-fs",
- "zephium-store",
+ "basunanda-agent-controller",
+ "basunanda-agent-model-catalog",
+ "basunanda-agent-provider-transport",
+ "basunanda-agent-runtime",
+ "basunanda-agentic",
+ "basunanda-core",
+ "basunanda-credentials",
+ "basunanda-ipc",
+ "basunanda-mcp",
+ "basunanda-private-fs",
+ "basunanda-store",
 ]
 
 [[package]]
-name = "zephium-blocker"
+name = "basunanda-blocker"
 version = "0.1.0"
 dependencies = [
  "adblock",
@@ -7834,11 +7834,11 @@ dependencies = [
  "thiserror 2.0.18",
  "url",
  "windows",
- "zephium-core",
+ "basunanda-core",
 ]
 
 [[package]]
-name = "zephium-blocker-service"
+name = "basunanda-blocker-service"
 version = "0.1.0"
 dependencies = [
  "flate2",
@@ -7847,13 +7847,13 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.18",
- "zephium-blocker",
- "zephium-blocker-update",
- "zephium-core",
+ "basunanda-blocker",
+ "basunanda-blocker-update",
+ "basunanda-core",
 ]
 
 [[package]]
-name = "zephium-blocker-update"
+name = "basunanda-blocker-update"
 version = "0.1.0"
 dependencies = [
  "async-trait",
@@ -7868,13 +7868,13 @@ dependencies = [
  "tough",
  "url",
  "windows",
- "zephium-blocker",
- "zephium-core",
- "zephium-update-transport",
+ "basunanda-blocker",
+ "basunanda-core",
+ "basunanda-update-transport",
 ]
 
 [[package]]
-name = "zephium-core"
+name = "basunanda-core"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
@@ -7892,7 +7892,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zephium-credentials"
+name = "basunanda-credentials"
 version = "0.1.0"
 dependencies = [
  "core-foundation 0.10.1",
@@ -7904,7 +7904,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zephium-decision"
+name = "basunanda-decision"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -7914,7 +7914,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zephium-desktop"
+name = "basunanda-desktop"
 version = "1.0.5"
 dependencies = [
  "async-io",
@@ -7962,30 +7962,30 @@ dependencies = [
  "x11rb",
  "xkeysym",
  "zbus",
- "zephium-account",
- "zephium-agent-controller",
- "zephium-agent-model-catalog",
- "zephium-agent-provider-transport",
- "zephium-agent-runtime",
- "zephium-agentic",
- "zephium-app",
- "zephium-blocker",
- "zephium-blocker-service",
- "zephium-core",
- "zephium-credentials",
- "zephium-engine",
- "zephium-import",
- "zephium-ipc",
- "zephium-notes",
- "zephium-store",
- "zephium-voice",
- "zephium-webext",
- "zephium-webext-macos",
- "zephium-work-composition",
+ "basunanda-account",
+ "basunanda-agent-controller",
+ "basunanda-agent-model-catalog",
+ "basunanda-agent-provider-transport",
+ "basunanda-agent-runtime",
+ "basunanda-agentic",
+ "basunanda-app",
+ "basunanda-blocker",
+ "basunanda-blocker-service",
+ "basunanda-core",
+ "basunanda-credentials",
+ "basunanda-engine",
+ "basunanda-import",
+ "basunanda-ipc",
+ "basunanda-notes",
+ "basunanda-store",
+ "basunanda-voice",
+ "basunanda-webext",
+ "basunanda-webext-macos",
+ "basunanda-work-composition",
 ]
 
 [[package]]
-name = "zephium-engine"
+name = "basunanda-engine"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
@@ -8019,16 +8019,16 @@ dependencies = [
  "windows-numerics",
  "windows-sys 0.61.2",
  "wry",
- "zephium-agentic",
- "zephium-blocker",
- "zephium-core",
- "zephium-webext",
- "zephium-webext-macos",
+ "basunanda-agentic",
+ "basunanda-blocker",
+ "basunanda-core",
+ "basunanda-webext",
+ "basunanda-webext-macos",
  "zeroize",
 ]
 
 [[package]]
-name = "zephium-import"
+name = "basunanda-import"
 version = "0.1.0"
 dependencies = [
  "plist",
@@ -8036,11 +8036,11 @@ dependencies = [
  "serde_json",
  "tempfile",
  "url",
- "zephium-core",
+ "basunanda-core",
 ]
 
 [[package]]
-name = "zephium-ipc"
+name = "basunanda-ipc"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -8049,11 +8049,11 @@ dependencies = [
  "specta-serde",
  "specta-typescript",
  "url",
- "zephium-core",
+ "basunanda-core",
 ]
 
 [[package]]
-name = "zephium-map"
+name = "basunanda-map"
 version = "0.1.0"
 dependencies = [
  "encoding_rs",
@@ -8065,11 +8065,11 @@ dependencies = [
  "serde_json",
  "thiserror 2.0.18",
  "url",
- "zephium-core",
+ "basunanda-core",
 ]
 
 [[package]]
-name = "zephium-map-driver"
+name = "basunanda-map-driver"
 version = "0.1.0"
 dependencies = [
  "serde",
@@ -8077,13 +8077,13 @@ dependencies = [
  "specta",
  "tokio",
  "url",
- "zephium-core",
- "zephium-map",
- "zephium-public-fetch",
+ "basunanda-core",
+ "basunanda-map",
+ "basunanda-public-fetch",
 ]
 
 [[package]]
-name = "zephium-mcp"
+name = "basunanda-mcp"
 version = "0.1.0"
 dependencies = [
  "async-trait",
@@ -8100,12 +8100,12 @@ dependencies = [
  "ulid",
  "url",
  "windows",
- "zephium-credentials",
+ "basunanda-credentials",
  "zeroize",
 ]
 
 [[package]]
-name = "zephium-notes"
+name = "basunanda-notes"
 version = "0.1.0"
 dependencies = [
  "notify",
@@ -8117,21 +8117,21 @@ dependencies = [
  "tempfile",
  "tracing",
  "unicode-normalization",
- "zephium-core",
- "zephium-private-fs",
+ "basunanda-core",
+ "basunanda-private-fs",
 ]
 
 [[package]]
-name = "zephium-page-assist"
+name = "basunanda-page-assist"
 version = "0.1.0"
 dependencies = [
  "cssparser 0.37.0",
  "proptest",
- "zephium-ipc",
+ "basunanda-ipc",
 ]
 
 [[package]]
-name = "zephium-private-fs"
+name = "basunanda-private-fs"
 version = "0.1.0"
 dependencies = [
  "libc",
@@ -8143,7 +8143,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zephium-public-fetch"
+name = "basunanda-public-fetch"
 version = "0.1.0"
 dependencies = [
  "brotli",
@@ -8158,11 +8158,11 @@ dependencies = [
  "tower-service",
  "url",
  "windows-sys 0.61.2",
- "zephium-core",
+ "basunanda-core",
 ]
 
 [[package]]
-name = "zephium-store"
+name = "basunanda-store"
 version = "0.1.0"
 dependencies = [
  "image",
@@ -8174,13 +8174,13 @@ dependencies = [
  "ulid",
  "url",
  "windows",
- "zephium-agentic",
- "zephium-core",
- "zephium-private-fs",
+ "basunanda-agentic",
+ "basunanda-core",
+ "basunanda-private-fs",
 ]
 
 [[package]]
-name = "zephium-terra-macos-probe"
+name = "basunanda-terra-macos-probe"
 version = "0.1.0"
 dependencies = [
  "image",
@@ -8188,25 +8188,25 @@ dependencies = [
  "sha2 0.10.9",
  "tempfile",
  "tokio",
- "zephium-agent-controller",
- "zephium-agent-model-catalog",
- "zephium-agent-provider-transport",
- "zephium-agent-runtime",
- "zephium-agentic",
- "zephium-app",
- "zephium-blocker",
- "zephium-blocker-service",
- "zephium-core",
- "zephium-decision",
- "zephium-engine",
- "zephium-ipc",
- "zephium-private-fs",
- "zephium-store",
- "zephium-work-composition",
+ "basunanda-agent-controller",
+ "basunanda-agent-model-catalog",
+ "basunanda-agent-provider-transport",
+ "basunanda-agent-runtime",
+ "basunanda-agentic",
+ "basunanda-app",
+ "basunanda-blocker",
+ "basunanda-blocker-service",
+ "basunanda-core",
+ "basunanda-decision",
+ "basunanda-engine",
+ "basunanda-ipc",
+ "basunanda-private-fs",
+ "basunanda-store",
+ "basunanda-work-composition",
 ]
 
 [[package]]
-name = "zephium-update-transport"
+name = "basunanda-update-transport"
 version = "0.1.0"
 dependencies = [
  "async-trait",
@@ -8219,7 +8219,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zephium-voice"
+name = "basunanda-voice"
 version = "0.1.0"
 dependencies = [
  "block2",
@@ -8232,7 +8232,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zephium-webext"
+name = "basunanda-webext"
 version = "0.1.0"
 dependencies = [
  "flate2",
@@ -8247,7 +8247,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zephium-webext-macos"
+name = "basunanda-webext-macos"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
@@ -8261,12 +8261,12 @@ dependencies = [
  "objc2-web-kit",
  "serde_json",
  "url",
- "zephium-core",
- "zephium-webext",
+ "basunanda-core",
+ "basunanda-webext",
 ]
 
 [[package]]
-name = "zephium-webext-windows"
+name = "basunanda-webext-windows"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
@@ -8276,26 +8276,26 @@ dependencies = [
  "webview2-com",
  "windows",
  "wry",
- "zephium-webext",
+ "basunanda-webext",
 ]
 
 [[package]]
-name = "zephium-work-composition"
+name = "basunanda-work-composition"
 version = "0.1.0"
 dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "tokio",
- "zephium-agent-controller",
- "zephium-agent-provider-transport",
- "zephium-agent-runtime",
- "zephium-agentic",
- "zephium-app",
- "zephium-core",
- "zephium-engine",
- "zephium-ipc",
- "zephium-page-assist",
- "zephium-store",
+ "basunanda-agent-controller",
+ "basunanda-agent-provider-transport",
+ "basunanda-agent-runtime",
+ "basunanda-agentic",
+ "basunanda-app",
+ "basunanda-core",
+ "basunanda-engine",
+ "basunanda-ipc",
+ "basunanda-page-assist",
+ "basunanda-store",
 ]
 
 [[package]]

@@ -1051,7 +1051,7 @@ mod tests {
         AgentProviderUsage, AgentRunBudget, AgentRunScope, AgentSupervisorAttemptId, ContextRunId,
         SemanticOrigin, SemanticSensitivity, SemanticTokenizerRevision,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn make_manifest(
         id: u128,

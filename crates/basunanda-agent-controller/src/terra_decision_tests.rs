@@ -1,6 +1,6 @@
 use super::tests::browser_fixture;
 use super::*;
-use zephium_agentic::*;
+use basunanda_agentic::*;
 
 #[tokio::test]
 async fn decision_call_joins_the_shared_work_journal() {

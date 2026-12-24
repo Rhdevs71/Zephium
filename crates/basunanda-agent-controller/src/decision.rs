@@ -1,5 +1,5 @@
 use super::*;
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentPolicyError, AgentProviderCallIdentity, AgentProviderInputMetricReceipt,
     AgentProviderModelClient, DecisionCallAccounting, DecisionCallFailure,
     DecisionCredentialProvider, DecisionObservation, DecisionObservationAnswers,
@@ -110,9 +110,9 @@ impl AgentBrowserSession {
         let emulation = match model.or_else(|| self.chosen.clone()) {
             Some(model) => DecisionEmulation::Model(model),
             None => {
-                let config = zephium_agent_model_catalog::try_gpt6_luna_decision_call_config(
+                let config = basunanda_agent_model_catalog::try_gpt6_luna_decision_call_config(
                     EMULATION_OUTPUT_TOKENS,
-                    zephium_agent_model_catalog::Gpt6LunaDecisionEffort::Low,
+                    basunanda_agent_model_catalog::Gpt6LunaDecisionEffort::Low,
                 )
                 .map_err(|_| AgentBrowserProviderError::Catalog)?;
                 DecisionEmulation::OpenAi(
@@ -152,9 +152,9 @@ impl AgentBrowserSession {
 
     pub(super) async fn decide_observation(
         &mut self,
-        observation: &zephium_agentic::SemanticObservation,
-        authority: &zephium_agentic::AgentProviderActionAuthority,
-        schema: Option<&zephium_agentic::SemanticExtractionSchema>,
+        observation: &basunanda_agentic::SemanticObservation,
+        authority: &basunanda_agentic::AgentProviderActionAuthority,
+        schema: Option<&basunanda_agentic::SemanticExtractionSchema>,
         locate_only: bool,
     ) -> Result<Option<DecisionObservationAnswers>, AgentBrowserProviderError> {
         self.check_live()?;
@@ -189,8 +189,8 @@ impl AgentBrowserSession {
     /// holds each text column. It discloses only those records.
     pub(super) async fn decide_row_cells(
         &mut self,
-        observation: &zephium_agentic::SemanticObservation,
-        discovery: &zephium_agentic::DecisionRowDiscovery,
+        observation: &basunanda_agentic::SemanticObservation,
+        discovery: &basunanda_agentic::DecisionRowDiscovery,
     ) -> Result<Option<DecisionObservationAnswers>, AgentBrowserProviderError> {
         self.check_live()?;
         if self.actions_only_decisions() {
@@ -221,7 +221,7 @@ impl AgentBrowserSession {
 
     async fn decide_projection(
         &mut self,
-        observation: &zephium_agentic::SemanticObservation,
+        observation: &basunanda_agentic::SemanticObservation,
         projection: DecisionObservation,
     ) -> Result<Option<DecisionObservationAnswers>, AgentBrowserProviderError> {
         #[cfg(feature = "probe-harness")]
@@ -305,9 +305,9 @@ impl AgentBrowserSession {
 
     async fn emulate(
         &mut self,
-        observation: &zephium_agentic::SemanticObservation,
+        observation: &basunanda_agentic::SemanticObservation,
         projection: &DecisionObservation,
-    ) -> Result<Option<zephium_decision::DecisionResponse>, AgentBrowserProviderError> {
+    ) -> Result<Option<basunanda_decision::DecisionResponse>, AgentBrowserProviderError> {
         self.check_live()?;
         let model = match self
             .decisions
@@ -394,9 +394,9 @@ impl AgentBrowserSession {
 
     fn settle_decision(
         &mut self,
-        output: Result<zephium_agentic::AdmittedDecisionOutput, AgentPolicyError>,
+        output: Result<basunanda_agentic::AdmittedDecisionOutput, AgentPolicyError>,
     ) -> Result<
-        Result<zephium_decision::DecisionResponse, DecisionCallFailure>,
+        Result<basunanda_decision::DecisionResponse, DecisionCallFailure>,
         AgentBrowserProviderError,
     > {
         self.record_model_receipts()?;
@@ -424,11 +424,11 @@ impl AgentBrowserSession {
 
 fn project_observation(
     actions_only: bool,
-    observation: &zephium_agentic::SemanticObservation,
-    objective: &zephium_agentic::AgentProviderObjective,
-    authority: &zephium_agentic::AgentProviderActionAuthority,
-    account: zephium_agentic::AgentContextAccountBinding,
-    schema: Option<&zephium_agentic::SemanticExtractionSchema>,
+    observation: &basunanda_agentic::SemanticObservation,
+    objective: &basunanda_agentic::AgentProviderObjective,
+    authority: &basunanda_agentic::AgentProviderActionAuthority,
+    account: basunanda_agentic::AgentContextAccountBinding,
+    schema: Option<&basunanda_agentic::SemanticExtractionSchema>,
     locate_only: bool,
 ) -> Result<DecisionObservation, DecisionProjectionError> {
     if actions_only {
@@ -458,8 +458,8 @@ mod action_mode_tests {
             {"k":4,"p":0,"r":"button","n":"Default","o":1}
         ]}))
         .unwrap();
-        let snapshot = zephium_agentic::decode_semantic_snapshot(
-            zephium_agentic::SemanticDecodeContext::new(
+        let snapshot = basunanda_agentic::decode_semantic_snapshot(
+            basunanda_agentic::SemanticDecodeContext::new(
                 frame.invocation(),
                 frame.frame().clone(),
                 frame.generation(),
@@ -467,26 +467,28 @@ mod action_mode_tests {
             &wire,
         )
         .unwrap();
-        let observation =
-            zephium_agentic::SemanticObservationAssembler::new(source.request().clone(), snapshot)
-                .unwrap()
-                .finish()
-                .unwrap();
-        let authority = zephium_agentic::AgentProviderActionAuthority::try_new(
+        let observation = basunanda_agentic::SemanticObservationAssembler::new(
+            source.request().clone(),
+            snapshot,
+        )
+        .unwrap()
+        .finish()
+        .unwrap();
+        let authority = basunanda_agentic::AgentProviderActionAuthority::try_new(
             &observation,
             &[(
                 observation.frames()[0].nodes()[3].reference(),
-                zephium_agentic::SemanticOperations::try_new(&[
-                    zephium_agentic::SemanticOperationClass::Click,
+                basunanda_agentic::SemanticOperations::try_new(&[
+                    basunanda_agentic::SemanticOperationClass::Click,
                 ])
                 .unwrap(),
             )],
         )
         .unwrap();
         let objective = session.objective.as_ref().unwrap();
-        let schema = zephium_agentic::SemanticExtractionSchema::try_new(
-            zephium_agentic::SemanticExtractionSchemaId::new(1).unwrap(),
-            vec![zephium_agentic::SemanticExtractionFieldSchema::try_text(
+        let schema = basunanda_agentic::SemanticExtractionSchema::try_new(
+            basunanda_agentic::SemanticExtractionSchemaId::new(1).unwrap(),
+            vec![basunanda_agentic::SemanticExtractionFieldSchema::try_text(
                 "detail".into(),
                 true,
                 128,
@@ -533,11 +535,11 @@ mod action_mode_tests {
         .finish(None);
         assert!(answers.matches_observation(&observation, session.account));
         assert!(!answers.matches_observation(&source, session.account));
-        let fresh_account = zephium_agentic::AgentContextAccountBinding::new(
-            zephium_agentic::AgentAccountAttestationId::generate(),
+        let fresh_account = basunanda_agentic::AgentContextAccountBinding::new(
+            basunanda_agentic::AgentAccountAttestationId::generate(),
             session.account.context(),
             session.account.account(),
-            zephium_agentic::AgentPolicyInstant::from_millis(1002),
+            basunanda_agentic::AgentPolicyInstant::from_millis(1002),
         );
         assert!(!answers.matches_observation(&observation, fresh_account));
         for locate in [false, true] {

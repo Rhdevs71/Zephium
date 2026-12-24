@@ -1,7 +1,7 @@
 //! Scoped read-only objective contract, without a route or answer oracle.
 use crate::{AgentWorkExtractionTask, AgentWorkFailure, AgentWorkTask, AgentWorkTaskProgress};
+use basunanda_agentic::*;
 use std::cell::Cell;
-use zephium_agentic::*;
 
 /// Trusted host account facts for the current browser document.
 ///

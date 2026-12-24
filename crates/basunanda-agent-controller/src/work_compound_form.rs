@@ -158,7 +158,7 @@ impl AgentWorkController {
                         .ok()
                         .zip(binding.field_value(index))
                         .is_some_and(|(control, value)| {
-                            zephium_agentic::semantic_shows_value(&current, control, value)
+                            basunanda_agentic::semantic_shows_value(&current, control, value)
                         })
                 };
                 if (binding.is_picker(index) || binding.is_choice(index))
@@ -499,10 +499,11 @@ impl AgentWorkController {
         index: usize,
         mut current: SemanticObservation,
     ) -> Result<(SemanticObservation, bool), AgentWorkFailure> {
-        let values =
-            zephium_agentic::semantic_picker_values(binding.field_value(index).unwrap_or_default());
+        let values = basunanda_agentic::semantic_picker_values(
+            binding.field_value(index).unwrap_or_default(),
+        );
         let value = values.first().cloned().unwrap_or_default();
-        if zephium_agentic::semantic_sole_choice(&current, &value).is_none() {
+        if basunanda_agentic::semantic_sole_choice(&current, &value).is_none() {
             let Ok(button) = binding.field_reference(index, SemanticActionKind::Click, &current)
             else {
                 return Ok((current, false));
@@ -519,7 +520,7 @@ impl AgentWorkController {
                 }
                 Err(_) => return Ok((current, false)),
             };
-            if let Some(field) = zephium_agentic::semantic_focused_text_field(&current) {
+            if let Some(field) = basunanda_agentic::semantic_focused_text_field(&current) {
                 let text =
                     SemanticActionText::try_new(value.clone()).map_err(|_| crate::contract!())?;
                 let typed = SemanticActionProposal::try_new(
@@ -556,7 +557,7 @@ impl AgentWorkController {
         }
         // A range picker's two days are chosen in turn in its calendar.
         for day in &values {
-            let Some(choice) = zephium_agentic::semantic_sole_choice(&current, day) else {
+            let Some(choice) = basunanda_agentic::semantic_sole_choice(&current, day) else {
                 return Ok((current, false));
             };
             let click = Self::form_recipe(SemanticActionIntent::Click { target: choice })?;
@@ -606,7 +607,7 @@ impl AgentWorkController {
     ) -> Result<(SemanticObservation, Option<bool>), AgentWorkFailure> {
         // A popup the field opened can be drawn before its suggestions are.
         if late
-            && zephium_agentic::semantic_typed_choices(&current).is_empty()
+            && basunanda_agentic::semantic_typed_choices(&current).is_empty()
             && current
                 .frames()
                 .iter()
@@ -625,12 +626,12 @@ impl AgentWorkController {
             current = Box::pin(Self::observe(state, worker, browser)).await?;
             state.task_progress(&current)?;
         }
-        if zephium_agentic::semantic_typed_choices(&current).is_empty() {
+        if basunanda_agentic::semantic_typed_choices(&current).is_empty() {
             return Ok((current, None));
         }
         let Some(choice) = binding
             .field_value(index)
-            .and_then(|value| zephium_agentic::semantic_sole_choice(&current, value))
+            .and_then(|value| basunanda_agentic::semantic_sole_choice(&current, value))
         else {
             return Ok((current, Some(false)));
         };

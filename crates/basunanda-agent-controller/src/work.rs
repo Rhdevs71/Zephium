@@ -7,13 +7,13 @@ use std::io::Write as _;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use zephium_agent_provider_transport::{AgentProviderTransport, AgentProviderTransportConfig};
-use zephium_agent_runtime::{
+use basunanda_agent_provider_transport::{AgentProviderTransport, AgentProviderTransportConfig};
+use basunanda_agent_runtime::{
     AgentRuntimeBrowser, AgentRuntimeController, AgentRuntimeControllerFuture,
     AgentRuntimeControllerTerminalClass, AgentRuntimeControllerTerminalRefusal, AgentRuntimeEvent,
     AgentRuntimeStopReason, AgentRuntimeWorker,
 };
-use zephium_agentic::*;
+use basunanda_agentic::*;
 
 use super::{
     AgentBrowserModel, AgentBrowserProviderError, AgentBrowserProviderTurn, AgentBrowserRetention,
@@ -604,16 +604,16 @@ impl AgentWorkRunSettings {
 /// Approved product input, admitted before native or provider work begins.
 #[must_use]
 pub struct AgentWorkRunInput {
-    model_image_host: Option<Arc<dyn zephium_agentic::SemanticModelImageHost>>,
+    model_image_host: Option<Arc<dyn basunanda_agentic::SemanticModelImageHost>>,
     decision_provider: Option<super::AgentBrowserDecisionProvider>,
-    decision_model: Option<zephium_agentic::AgentProviderModelClient>,
+    decision_model: Option<basunanda_agentic::AgentProviderModelClient>,
     manifest: AgentRunManifest,
     lease: AgentPlanLeaseBinding,
     context: AgentWorkContextSpec,
     objective: Option<AgentProviderObjective>,
     settings: AgentWorkRunSettings,
     durable_result: bool,
-    original_anonymous_read: Option<zephium_agentic::WorkBrowserAnonymousReadAuthority>,
+    original_anonymous_read: Option<basunanda_agentic::WorkBrowserAnonymousReadAuthority>,
     isolated_store: bool,
     work_store: bool,
 }
@@ -623,7 +623,7 @@ impl AgentWorkRunInput {
     /// obtained separately from the original retained adapter, never supplied here.
     pub fn bind_model_image_host(
         &mut self,
-        host: Arc<dyn zephium_agentic::SemanticModelImageHost>,
+        host: Arc<dyn basunanda_agentic::SemanticModelImageHost>,
     ) -> Result<(), AgentWorkFailure> {
         if self.model_image_host.is_some() {
             return Err(crate::contract!());
@@ -645,7 +645,7 @@ impl AgentWorkRunInput {
 
     /// Answers typed questions no primary backend settled with the person's
     /// chosen model instead of the OpenAI emulation. No scope is added.
-    pub fn set_decision_model(&mut self, model: zephium_agentic::AgentProviderModelClient) {
+    pub fn set_decision_model(&mut self, model: basunanda_agentic::AgentProviderModelClient) {
         self.decision_model = Some(model);
     }
     /// Requires isolated native storage without changing account or disclosure scope.
@@ -670,7 +670,7 @@ impl AgentWorkRunInput {
     pub fn mark_original_anonymous_read(&mut self) {
         if self.original_anonymous_read.is_none() && self.isolated_store {
             self.original_anonymous_read = self.settings.clock.now().ok().and_then(|now| {
-                zephium_agentic::WorkBrowserAnonymousReadAuthority::from_original_read(
+                basunanda_agentic::WorkBrowserAnonymousReadAuthority::from_original_read(
                     &self.manifest,
                     self.lease,
                     self.context.identity,
@@ -836,7 +836,7 @@ pub struct AgentWorkRetainedResourceSpec {
     /// Work's own persistent store for the profile, set only with isolation.
     pub work_website_data: bool,
     /// Original anonymous task proof, never signed-out storage/pixel authority.
-    pub anonymous_read_authority: Option<zephium_agentic::WorkBrowserAnonymousReadAuthority>,
+    pub anonymous_read_authority: Option<basunanda_agentic::WorkBrowserAnonymousReadAuthority>,
     /// Exact approved initial document, not navigation authority.
     pub target: ContextNavigationTarget,
     /// Trusted initial-document construction policy, frozen before native work.
@@ -1536,7 +1536,7 @@ impl AgentWorkController {
                     navigation_hops: 0,
                     extraction: None,
                     retained_read_evidence: SemanticRetainedReadEvidence::default(),
-                    follow: zephium_agentic::SemanticActionFollow::default(),
+                    follow: basunanda_agentic::SemanticActionFollow::default(),
                     consent_press: false,
                     keep_follow: false,
                     covered_controls: Vec::new(),
@@ -1573,7 +1573,7 @@ struct RecordCropGrant<'a> {
 struct WorkState {
     retained_read_evidence: SemanticRetainedReadEvidence,
     /// A same-site load the page started during the last action.
-    follow: zephium_agentic::SemanticActionFollow,
+    follow: basunanda_agentic::SemanticActionFollow,
     /// The action in flight is Rust's press of a cookie banner's refusal.
     consent_press: bool,
     /// Rust's own read keeps the load its press diverted, for following.
@@ -1871,7 +1871,7 @@ struct WorkDrained {
     resources: Option<AgentNativeShutdownResources>,
     proof: Option<AgentNativeShutdownProof>,
     delivery: Option<WorkBrowserLeaseDeliveryProof>,
-    scoped_refusal: Option<Box<zephium_agent_runtime::AgentRuntimeScopedCommitRefusal>>,
+    scoped_refusal: Option<Box<basunanda_agent_runtime::AgentRuntimeScopedCommitRefusal>>,
 }
 
 struct WorkNative {
@@ -2719,8 +2719,8 @@ impl AgentWorkController {
             return;
         };
         let page = browser.binding().document().as_url();
-        if let Some(app) = page.host_str().and_then(zephium_agentic::DailyApp::of) {
-            zephium_agentic::captured_app_view(app, page, look);
+        if let Some(app) = page.host_str().and_then(basunanda_agentic::DailyApp::of) {
+            basunanda_agentic::captured_app_view(app, page, look);
         }
     }
 
@@ -3173,7 +3173,7 @@ impl AgentWorkController {
                 .extraction_schema
                 .as_ref()
                 .is_some_and(|schema| schema.is_whole_page_findings() || schema.is_single_record())
-            && !zephium_agentic::semantic_observation_reads_sparse(&observation)
+            && !basunanda_agentic::semantic_observation_reads_sparse(&observation)
             && observation
                 .frames()
                 .iter()
@@ -4487,7 +4487,7 @@ impl AgentWorkController {
             // field unset.
             if let Some(choice) = typed
                 .as_deref()
-                .and_then(|typed| zephium_agentic::semantic_sole_choice(&current, typed))
+                .and_then(|typed| basunanda_agentic::semantic_sole_choice(&current, typed))
                 .filter(|_| state.progressive_observation)
             {
                 let next = Box::pin(Self::commit_suggestion(
@@ -4614,7 +4614,7 @@ impl AgentWorkController {
         (!here
             && !refused
             && scope.admits(&target)
-            && zephium_agentic::WorkBrowserDocumentPolicy::SiteSession.admits_request(&target))
+            && basunanda_agentic::WorkBrowserDocumentPolicy::SiteSession.admits_request(&target))
         .then_some(target)
     }
 
@@ -4671,10 +4671,10 @@ impl AgentWorkController {
     }
 
     /// The daily app the page's admitted document is on.
-    fn daily_app(state: &WorkState) -> Option<zephium_agentic::DailyApp> {
+    fn daily_app(state: &WorkState) -> Option<basunanda_agentic::DailyApp> {
         let browser = state.native.retained.as_ref()?;
         let document = browser.binding().document();
-        zephium_agentic::DailyApp::of(document.as_url().host_str()?)
+        basunanda_agentic::DailyApp::of(document.as_url().host_str()?)
     }
 
     /// Reads an app's views as their records, with no model call: the view
@@ -4767,7 +4767,7 @@ impl AgentWorkController {
             .ok_or_else(|| crate::contract!())?
             .account;
         let located =
-            zephium_agentic::read_cited_rows(&look, account, captured_at, &schema, &cited)
+            basunanda_agentic::read_cited_rows(&look, account, captured_at, &schema, &cited)
                 .ok_or_else(|| crate::contract!())?;
         state.task_progress(&look)?;
         state.journal_mut()?.emit(AgentWorkEventKind::RowRead {
@@ -4854,7 +4854,7 @@ impl AgentWorkController {
                 .ok_or_else(|| crate::contract!())?
                 .account;
             if let Some(located) =
-                zephium_agentic::read_app_view(&look, account, captured_at, schema, app, last)
+                basunanda_agentic::read_app_view(&look, account, captured_at, schema, app, last)
             {
                 // The task judges the look its records come from.
                 state.task_progress(&look)?;
@@ -5442,7 +5442,7 @@ impl AgentWorkController {
             .ok_or_else(|| crate::contract!())?
             .policy
             .model_image_plan(id, observation.request().context(), &origin, now);
-        use zephium_agentic::SemanticModelImagePlan;
+        use basunanda_agentic::SemanticModelImagePlan;
         match plan {
             SemanticModelImagePlan::Waiting => {
                 Self::raise_image_question(state, observation)?;
@@ -5506,7 +5506,7 @@ impl AgentWorkController {
                             .cancel(pending)
                             .map_err(|_| crate::contract!())?;
                         if error
-                            == zephium_agentic::SemanticScreenshotNativeFailure::ConsentRequired
+                            == basunanda_agentic::SemanticScreenshotNativeFailure::ConsentRequired
                             && plan == SemanticModelImagePlan::Public
                         {
                             let next = state
@@ -5942,7 +5942,7 @@ impl AgentWorkController {
                 .retained
                 .as_ref()
                 .is_none_or(|browser| browser.supports_screenshots())
-            && zephium_agentic::semantic_observation_needs_visual_mapping(observation)
+            && basunanda_agentic::semantic_observation_needs_visual_mapping(observation)
         {
             let baseline = turn.turn.continuation().baseline().clone();
             match Self::capture_screenshot(
@@ -6102,7 +6102,7 @@ impl AgentWorkController {
                         .map(|node| node.expires_at())
                         .unwrap_or(policy_now)
                         .min(current.policy.manifest().expires_at());
-                    let account_left = zephium_agentic::MAX_AGENT_ACCOUNT_ATTESTATION_AGE_MILLIS
+                    let account_left = basunanda_agentic::MAX_AGENT_ACCOUNT_ATTESTATION_AGE_MILLIS
                         .saturating_sub(
                             policy_now
                                 .millis()
@@ -7283,7 +7283,7 @@ mod fruitless_tests {
     #[test]
     fn a_third_failure_in_a_row_or_the_same_one_twice_ends_the_page() {
         let failure =
-            AgentWorkFailure::Screenshot(zephium_agentic::SemanticScreenshotNativeFailure::Stale);
+            AgentWorkFailure::Screenshot(basunanda_agentic::SemanticScreenshotNativeFailure::Stale);
         let mut setbacks = Setbacks::default();
         assert!(setbacks.count(Setback::Screenshot, 0, failure).is_ok());
         assert!(setbacks.count(Setback::Navigation, 7, failure).is_ok());
@@ -7458,7 +7458,7 @@ pub enum AgentWorkEventKind {
         counts: [[u8; 4]; 3],
         /// Unresolved heads by declared purpose, in the closed purpose order:
         /// challenge, action, locate, picture, relevance, wall, completion, score.
-        purposes: [u8; zephium_decision::DecisionPurpose::COUNT],
+        purposes: [u8; basunanda_decision::DecisionPurpose::COUNT],
         /// Whether the shared call allowance permits attempting emulation.
         capacity: bool,
     },
@@ -7506,7 +7506,7 @@ pub enum AgentWorkEventKind {
     /// and asked again this many times within the one call.
     ModelAskedAgain(u8),
     /// A fully received action call failed local decoding; nothing executed.
-    ModelActionRejected(zephium_agentic::AgentBrowserToolContractError),
+    ModelActionRejected(basunanda_agentic::AgentBrowserToolContractError),
     /// A sparse page's mapping carried the host's viewport screenshot.
     ViewportImageAttached,
     /// The model proposed a bounded typed tool.
@@ -7643,7 +7643,7 @@ pub enum AgentWorkFailure {
     /// Exact bounded native viewport-capture refusal.
     Screenshot(SemanticScreenshotNativeFailure),
     /// Exact content-free refusal to bind a capture to its delivered observation.
-    ScreenshotRequest(zephium_agentic::SemanticScreenshotRequestError),
+    ScreenshotRequest(basunanda_agentic::SemanticScreenshotRequestError),
     /// Renderer or navigation authority changed; stale refs are revoked.
     ContextLost,
     /// The public page's first load was redirected before it was ready.

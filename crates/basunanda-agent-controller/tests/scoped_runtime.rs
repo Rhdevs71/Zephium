@@ -1,11 +1,11 @@
 #![cfg(feature = "provider-transport")]
 
+use basunanda_agent_runtime::*;
+use basunanda_agentic::*;
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::{mpsc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
-use zephium_agent_runtime::*;
-use zephium_agentic::*;
 
 static SERIAL: Mutex<()> = Mutex::new(());
 
@@ -263,7 +263,10 @@ impl Drop for FutureWithDrop {
 }
 impl AgentRuntimeScopedController for Controller {
     fn run(self: Box<Self>, mut worker: AgentRuntimeWorker) -> AgentRuntimeControllerFuture {
-        assert_eq!(std::thread::current().name(), Some("zephium-agent-runtime"));
+        assert_eq!(
+            std::thread::current().name(),
+            Some("basunanda-agent-runtime")
+        );
         let mode = self.mode;
         Box::pin(FutureWithDrop {
             panic_on_drop: matches!(mode, Mode::DropPanic),

@@ -1,5 +1,5 @@
 use super::*;
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentProviderInputAccountingMode, AgentProviderPricingRevision, AgentProviderPricingSettlement,
     AgentRunPolicy, MAX_AGENT_PROVIDER_EXACT_COUNTED_INPUT_TOKENS,
 };

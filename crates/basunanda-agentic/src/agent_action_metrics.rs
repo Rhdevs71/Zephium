@@ -828,7 +828,7 @@ mod tests {
         SemanticEffectClass, SemanticEffectProofKind, SemanticOrigin, SemanticSensitivity,
         SemanticSettleInstant, SemanticVerificationError,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn make_manifest(id: u128, operations: u32) -> AgentRunManifest {
         let profile = ProfileId::from(31);

@@ -1,7 +1,7 @@
-//! Safe façade for Zephium's optional provider transport runtime.
+//! Safe façade for Basunanda's optional provider transport runtime.
 //!
 //! The implementation is co-located with provider policy and decoding inside
-//! `zephium-agentic`, where crate privacy makes EOF and tool authority
+//! `basunanda-agentic`, where crate privacy makes EOF and tool authority
 //! unavailable to downstream crates. This compatibility crate exposes only
 //! the high-level transport lifecycle and settled-terminal API.
 
@@ -17,7 +17,7 @@
 compile_error!("the provider transport probe harness is forbidden in optimized builds");
 
 #[cfg(feature = "provider-transport")]
-pub use zephium_agentic::{
+pub use basunanda_agentic::{
     AgentProviderAbortReason, AgentProviderAdmissionError, AgentProviderAttempt,
     AgentProviderAttemptStateError, AgentProviderBatchDisposition, AgentProviderCancellation,
     AgentProviderCountedAttempt, AgentProviderCredential, AgentProviderCredentialError,
@@ -36,9 +36,9 @@ pub use zephium_agentic::{
 };
 
 #[cfg(feature = "probe-harness")]
-pub use zephium_agentic::load_probe_openai_credential;
+pub use basunanda_agentic::load_probe_openai_credential;
 #[cfg(feature = "provider-transport")]
-pub use zephium_agentic::{
+pub use basunanda_agentic::{
     load_development_openai_credential, load_development_typesafe_credential,
     AgentProviderVaultError,
 };
@@ -48,13 +48,13 @@ pub use zephium_agentic::{
 /// These exports exist only for the release-forbidden probe harness and are
 /// absent when the ordinary provider transport feature is built by itself.
 #[cfg(feature = "probe-harness")]
-pub use zephium_agentic::{exact_loopback_url, ProviderEndpoints};
+pub use basunanda_agentic::{exact_loopback_url, ProviderEndpoints};
 
 #[cfg(all(feature = "probe-harness", target_os = "macos"))]
-pub use zephium_agentic::load_macos_probe_openai_credential;
+pub use basunanda_agentic::load_macos_probe_openai_credential;
 
 #[cfg(all(feature = "provider-transport", target_os = "macos"))]
-pub use zephium_agentic::{
+pub use basunanda_agentic::{
     load_macos_development_openai_credential, MacosAgentProviderCredentialError,
     MACOS_OPENAI_KEYCHAIN_ACCOUNT, MACOS_OPENAI_KEYCHAIN_SERVICE,
 };

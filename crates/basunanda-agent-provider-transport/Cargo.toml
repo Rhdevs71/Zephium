@@ -1,5 +1,5 @@
 [package]
-name = "zephium-agent-provider-transport"
+name = "basunanda-agent-provider-transport"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,8 +7,8 @@ publish = false
 
 [features]
 default = []
-provider-transport = ["zephium-agentic/provider-transport"]
-probe-harness = ["provider-transport", "zephium-agentic/probe-harness"]
+provider-transport = ["basunanda-agentic/provider-transport"]
+probe-harness = ["provider-transport", "basunanda-agentic/probe-harness"]
 
 [dependencies]
-zephium-agentic.workspace = true
+basunanda-agentic.workspace = true

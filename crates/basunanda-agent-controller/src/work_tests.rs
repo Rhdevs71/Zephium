@@ -1,10 +1,10 @@
 //! Deterministic actor fixtures; loopback only, no native handles or real page data.
 
 use super::*;
-use std::sync::atomic::{AtomicU64, Ordering};
-use zephium_agent_runtime::{
+use basunanda_agent_runtime::{
     AgentRuntimeConfig, AgentRuntimeHandle, NativeEventSink, PendingAgentRuntime,
 };
+use std::sync::atomic::{AtomicU64, Ordering};
 
 static SERIAL: Mutex<()> = Mutex::new(());
 
@@ -776,7 +776,7 @@ fn input_with_navigation_account(
     let budget = AgentRunBudget::try_new(operations, 1_000_000, 1_000_000, 1).expect("budget");
     let node = AgentPlanNodeId::generate();
     let policy_expires = FIXTURE_POLICY_NOW_MILLIS
-        + zephium_agent_provider_transport::MAX_AGENT_PROVIDER_REQUEST_TIMEOUT_MILLIS;
+        + basunanda_agent_provider_transport::MAX_AGENT_PROVIDER_REQUEST_TIMEOUT_MILLIS;
     let authority = AgentPlanNodeAuthority::try_new(
         vec![profile],
         vec![account],
@@ -1652,15 +1652,15 @@ fn drive_with_schedule(
     // An intentionally unclean shutdown may hand its OS-thread join to the
     // reaper. Keep SERIAL until that worker really releases admission; logical
     // controller completion alone does not let the next fixture start.
-    let work = zephium_agentic::WorkId::generate();
+    let work = basunanda_agentic::WorkId::generate();
     let reaped_by = Instant::now() + Duration::from_secs(2);
     loop {
-        match zephium_agent_runtime::AgentRuntimeWorkerGroup::try_new(work, 1) {
+        match basunanda_agent_runtime::AgentRuntimeWorkerGroup::try_new(work, 1) {
             Ok(reservation) => {
                 drop(reservation);
                 break;
             }
-            Err(zephium_agent_runtime::RuntimeSpawnError::AlreadyRunning)
+            Err(basunanda_agent_runtime::RuntimeSpawnError::AlreadyRunning)
                 if Instant::now() < reaped_by =>
             {
                 std::thread::sleep(Duration::from_millis(2));
@@ -2665,7 +2665,7 @@ fn provider_fixture_with_discovery_account(
                     .iter()
                     .flat_map(|item| item["content"].as_array().into_iter().flatten())
                     .filter_map(|part| part["text"].as_str())
-                    .find(|text| text.contains("ZEPHIUM_HOST_ACTION_PROGRESS_V1"))
+                    .find(|text| text.contains("BASUNANDA_HOST_ACTION_PROGRESS_V1"))
                     .expect("verified action history reaches count and generation requests");
                 assert!(progress.contains("ExactTargetValue"));
                 assert!(!progress.contains("fixture value") && !progress.contains("@a2"));
@@ -4260,13 +4260,13 @@ struct ChosenModel {
     requests: AtomicU64,
 }
 
-impl zephium_agentic::work_model::WorkModelClient for ChosenModel {
+impl basunanda_agentic::work_model::WorkModelClient for ChosenModel {
     fn call<'a>(
         &'a self,
-        request: zephium_agentic::work_model::WorkModelRequest,
-        _events: &'a (dyn Fn(zephium_agentic::work_model::WorkModelEvent) + Send + Sync),
-    ) -> zephium_agentic::work_model::WorkModelFuture<'a> {
-        use zephium_agentic::work_model::*;
+        request: basunanda_agentic::work_model::WorkModelRequest,
+        _events: &'a (dyn Fn(basunanda_agentic::work_model::WorkModelEvent) + Send + Sync),
+    ) -> basunanda_agentic::work_model::WorkModelFuture<'a> {
+        use basunanda_agentic::work_model::*;
         let turn = self.requests.fetch_add(1, Ordering::Relaxed);
         assert!(request.tools.iter().any(|tool| tool.name == "locate"));
         assert!(!request.parallel_tools && !request.native_search);
@@ -4293,8 +4293,8 @@ impl zephium_agentic::work_model::WorkModelClient for ChosenModel {
     }
 }
 
-fn chosen_entry() -> zephium_agentic::work_model::WorkModelEntry {
-    use zephium_agentic::work_model::*;
+fn chosen_entry() -> basunanda_agentic::work_model::WorkModelEntry {
+    use basunanda_agentic::work_model::*;
     WorkModelEntry {
         id: "anthropic/claude-test-5".to_owned(),
         model: WorkModelRef {
@@ -4357,8 +4357,9 @@ fn a_chosen_model_drives_the_same_turns_to_the_exact_ceiling() {
     let client = Arc::new(ChosenModel {
         requests: AtomicU64::new(0),
     });
-    let model = zephium_agentic::AgentProviderModelClient::try_new(&chosen_entry(), client.clone())
-        .expect("chosen model");
+    let model =
+        basunanda_agentic::AgentProviderModelClient::try_new(&chosen_entry(), client.clone())
+            .expect("chosen model");
     let (controller, handle) = AgentWorkController::try_new(
         input_with_navigation_budget(
             &[SemanticEffectClass::Read, SemanticEffectClass::LocalWrite],
@@ -4415,7 +4416,7 @@ fn a_chosen_model_drives_the_same_turns_to_the_exact_ceiling() {
 
 #[test]
 fn original_anonymous_read_proof_is_minted_once_before_construction_and_shared_across_specs() {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         WorkBrowserAnonymousReadStatus as Status, WorkBrowserResourceId, WorkBrowserResources,
         WorkId,
     };
@@ -4478,7 +4479,7 @@ fn original_anonymous_read_requires_explicit_intent_and_original_account_scope_n
         None,
         None,
         24,
-        AgentAccountScope::Authenticated(zephium_agentic::AgentAccountId::generate()),
+        AgentAccountScope::Authenticated(basunanda_agentic::AgentAccountId::generate()),
     )
     .with_isolated_website_data();
     identified.mark_original_anonymous_read();

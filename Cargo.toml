@@ -15,32 +15,32 @@ version = "0.1.0"
 edition = "2021"
 license = "MPL-2.0"
 authors = ["crynta"]
-repository = "https://github.com/zephium-browser/Zephium"
+repository = "https://github.com/Rhdevs71/Basunanda"
 
 [workspace.dependencies]
-zephium-agentic = { path = "crates/zephium-agentic", version = "=0.1.0" }
-zephium-decision = { path = "crates/zephium-decision", version = "=0.1.0" }
-zephium-agent-model-catalog = { path = "crates/zephium-agent-model-catalog", version = "=0.1.0" }
-zephium-agent-runtime = { path = "crates/zephium-agent-runtime", version = "=0.1.0" }
-zephium-agent-provider-transport = { path = "crates/zephium-agent-provider-transport", version = "=0.1.0" }
-zephium-agent-controller = { path = "crates/zephium-agent-controller", version = "=0.1.0" }
-zephium-blocker = { path = "crates/zephium-blocker", version = "=0.1.0", default-features = false }
-zephium-blocker-service = { path = "crates/zephium-blocker-service", version = "=0.1.0", default-features = false }
-zephium-blocker-update = { path = "crates/zephium-blocker-update", version = "=0.1.0", default-features = false }
-zephium-account = { path = "crates/zephium-account", version = "=0.1.0" }
-zephium-core = { path = "crates/zephium-core", version = "=0.1.0" }
-zephium-credentials = { path = "crates/zephium-credentials", version = "=0.1.0" }
-zephium-ipc = { path = "crates/zephium-ipc", version = "=0.1.0" }
-zephium-engine = { path = "crates/zephium-engine", version = "=0.1.0" }
-zephium-notes = { path = "crates/zephium-notes", version = "=0.1.0" }
-zephium-import = { path = "crates/zephium-import", version = "=0.1.0" }
-zephium-private-fs = { path = "crates/zephium-private-fs", version = "=0.1.0" }
-zephium-store = { path = "crates/zephium-store", version = "=0.1.0" }
-zephium-voice = { path = "crates/zephium-voice", version = "=0.1.0" }
-zephium-update-transport = { path = "crates/zephium-update-transport", version = "=0.1.0", default-features = false }
-zephium-app = { path = "crates/zephium-app", version = "=0.1.0" }
-zephium-work-composition = { path = "crates/zephium-work-composition", version = "=0.1.0" }
-zephium-page-assist = { path = "crates/zephium-page-assist", version = "=0.1.0" }
+basunanda-agentic = { path = "crates/basunanda-agentic", version = "=0.1.0" }
+basunanda-decision = { path = "crates/basunanda-decision", version = "=0.1.0" }
+basunanda-agent-model-catalog = { path = "crates/basunanda-agent-model-catalog", version = "=0.1.0" }
+basunanda-agent-runtime = { path = "crates/basunanda-agent-runtime", version = "=0.1.0" }
+basunanda-agent-provider-transport = { path = "crates/basunanda-agent-provider-transport", version = "=0.1.0" }
+basunanda-agent-controller = { path = "crates/basunanda-agent-controller", version = "=0.1.0" }
+basunanda-blocker = { path = "crates/basunanda-blocker", version = "=0.1.0", default-features = false }
+basunanda-blocker-service = { path = "crates/basunanda-blocker-service", version = "=0.1.0", default-features = false }
+basunanda-blocker-update = { path = "crates/basunanda-blocker-update", version = "=0.1.0", default-features = false }
+basunanda-account = { path = "crates/basunanda-account", version = "=0.1.0" }
+basunanda-core = { path = "crates/basunanda-core", version = "=0.1.0" }
+basunanda-credentials = { path = "crates/basunanda-credentials", version = "=0.1.0" }
+basunanda-ipc = { path = "crates/basunanda-ipc", version = "=0.1.0" }
+basunanda-engine = { path = "crates/basunanda-engine", version = "=0.1.0" }
+basunanda-notes = { path = "crates/basunanda-notes", version = "=0.1.0" }
+basunanda-import = { path = "crates/basunanda-import", version = "=0.1.0" }
+basunanda-private-fs = { path = "crates/basunanda-private-fs", version = "=0.1.0" }
+basunanda-store = { path = "crates/basunanda-store", version = "=0.1.0" }
+basunanda-voice = { path = "crates/basunanda-voice", version = "=0.1.0" }
+basunanda-update-transport = { path = "crates/basunanda-update-transport", version = "=0.1.0", default-features = false }
+basunanda-app = { path = "crates/basunanda-app", version = "=0.1.0" }
+basunanda-work-composition = { path = "crates/basunanda-work-composition", version = "=0.1.0" }
+basunanda-page-assist = { path = "crates/basunanda-page-assist", version = "=0.1.0" }
 
 tauri = { version = "=2.11.3", features = ["macos-private-api"] }
 tauri-build = "2"

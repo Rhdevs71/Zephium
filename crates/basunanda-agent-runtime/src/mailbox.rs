@@ -5,15 +5,15 @@ use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::atomic::{AtomicU8, AtomicUsize, Ordering};
 use std::sync::Arc;
 
-use crossbeam_queue::ArrayQueue;
-use thiserror::Error;
-use tokio::sync::Notify;
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentAuditCompletion, AgentAuditDeliverySettlement, ContextNativeEvent,
     ContextNavigationReplacement, ContextRendererLoss, SemanticActionNativeCompletion,
     SemanticActionNativeSettlement, SemanticScreenshotNativeCapture,
     SemanticScreenshotNativeCompletion, SemanticScreenshotNativeFailure,
 };
+use crossbeam_queue::ArrayQueue;
+use thiserror::Error;
+use tokio::sync::Notify;
 
 const FAULT_NONE: u8 = 0;
 const FAULT_CLOSED: u8 = 1 << 0;

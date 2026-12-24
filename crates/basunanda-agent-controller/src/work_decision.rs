@@ -31,13 +31,13 @@ impl AgentWorkController {
         let mut reobservations = 0u8;
         let mut consent_dismissed = false;
         let mut disclosure_toggled = false;
-        let mut pending: Option<Box<zephium_agentic::DecisionReadSelection>> = None;
+        let mut pending: Option<Box<basunanda_agentic::DecisionReadSelection>> = None;
         // The unfinished look with the most located values before Rust moved
         // the page; a later look may finish the read joined with it.
-        let mut earlier_look: Option<Box<zephium_agentic::DecisionReadSelection>> = None;
+        let mut earlier_look: Option<Box<basunanda_agentic::DecisionReadSelection>> = None;
         // The address the one-document gate admitted, never one from page text.
         let document = state.native.retained.as_ref().map(|browser| {
-            zephium_agentic::untracked_document_address(browser.binding().document())
+            basunanda_agentic::untracked_document_address(browser.binding().document())
         });
         loop {
             state.check_task_contract()?;
@@ -204,8 +204,8 @@ impl AgentWorkController {
                     }
                 }
             }
-            let mut gap: Option<Box<zephium_agentic::DecisionReadSelection>> = None;
-            let mut candidate: Option<Box<zephium_agentic::DecisionReadSelection>> = None;
+            let mut gap: Option<Box<basunanda_agentic::DecisionReadSelection>> = None;
+            let mut candidate: Option<Box<basunanda_agentic::DecisionReadSelection>> = None;
             if let Some(schema) = state.extraction_schema.clone().filter(|_| !actions_only) {
                 let session = state.session.as_ref().ok_or_else(|| crate::contract!())?;
                 if let Some((selection, ready)) = answers
@@ -673,7 +673,7 @@ impl AgentWorkController {
         browser: &WorkBrowser<'_>,
         observation: &SemanticObservation,
         captured_at: SemanticCaptureInstant,
-        discovery: zephium_agentic::DecisionRowDiscovery,
+        discovery: basunanda_agentic::DecisionRowDiscovery,
     ) -> Result<bool, AgentWorkFailure> {
         state.refresh_account(worker, browser)?;
         let mut cells = if discovery.needs_cells() {
@@ -711,7 +711,7 @@ impl AgentWorkController {
         state: &mut WorkState,
         worker: &mut AgentRuntimeWorker,
         browser: &WorkBrowser<'_>,
-        located: zephium_agentic::DecisionLocatedRead<'_>,
+        located: basunanda_agentic::DecisionLocatedRead<'_>,
     ) -> Result<(), AgentWorkFailure> {
         state.journal_mut()?.emit(AgentWorkEventKind::ToolProposed(
             AgentBrowserToolKind::Extract,

@@ -10,9 +10,9 @@
 use std::fmt;
 use std::num::NonZeroU64;
 
+use basunanda_core::ids::ProfileId;
 use sha2::{Digest, Sha256};
 use thiserror::Error;
-use zephium_core::ids::ProfileId;
 
 mod effect;
 mod images;
@@ -3304,7 +3304,7 @@ fn admission_matches(admission: &AgentModelCallAdmission, call: &ModelCallRow) -
 
 fn admission_guard(facts: AdmissionGuardFacts<'_>) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"ZEPHIUM-AGENT-MODEL-CALL-ADMISSION-1\0");
+    hasher.update(b"BASUNANDA-AGENT-MODEL-CALL-ADMISSION-1\0");
     hasher.update(facts.manifest_guard);
     hasher.update(facts.id.get().to_be_bytes());
     hasher.update(facts.lease.bytes());
@@ -4551,7 +4551,7 @@ mod tests {
         let binding = account(context, NOW - 1);
         let projection =
             crate::DecisionObservation::try_new(&first, &objective, &authority, binding).unwrap();
-        let zephium_decision::Question::Choice { criteria, .. } =
+        let basunanda_decision::Question::Choice { criteria, .. } =
             &projection.request().questions()["click_target"]
         else {
             panic!("choice");
@@ -5496,7 +5496,7 @@ mod tests {
             .expect("input")
             .iter()
             .filter_map(|item| item["content"][0]["text"].as_str())
-            .find_map(|text| text.strip_prefix("ZEPHIUM_HOST_ACT_TARGETS_V1\n"))
+            .find_map(|text| text.strip_prefix("BASUNANDA_HOST_ACT_TARGETS_V1\n"))
             .expect("act targets");
         assert_eq!(
             serde_json::from_str::<Value>(targets).expect("targets JSON"),

@@ -529,7 +529,7 @@ mod tests {
         SemanticEffectProofKind, SemanticEncodingStats, SemanticOrigin, SemanticSensitivity,
         SemanticSettleInstant, SemanticTokenCountQuality,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     const ROOT: AgentPlanNodeId = AgentPlanNodeId::from_raw(1);
 

@@ -1,5 +1,5 @@
 //! Trusted, bounded form transitions; not a plan interpreter or submit tool.
-use zephium_agentic::*;
+use basunanda_agentic::*;
 
 use crate::{AgentWorkExtractionTask, AgentWorkFailure, AgentWorkTask, AgentWorkTaskProgress};
 

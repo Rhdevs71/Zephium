@@ -194,7 +194,7 @@ fn account_routes(seen: &Seen) -> (u16, String, String) {
 
 fn service(origin: &str, vault: Arc<MemoryVault>, settings: Arc<MemorySettings>) -> Service {
     settings.set("account.server".into(), origin.into());
-    Service::new(settings, vault, "Zephium 1.0 · macOS", "1.0.0").unwrap()
+    Service::new(settings, vault, "Basunanda 1.0 · macOS", "1.0.0").unwrap()
 }
 
 /// A vault that holds a bearer for the origin but will not hand it over, as a
@@ -309,7 +309,7 @@ async fn email_code_signs_in_stores_the_bearer_and_loads_the_plan() {
     let body: serde_json::Value = serde_json::from_str(&sign_in.body).unwrap();
     assert_eq!(
         body,
-        serde_json::json!({"email": "a@b.co", "otp": "123456", "device": "Zephium 1.0 · macOS"})
+        serde_json::json!({"email": "a@b.co", "otp": "123456", "device": "Basunanda 1.0 · macOS"})
     );
     assert!(!sign_in.headers.contains("authorization"));
 
@@ -1014,7 +1014,7 @@ async fn uploads_are_checked_before_sending_and_replace_the_picture() {
     let put = &requests(&held.seen, "PUT /v1/account/avatar")[0];
     assert!(put
         .headers
-        .contains("content-type: multipart/form-data; boundary=zephium-avatar-"));
+        .contains("content-type: multipart/form-data; boundary=basunanda-avatar-"));
     assert!(put
         .body
         .contains("name=\"file\"; filename=\"avatar.png\"\r\nContent-Type: image/png"));
@@ -1068,7 +1068,7 @@ fn purge_local_erases_bearers_and_account_cache_without_a_server() {
     vault
         .store(
             crate::DEFAULT_ORIGIN,
-            &AccountToken::new("token-zephium".into()).unwrap(),
+            &AccountToken::new("token-basunanda".into()).unwrap(),
         )
         .unwrap();
     let account = service("http://127.0.0.1:8787", vault.clone(), settings.clone());

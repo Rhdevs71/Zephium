@@ -1,6 +1,6 @@
 # Engineering instructions
 
-Zephium is a native Rust browser with a Tauri + Svelte interface. Treat Windows
+Basunanda is a native Rust browser with a Tauri + Svelte interface. Treat Windows
 and macOS as equally supported. Linux is not supported. This is the only
 contributor-agent instruction file; do not create tool-specific copies.
 
@@ -9,9 +9,9 @@ contributor-agent instruction file; do not create tool-specific copies.
 - Read [CONTRIBUTING.md](CONTRIBUTING.md) and adjacent implementations before
   editing. Keep the change focused; preserve unrelated work and other worktrees.
 - Use [docs/architecture.md](docs/architecture.md) for the ownership map:
-  `desktop/` composes native hosts and privileged IPC; `crates/zephium-core`
-  owns domain types/reducers/ports; `zephium-app` coordinates application state;
-  `zephium-engine` owns browser views/platform adapters; `zephium-store` owns
+  `desktop/` composes native hosts and privileged IPC; `crates/basunanda-core`
+  owns domain types/reducers/ports; `basunanda-app` coordinates application state;
+  `basunanda-engine` owns browser views/platform adapters; `basunanda-store` owns
   durable records. Specialized crates own blocking, extensions, credentials,
   Work and provider boundaries.
 - Keep interface composition in `frame/src/app`, feature UI in `features`,
@@ -83,7 +83,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 ## Generated files and forks
 
 - Regenerate IPC from Rust with
-  `cargo test -p zephium-desktop --locked export_typescript_bindings` on a
+  `cargo test -p basunanda-desktop --locked export_typescript_bindings` on a
   supported host. Review `frame/src/shared/ipc/bindings.ts`, `work-constants.ts`
   and `theme-presets.json`. The hosted macOS drift check covers all three
   files, including untracked outputs. Never hand-edit generated contracts.
@@ -109,7 +109,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
   `UPSTREAM_FILES.toml` inventory. Use `cargo xtask check-security-fork-locks`
   after preparing the dependency graphs as CI does; do not treat that check
   as a substitute for native qualification or required human review.
-- Keep `crates/zephium-app/skills/**/SKILL.md` intact unless intentionally changing
+- Keep `crates/basunanda-app/skills/**/SKILL.md` intact unless intentionally changing
   product behavior: these are compiled runtime prompts, not contributor guides.
 
 ## Working and delivery rules
@@ -120,7 +120,7 @@ cargo clippy --workspace --all-targets --locked -- -D warnings
 - Use scoped conventional commits and PR titles. Include the problem, change,
   validation and any missing platform evidence; add no authorship trailers or
   tool attribution. Merge latest main before the PR and reverify affected work.
-- Never launch/modify an installed Zephium app or use its personal profile for
+- Never launch/modify an installed Basunanda app or use its personal profile for
   checks. Do not change system settings, sign in or run password-prompting steps
   in automated work. Stop a check that requires those actions and report the gap.
 - Preserve security/audit evidence, licenses/notices and fork provenance. During

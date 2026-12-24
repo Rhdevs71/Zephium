@@ -924,7 +924,7 @@ mod tests {
         SemanticReadEncodingStats, SemanticScreenshotPixelLayout, SemanticScreenshotStats,
         SemanticSensitivity,
     };
-    use zephium_core::ids::ProfileId;
+    use basunanda_core::ids::ProfileId;
 
     fn make_manifest(id: u128, operations: u32) -> AgentRunManifest {
         make_manifest_with_node_budget(id, operations, operations)

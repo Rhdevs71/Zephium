@@ -1,6 +1,6 @@
-Zephium bundled blocker seed v1
+Basunanda bundled blocker seed v1
 
-This directory contains unmodified filter list subscription text. Zephium
+This directory contains unmodified filter list subscription text. Basunanda
 changes only the storage representation by applying deterministic gzip
 compression; the decompressed source bytes are unchanged.
 
@@ -151,6 +151,6 @@ Source: https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/nat
 Version: 202612191758
 Raw SHA-256: 590bc0b26d9bcb1ac1cb647a47407942b6307caa5a61b8bc9474b4ada41e246d
 
-The upstream authors do not endorse Zephium. Release engineering must regenerate
+The upstream authors do not endorse Basunanda. Release engineering must regenerate
 and verify this record with `cargo xtask update-blocker-seed` whenever a
 subscription changes.

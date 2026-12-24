@@ -4,7 +4,7 @@
 //! itself is waited out briefly and never shown to the person; one only a
 //! person can pass goes to them at once.
 
-use zephium_agentic::*;
+use basunanda_agentic::*;
 
 use super::MAX_HUMAN_CHALLENGE_NODES;
 

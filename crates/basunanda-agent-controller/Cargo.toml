@@ -1,5 +1,5 @@
 [package]
-name = "zephium-agent-controller"
+name = "basunanda-agent-controller"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -9,23 +9,23 @@ build = false
 [features]
 default = []
 provider-transport = [
-    "dep:zephium-agent-provider-transport",
-    "dep:zephium-decision",
-    "zephium-agent-provider-transport/provider-transport",
+    "dep:basunanda-agent-provider-transport",
+    "dep:basunanda-decision",
+    "basunanda-agent-provider-transport/provider-transport",
 ]
 probe-harness = [
     "provider-transport",
-    "zephium-agent-provider-transport/probe-harness",
+    "basunanda-agent-provider-transport/probe-harness",
 ]
 
 [dependencies]
 thiserror.workspace = true
 tokio = { workspace = true, features = ["time"] }
-zephium-agentic.workspace = true
-zephium-decision = { workspace = true, optional = true }
-zephium-agent-model-catalog.workspace = true
-zephium-agent-provider-transport = { workspace = true, optional = true }
-zephium-agent-runtime.workspace = true
+basunanda-agentic.workspace = true
+basunanda-decision = { workspace = true, optional = true }
+basunanda-agent-model-catalog.workspace = true
+basunanda-agent-provider-transport = { workspace = true, optional = true }
+basunanda-agent-runtime.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true

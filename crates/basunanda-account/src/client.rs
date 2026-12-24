@@ -737,7 +737,7 @@ fn boundary(content: &[u8]) -> String {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_nanos());
     (0u32..)
-        .map(|n| format!("zephium-avatar-{seed:x}-{n}"))
+        .map(|n| format!("basunanda-avatar-{seed:x}-{n}"))
         .find(|boundary| {
             !content
                 .windows(boundary.len())

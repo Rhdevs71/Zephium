@@ -18,7 +18,7 @@ pub trait AgentWorkRetainedBrowser: Send {
     /// precedes the first provider call and cannot select another native owner.
     fn screenshot_source_port(
         &self,
-    ) -> Option<std::sync::Arc<dyn zephium_agentic::SemanticScreenshotSourcePort>> {
+    ) -> Option<std::sync::Arc<dyn basunanda_agentic::SemanticScreenshotSourcePort>> {
         None
     }
     /// Whether this exact retained backing can own a bounded native viewport
@@ -387,8 +387,8 @@ impl WorkBrowser<'_> {
 }
 
 pub(super) enum TerminalClaim {
-    Legacy(zephium_agent_runtime::AgentRuntimeControllerTerminalClaim),
-    Scoped(zephium_agent_runtime::AgentRuntimeScopedClaim),
+    Legacy(basunanda_agent_runtime::AgentRuntimeControllerTerminalClaim),
+    Scoped(basunanda_agent_runtime::AgentRuntimeScopedClaim),
 }
 
 impl AgentWorkRetainedController {
@@ -412,7 +412,7 @@ impl AgentWorkRetainedController {
         (
             Self,
             AgentWorkRetainedHandle,
-            zephium_agent_runtime::AgentRuntimeScopedBinding,
+            basunanda_agent_runtime::AgentRuntimeScopedBinding,
         ),
         AgentWorkFailure,
     > {
@@ -435,7 +435,7 @@ impl AgentWorkRetainedController {
         (
             Self,
             AgentWorkRetainedHandle,
-            zephium_agent_runtime::AgentRuntimeScopedBinding,
+            basunanda_agent_runtime::AgentRuntimeScopedBinding,
         ),
         AgentWorkFailure,
     > {
@@ -487,7 +487,7 @@ impl AgentWorkRetainedController {
         (
             Self,
             AgentWorkRetainedHandle,
-            zephium_agent_runtime::AgentRuntimeScopedBinding,
+            basunanda_agent_runtime::AgentRuntimeScopedBinding,
         ),
         AgentWorkFailure,
     > {
@@ -517,7 +517,7 @@ impl AgentWorkRetainedController {
         (
             Self,
             AgentWorkRetainedHandle,
-            zephium_agent_runtime::AgentRuntimeScopedBinding,
+            basunanda_agent_runtime::AgentRuntimeScopedBinding,
         ),
         AgentWorkFailure,
     > {
@@ -545,7 +545,7 @@ impl AgentWorkRetainedController {
         (
             Self,
             AgentWorkRetainedHandle,
-            zephium_agent_runtime::AgentRuntimeScopedBinding,
+            basunanda_agent_runtime::AgentRuntimeScopedBinding,
         ),
         AgentWorkFailure,
     > {
@@ -575,7 +575,7 @@ impl AgentWorkRetainedController {
         (
             Self,
             AgentWorkRetainedHandle,
-            zephium_agent_runtime::AgentRuntimeScopedBinding,
+            basunanda_agent_runtime::AgentRuntimeScopedBinding,
         ),
         AgentWorkFailure,
     > {
@@ -616,7 +616,7 @@ impl AgentWorkRetainedController {
         if snapshot.is_sealed() || !snapshot.is_idle() {
             return Err(crate::contract!());
         }
-        let scope = zephium_agent_runtime::AgentRuntimeScopedBinding::try_new(
+        let scope = basunanda_agent_runtime::AgentRuntimeScopedBinding::try_new(
             binding.lease().clone(),
             &input.manifest,
         )
@@ -647,7 +647,7 @@ impl AgentWorkRetainedController {
 /// session or a results page another origin of its site the load settled on
 /// (a consent or locale host), when the frame stands for that settled document.
 fn settled_origin_admitted(
-    policy: zephium_agentic::WorkBrowserDocumentPolicy,
+    policy: basunanda_agentic::WorkBrowserDocumentPolicy,
     requested: &SemanticOrigin,
     frame: &SemanticOrigin,
     document: &ContextNavigationTarget,
@@ -658,7 +658,7 @@ fn settled_origin_admitted(
                 .is_ok_and(|origin| &origin == frame))
 }
 
-impl zephium_agent_runtime::AgentRuntimeScopedController for AgentWorkRetainedController {
+impl basunanda_agent_runtime::AgentRuntimeScopedController for AgentWorkRetainedController {
     fn run(self: Box<Self>, mut worker: AgentRuntimeWorker) -> AgentRuntimeControllerFuture {
         Box::pin(async move {
             let mut controller = self.0;
@@ -1151,7 +1151,7 @@ mod settled_origin_tests {
 
     #[test]
     fn a_site_session_starts_on_the_origin_its_load_settled_on() {
-        use zephium_agentic::WorkBrowserDocumentPolicy as Policy;
+        use basunanda_agentic::WorkBrowserDocumentPolicy as Policy;
         let origin = |url: &str| SemanticOrigin::parse(url).unwrap();
         let target = |url: &str| ContextNavigationTarget::parse(url).unwrap();
         let requested = origin("https://www.google.com/");

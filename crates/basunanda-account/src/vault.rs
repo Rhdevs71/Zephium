@@ -38,11 +38,11 @@ impl SystemVault {
     pub fn drop_unscoped(&self) {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         {
-            let Ok(_turn) = zephium_credentials::turn() else {
+            let Ok(_turn) = basunanda_credentials::turn() else {
                 return;
             };
-            if zephium_credentials::present(UNSCOPED).unwrap_or(false) {
-                let _ = zephium_credentials::delete(UNSCOPED);
+            if basunanda_credentials::present(UNSCOPED).unwrap_or(false) {
+                let _ = basunanda_credentials::delete(UNSCOPED);
             }
         }
     }
@@ -51,7 +51,7 @@ impl SystemVault {
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 mod platform {
     use super::{item, AccountToken, AccountVault, SystemVault, VaultFault};
-    use zephium_credentials::VaultError;
+    use basunanda_credentials::VaultError;
 
     fn fault(error: VaultError) -> VaultFault {
         match error {
@@ -63,12 +63,12 @@ mod platform {
     impl AccountVault for SystemVault {
         fn load(&self, origin: &str) -> Result<AccountToken, VaultFault> {
             let service = item(origin);
-            let _turn = zephium_credentials::turn().map_err(fault)?;
-            let bytes = match zephium_credentials::read(&service) {
+            let _turn = basunanda_credentials::turn().map_err(fault)?;
+            let bytes = match basunanda_credentials::read(&service) {
                 Err(VaultError::Inaccessible) => {
                     // Concurrent login-keychain reads fail transiently.
                     std::thread::sleep(std::time::Duration::from_millis(40));
-                    zephium_credentials::read(&service)
+                    basunanda_credentials::read(&service)
                 }
                 read => read,
             }
@@ -78,21 +78,21 @@ mod platform {
         }
 
         fn store(&self, origin: &str, token: &AccountToken) -> Result<(), VaultFault> {
-            let _turn = zephium_credentials::turn().map_err(fault)?;
-            zephium_credentials::write(&item(origin), token.expose().as_bytes()).map_err(fault)
+            let _turn = basunanda_credentials::turn().map_err(fault)?;
+            basunanda_credentials::write(&item(origin), token.expose().as_bytes()).map_err(fault)
         }
 
         fn clear(&self, origin: &str) -> Result<(), VaultFault> {
-            let _turn = zephium_credentials::turn().map_err(fault)?;
-            match zephium_credentials::delete(&item(origin)) {
+            let _turn = basunanda_credentials::turn().map_err(fault)?;
+            match basunanda_credentials::delete(&item(origin)) {
                 Err(VaultError::Missing) => Ok(()),
                 other => other.map_err(fault),
             }
         }
 
         fn present(&self, origin: &str) -> Result<bool, VaultFault> {
-            let _turn = zephium_credentials::turn().map_err(fault)?;
-            zephium_credentials::present(&item(origin)).map_err(fault)
+            let _turn = basunanda_credentials::turn().map_err(fault)?;
+            basunanda_credentials::present(&item(origin)).map_err(fault)
         }
     }
 }

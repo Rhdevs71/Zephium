@@ -4,8 +4,7 @@ use std::fmt;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use thiserror::Error;
-use zephium_agent_model_catalog::{
+use basunanda_agent_model_catalog::{
     settle_gpt6_luna_provider_terminal, settle_luna_provider_terminal,
     try_gpt6_luna_provider_exact_call_config, try_luna_provider_exact_call_config,
     LunaProviderTerminalSettlement, GPT6_LUNA_CACHE_WRITE_MICRO_USD_PER_MILLION_TOKENS,
@@ -15,23 +14,23 @@ use zephium_agent_model_catalog::{
     LUNA_OUTPUT_MICRO_USD_PER_MILLION_TOKENS, LUNA_STANDARD_RATE_MAX_INPUT_TOKENS,
     TERRA_MODEL_REVISION,
 };
-use zephium_agent_model_catalog::{
+use basunanda_agent_model_catalog::{
     settle_terra_provider_terminal, try_terra_provider_exact_call_config,
     TerraProviderTerminalOwner, TerraProviderTerminalSettlement,
     TerraProviderTerminalSettlementError, TERRA_CACHE_WRITE_MICRO_USD_PER_MILLION_TOKENS,
     TERRA_MAX_OUTPUT_TOKENS, TERRA_OUTPUT_MICRO_USD_PER_MILLION_TOKENS,
     TERRA_STANDARD_RATE_MAX_INPUT_TOKENS,
 };
-use zephium_agent_provider_transport::{
+use basunanda_agent_provider_transport::{
     AgentProviderAbortReason, AgentProviderAttempt, AgentProviderCredential,
     AgentProviderTransport, AgentProviderTransportConfig,
 };
-use zephium_agent_runtime::{
+use basunanda_agent_runtime::{
     AgentRuntimeBrowser, AgentRuntimeController, AgentRuntimeControllerFuture,
     AgentRuntimeControllerTerminalClass, AgentRuntimeEvent, AgentRuntimeWorker,
     MAX_AGENT_RUNTIME_SIGNAL_CAPACITY, MAX_AGENT_RUNTIME_TERMINAL_CAPACITY,
 };
-use zephium_agentic::{
+use basunanda_agentic::{
     encode_semantic_diff, encode_semantic_locate_result, encode_semantic_observation,
     encode_semantic_runtime_invocation, locate_semantic_observation, AgentAuditDeliveryId,
     AgentAuditDispatch, AgentAuditEventId, AgentAuditLedger, AgentAuditPort, AgentBrowserToolKind,
@@ -55,6 +54,7 @@ use zephium_agentic::{
     SemanticRuntimeBudget, SemanticScreenshot, SemanticSnapshotGeneration,
     MAX_AGENT_AUDIT_DELIVERY_EVENTS,
 };
+use thiserror::Error;
 
 use crate::action::AgentBrowserVerifiedTransition;
 
@@ -162,12 +162,12 @@ impl AgentBrowserModel {
 
 /// How a browser session reaches its page model.
 pub enum AgentBrowserModelAccess {
-    /// The session's pinned catalog model through Zephium's fixed endpoint,
+    /// The session's pinned catalog model through Basunanda's fixed endpoint,
     /// authenticated with this key.
     Exact(AgentProviderCredential),
     /// The person's chosen model through its own client. The session's
     /// catalog model selection is then unused.
-    Chosen(zephium_agentic::AgentProviderModelClient),
+    Chosen(basunanda_agentic::AgentProviderModelClient),
 }
 
 impl From<AgentProviderCredential> for AgentBrowserModelAccess {
@@ -276,7 +276,7 @@ pub trait TerraControllerClock: Send + Sync + 'static {
 pub struct TerraControllerTurnInput {
     account: AgentContextAccountBinding,
     observation: SemanticObservationRequest,
-    frame: zephium_agentic::SemanticFrameJoin,
+    frame: basunanda_agentic::SemanticFrameJoin,
     invocation: SemanticInvocationId,
     snapshot_generation: SemanticSnapshotGeneration,
     objective: String,
@@ -287,7 +287,7 @@ impl TerraControllerTurnInput {
     pub fn try_new(
         account: AgentContextAccountBinding,
         observation: SemanticObservationRequest,
-        frame: zephium_agentic::SemanticFrameJoin,
+        frame: basunanda_agentic::SemanticFrameJoin,
         invocation: SemanticInvocationId,
         snapshot_generation: SemanticSnapshotGeneration,
         objective: String,
@@ -323,11 +323,11 @@ impl fmt::Debug for TerraControllerTurnInput {
 /// Move-only construction input for one root-node Terra text turn.
 #[must_use]
 pub struct TerraControllerRunInput {
-    manifest: zephium_agentic::AgentRunManifest,
+    manifest: basunanda_agentic::AgentRunManifest,
     lease: AgentPlanLeaseBinding,
     account: AgentContextAccountBinding,
     observation: SemanticObservationRequest,
-    frame: zephium_agentic::SemanticFrameJoin,
+    frame: basunanda_agentic::SemanticFrameJoin,
     invocation: SemanticInvocationId,
     snapshot_generation: SemanticSnapshotGeneration,
     objective: AgentProviderObjective,
@@ -345,7 +345,7 @@ impl TerraControllerRunInput {
     /// provide a generic provider configuration, tokenizer, reservation, or
     /// prebuilt policy authority that could be mismatched with this manifest.
     pub fn try_new(
-        manifest: zephium_agentic::AgentRunManifest,
+        manifest: basunanda_agentic::AgentRunManifest,
         lease: AgentPlanLeaseBinding,
         turn: TerraControllerTurnInput,
         ids: TerraControllerIds,
@@ -359,7 +359,7 @@ impl TerraControllerRunInput {
 
     /// Builds a run input for an explicitly selected catalog-backed model.
     pub fn try_new_for_model(
-        manifest: zephium_agentic::AgentRunManifest,
+        manifest: basunanda_agentic::AgentRunManifest,
         lease: AgentPlanLeaseBinding,
         turn: TerraControllerTurnInput,
         ids: TerraControllerIds,
@@ -387,7 +387,7 @@ impl TerraControllerRunInput {
     /// Compatibility constructor for existing release-excluded qualifiers.
     #[cfg(feature = "probe-harness")]
     pub fn try_new_for_probe_model(
-        manifest: zephium_agentic::AgentRunManifest,
+        manifest: basunanda_agentic::AgentRunManifest,
         lease: AgentPlanLeaseBinding,
         turn: TerraControllerTurnInput,
         ids: TerraControllerIds,
@@ -399,7 +399,7 @@ impl TerraControllerRunInput {
     }
 
     fn try_new_with_config(
-        manifest: zephium_agentic::AgentRunManifest,
+        manifest: basunanda_agentic::AgentRunManifest,
         lease: AgentPlanLeaseBinding,
         turn: TerraControllerTurnInput,
         ids: TerraControllerIds,
@@ -772,7 +772,7 @@ impl TerraTextOnlyController {
         &mut self,
         worker: &mut AgentRuntimeWorker,
         browser: &AgentRuntimeBrowser,
-    ) -> Result<zephium_agentic::SemanticObservation, ()> {
+    ) -> Result<basunanda_agentic::SemanticObservation, ()> {
         let (invocation, correlation) = {
             let state = self.state.as_mut().ok_or(())?;
             let invocation = encode_semantic_runtime_invocation(
@@ -857,7 +857,7 @@ impl TerraTextOnlyController {
 
     fn prepare_provider_attempt(
         &mut self,
-        observation: zephium_agentic::SemanticObservation,
+        observation: basunanda_agentic::SemanticObservation,
         worker: &AgentRuntimeWorker,
     ) -> Result<(), ()> {
         let now = self.permit_new_effect(worker)?;
@@ -987,7 +987,7 @@ impl TerraTextOnlyController {
                 }
             };
         match count {
-            zephium_agentic::AgentProviderExactCountOutcome::Counted(counted) => {
+            basunanda_agentic::AgentProviderExactCountOutcome::Counted(counted) => {
                 // The counted handle is a live exclusive borrow of the
                 // operation. Retain this copy only across its single stream
                 // drive, then require terminal receipt equality before the
@@ -1057,7 +1057,7 @@ impl TerraTextOnlyController {
                 }
                 Ok(facts)
             }
-            zephium_agentic::AgentProviderExactCountOutcome::Failed(result) => {
+            basunanda_agentic::AgentProviderExactCountOutcome::Failed(result) => {
                 let state = self.state.as_mut().ok_or(())?;
                 if let Some(stop) = count_stop {
                     record_stop(state, stop);
@@ -1065,7 +1065,7 @@ impl TerraTextOnlyController {
                 drop(state.attempt.take());
                 settle_and_record_result(state, result)
             }
-            zephium_agentic::AgentProviderExactCountOutcome::Unavailable(_) => {
+            basunanda_agentic::AgentProviderExactCountOutcome::Unavailable(_) => {
                 let state = self.state.as_mut().ok_or(())?;
                 if let Some(stop) = count_stop {
                     record_stop(state, stop);
@@ -1198,7 +1198,7 @@ impl TerraTextOnlyController {
                 if settlement.proof() == expected_delivery
                     && !matches!(
                         settlement.outcome(),
-                        zephium_agentic::AgentAuditDeliveryOutcome::Committed
+                        basunanda_agentic::AgentAuditDeliveryOutcome::Committed
                     ) =>
             {
                 settlement
@@ -1258,7 +1258,7 @@ impl TerraTextOnlyController {
         let state = self.state.as_mut().ok_or(())?;
         if !matches!(
             state.audit.settle_delivery(settlement).map_err(|_| ())?,
-            zephium_agentic::AgentAuditDeliveryOutcome::Committed
+            basunanda_agentic::AgentAuditDeliveryOutcome::Committed
         ) {
             return Err(());
         }
@@ -1451,8 +1451,8 @@ impl TerraTextOnlyController {
 }
 
 struct TerraControllerRunState {
-    root: zephium_agentic::AgentPlanNodeId,
-    lease: zephium_agentic::AgentPlanLeaseId,
+    root: basunanda_agentic::AgentPlanNodeId,
+    lease: basunanda_agentic::AgentPlanLeaseId,
     execution: Option<AgentNodeExecution>,
     policy: AgentRunPolicy,
     supervisor: AgentRunSupervisor,
@@ -1463,7 +1463,7 @@ struct TerraControllerRunState {
     inputs: AgentRunProviderInputMetrics,
     account: AgentContextAccountBinding,
     observation: SemanticObservationRequest,
-    frame: zephium_agentic::SemanticFrameJoin,
+    frame: basunanda_agentic::SemanticFrameJoin,
     invocation: SemanticInvocationId,
     snapshot_generation: SemanticSnapshotGeneration,
     objective: Option<AgentProviderObjective>,
@@ -1473,7 +1473,7 @@ struct TerraControllerRunState {
     last_policy_at: Option<AgentPolicyInstant>,
     attempt: Option<AgentProviderAttempt>,
     unsettled: Option<TerraControllerUnsettledTerminal>,
-    final_input_receipt: Option<zephium_agentic::AgentProviderInputMetricReceipt>,
+    final_input_receipt: Option<basunanda_agentic::AgentProviderInputMetricReceipt>,
     final_model_receipt: Option<AgentModelCallReceipt>,
     final_terminal: Option<TerraProviderTerminalFacts>,
     dropped_text_bytes: u32,
@@ -1973,8 +1973,8 @@ impl fmt::Debug for TerraControllerRecovery {
 /// Exact synchronous terminal evidence, retained independently of policy time.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct AgentBrowserNavigationDispatchRefusal {
-    operation: zephium_agentic::ContextOperationJoin,
-    failure: zephium_agentic::ContextPortFailure,
+    operation: basunanda_agentic::ContextOperationJoin,
+    failure: basunanda_agentic::ContextPortFailure,
 }
 
 /// Bounded locate/act session sharing the production policy and provider ports.
@@ -1987,11 +1987,11 @@ struct AgentBrowserNavigationDispatchRefusal {
 pub struct AgentBrowserSession {
     decisions: Option<decision::BrowserDecisions>,
     initial_provider_started: bool,
-    navigation: Option<zephium_agentic::AgentActiveNavigation>,
+    navigation: Option<basunanda_agentic::AgentActiveNavigation>,
     navigation_refusal: Option<AgentBrowserNavigationDispatchRefusal>,
-    navigation_receipt: Option<zephium_agentic::AgentNavigationReceipt>,
+    navigation_receipt: Option<basunanda_agentic::AgentNavigationReceipt>,
     /// The settled navigation whose arrival already holds the account.
-    arrived: Option<zephium_agentic::ContextOperationJoin>,
+    arrived: Option<basunanda_agentic::ContextOperationJoin>,
     history_depth: usize,
     journal: Option<work::WorkJournal>,
     journal_receipts: usize,
@@ -2000,22 +2000,22 @@ pub struct AgentBrowserSession {
     access: Option<AgentBrowserModelAccess>,
     /// The chosen model's pricing identity; kept past `access` so a call
     /// aborted at close still settles under its own schedule.
-    chosen: Option<zephium_agentic::AgentProviderModelClient>,
+    chosen: Option<basunanda_agentic::AgentProviderModelClient>,
     attempt: Option<AgentProviderAttempt>,
     retained_terminal: Option<BrowserUnsettledTerminal>,
-    extraction_output: Option<zephium_agentic::AgentProviderExtractionOutputCollector>,
+    extraction_output: Option<basunanda_agentic::AgentProviderExtractionOutputCollector>,
     /// The one corrective mapping call a run may make was spent.
     extraction_corrected: bool,
     model_receipts: Vec<(
         AgentModelCallReceipt,
-        zephium_agentic::AgentProviderInputMetricReceipt,
+        basunanda_agentic::AgentProviderInputMetricReceipt,
     )>,
     config: AgentProviderCallConfig,
     objective: Option<AgentProviderObjective>,
     model: AgentBrowserModel,
     lease: AgentPlanLeaseBinding,
     account: AgentContextAccountBinding,
-    account_attestations: Vec<zephium_agentic::AgentAccountAttestationId>,
+    account_attestations: Vec<basunanda_agentic::AgentAccountAttestationId>,
     next_call: u64,
     /// The next model call is the page's last decision: extraction alone.
     last_decision: bool,
@@ -2024,13 +2024,13 @@ pub struct AgentBrowserSession {
     cancellation: AgentProviderCancellation,
     next_action: u64,
     action: Option<crate::AgentBrowserAction>,
-    action_executions: zephium_agentic::SemanticActionExecutionCoordinator,
-    action_settlements: zephium_agentic::SemanticActionSettlementCoordinator,
+    action_executions: basunanda_agentic::SemanticActionExecutionCoordinator,
+    action_settlements: basunanda_agentic::SemanticActionSettlementCoordinator,
     action_refusal: Option<crate::AgentBrowserActionFinalizationRefusal>,
-    action_admission_failure: Option<zephium_agentic::AgentFailedSemanticEffect>,
+    action_admission_failure: Option<basunanda_agentic::AgentFailedSemanticEffect>,
     action_proposal_failure: Option<crate::action::AgentBrowserActionProposalRefusal>,
-    action_terminal: Option<zephium_agentic::SemanticActionBatchResult>,
-    rejected_refusal: Option<zephium_agentic::AgentProviderActionRefusal>,
+    action_terminal: Option<basunanda_agentic::SemanticActionBatchResult>,
+    rejected_refusal: Option<basunanda_agentic::AgentProviderActionRefusal>,
     /// A site session hands every step the page survived back to the model
     /// instead of ending the page task: an unverified draft, a commit
     /// refused before it acted, or one whose outcome is unknown.
@@ -2080,9 +2080,9 @@ impl AgentBrowserSession {
     fn validate_account_update(
         &mut self,
         account: AgentContextAccountBinding,
-        expected_context: zephium_agentic::ContextJoin,
+        expected_context: basunanda_agentic::ContextJoin,
     ) -> Result<(), AgentBrowserProviderError> {
-        use zephium_agentic::MAX_AGENT_ACCOUNT_ATTESTATION_AGE_MILLIS;
+        use basunanda_agentic::MAX_AGENT_ACCOUNT_ATTESTATION_AGE_MILLIS;
         let refusal = AgentBrowserProviderError::Account;
         if self.attempt.is_some()
             || self.retained_terminal.is_some()
@@ -2125,7 +2125,7 @@ impl AgentBrowserSession {
         input: TerraControllerRunInput,
         transport_config: AgentProviderTransportConfig,
         access: impl Into<AgentBrowserModelAccess>,
-        observation: &zephium_agentic::SemanticObservation,
+        observation: &basunanda_agentic::SemanticObservation,
     ) -> Result<(Self, AgentBrowserProviderTurn), AgentBrowserProviderError> {
         Self::start_with_model(
             input,
@@ -2144,7 +2144,7 @@ impl AgentBrowserSession {
         input: TerraControllerRunInput,
         transport_config: AgentProviderTransportConfig,
         access: impl Into<AgentBrowserModelAccess>,
-        observation: &zephium_agentic::SemanticObservation,
+        observation: &basunanda_agentic::SemanticObservation,
         model: AgentBrowserModel,
         retention: AgentBrowserRetention,
     ) -> Result<(Self, AgentBrowserProviderTurn), AgentBrowserProviderError> {
@@ -2282,8 +2282,8 @@ impl AgentBrowserSession {
             cancellation: AgentProviderCancellation::new(),
             next_action: 1,
             action: None,
-            action_executions: zephium_agentic::SemanticActionExecutionCoordinator::new(),
-            action_settlements: zephium_agentic::SemanticActionSettlementCoordinator::new(),
+            action_executions: basunanda_agentic::SemanticActionExecutionCoordinator::new(),
+            action_settlements: basunanda_agentic::SemanticActionSettlementCoordinator::new(),
             action_refusal: None,
             action_admission_failure: None,
             action_proposal_failure: None,
@@ -2301,7 +2301,7 @@ impl AgentBrowserSession {
     /// Starts the initial provider turn, keeping all asynchronous debt in self.
     pub async fn start_initial(
         &mut self,
-        observation: &zephium_agentic::SemanticObservation,
+        observation: &basunanda_agentic::SemanticObservation,
     ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
         self.start_initial_with_action_authority(observation, None)
             .await
@@ -2309,8 +2309,8 @@ impl AgentBrowserSession {
 
     pub(super) async fn start_initial_with_action_authority(
         &mut self,
-        observation: &zephium_agentic::SemanticObservation,
-        action_authority: Option<&zephium_agentic::AgentProviderActionAuthority>,
+        observation: &basunanda_agentic::SemanticObservation,
+        action_authority: Option<&basunanda_agentic::AgentProviderActionAuthority>,
     ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
         self.check_live()?;
         if self.initial_provider_started || self.objective.is_none() {
@@ -2364,7 +2364,7 @@ impl AgentBrowserSession {
     pub(super) async fn continue_after_verified_action_with_authority(
         &mut self,
         transition: AgentBrowserVerifiedTransition,
-        action_authority: Option<&zephium_agentic::AgentProviderActionAuthority>,
+        action_authority: Option<&basunanda_agentic::AgentProviderActionAuthority>,
     ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
         self.check_live()?;
         if self.turns >= self.max_model_calls {
@@ -2467,7 +2467,7 @@ impl AgentBrowserSession {
     pub async fn continue_after_locate(
         &mut self,
         turn: AgentProviderSettledToolTurn,
-        observation: &zephium_agentic::SemanticObservation,
+        observation: &basunanda_agentic::SemanticObservation,
         locate_id: u64,
     ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
         self.check_live()?;
@@ -2478,7 +2478,7 @@ impl AgentBrowserSession {
             return Err(AgentBrowserProviderError::Deadline);
         }
         let (proposal, continuation) = turn.into_parts();
-        let zephium_agentic::AgentBrowserToolProposal::Locate { query, scope } = proposal else {
+        let basunanda_agentic::AgentBrowserToolProposal::Locate { query, scope } = proposal else {
             return Err(AgentBrowserProviderError::LocateTool);
         };
         let frames = observation
@@ -2506,7 +2506,7 @@ impl AgentBrowserSession {
             .try_into_locate_scope()
             .ok()
             .and_then(&bind)
-            .or_else(|| bind(zephium_agentic::SemanticLocateScope::Initial))
+            .or_else(|| bind(basunanda_agentic::SemanticLocateScope::Initial))
             .ok_or(AgentBrowserProviderError::Locate)?;
         let result = locate_semantic_observation(observation, request)
             .map_err(|_| AgentBrowserProviderError::Locate)?;
@@ -2553,7 +2553,7 @@ impl AgentBrowserSession {
             && self
                 .chosen
                 .as_ref()
-                .is_none_or(zephium_agentic::AgentProviderModelClient::supports_vision)
+                .is_none_or(basunanda_agentic::AgentProviderModelClient::supports_vision)
     }
     /// Existing local crop capability, independent of model-image preference.
     pub(crate) fn supports_record_crops(&self) -> bool {
@@ -2562,7 +2562,7 @@ impl AgentBrowserSession {
             && self
                 .chosen
                 .as_ref()
-                .is_none_or(zephium_agentic::AgentProviderModelClient::supports_vision)
+                .is_none_or(basunanda_agentic::AgentProviderModelClient::supports_vision)
     }
 
     /// Optional viewport attachment to extraction has a narrower transport
@@ -2570,8 +2570,8 @@ impl AgentBrowserSession {
     /// cannot use its provider-reported image reservation/encoding path.
     pub(crate) fn supports_viewport_mapping(&self) -> bool {
         self.supports_vision() && self.config.input_accounting_mode()
-            == zephium_agentic::AgentProviderInputAccountingMode::ProviderReportedAfterConservativeReservation
-            && self.chosen.as_ref().is_some_and(zephium_agentic::AgentProviderModelClient::supports_vision)
+            == basunanda_agentic::AgentProviderInputAccountingMode::ProviderReportedAfterConservativeReservation
+            && self.chosen.as_ref().is_some_and(basunanda_agentic::AgentProviderModelClient::supports_vision)
     }
 
     fn next_model_call_request_with_budget(
@@ -2610,10 +2610,10 @@ impl AgentBrowserSession {
     pub async fn continue_after_read(
         &mut self,
         turn: AgentProviderSettledToolTurn,
-        observation: &zephium_agentic::SemanticObservation,
-        captured_at: zephium_agentic::SemanticCaptureInstant,
+        observation: &basunanda_agentic::SemanticObservation,
+        captured_at: basunanda_agentic::SemanticCaptureInstant,
     ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
-        use zephium_agentic::*;
+        use basunanda_agentic::*;
         self.check_live()?;
         if self.turns >= self.max_model_calls {
             return Err(AgentBrowserProviderError::TurnLimit);
@@ -2671,7 +2671,7 @@ impl AgentBrowserSession {
         &mut self,
         turn: AgentProviderSettledToolTurn,
         screenshot: SemanticScreenshot,
-        observation: &zephium_agentic::SemanticObservation,
+        observation: &basunanda_agentic::SemanticObservation,
     ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
         self.check_live()?;
         if self.turns >= self.max_model_calls {
@@ -2710,12 +2710,12 @@ impl AgentBrowserSession {
     pub async fn continue_after_standalone_wait(
         &mut self,
         turn: AgentProviderSettledToolTurn,
-        result: zephium_agentic::SemanticStandaloneWaitResult,
-        action_authority: Option<&zephium_agentic::AgentProviderActionAuthority>,
+        result: basunanda_agentic::SemanticStandaloneWaitResult,
+        action_authority: Option<&basunanda_agentic::AgentProviderActionAuthority>,
     ) -> Result<
         (
             AgentBrowserProviderTurn,
-            zephium_agentic::SemanticObservation,
+            basunanda_agentic::SemanticObservation,
         ),
         AgentBrowserProviderError,
     > {
@@ -2768,11 +2768,11 @@ impl AgentBrowserSession {
     pub async fn extract<'a>(
         &mut self,
         turn: AgentBrowserProviderTurn,
-        observation: &'a zephium_agentic::SemanticObservation,
-        frames: &[zephium_agentic::SemanticFrameJoin],
-        captured_at: zephium_agentic::SemanticCaptureInstant,
-        schema: &zephium_agentic::SemanticExtractionSchema,
-    ) -> Result<zephium_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
+        observation: &'a basunanda_agentic::SemanticObservation,
+        frames: &[basunanda_agentic::SemanticFrameJoin],
+        captured_at: basunanda_agentic::SemanticCaptureInstant,
+        schema: &basunanda_agentic::SemanticExtractionSchema,
+    ) -> Result<basunanda_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
         self.extract_from(turn, observation, None, frames, captured_at, schema)
             .await
     }
@@ -2780,12 +2780,12 @@ impl AgentBrowserSession {
     async fn extract_from<'a>(
         &mut self,
         turn: AgentBrowserProviderTurn,
-        observation: &'a zephium_agentic::SemanticObservation,
-        previous: Option<&zephium_agentic::SemanticObservation>,
-        frames: &[zephium_agentic::SemanticFrameJoin],
-        captured_at: zephium_agentic::SemanticCaptureInstant,
-        schema: &zephium_agentic::SemanticExtractionSchema,
-    ) -> Result<zephium_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
+        observation: &'a basunanda_agentic::SemanticObservation,
+        previous: Option<&basunanda_agentic::SemanticObservation>,
+        frames: &[basunanda_agentic::SemanticFrameJoin],
+        captured_at: basunanda_agentic::SemanticCaptureInstant,
+        schema: &basunanda_agentic::SemanticExtractionSchema,
+    ) -> Result<basunanda_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
         self.extract_from_with_evidence(
             turn,
             observation,
@@ -2803,15 +2803,15 @@ impl AgentBrowserSession {
     pub(super) async fn extract_from_with_evidence<'a>(
         &mut self,
         turn: AgentBrowserProviderTurn,
-        observation: &'a zephium_agentic::SemanticObservation,
-        previous: Option<&zephium_agentic::SemanticObservation>,
-        frames: &[zephium_agentic::SemanticFrameJoin],
-        captured_at: zephium_agentic::SemanticCaptureInstant,
-        schema: &zephium_agentic::SemanticExtractionSchema,
-        evidence: Option<&'a zephium_agentic::SemanticRetainedReadEvidence>,
-        viewport: Option<&zephium_agentic::SemanticScreenshot>,
-    ) -> Result<zephium_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
-        use zephium_agentic::*;
+        observation: &'a basunanda_agentic::SemanticObservation,
+        previous: Option<&basunanda_agentic::SemanticObservation>,
+        frames: &[basunanda_agentic::SemanticFrameJoin],
+        captured_at: basunanda_agentic::SemanticCaptureInstant,
+        schema: &basunanda_agentic::SemanticExtractionSchema,
+        evidence: Option<&'a basunanda_agentic::SemanticRetainedReadEvidence>,
+        viewport: Option<&basunanda_agentic::SemanticScreenshot>,
+    ) -> Result<basunanda_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
+        use basunanda_agentic::*;
         self.check_live()?;
         // Pixels reach only a model that sees, only a whole-look mapping, and
         // only within the image allowance that keeps the request admitted.
@@ -2868,7 +2868,7 @@ impl AgentBrowserSession {
             None => SemanticReadAuthority::Acknowledged(continuation.baseline()),
         };
         let read = if viewport.is_some() {
-            zephium_agentic::read_semantic_observation_for_schema_with_viewport_image(
+            basunanda_agentic::read_semantic_observation_for_schema_with_viewport_image(
                 observation,
                 authority,
                 captured_at,
@@ -2877,7 +2877,7 @@ impl AgentBrowserSession {
                 schema,
             )
         } else {
-            zephium_agentic::read_semantic_observation_for_schema(
+            basunanda_agentic::read_semantic_observation_for_schema(
                 observation,
                 authority,
                 captured_at,
@@ -2970,11 +2970,11 @@ impl AgentBrowserSession {
     /// other; when it cannot be admitted, the first refusal stands.
     async fn map_after_refusal<'a>(
         &mut self,
-        refusal: zephium_agentic::SemanticExtractionError,
-        baseline: &zephium_agentic::SemanticObservationAcknowledgement,
-        schema: &zephium_agentic::SemanticExtractionSchema,
-        read: &zephium_agentic::SemanticReadResult<'a>,
-    ) -> Result<zephium_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
+        refusal: basunanda_agentic::SemanticExtractionError,
+        baseline: &basunanda_agentic::SemanticObservationAcknowledgement,
+        schema: &basunanda_agentic::SemanticExtractionSchema,
+        read: &basunanda_agentic::SemanticReadResult<'a>,
+    ) -> Result<basunanda_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
         self.map_told(Some(refusal), baseline, schema, read, None)
             .await
     }
@@ -2983,13 +2983,13 @@ impl AgentBrowserSession {
     /// output (`refusal`), or after it admitted nothing at all (`None`).
     async fn map_told<'a>(
         &mut self,
-        refusal: Option<zephium_agentic::SemanticExtractionError>,
-        baseline: &zephium_agentic::SemanticObservationAcknowledgement,
-        schema: &zephium_agentic::SemanticExtractionSchema,
-        read: &zephium_agentic::SemanticReadResult<'a>,
-        viewport: Option<&zephium_agentic::SemanticScreenshot>,
-    ) -> Result<zephium_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
-        use zephium_agentic::*;
+        refusal: Option<basunanda_agentic::SemanticExtractionError>,
+        baseline: &basunanda_agentic::SemanticObservationAcknowledgement,
+        schema: &basunanda_agentic::SemanticExtractionSchema,
+        read: &basunanda_agentic::SemanticReadResult<'a>,
+        viewport: Option<&basunanda_agentic::SemanticScreenshot>,
+    ) -> Result<basunanda_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
+        use basunanda_agentic::*;
         let refused = match refusal {
             Some(refusal) => AgentBrowserProviderError::Extraction(
                 AgentProviderExtractionOutputError::Extraction(refusal),
@@ -3075,10 +3075,10 @@ impl AgentBrowserSession {
 
     pub(super) async fn extract_owned_initial<'a>(
         &mut self,
-        observation: &'a zephium_agentic::SemanticObservation,
-        captured_at: zephium_agentic::SemanticCaptureInstant,
-        schema: &zephium_agentic::SemanticExtractionSchema,
-    ) -> Result<zephium_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
+        observation: &'a basunanda_agentic::SemanticObservation,
+        captured_at: basunanda_agentic::SemanticCaptureInstant,
+        schema: &basunanda_agentic::SemanticExtractionSchema,
+    ) -> Result<basunanda_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
         if self.initial_provider_started {
             return Err(crate::continuation!());
         }
@@ -3090,12 +3090,12 @@ impl AgentBrowserSession {
     /// manifest, account and read admission still authorize every source.
     pub(super) async fn extract_owned_observation<'a>(
         &mut self,
-        observation: &'a zephium_agentic::SemanticObservation,
-        captured_at: zephium_agentic::SemanticCaptureInstant,
-        schema: &zephium_agentic::SemanticExtractionSchema,
-        retained: Option<&'a zephium_agentic::SemanticRetainedReadEvidence>,
-    ) -> Result<zephium_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
-        use zephium_agentic::*;
+        observation: &'a basunanda_agentic::SemanticObservation,
+        captured_at: basunanda_agentic::SemanticCaptureInstant,
+        schema: &basunanda_agentic::SemanticExtractionSchema,
+        retained: Option<&'a basunanda_agentic::SemanticRetainedReadEvidence>,
+    ) -> Result<basunanda_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
+        use basunanda_agentic::*;
         self.check_live()?;
         // `site_session` is a site session's mode, not a record of
         // writes: a read of what loading showed stays a read in either mode.
@@ -3181,9 +3181,9 @@ impl AgentBrowserSession {
 
     pub(super) async fn extract_located<'a>(
         &mut self,
-        located: zephium_agentic::DecisionLocatedRead<'a>,
-    ) -> Result<zephium_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
-        use zephium_agentic::*;
+        located: basunanda_agentic::DecisionLocatedRead<'a>,
+    ) -> Result<basunanda_agentic::SemanticExtractionResult<'a>, AgentBrowserProviderError> {
+        use basunanda_agentic::*;
         self.check_live()?;
         let generated = if let Some((schema, read)) = located.generation() {
             if self.turns >= self.max_model_calls {
@@ -3248,7 +3248,7 @@ impl AgentBrowserSession {
     async fn drive(
         &mut self,
         mut request_input: AgentProviderTransportInput,
-        observation: Option<&zephium_agentic::SemanticObservation>,
+        observation: Option<&basunanda_agentic::SemanticObservation>,
     ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
         let started = Instant::now();
         let mut repaired = false;
@@ -3263,7 +3263,7 @@ impl AgentBrowserSession {
                 }
                 if repaired || observation.is_none() {
                     return Err(AgentBrowserProviderError::ModelProtocol(
-                        zephium_agentic::AgentProviderProtocolError::ToolContract(
+                        basunanda_agentic::AgentProviderProtocolError::ToolContract(
                             refusal.kind(),
                             error,
                         ),
@@ -3312,11 +3312,11 @@ impl AgentBrowserSession {
     async fn drive_terminal(
         &mut self,
         input: AgentProviderTransportInput,
-        output: Option<zephium_agentic::AgentProviderExtractionOutputBinding>,
+        output: Option<basunanda_agentic::AgentProviderExtractionOutputBinding>,
     ) -> Result<
         (
-            zephium_agentic::AgentProviderSettledTerminal,
-            zephium_agentic::AgentProviderInputMetricReceipt,
+            basunanda_agentic::AgentProviderSettledTerminal,
+            basunanda_agentic::AgentProviderInputMetricReceipt,
             Duration,
         ),
         AgentBrowserProviderError,
@@ -3476,7 +3476,7 @@ impl AgentBrowserSession {
         )
         .await;
         let result = match counted {
-            Ok(zephium_agent_provider_transport::AgentProviderExactCountOutcome::Counted(
+            Ok(basunanda_agent_provider_transport::AgentProviderExactCountOutcome::Counted(
                 counted,
             )) => match tokio::time::timeout_at(
                 tokio::time::Instant::from_std(self.deadline),
@@ -3502,12 +3502,12 @@ impl AgentBrowserSession {
                     .abort(AgentProviderAbortReason::HostDeadline)
                     .map_err(|_| AgentBrowserProviderError::Transport)?,
             },
-            Ok(zephium_agent_provider_transport::AgentProviderExactCountOutcome::Failed(
+            Ok(basunanda_agent_provider_transport::AgentProviderExactCountOutcome::Failed(
                 result,
             )) => result,
-            Ok(zephium_agent_provider_transport::AgentProviderExactCountOutcome::Unavailable(
-                _,
-            )) => self
+            Ok(
+                basunanda_agent_provider_transport::AgentProviderExactCountOutcome::Unavailable(_),
+            ) => self
                 .attempt
                 .take()
                 .ok_or(AgentBrowserProviderError::Transport)?
@@ -3699,11 +3699,11 @@ impl AgentBrowserSession {
     pub async fn next_action(
         &mut self,
         turn: AgentBrowserProviderTurn,
-        observation: &zephium_agentic::SemanticObservation,
-        current_frames: &[zephium_agentic::SemanticFrameJoin],
+        observation: &basunanda_agentic::SemanticObservation,
+        current_frames: &[basunanda_agentic::SemanticFrameJoin],
         record: impl FnMut(
             AgentModelCallReceipt,
-            zephium_agentic::AgentProviderInputMetricReceipt,
+            basunanda_agentic::AgentProviderInputMetricReceipt,
             Duration,
         ),
     ) -> Result<crate::AgentBrowserActionProposal, AgentBrowserProviderError> {
@@ -3726,23 +3726,23 @@ impl AgentBrowserSession {
     async fn next_step(
         &mut self,
         mut turn: AgentBrowserProviderTurn,
-        observation: &zephium_agentic::SemanticObservation,
-        current_frames: &[zephium_agentic::SemanticFrameJoin],
-        captured_at: Option<zephium_agentic::SemanticCaptureInstant>,
+        observation: &basunanda_agentic::SemanticObservation,
+        current_frames: &[basunanda_agentic::SemanticFrameJoin],
+        captured_at: Option<basunanda_agentic::SemanticCaptureInstant>,
         extraction: bool,
         mut record: impl FnMut(
             AgentModelCallReceipt,
-            zephium_agentic::AgentProviderInputMetricReceipt,
+            basunanda_agentic::AgentProviderInputMetricReceipt,
             Duration,
         ),
     ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
         loop {
             self.check_live()?;
             record(turn.receipt(), turn.input(), turn.provider_elapsed());
-            if turn.turn.proposal().kind() == zephium_agentic::AgentBrowserToolKind::Act
+            if turn.turn.proposal().kind() == basunanda_agentic::AgentBrowserToolKind::Act
                 || (extraction
                     && turn.turn.proposal().kind()
-                        == zephium_agentic::AgentBrowserToolKind::Extract)
+                        == basunanda_agentic::AgentBrowserToolKind::Extract)
             {
                 return Ok(turn);
             }
@@ -3758,9 +3758,9 @@ impl AgentBrowserSession {
     async fn continue_inspection(
         &mut self,
         tool: AgentProviderSettledToolTurn,
-        observation: &zephium_agentic::SemanticObservation,
-        current_frames: &[zephium_agentic::SemanticFrameJoin],
-        captured_at: Option<zephium_agentic::SemanticCaptureInstant>,
+        observation: &basunanda_agentic::SemanticObservation,
+        current_frames: &[basunanda_agentic::SemanticFrameJoin],
+        captured_at: Option<basunanda_agentic::SemanticCaptureInstant>,
     ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
         self.check_live()?;
         if let Some(journal) = self.journal.as_ref() {
@@ -3771,8 +3771,8 @@ impl AgentBrowserSession {
                 .map_err(|_| AgentBrowserProviderError::Journal)?;
         }
         match tool.proposal().kind() {
-            zephium_agentic::AgentBrowserToolKind::Locate
-            | zephium_agentic::AgentBrowserToolKind::Read => {
+            basunanda_agentic::AgentBrowserToolKind::Locate
+            | basunanda_agentic::AgentBrowserToolKind::Read => {
                 // Locate is observation-bound, and its ref inventory must
                 // also remain current at the caller's registry boundary.
                 if current_frames.len() != observation.frames().len()
@@ -3783,7 +3783,7 @@ impl AgentBrowserSession {
                 {
                     return Err(AgentBrowserProviderError::Authority);
                 }
-                if tool.proposal().kind() == zephium_agentic::AgentBrowserToolKind::Read {
+                if tool.proposal().kind() == basunanda_agentic::AgentBrowserToolKind::Read {
                     self.continue_after_read(
                         tool,
                         observation,
@@ -3802,8 +3802,8 @@ impl AgentBrowserSession {
     fn bind_action_turn(
         &self,
         turn: AgentBrowserProviderTurn,
-        observation: &zephium_agentic::SemanticObservation,
-        current_frames: &[zephium_agentic::SemanticFrameJoin],
+        observation: &basunanda_agentic::SemanticObservation,
+        current_frames: &[basunanda_agentic::SemanticFrameJoin],
     ) -> Result<crate::action::AgentBrowserActionBinding, AgentBrowserProviderError> {
         self.check_live()?;
         if self.next_action > self.max_actions {
@@ -3820,7 +3820,7 @@ impl AgentBrowserSession {
                 ))
                 .map_err(|_| AgentBrowserProviderError::Journal)?;
         }
-        let batch = zephium_agentic::SemanticActionBatchId::new(self.next_action)
+        let batch = basunanda_agentic::SemanticActionBatchId::new(self.next_action)
             .ok_or(AgentBrowserProviderError::Authority)?;
         crate::AgentBrowserActionProposal::bind(
             tool,
@@ -3836,10 +3836,10 @@ impl AgentBrowserSession {
     pub fn authorize_action(
         &mut self,
         proposal: crate::AgentBrowserActionProposal,
-        assessment: &zephium_agentic::AgentEffectAssessment,
-        automation: zephium_agentic::ContextAutomationState,
-        requested_at: zephium_agentic::SemanticActionExecutionInstant,
-    ) -> Result<zephium_agentic::SemanticActionNativeRequest, AgentBrowserProviderError> {
+        assessment: &basunanda_agentic::AgentEffectAssessment,
+        automation: basunanda_agentic::ContextAutomationState,
+        requested_at: basunanda_agentic::SemanticActionExecutionInstant,
+    ) -> Result<basunanda_agentic::SemanticActionNativeRequest, AgentBrowserProviderError> {
         self.check_live()?;
         if self.next_action > self.max_actions {
             return Err(AgentBrowserProviderError::ActionLimit);
@@ -3848,22 +3848,22 @@ impl AgentBrowserSession {
             return Err(AgentBrowserProviderError::ActionPending);
         }
         let now = self.policy_now()?;
-        let effect = zephium_agentic::AgentEffectId::new(self.next_action)
+        let effect = basunanda_agentic::AgentEffectId::new(self.next_action)
             .ok_or(AgentBrowserProviderError::Authority)?;
-        let attempt = zephium_agentic::SemanticActionAttemptId::new(self.next_action)
+        let attempt = basunanda_agentic::SemanticActionAttemptId::new(self.next_action)
             .ok_or(AgentBrowserProviderError::Authority)?;
         self.next_action = self
             .next_action
             .checked_add(1)
             .ok_or(AgentBrowserProviderError::TurnLimit)?;
-        let request = zephium_agentic::AgentEffectRequest::new(
+        let request = basunanda_agentic::AgentEffectRequest::new(
             effect,
             self.lease.lease(),
             self.account,
             automation,
             now,
         );
-        let dispatch = zephium_agentic::AgentEffectDispatchRequest::new(
+        let dispatch = basunanda_agentic::AgentEffectDispatchRequest::new(
             attempt,
             self.account,
             automation,
@@ -3963,15 +3963,15 @@ impl AgentBrowserSession {
     }
     pub(crate) fn take_rejected_refusal(
         &mut self,
-    ) -> Option<zephium_agentic::AgentProviderActionRefusal> {
+    ) -> Option<basunanda_agentic::AgentProviderActionRefusal> {
         self.rejected_refusal.take()
     }
     /// The pending action is a read whose page has not changed yet, with
     /// time left in its settle window to look again.
     pub(crate) fn action_awaits_page_change(
         &self,
-        current: &zephium_agentic::SemanticObservation,
-        now: zephium_agentic::SemanticSettleInstant,
+        current: &basunanda_agentic::SemanticObservation,
+        now: basunanda_agentic::SemanticSettleInstant,
     ) -> bool {
         self.action
             .as_ref()
@@ -3980,8 +3980,8 @@ impl AgentBrowserSession {
 
     pub(crate) fn action_may_still_draw(
         &self,
-        current: &zephium_agentic::SemanticObservation,
-        now: zephium_agentic::SemanticSettleInstant,
+        current: &basunanda_agentic::SemanticObservation,
+        now: basunanda_agentic::SemanticSettleInstant,
     ) -> bool {
         self.action
             .as_ref()
@@ -3991,13 +3991,13 @@ impl AgentBrowserSession {
     /// Independently verifies and accounts the pending action before continuation.
     pub fn settle_action(
         &mut self,
-        native: zephium_agentic::SemanticActionNativeSettlement,
-        baseline: &zephium_agentic::SemanticObservation,
-        current: &zephium_agentic::SemanticObservation,
-        observed_at: zephium_agentic::SemanticSettleInstant,
+        native: basunanda_agentic::SemanticActionNativeSettlement,
+        baseline: &basunanda_agentic::SemanticObservation,
+        current: &basunanda_agentic::SemanticObservation,
+        observed_at: basunanda_agentic::SemanticSettleInstant,
     ) -> Result<
         (
-            zephium_agentic::AgentEffectReceipt,
+            basunanda_agentic::AgentEffectReceipt,
             AgentBrowserVerifiedTransition,
         ),
         AgentBrowserProviderError,
@@ -4037,8 +4037,8 @@ impl AgentBrowserSession {
     /// A returned wake is a clock boundary, never evidence of task completion.
     pub fn begin_action_settlement(
         &mut self,
-        native: zephium_agentic::SemanticActionNativeSettlement,
-    ) -> Result<Option<zephium_agentic::SemanticSettleInstant>, AgentBrowserProviderError> {
+        native: basunanda_agentic::SemanticActionNativeSettlement,
+    ) -> Result<Option<basunanda_agentic::SemanticSettleInstant>, AgentBrowserProviderError> {
         let result = self
             .action
             .as_mut()
@@ -4054,8 +4054,8 @@ impl AgentBrowserSession {
                 if crate::action::refused_before_acting(failure)
                     || matches!(
                         failure,
-                        zephium_agentic::SemanticActionFailure::NeedsHuman
-                            | zephium_agentic::SemanticActionFailure::Timeout
+                        basunanda_agentic::SemanticActionFailure::NeedsHuman
+                            | basunanda_agentic::SemanticActionFailure::Timeout
                     ) =>
             {
                 if let Some(refusal) = self.covered_refusal()? {
@@ -4111,7 +4111,7 @@ impl AgentBrowserSession {
     /// A covered or out-of-view target: the model hears it and chooses again.
     fn covered_refusal(
         &mut self,
-    ) -> Result<Option<zephium_agentic::AgentProviderActionRefusal>, AgentBrowserProviderError>
+    ) -> Result<Option<basunanda_agentic::AgentProviderActionRefusal>, AgentBrowserProviderError>
     {
         if self.action_executions.status().pending() != 0
             || self.action_settlements.status().pending() != 0
@@ -4147,8 +4147,8 @@ impl AgentBrowserSession {
     /// Advances only the retained coordinator's exact scheduled clock wake.
     pub fn wake_action_settlement(
         &mut self,
-        now: zephium_agentic::SemanticSettleInstant,
-    ) -> Result<Option<zephium_agentic::SemanticSettleInstant>, AgentBrowserProviderError> {
+        now: basunanda_agentic::SemanticSettleInstant,
+    ) -> Result<Option<basunanda_agentic::SemanticSettleInstant>, AgentBrowserProviderError> {
         self.action
             .as_mut()
             .ok_or(AgentBrowserProviderError::ActionPending)?
@@ -4160,12 +4160,12 @@ impl AgentBrowserSession {
     /// issuing another native action or relaxing reference freshness.
     pub fn verify_action_settlement(
         &mut self,
-        baseline: &zephium_agentic::SemanticObservation,
-        current: &zephium_agentic::SemanticObservation,
-        observed_at: zephium_agentic::SemanticSettleInstant,
+        baseline: &basunanda_agentic::SemanticObservation,
+        current: &basunanda_agentic::SemanticObservation,
+        observed_at: basunanda_agentic::SemanticSettleInstant,
     ) -> Result<
         (
-            zephium_agentic::AgentEffectReceipt,
+            basunanda_agentic::AgentEffectReceipt,
             AgentBrowserVerifiedTransition,
         ),
         AgentBrowserProviderError,
@@ -4204,7 +4204,7 @@ impl AgentBrowserSession {
     fn unverified_read_refusal(
         &mut self,
         error: crate::AgentBrowserActionError,
-    ) -> Result<Option<zephium_agentic::AgentProviderActionRefusal>, AgentBrowserProviderError>
+    ) -> Result<Option<basunanda_agentic::AgentProviderActionRefusal>, AgentBrowserProviderError>
     {
         if !matches!(error, crate::AgentBrowserActionError::Verification(_))
             || self.action_executions.status().pending() != 0
@@ -4272,13 +4272,13 @@ impl AgentBrowserSession {
 
     fn finish_action(
         &mut self,
-        accounted: zephium_agentic::AgentVerifiedSemanticEffect,
-        baseline: &zephium_agentic::SemanticObservation,
-        current: &zephium_agentic::SemanticObservation,
-        observed_at: zephium_agentic::SemanticSettleInstant,
+        accounted: basunanda_agentic::AgentVerifiedSemanticEffect,
+        baseline: &basunanda_agentic::SemanticObservation,
+        current: &basunanda_agentic::SemanticObservation,
+        observed_at: basunanda_agentic::SemanticSettleInstant,
     ) -> Result<
         (
-            zephium_agentic::AgentEffectReceipt,
+            basunanda_agentic::AgentEffectReceipt,
             AgentBrowserVerifiedTransition,
         ),
         AgentBrowserProviderError,
@@ -4348,8 +4348,8 @@ impl fmt::Debug for AgentBrowserSession {
 enum BrowserUnsettledTerminal {
     Immediate(AgentProviderImmediateSettlement),
     Terra(TerraProviderTerminalOwner),
-    Luna(zephium_agent_model_catalog::LunaProviderTerminalOwner),
-    Chosen(Box<zephium_agentic::AgentProviderPricingSettlement>),
+    Luna(basunanda_agent_model_catalog::LunaProviderTerminalOwner),
+    Chosen(Box<basunanda_agentic::AgentProviderPricingSettlement>),
 }
 
 impl BrowserUnsettledTerminal {
@@ -4368,7 +4368,7 @@ impl BrowserUnsettledTerminal {
 #[must_use]
 pub struct AgentBrowserSessionTerminal {
     session: Box<AgentBrowserSession>,
-    provider: zephium_agentic::AgentProviderShutdownProof,
+    provider: basunanda_agentic::AgentProviderShutdownProof,
 }
 
 impl AgentBrowserSessionTerminal {
@@ -4377,12 +4377,12 @@ impl AgentBrowserSessionTerminal {
         &self,
     ) -> &[(
         AgentModelCallReceipt,
-        zephium_agentic::AgentProviderInputMetricReceipt,
+        basunanda_agentic::AgentProviderInputMetricReceipt,
     )] {
         &self.session.model_receipts
     }
     /// Exact consumed policy totals; every reservation was checked empty.
-    pub fn accounting(&self) -> zephium_agentic::AgentPolicyAccounting {
+    pub fn accounting(&self) -> basunanda_agentic::AgentPolicyAccounting {
         self.session.policy.accounting()
     }
 }
@@ -4460,9 +4460,9 @@ fn browser_call_budget(
 /// token at the highest input rate, the full output ceiling, and no more input
 /// than the model's pricing range.
 fn chosen_call_budget(
-    chosen: &zephium_agentic::AgentProviderModelClient,
+    chosen: &basunanda_agentic::AgentProviderModelClient,
     policy: &AgentRunPolicy,
-    lease: zephium_agentic::AgentPlanLeaseId,
+    lease: basunanda_agentic::AgentPlanLeaseId,
     output: u32,
 ) -> Result<AgentModelCallBudget, AgentBrowserProviderError> {
     let cost = policy
@@ -4484,7 +4484,7 @@ fn chosen_call_budget(
     );
     if !affordable(low) {
         return Err(AgentBrowserProviderError::RequestPolicy(
-            zephium_agentic::AgentPolicyError::Budget,
+            basunanda_agentic::AgentPolicyError::Budget,
         ));
     }
     while low < high {
@@ -4507,14 +4507,14 @@ fn chosen_call_budget(
 fn settle_browser_result(
     result: AgentProviderTransportResult,
     disclosure: AgentProviderDisclosureStage,
-    input: zephium_agentic::AgentProviderInputMetricReceipt,
+    input: basunanda_agentic::AgentProviderInputMetricReceipt,
     model: AgentBrowserModel,
-    chosen: Option<&zephium_agentic::AgentProviderModelClient>,
+    chosen: Option<&basunanda_agentic::AgentProviderModelClient>,
     policy: &mut AgentRunPolicy,
     retained: &mut Option<BrowserUnsettledTerminal>,
     receipts: &mut Vec<(
         AgentModelCallReceipt,
-        zephium_agentic::AgentProviderInputMetricReceipt,
+        basunanda_agentic::AgentProviderInputMetricReceipt,
     )>,
 ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
     let terminal = settle_browser_terminal(
@@ -4536,16 +4536,16 @@ fn settle_browser_result(
 fn settle_browser_terminal(
     result: AgentProviderTransportResult,
     disclosure: AgentProviderDisclosureStage,
-    input: zephium_agentic::AgentProviderInputMetricReceipt,
+    input: basunanda_agentic::AgentProviderInputMetricReceipt,
     model: AgentBrowserModel,
-    chosen: Option<&zephium_agentic::AgentProviderModelClient>,
+    chosen: Option<&basunanda_agentic::AgentProviderModelClient>,
     policy: &mut AgentRunPolicy,
     retained: &mut Option<BrowserUnsettledTerminal>,
     receipts: &mut Vec<(
         AgentModelCallReceipt,
-        zephium_agentic::AgentProviderInputMetricReceipt,
+        basunanda_agentic::AgentProviderInputMetricReceipt,
     )>,
-) -> Result<zephium_agentic::AgentProviderSettledTerminal, AgentBrowserProviderError> {
+) -> Result<basunanda_agentic::AgentProviderSettledTerminal, AgentBrowserProviderError> {
     match result.into_policy_settlement() {
         AgentProviderPolicySettlement::Immediate(settlement) => {
             let terminal_failure = match settlement.outcome() {
@@ -4639,14 +4639,14 @@ fn settle_browser_terminal(
 /// cannot price is charged the reservation; a refused policy keeps the owner.
 #[allow(clippy::type_complexity)]
 fn settle_chosen_terminal(
-    settlement: zephium_agentic::AgentProviderPricingSettlement,
-    chosen: &zephium_agentic::AgentProviderModelClient,
+    settlement: basunanda_agentic::AgentProviderPricingSettlement,
+    chosen: &basunanda_agentic::AgentProviderModelClient,
     policy: &mut AgentRunPolicy,
 ) -> Result<
-    Result<zephium_agentic::AgentProviderSettledTerminal, AgentModelCallReceipt>,
-    Option<Box<zephium_agentic::AgentProviderPricingSettlement>>,
+    Result<basunanda_agentic::AgentProviderSettledTerminal, AgentModelCallReceipt>,
+    Option<Box<basunanda_agentic::AgentProviderPricingSettlement>>,
 > {
-    use zephium_agentic::AgentProviderPricingSettlementError as Refusal;
+    use basunanda_agentic::AgentProviderPricingSettlementError as Refusal;
     match settlement.settle(policy, chosen.schedule()) {
         Ok(terminal) => Ok(Ok(terminal)),
         Err(Refusal::Schedule { unsettled } | Refusal::TerminalPricing { unsettled, .. }) => {
@@ -4665,7 +4665,7 @@ pub async fn run_initial_terra_probe(
     input: TerraControllerRunInput,
     transport_config: AgentProviderTransportConfig,
     credential: AgentProviderCredential,
-    observation: &zephium_agentic::SemanticObservation,
+    observation: &basunanda_agentic::SemanticObservation,
 ) -> Result<AgentBrowserProviderTurn, AgentBrowserProviderError> {
     let (session, turn) =
         AgentBrowserSession::start(input, transport_config, credential, observation).await?;
@@ -4677,8 +4677,8 @@ pub async fn run_initial_terra_probe(
 #[must_use]
 pub struct AgentBrowserProviderTurn {
     receipt: AgentModelCallReceipt,
-    input: zephium_agentic::AgentProviderInputMetricReceipt,
-    turn: zephium_agentic::AgentProviderSettledToolTurn,
+    input: basunanda_agentic::AgentProviderInputMetricReceipt,
+    turn: basunanda_agentic::AgentProviderSettledToolTurn,
     provider_elapsed: Duration,
 }
 
@@ -4692,11 +4692,11 @@ impl AgentBrowserProviderTurn {
         self.receipt
     }
     /// Exact provider count receipt.
-    pub const fn input(&self) -> zephium_agentic::AgentProviderInputMetricReceipt {
+    pub const fn input(&self) -> basunanda_agentic::AgentProviderInputMetricReceipt {
         self.input
     }
     /// Releases the single settled browser tool turn.
-    pub fn into_tool_turn(self) -> zephium_agentic::AgentProviderSettledToolTurn {
+    pub fn into_tool_turn(self) -> basunanda_agentic::AgentProviderSettledToolTurn {
         self.turn
     }
 }
@@ -4737,32 +4737,32 @@ pub enum AgentBrowserAccountError {
 pub enum AgentBrowserProviderError {
     /// Closed policy refusal before model input reaches the provider.
     #[error("browser provider policy admission was refused")]
-    RequestPolicy(zephium_agentic::AgentPolicyError),
+    RequestPolicy(basunanda_agentic::AgentPolicyError),
     /// A read-effect action ran, but its outcome was not observed; the
     /// session holds a refusal the model continues from.
     #[error("browser action outcome was not observed")]
     ActionUnverified,
     /// Fixed request configuration did not fit its exact admission contract.
     #[error("browser provider request contract was refused")]
-    RequestContract(zephium_agentic::AgentProviderContractError),
+    RequestContract(basunanda_agentic::AgentProviderContractError),
     /// Request serialization failed or exceeded its fixed byte ceiling.
     #[error("browser provider request encoding was refused")]
     RequestEncoding,
     /// Exact task-authorized native navigation policy refused its checkpoint.
     #[error("browser document navigation was refused")]
-    Navigation(zephium_agentic::AgentPolicyError),
+    Navigation(basunanda_agentic::AgentPolicyError),
     /// The trusted host could not maintain exact fresh account authority.
     #[error("browser account re-attestation was refused")]
     Account(AgentBrowserAccountError),
     /// A bounded read exceeded its encoding/admission ceiling.
     #[error("browser semantic read encoding was refused")]
-    ReadEncoding(zephium_agentic::SemanticModelEncodingError),
+    ReadEncoding(basunanda_agentic::SemanticModelEncodingError),
     /// Fresh bounded read did not join its exact source authority.
     #[error("browser semantic read authority was refused")]
-    Read(zephium_agentic::SemanticReadError),
+    Read(basunanda_agentic::SemanticReadError),
     /// Purpose-bound output or its exact delivered sources were refused.
     #[error("browser extraction output was refused")]
-    Extraction(zephium_agentic::AgentProviderExtractionOutputError),
+    Extraction(basunanda_agentic::AgentProviderExtractionOutputError),
     /// The authorized read has no sources for a required extraction field.
     #[error("browser extraction has no source evidence for its required fields")]
     NoExtractionEvidence,
@@ -4787,7 +4787,7 @@ pub enum AgentBrowserProviderError {
     ActionRejected(crate::AgentBrowserActionError),
     /// This driver has no adapter for the proposed bounded tool.
     #[error("browser tool is not supported by this driver")]
-    UnsupportedTool(zephium_agentic::AgentBrowserToolKind),
+    UnsupportedTool(basunanda_agentic::AgentBrowserToolKind),
     /// Supplied live context or policy authority did not join exactly.
     #[error("Terra probe authority was invalid")]
     Authority,
@@ -4855,8 +4855,8 @@ pub enum AgentBrowserProviderError {
 }
 
 impl AgentBrowserProviderError {
-    fn from_request(error: zephium_agentic::AgentProviderRequestError) -> Self {
-        use zephium_agentic::AgentProviderRequestError;
+    fn from_request(error: basunanda_agentic::AgentProviderRequestError) -> Self {
+        use basunanda_agentic::AgentProviderRequestError;
         match error {
             AgentProviderRequestError::Policy(error) => Self::RequestPolicy(error),
             AgentProviderRequestError::Contract(error) => Self::RequestContract(error),
@@ -4873,12 +4873,12 @@ mod tests {
         TerraControllerConstructionError, TerraControllerIds, TERRA_CONTROLLER_MAX_OUTPUT_TOKENS,
         TERRA_PROVIDER_EXACT_RESERVATION_COST_MICRO_USD,
     };
-    use zephium_agent_model_catalog::{
+    use basunanda_agent_model_catalog::{
         TERRA_CACHE_WRITE_MICRO_USD_PER_MILLION_TOKENS, TERRA_OUTPUT_MICRO_USD_PER_MILLION_TOKENS,
         TERRA_STANDARD_RATE_MAX_INPUT_TOKENS,
     };
-    use zephium_agentic::*;
-    use zephium_agentic::{
+    use basunanda_agentic::*;
+    use basunanda_agentic::{
         AgentAuditDeliveryId, AgentAuditEventId, AgentModelCallId, AgentSupervisorAttemptId,
         AgentSupervisorCancellationId, AgentSupervisorId,
     };
@@ -4916,7 +4916,7 @@ mod tests {
         budget: AgentRunBudget,
         max_model_calls: u8,
         max_actions: u64,
-        chosen: Option<zephium_agentic::AgentProviderModelClient>,
+        chosen: Option<basunanda_agentic::AgentProviderModelClient>,
     ) -> (AgentBrowserSession, SemanticObservation) {
         // Platform TLS initialization is fixture setup, not approved execution
         // time. Freeze the test deadline only after this undispatched owner exists.
@@ -5070,7 +5070,7 @@ mod tests {
 
     #[test]
     fn viewport_mapping_capability_matches_model_and_accounting_transport() {
-        use zephium_agentic::work_model::*;
+        use basunanda_agentic::work_model::*;
         struct NeverCalled;
         impl WorkModelClient for NeverCalled {
             fn call<'a>(
@@ -5214,16 +5214,16 @@ mod tests {
     /// Answers every decision batch with an empty answer object.
     #[derive(Default)]
     struct DecidingModel {
-        choices: Mutex<Vec<zephium_agentic::work_model::WorkModelToolChoice>>,
+        choices: Mutex<Vec<basunanda_agentic::work_model::WorkModelToolChoice>>,
     }
 
-    impl zephium_agentic::work_model::WorkModelClient for DecidingModel {
+    impl basunanda_agentic::work_model::WorkModelClient for DecidingModel {
         fn call<'a>(
             &'a self,
-            request: zephium_agentic::work_model::WorkModelRequest,
-            _: &'a (dyn Fn(zephium_agentic::work_model::WorkModelEvent) + Send + Sync),
-        ) -> zephium_agentic::work_model::WorkModelFuture<'a> {
-            use zephium_agentic::work_model::*;
+            request: basunanda_agentic::work_model::WorkModelRequest,
+            _: &'a (dyn Fn(basunanda_agentic::work_model::WorkModelEvent) + Send + Sync),
+        ) -> basunanda_agentic::work_model::WorkModelFuture<'a> {
+            use basunanda_agentic::work_model::*;
             self.choices
                 .lock()
                 .expect("choices")
@@ -5246,8 +5246,8 @@ mod tests {
         }
     }
 
-    fn deciding_entry() -> zephium_agentic::work_model::WorkModelEntry {
-        use zephium_agentic::work_model::*;
+    fn deciding_entry() -> basunanda_agentic::work_model::WorkModelEntry {
+        use basunanda_agentic::work_model::*;
         WorkModelEntry {
             id: "openrouter/light-test".to_owned(),
             model: WorkModelRef {
@@ -5280,7 +5280,7 @@ mod tests {
         let (mut session, observation) = browser_fixture();
         let client = Arc::new(DecidingModel::default());
         let light =
-            zephium_agentic::AgentProviderModelClient::try_new(&deciding_entry(), client.clone())
+            basunanda_agentic::AgentProviderModelClient::try_new(&deciding_entry(), client.clone())
                 .expect("light model");
         session
             .configure_decisions(AgentBrowserDecisionProvider::Emulation, Some(light))
@@ -5292,7 +5292,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             *client.choices.lock().unwrap(),
-            [zephium_agentic::work_model::WorkModelToolChoice::Named(
+            [basunanda_agentic::work_model::WorkModelToolChoice::Named(
                 "typed_decision".to_owned()
             )]
         );
@@ -5354,7 +5354,7 @@ mod tests {
 
     #[test]
     fn luna_initial_reservation_requires_sufficient_frozen_run_and_node_budget() {
-        use zephium_agentic::{AgentPolicyError, AgentProviderRequestError};
+        use basunanda_agentic::{AgentPolicyError, AgentProviderRequestError};
         for cost in [
             50_000,
             LUNA_PROVIDER_EXACT_RESERVATION_COST_MICRO_USD - 1,
@@ -5410,7 +5410,7 @@ mod tests {
 
     #[test]
     fn account_refresh_preserves_exact_identity_time_replay_and_bounded_storage() {
-        use zephium_agentic::{AgentAccountAttestationId, AgentAccountId, AgentAccountScope};
+        use basunanda_agentic::{AgentAccountAttestationId, AgentAccountId, AgentAccountScope};
         for (case, expected) in [
             (0, AgentBrowserAccountError::Stale),
             (1, AgentBrowserAccountError::Clock),
@@ -5595,8 +5595,8 @@ mod tests {
         );
         assert!(matches!(
             result,
-            Err(zephium_agentic::AgentProviderRequestError::Policy(
-                zephium_agentic::AgentPolicyError::AccountStale
+            Err(basunanda_agentic::AgentProviderRequestError::Policy(
+                basunanda_agentic::AgentPolicyError::AccountStale
             ))
         ));
         assert_eq!(session.policy.pending_model_calls(), 0);
@@ -5699,12 +5699,12 @@ mod tests {
         #[cfg(not(feature = "probe-harness"))]
         assert_eq!(
             error,
-            AgentBrowserProviderError::RequestPolicy(zephium_agentic::AgentPolicyError::Budget)
+            AgentBrowserProviderError::RequestPolicy(basunanda_agentic::AgentPolicyError::Budget)
         );
         #[cfg(feature = "probe-harness")]
         assert!(matches!(
             error,
-            AgentBrowserProviderError::RequestPolicy(zephium_agentic::AgentPolicyError::ModelInputBudget {
+            AgentBrowserProviderError::RequestPolicy(basunanda_agentic::AgentPolicyError::ModelInputBudget {
                 cost, remaining_cost: 50_000, remaining_tokens: 100_000, remaining_operations: 8, ..
             }) if cost > 50_000
         ));

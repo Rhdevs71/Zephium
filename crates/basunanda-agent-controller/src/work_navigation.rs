@@ -50,7 +50,7 @@ impl AgentWorkController {
         // own document policy would refuse at dispatch is refused here, where
         // the model can choose again, instead of ending the page natively.
         if scope.is_site_session()
-            && !zephium_agentic::WorkBrowserDocumentPolicy::SiteSession.admits_request(target)
+            && !basunanda_agentic::WorkBrowserDocumentPolicy::SiteSession.admits_request(target)
         {
             return Some(Reason::OutsideScope);
         }

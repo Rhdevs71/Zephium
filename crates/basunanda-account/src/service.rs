@@ -61,7 +61,7 @@ pub struct View {
     pub server: String,
     pub custom_server: bool,
     pub config: Option<ClientConfig>,
-    /// The server asks for a newer Zephium than this one.
+    /// The server asks for a newer Basunanda than this one.
     pub update_required: bool,
     pub signed_in: bool,
     /// The address a code was sent to, while waiting for it.
@@ -1235,7 +1235,7 @@ impl Service {
 
     /// Removes everything account-shaped from this computer without
     /// contacting any server: the bearer for the configured server and for
-    /// Zephium's own, and the cached profile, plan change, call ledger and
+    /// Basunanda's own, and the cached profile, plan change, call ledger and
     /// server choice in settings. This build has no account sign-in, so a
     /// session left by an older build is erased, never used.
     pub fn purge_local(&self) {
@@ -1321,7 +1321,7 @@ impl Service {
         Ok(())
     }
 
-    /// Points the app at another account server, or back at Zephium's with
+    /// Points the app at another account server, or back at Basunanda's with
     /// `None`. Each server keeps its own session in the vault, so switching
     /// back finds it again; nothing is sent to either server.
     pub async fn set_server(&self, server: Option<&str>) -> Result<(), AccountError> {

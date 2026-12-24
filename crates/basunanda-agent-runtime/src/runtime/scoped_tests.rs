@@ -4,7 +4,7 @@ use std::future::{poll_fn, Future};
 use std::sync::mpsc;
 use std::task::Poll;
 
-use zephium_agentic::*;
+use basunanda_agentic::*;
 
 use super::tests::{runtime_test_guard, wait_stopped, LateStartController};
 use super::*;

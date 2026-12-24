@@ -4,7 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::time::Instant;
 
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentProviderShutdownProof, AgentRunManifest, AgentRunPolicySettlement,
     AgentRunPolicySettlementBinding, WorkBrowserExecutionLease, WorkBrowserLeaseDeliveryProof,
 };
@@ -37,7 +37,7 @@ pub enum AgentRuntimeScopedBindingRefusal {
 }
 
 impl AgentRuntimeScopedBinding {
-    pub(super) fn work(&self) -> zephium_agentic::WorkId {
+    pub(super) fn work(&self) -> basunanda_agentic::WorkId {
         self.lease.resource().identity().work()
     }
     /// Freezes the exact process-local lease and immutable approved manifest.
@@ -365,13 +365,13 @@ impl AgentRuntimeScopedDrained {
     pub fn work_terminal(
         &self,
         runtime: &AgentRuntimeHandle,
-        previous: zephium_agentic::AgentWorkRecord,
-    ) -> Result<zephium_agentic::AgentWorkJournalMutation, zephium_agentic::AgentWorkJournalError>
+        previous: basunanda_agentic::AgentWorkRecord,
+    ) -> Result<basunanda_agentic::AgentWorkJournalMutation, basunanda_agentic::AgentWorkJournalError>
     {
         if !self.matches_runtime(runtime) {
-            return Err(zephium_agentic::AgentWorkJournalError::Transition);
+            return Err(basunanda_agentic::AgentWorkJournalError::Transition);
         }
-        zephium_agentic::AgentWorkJournalMutation::closed_retained(
+        basunanda_agentic::AgentWorkJournalMutation::closed_retained(
             previous,
             self.closure.policy,
             &self.closure.delivery,
@@ -384,14 +384,14 @@ impl AgentRuntimeScopedDrained {
     pub fn work_human_terminal(
         &self,
         runtime: &AgentRuntimeHandle,
-        previous: zephium_agentic::AgentWorkRecord,
-        handoff: zephium_agentic::AgentWorkHumanHandoff,
-    ) -> Result<zephium_agentic::AgentWorkJournalMutation, zephium_agentic::AgentWorkJournalError>
+        previous: basunanda_agentic::AgentWorkRecord,
+        handoff: basunanda_agentic::AgentWorkHumanHandoff,
+    ) -> Result<basunanda_agentic::AgentWorkJournalMutation, basunanda_agentic::AgentWorkJournalError>
     {
         if !self.matches_runtime(runtime) {
-            return Err(zephium_agentic::AgentWorkJournalError::Transition);
+            return Err(basunanda_agentic::AgentWorkJournalError::Transition);
         }
-        zephium_agentic::AgentWorkJournalMutation::waiting_for_human_retained(
+        basunanda_agentic::AgentWorkJournalMutation::waiting_for_human_retained(
             previous,
             self.closure.policy,
             &self.closure.delivery,

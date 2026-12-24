@@ -20,7 +20,7 @@ use std::error::Error;
 use std::fmt;
 use std::sync::OnceLock;
 
-use zephium_agentic::{
+use basunanda_agentic::{
     AgentModelCallReceipt, AgentPolicyError, AgentProviderCallConfig, AgentProviderContractError,
     AgentProviderKind, AgentProviderModelRevision, AgentProviderPricingContractError,
     AgentProviderPricingProfile, AgentProviderPricingRevision, AgentProviderPricingSchedule,

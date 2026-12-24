@@ -1,8 +1,8 @@
 //! One explicit read of independently opened state after an uncertain write.
 //! Original effect accounting and original resource quarantine remain unchanged.
+use basunanda_agentic::*;
 use std::fmt;
 use std::sync::Arc;
-use zephium_agentic::*;
 
 const MAX_READ_MILLIS: u64 = 30_000;
 

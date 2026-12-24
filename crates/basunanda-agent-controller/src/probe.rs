@@ -5,8 +5,7 @@
 //! model action is bound to its exact observation and moved through the
 //! existing production semantic execution pipeline.
 
-use thiserror::Error;
-use zephium_agentic::{
+use basunanda_agentic::{
     compute_semantic_diff, AgentBrowserToolProposal, AgentProviderContinuation,
     AgentProviderSettledToolTurn, SemanticActionExecutionApplied, SemanticActionExecutionInstant,
     SemanticActionNativeRequest, SemanticActionNativeSettlement, SemanticActionProposal,
@@ -14,6 +13,7 @@ use zephium_agentic::{
     SemanticModelActionQualificationExecution, SemanticObservation, SemanticSettleInstant,
     SemanticSnapshot,
 };
+use thiserror::Error;
 
 /// Release-excluded, move-only bridge for one fixed-fixture model action.
 ///
@@ -65,7 +65,7 @@ impl TerraProbeActionBridge {
     }
 
     /// Returns the validated, content-free settle condition for probe hosting.
-    pub const fn wait(&self) -> zephium_agentic::SemanticWaitCondition {
+    pub const fn wait(&self) -> basunanda_agentic::SemanticWaitCondition {
         self.execution.wait()
     }
 
@@ -190,7 +190,7 @@ impl TerraProbeActionReport {
 pub enum TerraProbeActionBridgeError {
     /// The settled turn requested another bounded browser tool.
     #[error("Terra probe turn requested a non-action browser tool")]
-    UnexpectedTool(zephium_agentic::AgentBrowserToolKind),
+    UnexpectedTool(basunanda_agentic::AgentBrowserToolKind),
     /// The action tool did not contain exactly one action.
     #[error("Terra probe action count is not the qualification contract")]
     ActionCount,

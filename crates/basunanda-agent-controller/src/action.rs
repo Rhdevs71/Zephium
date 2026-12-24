@@ -1,7 +1,7 @@
 //! Policy-authorized native action continuation shared by production and qualifiers.
 
+use basunanda_agentic::*;
 use std::fmt;
-use zephium_agentic::*;
 
 /// Exact verified browser transition eligible for one provider replay.
 #[must_use]
@@ -858,7 +858,7 @@ impl AgentBrowserAction {
     /// Routes through the production runtime browser without exposing native handles.
     pub fn dispatch(
         &mut self,
-        browser: &zephium_agent_runtime::AgentRuntimeBrowser,
+        browser: &basunanda_agent_runtime::AgentRuntimeBrowser,
         completion: SemanticActionNativeCompletion,
     ) -> Result<ContextDispatch, AgentBrowserActionError> {
         let request = self.take_native_request()?;

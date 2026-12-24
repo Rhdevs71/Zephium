@@ -1,5 +1,5 @@
 [package]
-name = "zephium-agent-model-catalog"
+name = "basunanda-agent-model-catalog"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -7,4 +7,4 @@ publish = false
 build = false
 
 [dependencies]
-zephium-agentic.workspace = true
+basunanda-agentic.workspace = true
