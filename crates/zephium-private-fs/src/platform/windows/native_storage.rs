@@ -54,8 +54,8 @@ pub enum NativeApplication {
 impl NativeApplication {
     fn component(self) -> &'static str {
         match self {
-            Self::Product => "app.zephium",
-            Self::Development => "app.zephium.dev",
+            Self::Product => "app.basunanda",
+            Self::Development => "app.basunanda.dev",
             Self::ReviewQa => "app.zephium.review-qa",
             Self::ExtensionQa => "app.zephium.webext-qa",
             Self::FilesIntegrationQa => "app.zephium.files-integration-qa",

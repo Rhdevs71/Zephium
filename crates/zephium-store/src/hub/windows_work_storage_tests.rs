@@ -3,6 +3,8 @@ use super::*;
 #[test]
 fn application_selection_is_closed_and_sessions_do_not_alias_product() {
     for identifier in [
+        "app.basunanda",
+        "app.basunanda.dev",
         "app.zephium",
         "app.zephium.dev",
         "app.zephium.review-qa",
