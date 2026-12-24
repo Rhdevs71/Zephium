@@ -48,8 +48,8 @@ jobs:
           setup="$(ls target/release/bundle/nsis/*-setup.exe)"
           test -s "${setup}"
           cp "${setup}" dist/Basunanda-Windows-x64-setup.exe
-          test -s target/release/zephium-desktop.exe
-          cp target/release/zephium-desktop.exe dist/Basunanda-portable.exe
+          test -s target/release/basunanda-desktop.exe
+          cp target/release/basunanda-desktop.exe dist/Basunanda-portable.exe
           ls -la dist
           sha256sum dist/* | tee dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
