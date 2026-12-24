@@ -877,6 +877,10 @@ pub trait Engine {
     /// `profile`; an empty sheet removes it. The CSS must come from the
     /// page-assist validator, never from a page or a model directly.
     fn set_page_style(&self, _profile: ProfileId, _site: String, _css: Arc<str>) {}
+    /// Replaces the custom-cursor sheet delivered to every content document;
+    /// an empty sheet restores the system cursor. The CSS is a constant from
+    /// `zephium_core::preferences::cursor_css`, never page input.
+    fn set_cursor_style(&self, _css: Arc<str>) {}
     /// Clears or lists the website data of one persistent profile's engine
     /// store. Only trusted Shell admission supplies the partition; a private
     /// partition, another profile's or Work's own store is never reachable
