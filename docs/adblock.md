@@ -17,8 +17,11 @@ opt-outs remain durable. Both enabled and disabled profiles receive a locally pr
 explicit empty policy at startup without joining the compiler queue. Enabled
 profiles prepare real protection in the background. Pages they open at
 startup wait behind the empty policy until real protection is in place, for at
-most one second; past that they load unprotected and are counted. The UI never
-describes the empty policy as active protection. Updates retain the installed
+most twenty seconds (a cold compile of the full official corpus after a seed
+update or identity migration takes seconds; a warm cache installs well inside
+that); past that, or at once on a terminal compile failure, they load
+unprotected and are counted. The UI never describes the empty policy as
+active protection. Updates retain the installed
 policy throughout.
 Already issued requests cannot be blocked retroactively.
 
