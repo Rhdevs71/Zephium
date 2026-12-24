@@ -2,8 +2,8 @@
 //! connection (an installed CLI or an MCP server they added), offered once
 //! per work, or else through the website in their session. The run decides
 //! this, not the model.
-use zephium_core::work::parts::{WorkHelperV1, WorkPartServiceV1};
-use zephium_ipc::work::WorkServerV1;
+use basunanda_core::work::parts::{WorkHelperV1, WorkPartServiceV1};
+use basunanda_ipc::work::WorkServerV1;
 
 /// Services people reach both ways, by the name the lead may use for them.
 const SERVICES: [(&str, &str, &str); 11] = [
@@ -240,7 +240,7 @@ pub(crate) fn settle(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_ipc::work::WorkServerTransportV1;
+    use basunanda_ipc::work::WorkServerTransportV1;
 
     fn server(id: &str, name: &str, enabled: bool) -> WorkServerV1 {
         WorkServerV1 {

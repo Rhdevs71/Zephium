@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
+use basunanda_core::work::model::WorkModelTool;
+use basunanda_core::work::runtime::*;
+use basunanda_core::work::{WorkError, WorkStepId};
 use serde_json::{json, Value};
-use zephium_core::work::model::WorkModelTool;
-use zephium_core::work::runtime::*;
-use zephium_core::work::{WorkError, WorkStepId};
 
 use super::delegate::Delegate;
 use super::find::{self, FindError, GrepOutput, GrepQuery};
@@ -317,7 +317,7 @@ impl ComputerTools {
     }
 
     pub async fn call(&self, host: &dyn ComputerHost, name: &str, args: &Value) -> ToolReply {
-        if zephium_agentic::contains_recognized_secret(name) || sensitive_arguments(args) {
+        if basunanda_agentic::contains_recognized_secret(name) || sensitive_arguments(args) {
             return ToolReply::fault(WorkFileError::Sensitive.note());
         }
         if matches!(name, "bash" | "delegate") {
@@ -369,7 +369,7 @@ impl ComputerTools {
                     step,
                     WorkStepStatus::Failed,
                     Settled::Nothing,
-                    Some(zephium_core::work::agent::clip_text(&fault.content, 200)),
+                    Some(basunanda_core::work::agent::clip_text(&fault.content, 200)),
                 )
                 .await
             }
@@ -900,7 +900,7 @@ impl ComputerTools {
             }
         };
         let content = output.text.replace('\r', "");
-        let kept = zephium_core::work::agent::clip_text(&content, MAX_WORK_FILE_TEXT_BYTES);
+        let kept = basunanda_core::work::agent::clip_text(&content, MAX_WORK_FILE_TEXT_BYTES);
         let evidence = WorkCommandEvidenceV1 {
             cwd: self.root.to_string_lossy().into_owned(),
             command,
@@ -1311,7 +1311,7 @@ fn sensitive_arguments(value: &Value) -> bool {
             return true;
         }
         match value {
-            Value::String(text) if zephium_agentic::contains_recognized_secret(text) => {
+            Value::String(text) if basunanda_agentic::contains_recognized_secret(text) => {
                 return true
             }
             Value::Array(values) => {
@@ -1323,7 +1323,7 @@ fn sensitive_arguments(value: &Value) -> bool {
             Value::Object(values) => {
                 if values
                     .keys()
-                    .any(|key| zephium_agentic::contains_recognized_secret(key))
+                    .any(|key| basunanda_agentic::contains_recognized_secret(key))
                 {
                     return true;
                 }

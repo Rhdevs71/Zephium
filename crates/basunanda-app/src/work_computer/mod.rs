@@ -11,13 +11,13 @@ mod tools;
 pub use helper::ComputerHelper;
 pub use tools::{definitions, ComputerTools, ToolReply};
 
-use std::future::Future;
-use std::pin::Pin;
-use zephium_core::work::runtime::{
+use basunanda_core::work::runtime::{
     WorkCommandEvidenceV1, WorkCommandOutputV1, WorkFileEvidenceV1, WorkLocalStepV1,
     WorkStepKindV1, WorkStepStatus,
 };
-use zephium_core::work::{WorkError, WorkStepId};
+use basunanda_core::work::{WorkError, WorkStepId};
+use std::future::Future;
+use std::pin::Pin;
 
 pub type HostFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
@@ -45,7 +45,7 @@ pub struct ComputerDiff {
     pub path: String,
     pub language: &'static str,
     pub summary: String,
-    pub hunks: Vec<zephium_core::work::objects::WorkDiffHunkV1>,
+    pub hunks: Vec<basunanda_core::work::objects::WorkDiffHunkV1>,
     pub added: u32,
     pub removed: u32,
 }

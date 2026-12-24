@@ -4,10 +4,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use zephium_core::work::model::{WorkModelRole, WorkModelTool, WorkModelToolCall};
-use zephium_core::work::parts::WorkHelperV1;
-use zephium_core::work::runtime::*;
-use zephium_core::work::{WorkError, WorkId};
+use basunanda_core::work::model::{WorkModelRole, WorkModelTool, WorkModelToolCall};
+use basunanda_core::work::parts::WorkHelperV1;
+use basunanda_core::work::runtime::*;
+use basunanda_core::work::{WorkError, WorkId};
 
 use super::cli::{self, Cli, CliAuth, CliStatus};
 use super::mcp::{self, McpConnection};
@@ -152,11 +152,11 @@ impl ConnectionToolSet {
                 .await
                 .map_err(|error| {
                     match error {
-                        zephium_mcp::McpError::Unauthorized => {
+                        basunanda_mcp::McpError::Unauthorized => {
                             "The server needs the person to sign in in Settings → Connections."
                         }
-                        zephium_mcp::McpError::Spawn => "The server's program was not found.",
-                        zephium_mcp::McpError::Timeout => "The server did not answer in time.",
+                        basunanda_mcp::McpError::Spawn => "The server's program was not found.",
+                        basunanda_mcp::McpError::Timeout => "The server did not answer in time.",
                         _ => "The server could not be reached.",
                     }
                     .to_owned()
@@ -209,7 +209,7 @@ impl LeadToolSet for ConnectionToolSet {
         if let (Some(store), false) = (super::store::shared(), github) {
             let profile = Self::profile(run);
             let servers = store.servers(&profile).unwrap_or_default();
-            let named = |server: &zephium_ipc::work::WorkServerV1| {
+            let named = |server: &basunanda_ipc::work::WorkServerV1| {
                 wanted.as_deref().is_none_or(|w| {
                     w.contains(&server.id) || w.contains(&server.name.to_ascii_lowercase())
                 })

@@ -2,12 +2,12 @@ use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use basunanda_blocker::PolicyCatalog;
+use basunanda_blocker::Sha256;
 use thiserror::Error;
 use tough::{
     ExpirationEnforcement, IntoVec, Limits, Repository, RepositoryLoader, TargetName, Transport,
 };
-use zephium_blocker::PolicyCatalog;
-use zephium_blocker::Sha256;
 
 use crate::manifest::{decode_sha256, CatalogManifest, ManifestError, CATALOG_MANIFEST_TARGET};
 use crate::storage::{seal_tuf_stage, CatalogStore, PreparedTufDatastore};
@@ -88,7 +88,7 @@ async fn verify_repository_with_time(
                     config.targets_base_url.clone(),
                     config.limits.request_timeout,
                     config.limits.connect_timeout,
-                    "Zephium-Filter-Updater/1",
+                    "Basunanda-Filter-Updater/1",
                 )
                 .map_err(|_| VerificationError::Transport)?,
             )

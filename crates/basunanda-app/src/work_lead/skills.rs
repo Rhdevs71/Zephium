@@ -7,8 +7,8 @@
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
-use zephium_core::ids::ProfileId;
-use zephium_core::work::model::WorkModelRole;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::model::WorkModelRole;
 
 pub const MAX_SKILL_NAME: usize = 40;
 pub const MAX_SKILL_DESCRIPTION: usize = 200;

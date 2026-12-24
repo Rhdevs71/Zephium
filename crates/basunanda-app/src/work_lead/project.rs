@@ -5,8 +5,7 @@
 //! A second reading of the same folder revises the first.
 use std::path::{Path, PathBuf};
 
-use serde_json::{json, Value};
-use zephium_core::work::{
+use basunanda_core::work::{
     artifact::{WorkArtifactDataV1, WorkEvidenceLink},
     model::{WorkModelTool, WorkModelToolCall},
     objects::*,
@@ -14,6 +13,7 @@ use zephium_core::work::{
     runtime::*,
     WorkArtifactId,
 };
+use serde_json::{json, Value};
 
 use super::tools::{
     LeadRunView, LeadScope, LeadToolContext, LeadToolFuture, LeadToolOutcome, LeadToolSet,
@@ -216,7 +216,7 @@ async fn describe(context: LeadToolContext<'_>, args: &Value) -> Result<String, 
     )
     .await
     .map_err(|_| "The project could not be placed".to_owned())?;
-    context.activity(zephium_ipc::work::WorkActivityV1::ProducingArtifact);
+    context.activity(basunanda_ipc::work::WorkActivityV1::ProducingArtifact);
     Ok(format!(
         "{} project {id}. {digest}",
         if earlier.is_some() {

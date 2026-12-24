@@ -4,13 +4,13 @@ use super::application::{ActorRequest, AdmissionPhase, RetainedWork, StagedActor
 pub use super::application::{RetainedHumanPhase, RetainedHumanResume, RetainedHumanSnapshot};
 use super::*;
 use crate::{AgentWorkProfileBinding, AgentWorkProfileReadiness, CallbackHandle, Command};
+use basunanda_agent_controller::*;
 use std::collections::VecDeque;
 use std::time::Instant;
-use zephium_agent_controller::*;
 
 fn retain_latest_frame(
-    current: &mut Option<Arc<zephium_agentic::WorkBrowserFrame>>,
-    latest: Option<Arc<zephium_agentic::WorkBrowserFrame>>,
+    current: &mut Option<Arc<basunanda_agentic::WorkBrowserFrame>>,
+    latest: Option<Arc<basunanda_agentic::WorkBrowserFrame>>,
 ) {
     if let Some(latest) = latest {
         if current
@@ -107,9 +107,9 @@ impl RetainedWorkPorts {
 /// created until the original Shell accepts Engine/Store and selected profile.
 #[must_use]
 pub struct PreparedRetainedWork {
-    construction_attempt: zephium_agentic::WorkBrowserConstructionAttempt,
-    anonymous_session: Option<zephium_agentic::WorkBrowserSession>,
-    redirect: Option<zephium_agentic::WorkBrowserRedirect>,
+    construction_attempt: basunanda_agentic::WorkBrowserConstructionAttempt,
+    anonymous_session: Option<basunanda_agentic::WorkBrowserSession>,
+    redirect: Option<basunanda_agentic::WorkBrowserRedirect>,
     page: Option<RetainedPageAdmission>,
     work: Option<WorkId>,
     engine: crate::SharedEngine,
@@ -123,10 +123,10 @@ pub struct PreparedRetainedWork {
 impl PreparedRetainedWork {
     pub fn with_construction_attempt(
         mut self,
-        attempt: zephium_agentic::WorkBrowserConstructionAttempt,
+        attempt: basunanda_agentic::WorkBrowserConstructionAttempt,
     ) -> Result<Self, AgentWorkFailure> {
         if !self.spec.isolated_public
-            && attempt != zephium_agentic::WorkBrowserConstructionAttempt::Initial
+            && attempt != basunanda_agentic::WorkBrowserConstructionAttempt::Initial
         {
             return Err(crate::contract_failure!());
         }
@@ -149,7 +149,7 @@ impl PreparedRetainedWork {
     }
     pub fn with_anonymous_session(
         mut self,
-        session: zephium_agentic::WorkBrowserSession,
+        session: basunanda_agentic::WorkBrowserSession,
     ) -> Result<Self, AgentWorkFailure> {
         if !self.spec.isolated_public
             || self.spec.work_website_data
@@ -167,7 +167,7 @@ impl PreparedRetainedWork {
     /// refuses the redirect, and the page fails as `Redirected`.
     pub fn with_redirect(
         mut self,
-        redirect: zephium_agentic::WorkBrowserRedirect,
+        redirect: basunanda_agentic::WorkBrowserRedirect,
     ) -> Result<Self, AgentWorkFailure> {
         if !self.spec.isolated_public || !self.spec.document_policy.is_public() {
             return Err(crate::contract_failure!());
@@ -262,11 +262,11 @@ impl PreparedRetainedWork {
 
 /// Move-only admission minted from an owned, running durable read step.
 pub struct RetainedPageAdmission {
-    pub(crate) profile: zephium_core::ids::ProfileId,
+    pub(crate) profile: basunanda_core::ids::ProfileId,
     pub(crate) work: WorkId,
-    pub(crate) execution: zephium_core::work::WorkExecutionId,
-    pub(crate) attempt: zephium_core::work::WorkAttemptId,
-    pub(crate) step: zephium_core::work::WorkStepId,
+    pub(crate) execution: basunanda_core::work::WorkExecutionId,
+    pub(crate) attempt: basunanda_core::work::WorkAttemptId,
+    pub(crate) step: basunanda_core::work::WorkStepId,
     pub(crate) workers: u8,
     pub(crate) deadline: Instant,
 }
@@ -350,7 +350,7 @@ pub struct RetainedWorkSnapshot {
     pub run: ContextRunId,
     pub record: Option<AgentWorkRecord>,
     /// Closed original ledger totals, exposed only after exact terminal acknowledgement.
-    pub usage: Option<zephium_core::work::runtime::WorkUsage>,
+    pub usage: Option<basunanda_core::work::runtime::WorkUsage>,
     pub failure: Option<AgentWorkFailure>,
     pub construction_timed_out: bool,
     pub persistence_failure: Option<AgentWorkJournalError>,
@@ -365,12 +365,12 @@ pub struct RetainedWorkSnapshot {
 }
 struct Projection {
     media_command: Option<(
-        Vec<zephium_agentic::SemanticRecordMediaPlan>,
-        zephium_agentic::WorkBrowserMediaFetchMode,
+        Vec<basunanda_agentic::SemanticRecordMediaPlan>,
+        basunanda_agentic::WorkBrowserMediaFetchMode,
     )>,
-    media_result: Option<Vec<zephium_agentic::WorkBrowserRecordImage>>,
+    media_result: Option<Vec<basunanda_agentic::WorkBrowserRecordImage>>,
     media_requested: bool,
-    public_asset: Option<zephium_agentic::WorkBrowserPublicAssetRequest>,
+    public_asset: Option<basunanda_agentic::WorkBrowserPublicAssetRequest>,
 
     active_deadline: Instant,
     human: Option<RetainedHumanSnapshot>,
@@ -380,7 +380,7 @@ struct Projection {
     continuation: Option<PreparedRetainedContinuation>,
     #[cfg(feature = "work-execution-probe")]
     construction_resource: Option<WorkBrowserResourceJoin>,
-    frame: Option<Arc<zephium_agentic::WorkBrowserFrame>>,
+    frame: Option<Arc<basunanda_agentic::WorkBrowserFrame>>,
     snapshot: RetainedWorkSnapshot,
     events: VecDeque<AgentWorkEvent>,
     extraction: Option<Box<SemanticOwnedExtractionResult>>,
@@ -430,7 +430,7 @@ impl RetainedWorkHandle {
     /// Request a bounded fresh native wall survey on this exact presented page.
     /// The native host schedules its existing bounded survey immediately;
     /// no new timer, provider call, or actor authority is created.
-    pub fn check_human(&self, generation: u32) -> Option<zephium_agentic::WorkBrowserHumanCheck> {
+    pub fn check_human(&self, generation: u32) -> Option<basunanda_agentic::WorkBrowserHumanCheck> {
         if !self.human_requests_open() {
             return None;
         }
@@ -451,9 +451,9 @@ impl RetainedWorkHandle {
     pub fn human_check_state(
         &self,
         generation: u32,
-        check: &zephium_agentic::WorkBrowserHumanCheck,
-    ) -> zephium_agentic::WorkBrowserHumanCheckState {
-        use zephium_agentic::WorkBrowserHumanCheckState as Check;
+        check: &basunanda_agentic::WorkBrowserHumanCheck,
+    ) -> basunanda_agentic::WorkBrowserHumanCheckState {
+        use basunanda_agentic::WorkBrowserHumanCheckState as Check;
         if self.signal.close.load(Ordering::Acquire) || self.signal.stop.load(Ordering::Acquire) {
             return Check::Unavailable;
         }
@@ -581,7 +581,7 @@ impl RetainedWorkHandle {
         }
     }
     /// The newest canvas frame of the hosted page; replaced in place, never queued.
-    pub fn frame(&self) -> Option<Arc<zephium_agentic::WorkBrowserFrame>> {
+    pub fn frame(&self) -> Option<Arc<basunanda_agentic::WorkBrowserFrame>> {
         self.signal.projection.lock().ok()?.frame.clone()
     }
     pub fn take_event(&self) -> Option<AgentWorkEvent> {
@@ -598,8 +598,8 @@ impl RetainedWorkHandle {
     /// native source plans cannot add account, navigation, or action authority.
     pub fn read_record_media(
         &self,
-        plans: Vec<zephium_agentic::SemanticRecordMediaPlan>,
-        fetch_mode: zephium_agentic::WorkBrowserMediaFetchMode,
+        plans: Vec<basunanda_agentic::SemanticRecordMediaPlan>,
+        fetch_mode: basunanda_agentic::WorkBrowserMediaFetchMode,
     ) -> bool {
         if self.signal.close.load(Ordering::Acquire)
             || self.signal.stop.load(Ordering::Acquire)
@@ -628,10 +628,10 @@ impl RetainedWorkHandle {
     }
     /// A terminal optional result; absence remains pending, an empty list is honest unavailability.
     /// One source-bound anonymous request queued by the retained native media owner.
-    pub fn take_public_asset(&self) -> Option<zephium_agentic::WorkBrowserPublicAssetRequest> {
+    pub fn take_public_asset(&self) -> Option<basunanda_agentic::WorkBrowserPublicAssetRequest> {
         self.signal.projection.lock().ok()?.public_asset.take()
     }
-    pub fn take_record_media(&self) -> Option<Vec<zephium_agentic::WorkBrowserRecordImage>> {
+    pub fn take_record_media(&self) -> Option<Vec<basunanda_agentic::WorkBrowserRecordImage>> {
         self.signal.projection.lock().ok()?.media_result.take()
     }
 
@@ -775,7 +775,7 @@ impl CallbackHandle {
             runtime_group: None,
             group_shutdown: false,
             clock: prepared.spec.clock.clone(),
-            human_time: zephium_agentic::WorkBrowserHumanTime::new(prepared.spec.deadline),
+            human_time: basunanda_agentic::WorkBrowserHumanTime::new(prepared.spec.deadline),
             anonymous_session: prepared.anonymous_session.clone(),
             human_session_hold: None,
             prepared: Some(prepared),
@@ -811,9 +811,9 @@ pub(crate) struct ProductWork {
     native_uncertain: bool,
     deadline_expired: bool,
     clock: Arc<dyn TerraControllerClock>,
-    human_time: zephium_agentic::WorkBrowserHumanTime,
-    anonymous_session: Option<zephium_agentic::WorkBrowserSession>,
-    human_session_hold: Option<zephium_agentic::WorkBrowserSessionHumanHold>,
+    human_time: basunanda_agentic::WorkBrowserHumanTime,
+    anonymous_session: Option<basunanda_agentic::WorkBrowserSession>,
+    human_session_hold: Option<basunanda_agentic::WorkBrowserSessionHumanHold>,
     signal: Arc<ProductSignal>,
     callback: CallbackHandle,
 }
@@ -833,11 +833,11 @@ impl ProductWork {
     }
     pub(crate) fn new_runtime_group(
         &self,
-    ) -> Result<RetainedWorkGroup, zephium_agent_runtime::RuntimeSpawnError> {
+    ) -> Result<RetainedWorkGroup, basunanda_agent_runtime::RuntimeSpawnError> {
         let page = self
             .page
             .as_ref()
-            .ok_or(zephium_agent_runtime::RuntimeSpawnError::Group)?;
+            .ok_or(basunanda_agent_runtime::RuntimeSpawnError::Group)?;
         RetainedWorkGroup::try_new(page.work, page.workers.min(3))
     }
     pub(crate) fn set_runtime_group(&mut self, group: RetainedWorkGroup) {
@@ -1027,7 +1027,7 @@ impl ProductWork {
             self.fail();
             return;
         };
-        let unreachable = zephium_agentic::WorkBrowserUnreachable::default();
+        let unreachable = basunanda_agentic::WorkBrowserUnreachable::default();
         match owner.construct_isolated(
             WorkBrowserResourceId::generate(),
             prepared.spec.identity.id(),
@@ -1115,7 +1115,7 @@ impl ProductWork {
                 self.human_session_hold = self
                     .anonymous_session
                     .as_ref()
-                    .and_then(zephium_agentic::WorkBrowserSession::hold_for_person);
+                    .and_then(basunanda_agentic::WorkBrowserSession::hold_for_person);
             }
         } else {
             self.human_session_hold = None;
@@ -1282,7 +1282,7 @@ impl ProductWork {
             self.human_session_hold = self
                 .anonymous_session
                 .as_ref()
-                .and_then(zephium_agentic::WorkBrowserSession::hold_for_person);
+                .and_then(basunanda_agentic::WorkBrowserSession::hold_for_person);
         } else if !human_held {
             self.human_session_hold = None;
         }
@@ -1404,8 +1404,8 @@ impl Drop for ProductWork {
 mod frame_tests {
     use super::*;
 
-    fn frame(generation: u64) -> Arc<zephium_agentic::WorkBrowserFrame> {
-        Arc::new(zephium_agentic::WorkBrowserFrame {
+    fn frame(generation: u64) -> Arc<basunanda_agentic::WorkBrowserFrame> {
+        Arc::new(basunanda_agentic::WorkBrowserFrame {
             generation,
             width: 1,
             height: 1,

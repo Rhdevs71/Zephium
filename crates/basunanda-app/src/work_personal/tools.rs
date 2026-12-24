@@ -2,13 +2,13 @@
 //! history, notes and tabs are asked for once per work, and the answer is
 //! kept. Every result is compact: titles, sites, dates and short passages,
 //! never whole pages. Each source read shows as an input on the canvas.
-use serde_json::{json, Value};
-use zephium_core::notes::{NoteCall, NoteQuery, NoteResponse};
-use zephium_core::work::{
+use basunanda_core::notes::{NoteCall, NoteQuery, NoteResponse};
+use basunanda_core::work::{
     model::{WorkModelTool, WorkModelToolCall},
     parts::{WorkInputFactV1, WorkInputKindV1},
     personal::*,
 };
+use serde_json::{json, Value};
 
 use crate::work_lead::tools::{
     LeadRunView, LeadScope, LeadToolContext, LeadToolFuture, LeadToolOutcome, LeadToolSet,
@@ -189,7 +189,7 @@ impl LeadToolSet for PersonalTools {
             },
             WorkModelTool {
                 name: "list_tasks".into(),
-                description: "The person's own open tasks in Zephium, overdue and today's first, then upcoming, then those without a date, each with when (overdue, today, upcoming, no date), due date and time, priority, status and list. Use it for their day, their tasks, what is due. view narrows it to today (with overdue) or upcoming only. Asked under the notes question, once per work.".into(),
+                description: "The person's own open tasks in Basunanda, overdue and today's first, then upcoming, then those without a date, each with when (overdue, today, upcoming, no date), due date and time, priority, status and list. Use it for their day, their tasks, what is due. view narrows it to today (with overdue) or upcoming only. Asked under the notes question, once per work.".into(),
                 schema: schema(
                     json!({
                         "view": {"type": "string", "enum": ["all", "today", "upcoming"]},
@@ -201,7 +201,7 @@ impl LeadToolSet for PersonalTools {
             },
             WorkModelTool {
                 name: "day_sources".into(),
-                description: "Where the person's day lives, for planning their day or what they have to do today: the apps and connections to read and how (one part each), and whether to read their Zephium tasks. Remembered after the person's first answer; call it before starting those parts.".into(),
+                description: "Where the person's day lives, for planning their day or what they have to do today: the apps and connections to read and how (one part each), and whether to read their Basunanda tasks. Remembered after the person's first answer; call it before starting those parts.".into(),
                 schema: schema(json!({}), &[]),
                 strict: false,
             },
@@ -251,7 +251,7 @@ async fn remember(context: LeadToolContext<'_>, arguments: &Value) -> LeadToolOu
     }
     let approved = context
         .ask_for(
-            zephium_core::work::runtime::WorkAskPurposeV1::Confirm,
+            basunanda_core::work::runtime::WorkAskPurposeV1::Confirm,
             format!("Remember this for future work?\n{text}"),
             vec![ALLOW.to_owned(), NOT_NOW.to_owned()],
         )
@@ -270,7 +270,7 @@ async fn remember(context: LeadToolContext<'_>, arguments: &Value) -> LeadToolOu
     .await
     {
         Ok(_) => LeadToolOutcome::ok("Remembered. The person sees it and can undo it."),
-        Err(zephium_core::work::WorkError::Capacity) => LeadToolOutcome::error(
+        Err(basunanda_core::work::WorkError::Capacity) => LeadToolOutcome::error(
             "memory is full (500 facts); the person can clear old facts in Settings",
         ),
         Err(_) => LeadToolOutcome::error("memory is unavailable right now; carry on"),
@@ -560,7 +560,7 @@ async fn read_note(context: LeadToolContext<'_>, arguments: &Value) -> LeadToolO
 const TASK_HITS: u16 = 40;
 
 async fn list_tasks(context: LeadToolContext<'_>, arguments: &Value) -> LeadToolOutcome {
-    use zephium_core::resources::{
+    use basunanda_core::resources::{
         ResourceCall, ResourceResponse, TaskPriority, TaskQuery, TaskStatus, TaskView,
     };
     let view = match text_arg(arguments, "view") {

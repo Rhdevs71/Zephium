@@ -1,7 +1,7 @@
 //! Shared loopback-only wire fixture; no provider/kernel closure is fabricated.
+use basunanda_agent_provider_transport::{AgentProviderTransport, AgentProviderTransportConfig};
 use std::io::{Read, Write};
 use std::time::{Duration, Instant};
-use zephium_agent_provider_transport::{AgentProviderTransport, AgentProviderTransportConfig};
 
 pub(crate) fn fixture_provider_responses(
     responses: Vec<String>,

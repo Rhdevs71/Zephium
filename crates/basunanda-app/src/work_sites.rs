@@ -1,7 +1,6 @@
 //! Sites a run works on as the person: which session each page opens in and
 //! when the person is asked first. Independent of the lead's turn format.
-use std::collections::BTreeMap;
-use zephium_core::{
+use basunanda_core::{
     ids::ProfileId,
     work::{
         port::{WorkReply, WorkRequest},
@@ -9,6 +8,7 @@ use zephium_core::{
         WorkError,
     },
 };
+use std::collections::BTreeMap;
 
 /// Sites whose session the agent never uses unless the person lifts them to
 /// ask: banks and payments, password managers, health and tax portals.
@@ -312,8 +312,8 @@ pub fn host_of(url: &str) -> Option<String> {
 
 /// The registrable domain a page is on.
 pub fn site_of(url: &str) -> Option<String> {
-    let target = zephium_agentic::ContextNavigationTarget::parse(url).ok()?;
-    zephium_agentic::registrable_site(&target)
+    let target = basunanda_agentic::ContextNavigationTarget::parse(url).ok()?;
+    basunanda_agentic::registrable_site(&target)
 }
 
 /// Which storage a page opens in.
@@ -392,10 +392,10 @@ fn spoken(names: &[String]) -> String {
 pub fn entry_question_for(names: &[String]) -> (String, Vec<String>) {
     let named = spoken(names);
     (
-        zephium_core::work::agent::clip_text(&format!("Work in your {named}?"), 480),
+        basunanda_core::work::agent::clip_text(&format!("Work in your {named}?"), 480),
         vec![
             ALLOW.into(),
-            zephium_core::work::agent::clip_text(&format!("Always for {named}"), 120),
+            basunanda_core::work::agent::clip_text(&format!("Always for {named}"), 120),
             NOT_NOW.into(),
         ],
     )
@@ -502,7 +502,7 @@ impl RunSites {
             .entry(site.to_owned())
             .or_insert(None)
             .get_or_insert_with(|| {
-                serde_json::to_value(zephium_agentic::AgentAccountId::generate())
+                serde_json::to_value(basunanda_agentic::AgentAccountId::generate())
                     .ok()
                     .and_then(|value| value.as_str().map(str::to_owned))
                     .unwrap_or_default()

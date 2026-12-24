@@ -7,9 +7,9 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub use crate::storage_io::StoreError;
 use crate::storage_io::*;
+use basunanda_blocker::Sha256;
+use basunanda_blocker::{BlockerCompileFailure, PolicyCatalog, StaticPolicyCatalog};
 use serde::{Deserialize, Serialize};
-use zephium_blocker::Sha256;
-use zephium_blocker::{BlockerCompileFailure, PolicyCatalog, StaticPolicyCatalog};
 
 use crate::manifest::{decode_sha256, CatalogManifest};
 use crate::repository::{VerifiedCatalog, VerifiedCatalogPayload};
@@ -32,7 +32,7 @@ const MAX_RECOVERY_JOURNALS: usize = 1024;
 const MAX_TUF_FILES: usize = HARD_MAX_TUF_OBJECTS;
 const MAX_TUF_STAGE_ENTRIES: usize = MAX_TUF_FILES * 2;
 const MAX_CLOCK_UNIX: u64 = 7_258_118_400;
-const DURABILITY_PROBE_BYTES: &[u8] = b"zephium-blocker-cache-durability-v1";
+const DURABILITY_PROBE_BYTES: &[u8] = b"basunanda-blocker-cache-durability-v1";
 const TUF_FILE_NAMES: [&str; MAX_TUF_FILES] = [
     "root.json",
     "timestamp.json",
@@ -180,7 +180,7 @@ impl CatalogStore {
         }
         match self.state.rejection {
             Some(StoredRejection::Compiler { policy_fingerprint })
-                if policy_fingerprint != zephium_blocker::compiler_policy_fingerprint() =>
+                if policy_fingerprint != basunanda_blocker::compiler_policy_fingerprint() =>
             {
                 Ok(CatalogIdentityDisposition::New)
             }
@@ -624,7 +624,7 @@ impl CatalogStore {
             rejection: Some(match rejection {
                 CandidateRejection::Expired => StoredRejection::Expired,
                 CandidateRejection::Compiler => StoredRejection::Compiler {
-                    policy_fingerprint: zephium_blocker::compiler_policy_fingerprint(),
+                    policy_fingerprint: basunanda_blocker::compiler_policy_fingerprint(),
                 },
             }),
             tuf: self.state.tuf.clone(),

@@ -300,7 +300,7 @@ where
 
 fn output_text(bytes: Vec<u8>) -> Result<String, Failure> {
     let text = String::from_utf8(bytes).map_err(|_| Failure::Failed)?;
-    if zephium_agentic::contains_recognized_secret(&text) {
+    if basunanda_agentic::contains_recognized_secret(&text) {
         return Err(Failure::Sensitive);
     }
     if text

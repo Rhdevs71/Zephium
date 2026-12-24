@@ -79,7 +79,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::work::runtime::WorkStepStatus;
+    use basunanda_core::work::runtime::WorkStepStatus;
     #[tokio::test]
     async fn late_native_result_is_unknown_until_acknowledged_and_keeps_capacity() {
         let slots = Arc::new(Slots::new(1));

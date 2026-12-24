@@ -1,8 +1,8 @@
 //! Immutable extraction rows addressed by run-local keys. The model selects
 //! records; only native code copies their values and media into canvas objects.
+use basunanda_core::work::{artifact::*, objects::*, WorkArtifactId};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use zephium_core::work::{artifact::*, objects::*, WorkArtifactId};
 
 #[derive(Debug)]
 pub(crate) struct RecordError {
@@ -26,19 +26,22 @@ impl From<&str> for RecordError {
 #[derive(Default)]
 pub(crate) struct Records {
     rows: Vec<Record>,
-    intents: Vec<(String, zephium_core::work::collection::WorkBrowseCollection)>,
+    intents: Vec<(
+        String,
+        basunanda_core::work::collection::WorkBrowseCollection,
+    )>,
 }
 struct Record {
     artifact: WorkArtifactId,
-    collection: Option<zephium_core::work::collection::WorkBrowseCollection>,
+    collection: Option<basunanda_core::work::collection::WorkBrowseCollection>,
     row: usize,
-    part: Option<zephium_core::work::WorkPartId>,
+    part: Option<basunanda_core::work::WorkPartId>,
     subject: WorkSubject,
     fields: Vec<(WorkCriterion, WorkCell)>,
     evidence: Vec<WorkEvidenceLink>,
 }
 impl Record {
-    fn field_kind(&self, name: &str) -> Option<&zephium_core::work::collection::WorkBrowseValue> {
+    fn field_kind(&self, name: &str) -> Option<&basunanda_core::work::collection::WorkBrowseValue> {
         self.collection
             .as_ref()?
             .columns
@@ -337,7 +340,7 @@ impl Records {
     pub fn remember_site(
         &mut self,
         host: &str,
-        collection: &zephium_core::work::collection::WorkBrowseCollection,
+        collection: &basunanda_core::work::collection::WorkBrowseCollection,
     ) {
         let host = host.trim_start_matches("www.").to_ascii_lowercase();
         if self.intents.len() < 32
@@ -353,7 +356,7 @@ impl Records {
     pub fn collection_for_site(
         &self,
         url: &str,
-    ) -> Option<zephium_core::work::collection::WorkBrowseCollection> {
+    ) -> Option<basunanda_core::work::collection::WorkBrowseCollection> {
         let target = url::Url::parse(url).ok()?;
         let host = target.host_str()?.trim_start_matches("www.");
         let mut matching = self.intents.iter().filter(|(site, _)| site == host);
@@ -369,7 +372,7 @@ impl Records {
     pub fn register(
         &mut self,
         artifact: &WorkArtifactV1,
-        collection: Option<&zephium_core::work::collection::WorkBrowseCollection>,
+        collection: Option<&basunanda_core::work::collection::WorkBrowseCollection>,
     ) -> Vec<String> {
         let WorkArtifactDataV1::ComparisonMatrix {
             subjects,
@@ -419,7 +422,7 @@ impl Records {
     pub fn collection_for_document(
         &self,
         url: &str,
-    ) -> Option<zephium_core::work::collection::WorkBrowseCollection> {
+    ) -> Option<basunanda_core::work::collection::WorkBrowseCollection> {
         let mut candidates = self
             .rows
             .iter()
@@ -438,7 +441,7 @@ impl Records {
         Some(collection)
     }
 
-    pub fn catalog(&self, part: zephium_core::work::WorkPartId) -> String {
+    pub fn catalog(&self, part: basunanda_core::work::WorkPartId) -> String {
         let mut out = String::new();
         for (index, row) in self
             .rows
@@ -598,7 +601,7 @@ impl Records {
                         };
                         if matches!(
                             record.field_kind(&criterion.name),
-                            Some(zephium_core::work::collection::WorkBrowseValue::ImageUrl)
+                            Some(basunanda_core::work::collection::WorkBrowseValue::ImageUrl)
                         ) {
                             let images = value["image_candidates"]
                                 .as_array_mut()
@@ -622,7 +625,7 @@ impl Records {
                         {
                             let mut price = json!({"display": super::objects::words_within(
                                 &text,
-                                zephium_core::work::objects::limit::PICK_PRICE,
+                                basunanda_core::work::objects::limit::PICK_PRICE,
                             )});
                             if let WorkCellValue::Money {
                                 amount, currency, ..
@@ -642,7 +645,7 @@ impl Records {
                         }
                     }
                     let mut facts = said_once(facts);
-                    facts.truncate(zephium_core::work::objects::limit::PICK_FACTS);
+                    facts.truncate(basunanda_core::work::objects::limit::PICK_FACTS);
                     value["facts"] = json!(facts);
                     items.push(
                         serde_json::from_value::<WorkPickV1>(value)
@@ -677,8 +680,8 @@ impl Records {
                             matches!(
                                 record.field_kind(name),
                                 Some(
-                                    zephium_core::work::collection::WorkBrowseValue::Url
-                                        | zephium_core::work::collection::WorkBrowseValue::ImageUrl
+                                    basunanda_core::work::collection::WorkBrowseValue::Url
+                                        | basunanda_core::work::collection::WorkBrowseValue::ImageUrl
                                 )
                             )
                         });
@@ -795,7 +798,7 @@ mod tests {
             words("Karta graficzna MSI RTX 3090 24 GB").is_superset(&words("MSI RTX 3090 24 GB"))
         );
     }
-    use zephium_core::{ids::ProfileId, work::*};
+    use basunanda_core::{ids::ProfileId, work::*};
 
     fn fixture() -> WorkArtifactV1 {
         let extraction = WorkArtifactId::generate();
@@ -921,7 +924,7 @@ mod tests {
     #[test]
     fn exact_record_detail_read_keeps_requested_stock_columns_but_not_ambiguous_variants() {
         let artifact = fixture();
-        let collection: zephium_core::work::collection::WorkBrowseCollection = serde_json::from_value(json!({
+        let collection: basunanda_core::work::collection::WorkBrowseCollection = serde_json::from_value(json!({
             "title":"Offers", "max_items":5,"columns":[
                 {"name":"price","value":{"kind":"text"},"required":false,"extraction":"verbatim"},
                 {"name":"stock","value":{"kind":"text"},"required":false,"extraction":"verbatim"}
@@ -1038,7 +1041,7 @@ mod tests {
 
     #[test]
     fn failed_catalog_read_cannot_erase_requested_columns_from_same_site_fallback() {
-        let schema: zephium_core::work::collection::WorkBrowseCollection = serde_json::from_value(json!({
+        let schema: basunanda_core::work::collection::WorkBrowseCollection = serde_json::from_value(json!({
             "title":"Books", "max_items":3,"columns":[
                 {"name":"price","value":{"kind":"text"},"required":false,"extraction":"verbatim"},
                 {"name":"availability","value":{"kind":"text"},"required":false,"extraction":"verbatim"}

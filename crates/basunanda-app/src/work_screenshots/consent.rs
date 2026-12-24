@@ -1,13 +1,13 @@
 //! One attempt's screenshot questions. Only the step driver may resolve them.
 use super::sites::OriginEpoch;
-use std::{
-    collections::BTreeMap,
-    sync::{Arc, Mutex},
-};
-use zephium_core::{
+use basunanda_core::{
     ids::ProfileId,
     work::model::WorkModelImageFence,
     work::{WorkError, WorkStepId},
+};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex},
 };
 
 const MAX_RUN_ORIGINS: usize = 16;
@@ -44,7 +44,7 @@ struct Choice {
 pub(crate) struct QuestionTicket(Arc<Choice>);
 pub(crate) struct RunScreenshots {
     profile: ProfileId,
-    global: zephium_agentic::lead::ModelImageGate,
+    global: basunanda_agentic::lead::ModelImageGate,
     entries: Mutex<BTreeMap<String, Arc<Choice>>>,
     /// Sites the person let this run work in as them: what the run sees
     /// there is theirs to show it, screenshots included, without asking again.
@@ -78,7 +78,7 @@ impl RunScreenshots {
         origin: &str,
         page: WorkStepId,
     ) -> Result<ScreenshotChoice, WorkError> {
-        zephium_core::work::screenshots::validate_origin(origin)?;
+        basunanda_core::work::screenshots::validate_origin(origin)?;
         let mut entries = self.entries.lock().map_err(|_| WorkError::Unavailable)?;
         if let Some(choice) = entries.get(origin) {
             return Ok(choice.current());
@@ -316,7 +316,7 @@ mod tests {
     fn run(id: u128) -> RunScreenshots {
         RunScreenshots {
             profile: id.into(),
-            global: zephium_agentic::lead::ModelImageGate::new(Some(true)),
+            global: basunanda_agentic::lead::ModelImageGate::new(Some(true)),
             entries: Mutex::new(BTreeMap::new()),
             granted: Mutex::new(Vec::new()),
         }

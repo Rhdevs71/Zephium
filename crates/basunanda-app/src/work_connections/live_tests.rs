@@ -1,12 +1,12 @@
 //! Connections end to end against the real `gh` and the MCP fixture server.
 //! Ignored by default: run with `--ignored` on a Mac where gh is signed in
-//! and `ZEPHIUM_MCP_FIXTURE` names the built `zephium-mcp-fixture`.
+//! and `BASUNANDA_MCP_FIXTURE` names the built `basunanda-mcp-fixture`.
 use std::sync::Mutex;
 
+use basunanda_core::work::runtime::WorkConfirmV1;
+use basunanda_core::work::WorkError;
+use basunanda_ipc::work::{WorkServerTransportV1, WorkServerV1};
 use serde_json::json;
-use zephium_core::work::runtime::WorkConfirmV1;
-use zephium_core::work::WorkError;
-use zephium_ipc::work::{WorkServerTransportV1, WorkServerV1};
 
 use super::*;
 
@@ -85,10 +85,10 @@ async fn gh_reads_an_issue_and_holds_a_comment() {
 }
 
 #[tokio::test]
-#[ignore = "needs the zephium-mcp-fixture binary"]
+#[ignore = "needs the basunanda-mcp-fixture binary"]
 async fn an_mcp_server_is_a_connection() {
-    let Ok(program) = std::env::var("ZEPHIUM_MCP_FIXTURE") else {
-        panic!("set ZEPHIUM_MCP_FIXTURE");
+    let Ok(program) = std::env::var("BASUNANDA_MCP_FIXTURE") else {
+        panic!("set BASUNANDA_MCP_FIXTURE");
     };
     let server = WorkServerV1 {
         id: "fixture".into(),
@@ -101,7 +101,10 @@ async fn an_mcp_server_is_a_connection() {
         enabled: true,
     };
     let check = mcp::check("01M3CTWDG20GFZPACD7905RSRJ", &server).await;
-    assert_eq!(check.outcome, zephium_ipc::work::WorkServerOutcomeV1::Ready);
+    assert_eq!(
+        check.outcome,
+        basunanda_ipc::work::WorkServerOutcomeV1::Ready
+    );
     assert!(check.tools.iter().any(|t| t.name == "send_note" && t.asks));
     let connection = mcp::McpConnection::open("01M3CTWDG20GFZPACD7905RSRJ", server.clone())
         .await

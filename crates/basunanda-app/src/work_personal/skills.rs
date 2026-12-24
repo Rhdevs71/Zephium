@@ -4,8 +4,8 @@
 //! `.disabled` there and never offered to the lead.
 use std::path::{Path, PathBuf};
 
-use zephium_core::ids::ProfileId;
-use zephium_core::work::model::WorkModelRole;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::model::WorkModelRole;
 
 use crate::work_lead::skills::{self as lead, Skill, SkillFault, MAX_USER_SKILLS};
 

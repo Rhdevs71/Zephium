@@ -6,15 +6,15 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use serde_json::Value;
-use zephium_core::work::{
+use basunanda_core::work::{
     model::*,
     parts::{WorkInputFactV1, WorkInputKindV1, MAX_WORK_PARTS},
     runtime::*,
     search::WorkPublicSearchProvider,
     *,
 };
-use zephium_ipc::work::WorkActivityV1;
+use basunanda_ipc::work::WorkActivityV1;
+use serde_json::Value;
 
 use super::call::{self, clip, CallFailure, WorkLeadModels};
 use super::hands::{Hands, Request, SharedBrowser};
@@ -1050,7 +1050,7 @@ where
             );
         }
         if helper {
-            if let zephium_core::work::artifact::WorkArtifactDataV1::Sheet {
+            if let basunanda_core::work::artifact::WorkArtifactDataV1::Sheet {
                 columns, rows, ..
             } = &proposed.data
             {
@@ -1058,7 +1058,7 @@ where
                     return self.refuse(
                         &key,
                         ObjectRefusal::Field(
-                            zephium_core::work::artifact::WorkArtifactField::SheetRows,
+                            basunanda_core::work::artifact::WorkArtifactField::SheetRows,
                         ),
                         format!("A part's sheet is small: it has {} rows and {} columns; the limit is {PART_SHEET_ROWS} rows and {PART_SHEET_COLUMNS} columns, and the rest goes to the lead in finish's digest", rows.len(), columns.len()),
                     );
@@ -1650,34 +1650,34 @@ where
         step.note = Some(
             match failure {
                 CallFailure::Refused(WorkModelError::OverBudget) if hosted => {
-                    "Zephium AI's included usage is spent; upgrade, buy extra usage or use your own key"
+                    "Basunanda AI's included usage is spent; upgrade, buy extra usage or use your own key"
                 }
                 CallFailure::Refused(WorkModelError::Hosted { refusal, .. }) => match refusal {
                     HostedRefusal::PlanRequired => {
-                        "The chosen Zephium AI model needs another plan; see plans in Settings → Account"
+                        "The chosen Basunanda AI model needs another plan; see plans in Settings → Account"
                     }
                     HostedRefusal::BillingReview => {
-                        "The Zephium account is under billing review; open Settings → Account"
+                        "The Basunanda account is under billing review; open Settings → Account"
                     }
                     HostedRefusal::OutOfCredits => {
-                        "Zephium AI's included usage is spent; upgrade, buy extra usage or use your own key"
+                        "Basunanda AI's included usage is spent; upgrade, buy extra usage or use your own key"
                     }
                     HostedRefusal::DailyLimit => {
-                        "The daily Zephium AI limit is reached; it resets at 00:00 UTC"
+                        "The daily Basunanda AI limit is reached; it resets at 00:00 UTC"
                     }
                     HostedRefusal::FreeUsagePaused => {
-                        "Free Zephium AI usage is paused for now; credits and your own key still work"
+                        "Free Basunanda AI usage is paused for now; credits and your own key still work"
                     }
                     HostedRefusal::ConfirmationLimited => {
-                        "Zephium AI is still confirming earlier requests; wait a moment"
+                        "Basunanda AI is still confirming earlier requests; wait a moment"
                     }
                     HostedRefusal::Paused => {
-                        "Zephium AI is paused as a spending protection; try later or use your own key"
+                        "Basunanda AI is paused as a spending protection; try later or use your own key"
                     }
                     _ => "The model's turn could not be used",
                 },
                 CallFailure::Refused(WorkModelError::Unauthorized) if hosted => {
-                    "The Zephium account's session ended; sign in again in Settings → Account"
+                    "The Basunanda account's session ended; sign in again in Settings → Account"
                 }
                 CallFailure::Refused(WorkModelError::MissingKey) => {
                     "No key is set for the chosen model; add one in Settings → AI"
@@ -1756,7 +1756,7 @@ where
         let reply_stood = self.state().reply.is_some();
         if !reply_stood {
             let (headline, text) = closing(&placed, &parts, stall);
-            let data = zephium_core::work::artifact::WorkArtifactDataV1::Reply {
+            let data = basunanda_core::work::artifact::WorkArtifactDataV1::Reply {
                 headline,
                 text,
                 figures: vec![],
@@ -1859,7 +1859,7 @@ pub enum Stall {
 /// not do its job needs, and why it stopped, in the person's words.
 fn closing(
     placed: &[String],
-    parts: &[zephium_core::work::parts::WorkPartFactV1],
+    parts: &[basunanda_core::work::parts::WorkPartFactV1],
     stall: Stall,
 ) -> (String, String) {
     let mut sentences: Vec<String> = Vec::new();
@@ -1878,8 +1878,8 @@ fn closing(
             p.need.is_some()
                 || matches!(
                     p.state,
-                    zephium_core::work::parts::WorkPartStateV1::Failed
-                        | zephium_core::work::parts::WorkPartStateV1::Stopped
+                    basunanda_core::work::parts::WorkPartStateV1::Failed
+                        | basunanda_core::work::parts::WorkPartStateV1::Stopped
                 )
         })
         .take(3)
@@ -1915,7 +1915,7 @@ fn closing(
         } else {
             format!("{text} {sentence}")
         };
-        if next.chars().count() > zephium_core::work::objects::limit::REPLY_TEXT {
+        if next.chars().count() > basunanda_core::work::objects::limit::REPLY_TEXT {
             break;
         }
         text = next;
@@ -1929,8 +1929,8 @@ fn closing(
 }
 
 /// A part that could not do its job, and why, in the person's words.
-fn part_words(part: &zephium_core::work::parts::WorkPartFactV1) -> String {
-    use zephium_core::work::parts::{WorkPartNeedV1 as Need, WorkPartReasonV1 as Why};
+fn part_words(part: &basunanda_core::work::parts::WorkPartFactV1) -> String {
+    use basunanda_core::work::parts::{WorkPartNeedV1 as Need, WorkPartReasonV1 as Why};
     let title = &part.title;
     match &part.need {
         Some(Need::SignIn { host }) => format!("{title} needs you to sign in to {host}"),
@@ -1980,8 +1980,8 @@ fn honesty(
             p.need.is_some()
                 || matches!(
                     p.state,
-                    zephium_core::work::parts::WorkPartStateV1::Failed
-                        | zephium_core::work::parts::WorkPartStateV1::Stopped
+                    basunanda_core::work::parts::WorkPartStateV1::Failed
+                        | basunanda_core::work::parts::WorkPartStateV1::Stopped
                 )
         }) {
             failed.push(part.title.to_lowercase());
@@ -2378,7 +2378,7 @@ async fn join_all<T>(mut futures: Vec<Pin<Box<dyn Future<Output = T> + Send + '_
 #[cfg(test)]
 mod compact_tests {
     use super::*;
-    use zephium_core::work::model::{
+    use basunanda_core::work::model::{
         WorkModelProvider, WorkModelRef, WorkModelSupports, WorkModelWire,
     };
 

@@ -4,15 +4,15 @@
 //! annotations do not establish read-only authority. Results reach the model as data.
 use std::path::PathBuf;
 
-use serde_json::{json, Map, Value};
-use zephium_core::work::model::WorkModelTool;
-use zephium_core::work::runtime::{WorkConfirmCategoryV1, WorkConfirmFactV1, WorkConfirmV1};
-use zephium_ipc::work::{
+use basunanda_core::work::model::WorkModelTool;
+use basunanda_core::work::runtime::{WorkConfirmCategoryV1, WorkConfirmFactV1, WorkConfirmV1};
+use basunanda_ipc::work::{
     WorkServerAuthV1, WorkServerCheckV1, WorkServerOutcomeV1, WorkServerToolV1,
     WorkServerTransportV1, WorkServerV1,
 };
-use zephium_mcp::oauth::{HttpAuth, HttpServer};
-use zephium_mcp::{keychain, Endpoint, McpError, McpSession, McpTool, StdioServer};
+use basunanda_mcp::oauth::{HttpAuth, HttpServer};
+use basunanda_mcp::{keychain, Endpoint, McpError, McpSession, McpTool, StdioServer};
+use serde_json::{json, Map, Value};
 
 use super::{bounded, CallFact, ConnectionHost, Decision};
 use crate::work_computer::ToolReply;
@@ -20,7 +20,7 @@ use crate::work_computer::ToolReply;
 /// The separator between a server's id and its tool's name.
 const SEPARATOR: &str = "__";
 const MAX_TOOL_NAME: usize = 64;
-const MAX_ARGUMENT_TEXT: usize = zephium_core::work::runtime::MAX_WORK_CONFIRM_TEXT_BYTES;
+const MAX_ARGUMENT_TEXT: usize = basunanda_core::work::runtime::MAX_WORK_CONFIRM_TEXT_BYTES;
 
 /// Environment every stdio server gets, besides its own.
 const INHERITED: [&str; 7] = [
@@ -95,12 +95,12 @@ pub fn endpoint(profile: &str, server: &WorkServerV1) -> Result<Endpoint, McpErr
 pub fn endpoint_with(
     server: &WorkServerV1,
     read: impl Fn(&str) -> Result<String, McpError>,
-    tokens: std::sync::Arc<dyn zephium_mcp::oauth::TokenStore>,
+    tokens: std::sync::Arc<dyn basunanda_mcp::oauth::TokenStore>,
 ) -> Result<Endpoint, McpError> {
     match &server.transport {
         WorkServerTransportV1::Stdio { command, args, env } => {
             let path = super::cli::login_path();
-            let program = zephium_mcp::program_path(command, &path).ok_or(McpError::Spawn)?;
+            let program = basunanda_mcp::program_path(command, &path).ok_or(McpError::Spawn)?;
             let mut vars: Vec<(String, String)> = INHERITED
                 .iter()
                 .filter_map(|name| Some((name.to_string(), std::env::var(name).ok()?)))
@@ -316,7 +316,7 @@ impl McpConnection {
             WorkServerTransportV1::Http { url, .. } => url::Url::parse(url)
                 .ok()
                 .and_then(|u| u.host_str().map(str::to_ascii_lowercase))
-                .filter(|h| zephium_core::work::sites::validate_site(h).is_ok())
+                .filter(|h| basunanda_core::work::sites::validate_site(h).is_ok())
                 .unwrap_or_else(|| self.server.id.clone()),
             WorkServerTransportV1::Stdio { .. } => self.server.id.clone(),
         }
@@ -361,7 +361,7 @@ impl McpConnection {
                         label: key.chars().take(40).collect(),
                         value: bounded(
                             &value,
-                            zephium_core::work::runtime::MAX_WORK_CONFIRM_LINE_BYTES,
+                            basunanda_core::work::runtime::MAX_WORK_CONFIRM_LINE_BYTES,
                         )
                         .0,
                     })
@@ -378,7 +378,7 @@ impl McpConnection {
                 category: category(&tool.name),
                 // The action always carries the complete raw name.
                 headline: if headline.len()
-                    <= zephium_core::work::runtime::MAX_WORK_CONFIRM_LINE_BYTES
+                    <= basunanda_core::work::runtime::MAX_WORK_CONFIRM_LINE_BYTES
                 {
                     headline
                 } else {
@@ -407,7 +407,7 @@ impl McpConnection {
         }
         match self
             .session
-            .call(&tool.name, arguments, zephium_mcp::CALL)
+            .call(&tool.name, arguments, basunanda_mcp::CALL)
             .await
         {
             Ok(result) => {

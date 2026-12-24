@@ -6,9 +6,9 @@ use std::future::Future;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use basunanda_core::work::{artifact::public_host, model::*, parts::*, runtime::*, *};
+use basunanda_ipc::work::WorkActivityV1;
 use serde_json::Value;
-use zephium_core::work::{artifact::public_host, model::*, parts::*, runtime::*, *};
-use zephium_ipc::work::WorkActivityV1;
 
 use super::call::{self, clip, CallFailure, LeadModel};
 use super::hands::{self, Hands, Request};
@@ -32,7 +32,7 @@ const PART_MAX: WorkExecutionLimits = WorkExecutionLimits {
 const PART_TURNS: u8 = 10;
 /// The least a part starts with when the run has it: one search's
 /// reservation and one page task's cost.
-const PART_MIN_TOKENS: u32 = zephium_core::work::search::PUBLIC_SEARCH_TOKEN_RESERVATION + 16_384;
+const PART_MIN_TOKENS: u32 = basunanda_core::work::search::PUBLIC_SEARCH_TOKEN_RESERVATION + 16_384;
 const PART_MIN_COST: u32 = 150_000;
 /// Replies a part's ceiling allows for: forty calls of a usual tool turn.
 const PART_REPLY_TOKENS: u64 = 40 * 2_048;
@@ -1417,7 +1417,7 @@ where
         if found.trim().is_empty() {
             return false;
         }
-        let scope = zephium_core::work::search::WorkPublicSearchScope {
+        let scope = basunanda_core::work::search::WorkPublicSearchScope {
             provider: self.run.grant.provider,
             model: self.run.grant.model.clone(),
             query: clip(goal, 400),
@@ -1567,7 +1567,7 @@ where
             .iter()
             .any(|entry| {
                 entry.site == site
-                    && entry.access == zephium_core::work::sites::WorkSiteAccessV1::Always
+                    && entry.access == basunanda_core::work::sites::WorkSiteAccessV1::Always
             });
         if standing {
             return Some(Way::Website);
@@ -1913,7 +1913,7 @@ fn daily_app(kind: &WorkStepKindV1) -> bool {
             // GitHub is an app only on the person's own views; its search,
             // repositories and code are public pages with their own planner.
             Some(url::Host::Domain(host)) => {
-                (zephium_agentic::DailyApp::of(host).is_some()
+                (basunanda_agentic::DailyApp::of(host).is_some()
                     && (host.trim_start_matches("www.") != "github.com"
                         || crate::work_sites::personal_page(url.as_str())))
                     || host.ends_with(".test")
@@ -1956,8 +1956,8 @@ fn reads_app(kind: &WorkStepKindV1) -> bool {
         "unread",
     ];
     if matches!(kind, WorkStepKindV1::Read { url, .. }
-        if url::Url::parse(url).ok().and_then(|url| url.host_str().and_then(zephium_agentic::DailyApp::of))
-            == Some(zephium_agentic::DailyApp::GitHub))
+        if url::Url::parse(url).ok().and_then(|url| url.host_str().and_then(basunanda_agentic::DailyApp::of))
+            == Some(basunanda_agentic::DailyApp::GitHub))
         && !OWN.iter().any(|own| goal.contains(own))
     {
         return false;
@@ -2180,7 +2180,7 @@ fn admit_kind(
         }
     }
     if let WorkStepKindV1::Search { query } = &kind {
-        zephium_core::work::search::validate_public_search_query(query)
+        basunanda_core::work::search::validate_public_search_query(query)
             .map_err(|_| "query is one line of at most 512 characters".to_owned())?;
     }
     if let WorkStepKindV1::Read {
@@ -2290,7 +2290,7 @@ fn given_pages(objective: &str, spec: &PartSpec) -> Vec<String> {
 fn records_collection(
     title: &str,
     records: &[String],
-) -> Option<zephium_core::work::collection::WorkBrowseCollection> {
+) -> Option<basunanda_core::work::collection::WorkBrowseCollection> {
     let mut columns: Vec<Value> = Vec::new();
     let mut names: Vec<String> = Vec::new();
     let (mut link, mut pictures) = (false, 0);
@@ -2567,7 +2567,7 @@ fn step_reason(
 
 /// A failed step's closed note as the reason the canvas phrases.
 fn note_reason(note: Option<&str>, search: bool) -> Option<WorkPartReasonV1> {
-    use zephium_core::work::runtime::read_note;
+    use basunanda_core::work::runtime::read_note;
     use WorkPartReasonV1 as R;
     let note = note.map_or("", |note| crate::work_agent::split_ledger(note).0);
     Some(match note {
@@ -3101,7 +3101,7 @@ mod tests {
             "site:x-kom.pl LEGO 42115".to_owned(),
             operator_last("site:x-kom.pl LEGO 42115"),
         ] {
-            let url = zephium_core::search::SearchEngine::DuckDuckGo
+            let url = basunanda_core::search::SearchEngine::DuckDuckGo
                 .search(&query)
                 .expect("site operator is valid at either position");
             assert_eq!(url.host_str(), Some("duckduckgo.com"));

@@ -247,7 +247,7 @@ type HeldArtifact = (
     AgentWorkArtifactCompletion,
 );
 struct GatedStore {
-    store: Arc<zephium_store::SqliteStore>,
+    store: Arc<basunanda_store::SqliteStore>,
     hold: Arc<AtomicU8>,
     pending: Arc<Mutex<Option<Held>>>,
     resent: Arc<Mutex<Vec<Held>>>,
@@ -378,7 +378,7 @@ impl GatedStore {
     }
 }
 fn child(test: &str) -> bool {
-    const CHILD: &str = "ZEPHIUM_RETAINED_ADMISSION_CHILD";
+    const CHILD: &str = "BASUNANDA_RETAINED_ADMISSION_CHILD";
     if std::env::var_os(CHILD).is_some() {
         return false;
     }
@@ -429,7 +429,7 @@ fn coordinator_with_storage(
     storage: ContextProfileStorageClass,
 ) -> (RetainedWork, Arc<Native>, Arc<GatedStore>) {
     let store = Arc::new(GatedStore {
-        store: Arc::new(zephium_store::SqliteStore::open(directory).unwrap()),
+        store: Arc::new(basunanda_store::SqliteStore::open(directory).unwrap()),
         hold: Arc::new(AtomicU8::new(0)),
         pending: Arc::new(Mutex::new(None)),
         resent: Arc::new(Mutex::new(Vec::new())),
@@ -453,13 +453,13 @@ fn coordinator_with_storage(
     );
     native.allow_global_shutdown.store(true, Ordering::Release);
     if storage == ContextProfileStorageClass::Durable {
-        use zephium_core::{
+        use basunanda_core::{
             ports::store::Store,
             profiles::ProfileKind,
             session::{PersistedProfile, PersistedSpace, SessionState},
         };
         let profile = resource.identity().profile();
-        let space = zephium_core::ids::SpaceId::generate();
+        let space = basunanda_core::ids::SpaceId::generate();
         store.store.save_session(SessionState {
             profiles: vec![PersistedProfile {
                 id: profile,
@@ -1084,7 +1084,7 @@ fn drained_failed_mapping_projects_original_typed_failure_through_terminal_ack()
 }
 
 fn failed_mapping_projection(value: &str, error: SemanticExtractionError) {
-    use zephium_agent_controller::AgentBrowserProviderError;
+    use basunanda_agent_controller::AgentBrowserProviderError;
     let directory = tempfile::tempdir().unwrap();
     let (mut work, native, store) = coordinator(directory.path());
     let servers = Servers::default();
@@ -1131,7 +1131,7 @@ fn failed_mapping_projection(value: &str, error: SemanticExtractionError) {
     assert!(usage.operations > 0 && usage.operations < 64);
     assert_eq!(
         usage.accounting,
-        zephium_core::work::runtime::WorkUsageAccounting::ConservativeReservation,
+        basunanda_core::work::runtime::WorkUsageAccounting::ConservativeReservation,
         "provider tokens are exact but catalog-priced cost is a ceiling"
     );
     assert_eq!(work.failures(), (Some(expected), None));
@@ -1391,8 +1391,8 @@ fn run_fresh_read(work: &mut RetainedWork, servers: &Servers) {
 
 #[test]
 fn fail_closed_admission_never_refuses_later_claims_or_a_reopened_store() {
-    const PHASE: &str = "ZEPHIUM_FAIL_CLOSED_PHASE";
-    const DIRECTORY: &str = "ZEPHIUM_FAIL_CLOSED_DIRECTORY";
+    const PHASE: &str = "BASUNANDA_FAIL_CLOSED_PHASE";
+    const DIRECTORY: &str = "BASUNANDA_FAIL_CLOSED_DIRECTORY";
     let Some(phase) = std::env::var_os(PHASE) else {
         // The Store fences one claimant per process: reopening it takes a
         // second process, as a relaunch does.
@@ -2469,7 +2469,7 @@ fn pre_dispatch_failure_releases_unused_budget_only_after_exact_terminal_ack() {
     assert!(usage.operations < 8);
     assert_eq!(
         usage.accounting,
-        zephium_core::work::runtime::WorkUsageAccounting::Exact
+        basunanda_core::work::runtime::WorkUsageAccounting::Exact
     );
     assert!(work.shutdown_until(
         &Clock(AtomicU64::new(2)),
@@ -2607,7 +2607,7 @@ fn human_handoff_contract(cancel: bool) {
                 .unwrap();
             assert_eq!(
                 check.state(human_progress.revision()),
-                zephium_agentic::WorkBrowserHumanCheckState::Pending
+                basunanda_agentic::WorkBrowserHumanCheckState::Pending
             );
             assert_eq!(
                 work.human_snapshot().unwrap().deadline,
@@ -2622,7 +2622,7 @@ fn human_handoff_contract(cancel: bool) {
             check.finish(Some(false));
             assert_eq!(
                 check.state(human_progress.revision()),
-                zephium_agentic::WorkBrowserHumanCheckState::Waiting
+                basunanda_agentic::WorkBrowserHumanCheckState::Waiting
             );
             assert!(
                 !work.human_snapshot().unwrap().can_continue,
@@ -2722,7 +2722,7 @@ fn clean_history_never_fills_admission_and_full_recovery_history_says_so() {
         bytes[46..48].copy_from_slice(&key.to_be_bytes());
         AgentWorkRecord::decode(bytes).unwrap()
     };
-    let clean = (0..zephium_agentic::MAX_AGENT_WORK_INVENTORY as u16)
+    let clean = (0..basunanda_agentic::MAX_AGENT_WORK_INVENTORY as u16)
         .map(|key| row(key, AgentWorkDisposition::Failed, AgentWorkDebt::NONE))
         .collect();
     let (work, _, _) = review_coordinator(clean, current);

@@ -1,11 +1,11 @@
 //! Synthetic native fixtures on the real application/runtime/controller paths.
 
 use super::*;
-use std::sync::atomic::{AtomicU64, AtomicUsize};
-use zephium_agent_controller::{
+use basunanda_agent_controller::{
     AgentBrowserModel, AgentWorkContextSpec, AgentWorkRunSettings, AgentWorkTaskProgress,
     TerraControllerClock, TerraControllerClockError, TerraControllerIds,
 };
+use std::sync::atomic::{AtomicU64, AtomicUsize};
 
 use crate::WORK_RUNTIME_TEST_SERIAL as SERIAL;
 
@@ -15,7 +15,7 @@ use crate::WORK_RUNTIME_TEST_SERIAL as SERIAL;
 // pump, callback and shutdown timeouts below remain short, and expiry tests
 // supply their own deadlines. Production still validates the original horizon.
 const HEALTHY_RUN_HORIZON: Duration = Duration::from_millis(
-    zephium_agent_provider_transport::MAX_AGENT_PROVIDER_REQUEST_TIMEOUT_MILLIS,
+    basunanda_agent_provider_transport::MAX_AGENT_PROVIDER_REQUEST_TIMEOUT_MILLIS,
 );
 const FIXTURE_POLICY_NOW_MILLIS: u64 = 2;
 
@@ -308,7 +308,7 @@ fn input_with_storage(deadline: Instant, storage: ContextProfileStorageClass) ->
     // The synthetic policy clock must authorize the same bounded horizon as
     // the absolute run deadline; neither clock is extended during preparation.
     let policy_expires_millis = FIXTURE_POLICY_NOW_MILLIS
-        + zephium_agent_provider_transport::MAX_AGENT_PROVIDER_REQUEST_TIMEOUT_MILLIS;
+        + basunanda_agent_provider_transport::MAX_AGENT_PROVIDER_REQUEST_TIMEOUT_MILLIS;
     let manifest = AgentRunManifest::try_new(
         AgentRunManifestId::generate(),
         context.owner(),
@@ -664,7 +664,7 @@ fn start(actor: &mut ApplicationWork, journal: &Journal, staged: PreparedAgentWo
 #[test]
 fn browser_profile_binding_rejects_substitution_and_stale_actor_admission_before_native_start() {
     use crate::{AgentWorkProfileBinding as Binding, AgentWorkProfileReadiness as Readiness};
-    use zephium_core::profiles::{Profile, ProfileKind};
+    use basunanda_core::profiles::{Profile, ProfileKind};
     let _serial = lock(&SERIAL);
     for case in 0..8 {
         let journal = Arc::new(Journal::default());
@@ -689,7 +689,7 @@ fn browser_profile_binding_rejects_substitution_and_stale_actor_admission_before
             name: String::new(),
         });
         let other = Binding::from_profile(&Profile {
-            id: zephium_core::ids::ProfileId::generate(),
+            id: basunanda_core::ids::ProfileId::generate(),
             kind,
             name: String::new(),
         });
@@ -766,15 +766,16 @@ fn native_creation_waits_for_both_exact_durable_admission_acknowledgements() {
         factories.clone(),
     );
     let (profile, storage) = staged.controller.profile_storage_binding().unwrap();
-    let binding = crate::AgentWorkProfileBinding::from_profile(&zephium_core::profiles::Profile {
-        id: profile,
-        kind: if storage == ContextProfileStorageClass::Durable {
-            zephium_core::profiles::ProfileKind::Default
-        } else {
-            zephium_core::profiles::ProfileKind::Incognito
-        },
-        name: String::new(),
-    });
+    let binding =
+        crate::AgentWorkProfileBinding::from_profile(&basunanda_core::profiles::Profile {
+            id: profile,
+            kind: if storage == ContextProfileStorageClass::Durable {
+                basunanda_core::profiles::ProfileKind::Default
+            } else {
+                basunanda_core::profiles::ProfileKind::Incognito
+            },
+            name: String::new(),
+        });
     let staged = staged.with_browser_profile(binding).unwrap();
     assert_eq!(
         format!("{staged:?}"),
@@ -1168,7 +1169,7 @@ fn actual_shell_command_path_closes_the_same_sqlite_store_after_durable_terminal
     let _serial = lock(&SERIAL);
     // A fresh process is mandatory for a second Store: the real process fence
     // intentionally outlives clean Shell/Store shutdown. Do not reset it here.
-    let (fault, phase, disposition) = if std::env::var_os("ZEPHIUM_WORK_CLOSED_FAILURE_FIXTURE")
+    let (fault, phase, disposition) = if std::env::var_os("BASUNANDA_WORK_CLOSED_FAILURE_FIXTURE")
         .is_some()
     {
         (
@@ -1183,7 +1184,7 @@ fn actual_shell_command_path_closes_the_same_sqlite_store_after_durable_terminal
                 "work::tests::actual_shell_command_path_closes_the_same_sqlite_store_after_durable_terminal",
                 "--nocapture",
             ])
-            .env("ZEPHIUM_WORK_CLOSED_FAILURE_FIXTURE", "1")
+            .env("BASUNANDA_WORK_CLOSED_FAILURE_FIXTURE", "1")
             .output()
             .unwrap();
         assert!(child.status.success(), "failed-close child: {child:?}");
@@ -1194,7 +1195,7 @@ fn actual_shell_command_path_closes_the_same_sqlite_store_after_durable_terminal
         )
     };
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
     let engine = fixture_engine();

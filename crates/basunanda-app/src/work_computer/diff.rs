@@ -1,7 +1,7 @@
 //! A file's change as review hunks: three lines of context, within the
 //! object's limits, and the language its extension names.
+use basunanda_core::work::objects::{WorkDiffHunkV1, WorkDiffLineV1, WorkDiffOpV1};
 use similar::{ChangeTag, TextDiff};
-use zephium_core::work::objects::{WorkDiffHunkV1, WorkDiffLineV1, WorkDiffOpV1};
 
 const CONTEXT: usize = 3;
 const MAX_HUNKS: usize = 40;

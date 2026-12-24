@@ -3,8 +3,8 @@
 
 use super::snapshot_probe::{SnapshotRelease, SnapshotReleaseBrowser};
 use super::*;
-use zephium_agent_controller::*;
-use zephium_agent_runtime::*;
+use basunanda_agent_controller::*;
+use basunanda_agent_runtime::*;
 
 /// Original platform factory, consumed once before any scoped actor exists.
 pub type RetainedProbeNativeFactory = Box<
@@ -63,7 +63,7 @@ impl RetainedWorkProbeOwner {
     ) -> Result<(), &'static str> {
         self.construct_with_policy(
             target,
-            zephium_agentic::WorkBrowserDocumentPolicy::Exact,
+            basunanda_agentic::WorkBrowserDocumentPolicy::Exact,
             now,
         )
     }
@@ -71,7 +71,7 @@ impl RetainedWorkProbeOwner {
     pub fn construct_with_policy(
         &mut self,
         target: ContextNavigationTarget,
-        policy: zephium_agentic::WorkBrowserDocumentPolicy,
+        policy: basunanda_agentic::WorkBrowserDocumentPolicy,
         now: AgentPolicyInstant,
     ) -> Result<(), &'static str> {
         if self.constructed || self.pending.is_some() {

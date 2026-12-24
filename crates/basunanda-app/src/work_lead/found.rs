@@ -1,13 +1,13 @@
 //! What a browser part's pages found, as the part's picks. A part that ends
 //! without an object of its own still shows the records its pages gave, so a
 //! request whose pages gave records never ends on a reply alone.
-use serde_json::{json, Map, Value};
-use zephium_core::work::{
+use basunanda_core::work::{
     artifact::{WorkArtifactDataV1, WorkCellValue, WorkEvidenceLink},
     objects::limit,
     runtime::{WorkExecutionFact, WorkStepKindV1, WorkStepStatus},
     WorkPartId,
 };
+use serde_json::{json, Map, Value};
 
 use super::call::clip;
 

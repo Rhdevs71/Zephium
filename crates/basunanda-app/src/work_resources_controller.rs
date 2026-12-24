@@ -1,8 +1,8 @@
 //! Private retained adapter; original Work ownership never enters the worker.
 
 use super::*;
+use basunanda_agent_controller::{AgentWorkFailure, AgentWorkRetainedBrowser};
 use std::task::Waker;
-use zephium_agent_controller::{AgentWorkFailure, AgentWorkRetainedBrowser};
 
 #[cfg(all(test, feature = "work-execution-probe"))]
 #[path = "work_resources_controller_tests.rs"]
@@ -147,25 +147,25 @@ struct RetainedImageSource {
     port: Arc<dyn AgentBrowserPort>,
     lease: WorkBrowserExecutionLease,
 }
-impl zephium_agentic::SemanticScreenshotSourcePort for RetainedImageSource {
+impl basunanda_agentic::SemanticScreenshotSourcePort for RetainedImageSource {
     fn lease(&self) -> &WorkBrowserExecutionLease {
         &self.lease
     }
-    fn public_candidate(&self, context: zephium_agentic::ContextJoin) -> bool {
+    fn public_candidate(&self, context: basunanda_agentic::ContextJoin) -> bool {
         self.port
             .work_screenshot_public_candidate(&self.lease, context)
     }
     fn claim(
         &self,
-        image: &zephium_agentic::SemanticScreenshot,
-    ) -> Option<Arc<dyn zephium_agentic::SemanticScreenshotSource>> {
+        image: &basunanda_agentic::SemanticScreenshot,
+    ) -> Option<Arc<dyn basunanda_agentic::SemanticScreenshotSource>> {
         self.port.claim_work_screenshot_source(&self.lease, image)
     }
 }
 impl AgentWorkRetainedBrowser for RetainedBrowser {
     fn screenshot_source_port(
         &self,
-    ) -> Option<Arc<dyn zephium_agentic::SemanticScreenshotSourcePort>> {
+    ) -> Option<Arc<dyn basunanda_agentic::SemanticScreenshotSourcePort>> {
         if self.revoke.is_some() || self.delivered || self.listener().is_err() {
             return None;
         }

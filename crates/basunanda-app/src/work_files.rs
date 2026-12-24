@@ -3,12 +3,12 @@
 //! Read handles refuse symlinks and hard links. Approved writes and edits are
 //! atomic. The separate qualified text Trash path keeps durable recovery; generic
 //! moves and deletes remain unavailable.
+use basunanda_core::work::runtime::*;
+#[cfg(not(unix))]
+use basunanda_core::work::WorkArtifactId;
 use sha2::{Digest, Sha256};
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
-use zephium_core::work::runtime::*;
-#[cfg(not(unix))]
-use zephium_core::work::WorkArtifactId;
 
 pub(crate) mod git_metadata;
 pub mod trash;
@@ -32,8 +32,8 @@ const DENIED_UNDER_HOME: [&str; 8] = [
     ".aws",
     ".config/gcloud",
     "Library/Keychains",
-    "Library/Application Support/app.zephium",
-    "Library/Application Support/app.zephium.dev",
+    "Library/Application Support/app.basunanda",
+    "Library/Application Support/app.basunanda.dev",
     "Library/Cookies",
 ];
 
@@ -447,7 +447,7 @@ impl WorkFileGrant {
         let mut next = None;
         let proposal = match kind {
             WorkStepKindV1::WriteFile { content, .. } => {
-                if zephium_agentic::contains_recognized_secret(content) {
+                if basunanda_agentic::contains_recognized_secret(content) {
                     return Err(WorkFileError::Sensitive);
                 }
                 if binary_looking(content) {
@@ -505,7 +505,7 @@ impl WorkFileGrant {
                 if binary_looking(&edited) {
                     return Err(WorkFileError::Binary);
                 }
-                if zephium_agentic::contains_recognized_secret(&edited) {
+                if basunanda_agentic::contains_recognized_secret(&edited) {
                     return Err(WorkFileError::Sensitive);
                 }
                 let proposal = replacement_diff(text, &edited, &spans);
@@ -666,20 +666,20 @@ pub(crate) fn protected_path(path: &Path) -> bool {
         let Some(name) = name.to_str() else {
             return true;
         };
-        if zephium_agentic::contains_recognized_secret(name.trim_start_matches('.')) {
+        if basunanda_agentic::contains_recognized_secret(name.trim_start_matches('.')) {
             return true;
         }
         // Case-insensitive filesystems also equate characters whose uppercase
         // expands to ASCII (for example long-s ſ with s). Lowercase alone misses
         // these aliases, and macOS realpath preserves the caller's spelling.
         let folded = name.to_uppercase();
-        if zephium_agentic::contains_recognized_secret(folded.trim_start_matches('.')) {
+        if basunanda_agentic::contains_recognized_secret(folded.trim_start_matches('.')) {
             return true;
         }
         let name = folded.to_lowercase();
         name.starts_with(".env")
             || matches!(name.as_str(),
-                ".zephium-work-recovery" | ".ssh" | ".gnupg" | ".aws" | ".azure" | ".kube" | ".config"
+                ".basunanda-work-recovery" | ".ssh" | ".gnupg" | ".aws" | ".azure" | ".kube" | ".config"
                 | ".git" | ".gitconfig" | ".git-credentials" | ".npmrc" | ".netrc" | "_netrc" | ".pypirc"
                 | ".docker" | ".codex" | ".claude" | ".gem" | ".bundle"
                 | "credentials" | "credentials.json" | "credentials.toml"
@@ -687,7 +687,7 @@ pub(crate) fn protected_path(path: &Path) -> bool {
                 | "auth.json" | "tokens.json" | "keychains" | "appdata"
                 | "id_rsa" | "id_dsa" | "id_ecdsa" | "id_ed25519"
                 | "cookies" | "login data" | "web data" | "key4.db" | "logins.json")
-            || name.starts_with("app.zephium")
+            || name.starts_with("app.basunanda")
             || [".pem", ".key", ".p12", ".pfx", ".kdbx", ".keychain", ".keychain-db"]
                 .iter().any(|extension| name.ends_with(extension))
             // Win32 strips trailing dots/spaces and recognizes alternate streams.
@@ -1038,7 +1038,7 @@ fn protected_folders(home: Option<&Path>) -> Vec<PathBuf> {
         };
         if let Some(home) = home {
             folders.push(home.join("AppData"));
-            folders.push(home.join(".zephium-native-v1"));
+            folders.push(home.join(".basunanda-native-v1"));
         }
         #[cfg(test)]
         let native = !has_test_grant_home();
@@ -1255,7 +1255,7 @@ fn mutation_marker(parent: &std::fs::File, path: &Path) -> Result<std::fs::File,
     if !safe_reparse(parent) || !opened_at(parent, path) {
         return Err(WorkFileError::Denied);
     }
-    let name = format!(".zephium-pin-{}", WorkArtifactId::generate());
+    let name = format!(".basunanda-pin-{}", WorkArtifactId::generate());
     let marker_file = windows_marker::create(parent, &name)?;
     if !safe_reparse(parent) || !opened_at(&marker_file, &path.join(name)) {
         return Err(WorkFileError::Denied);
@@ -1437,7 +1437,7 @@ pub(crate) fn read_text_limited(
     let byte_count = bytes.len() as u32;
     let digest = format!("{:x}", Sha256::digest(&bytes));
     let text = match String::from_utf8(bytes) {
-        Ok(text) if zephium_agentic::contains_recognized_secret(&text) => {
+        Ok(text) if basunanda_agentic::contains_recognized_secret(&text) => {
             return Err(WorkFileError::Sensitive);
         }
         Ok(text) if !text.contains('\0') => Some(text),
@@ -1450,7 +1450,7 @@ fn write_atomic(file: &Path, bytes: &[u8], expected: Option<&str>) -> Result<(),
     use std::io::Write;
     let parent = file.parent().ok_or(WorkFileError::Denied)?;
     let _directories = pin_mutation_directory(parent)?;
-    let temp = parent.join(format!(".zephium-{}", WorkArtifactId::generate()));
+    let temp = parent.join(format!(".basunanda-{}", WorkArtifactId::generate()));
     let result = (|| {
         let mut output = std::fs::OpenOptions::new()
             .write(true)
@@ -2121,9 +2121,9 @@ mod tests {
         for protected in [
             ".ssh/keys",
             ".config/gcloud/accounts",
-            "AppData/Roaming/app.zephium",
-            ".zephium-native-v1",
-            ".ZEPHIUM-NATIVE-V1/app.zephium.webext-qa/session",
+            "AppData/Roaming/app.basunanda",
+            ".basunanda-native-v1",
+            ".BASUNANDA-NATIVE-V1/app.basunanda.webext-qa/session",
         ] {
             let folder = home.path().join(protected);
             std::fs::create_dir_all(&folder).unwrap();
@@ -2131,7 +2131,7 @@ mod tests {
             assert!(grant.is_empty(), "{protected}");
             assert_eq!(refused.len(), 1);
         }
-        let sibling = home.path().join(".zephium-native-v1-public");
+        let sibling = home.path().join(".basunanda-native-v1-public");
         std::fs::create_dir(&sibling).unwrap();
         let (sibling_grant, refused) =
             WorkFileGrant::admit(&[sibling.to_string_lossy().into_owned()]);
@@ -2313,7 +2313,7 @@ mod tests {
             .contains("+one\n+two\n"));
         grant.apply_write(&fresh, "one\ntwo\n").unwrap();
         assert_eq!(std::fs::read_to_string(&fresh).unwrap(), "one\ntwo\n");
-        assert!(!project.join(".notes.txt.zephium-0").exists());
+        assert!(!project.join(".notes.txt.basunanda-0").exists());
         assert_eq!(
             grant
                 .apply_write(&project.join("../out.txt").to_string_lossy(), "x")

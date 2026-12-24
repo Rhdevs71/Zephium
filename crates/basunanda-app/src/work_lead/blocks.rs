@@ -4,14 +4,7 @@
 use super::tools::{
     LeadRunView, LeadScope, LeadToolContext, LeadToolFuture, LeadToolOutcome, LeadToolSet,
 };
-use serde::Deserialize;
-use serde_json::{json, Value};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::Mutex,
-    time::Duration,
-};
-use zephium_core::{
+use basunanda_core::{
     resources::*,
     work::{
         artifact::{WorkArtifactDataV1, WorkEvidenceLink},
@@ -21,6 +14,13 @@ use zephium_core::{
         runtime::*,
         WorkCommandId,
     },
+};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Mutex,
+    time::Duration,
 };
 
 const TIMEOUT: Duration = Duration::from_secs(8);
@@ -166,7 +166,7 @@ impl LeadToolSet for BlockTools {
 fn shape(data: &WorkArtifactDataV1) -> Option<(&'static str, &'static str)> {
     match data {
         WorkArtifactDataV1::List {
-            style: zephium_core::work::objects::WorkListStyleV1::Todo,
+            style: basunanda_core::work::objects::WorkListStyleV1::Todo,
             ..
         } => Some(("checklist", "items")),
         WorkArtifactDataV1::Sheet { .. } => Some(("table", "rows")),
@@ -232,7 +232,7 @@ async fn candidates(context: LeadToolContext<'_>) -> Result<Vec<String>, String>
         .environment(context.profile(), selection.environment)
         .await
         .map_err(|_| "The canvas is unavailable")?;
-    if environment.lifecycle != zephium_core::work::WorkLifecycle::Active {
+    if environment.lifecycle != basunanda_core::work::WorkLifecycle::Active {
         return Err("The canvas is archived".into());
     }
     let selected: BTreeSet<_> = selection.items.iter().map(|i| i.element).collect();
@@ -363,8 +363,8 @@ async fn read(context: LeadToolContext<'_>, args: Value) -> Result<String, Strin
                 .commit_step(WorkRuntimeUpdate::Input {
                     execution: context.execution(),
                     attempt: context.attempt(),
-                    input: zephium_core::work::parts::WorkInputFactV1 {
-                        kind: zephium_core::work::parts::WorkInputKindV1::Work,
+                    input: basunanda_core::work::parts::WorkInputFactV1 {
+                        kind: basunanda_core::work::parts::WorkInputKindV1::Work,
                         label: "Canvas block".into(),
                         count: Some(1),
                         reference: Some(record.id.clone()),
@@ -904,7 +904,7 @@ mod tests {
     }
     #[test]
     fn edited_list_rows_drop_record_provenance_and_all_model_pixel_refs() {
-        use zephium_core::{
+        use basunanda_core::{
             ids::ProfileId,
             work::{media::*, *},
         };
@@ -1065,7 +1065,7 @@ mod tests {
     #[test]
     fn production_append_source_mapping_is_zero_based_and_survives_rebase() {
         let link = |id| WorkEvidenceLink {
-            extraction_id: zephium_core::work::WorkArtifactId::from(id),
+            extraction_id: basunanda_core::work::WorkArtifactId::from(id),
             source_id: 1,
         };
         let mut base =
@@ -1129,7 +1129,7 @@ mod tests {
 
     #[test]
     fn derived_block_artifacts_remain_private_in_followup_hydration() {
-        use zephium_core::{ids::ProfileId, work::*};
+        use basunanda_core::{ids::ProfileId, work::*};
         let execution = |id: u128, body: &str, private: bool| {
             let limits = json!({"model_tokens":1000,"cost_micro_usd":1000,"operations":8,"timeout_seconds":60,"max_workers":1});
             let context = private.then(|| json!({"version":1,"environment":WorkEnvironmentId::from(1),"environment_revision":"1","purpose":"agent","items":[],"total_bytes":0,"blocks":true}));
@@ -1139,7 +1139,7 @@ mod tests {
                 "status":"needs_review","attempts":[],"artifacts":[],"provider_evidence":[],"user_artifacts":[],"steps":[],"parts":[],"inputs":[]
             })).unwrap();
             fact.artifacts
-                .push(zephium_core::work::artifact::WorkArtifactV1 {
+                .push(basunanda_core::work::artifact::WorkArtifactV1 {
                     version: 1,
                     id: WorkArtifactId::from(id),
                     execution: fact.id,
@@ -1155,7 +1155,7 @@ mod tests {
                     },
                     review: WorkOutputReview::SourceMappedNeedsReview,
                     presentation:
-                        zephium_core::work::artifact::WorkArtifactPresentationV1::Automatic,
+                        basunanda_core::work::artifact::WorkArtifactPresentationV1::Automatic,
                     evidence: vec![],
                     general_knowledge: true,
                     part: None,

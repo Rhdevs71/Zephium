@@ -1,12 +1,12 @@
 //! Context admission: Rust resolves the user's selected canvas objects to
 //! bodies at operation begin, budgets them, and binds a manifest to the
 //! operation. The model receives exactly the admitted snapshot.
-use std::time::Duration;
-use zephium_core::{
+use basunanda_core::{
     ids::ProfileId,
     resources::{ResourceCall, ResourceContent, ResourceResponse},
     work::{context::*, environment::*, port::*, runtime::*, *},
 };
+use std::time::Duration;
 
 const READ_TIMEOUT: Duration = Duration::from_secs(8);
 /// A session check never holds a request up for longer than this.
@@ -59,7 +59,7 @@ fn confirmed_session(present: Option<bool>) -> bool {
 mod presence_tests {
     use super::{confirmed_session, presence_answers};
     use crate::work_sites::{Entry, PrivateBecause, RunSites};
-    use zephium_core::work::sites::{WorkSiteAccessV1, WorkSiteEntryV1};
+    use basunanda_core::work::sites::{WorkSiteAccessV1, WorkSiteEntryV1};
     #[test]
     fn unavailable_and_partial_presence_never_enter_yours_or_claim_a_badge() {
         for answers in [None, Some(vec![false])] {
@@ -415,7 +415,7 @@ impl WorkContextAdmission {
         element: WorkElementId,
         id: &str,
     ) -> Result<Option<WorkContextSource>, WorkError> {
-        use zephium_core::notes::{NoteCall, NoteResponse};
+        use basunanda_core::notes::{NoteCall, NoteResponse};
         let receiver = self
             .handle
             .note_call(profile, NoteCall::Get { id: id.to_owned() });
@@ -487,7 +487,7 @@ impl WorkContextAdmission {
                 (WorkContextItemKind::Object, block_context_body(&record))
             }
             ResourceContent::Media { asset } => {
-                let text = if asset.kind == zephium_core::resources::MediaKind::Image {
+                let text = if asset.kind == basunanda_core::resources::MediaKind::Image {
                     media::metadata(asset)
                 } else {
                     let request = self.handle.submit_work_document(
@@ -589,7 +589,7 @@ impl WorkContextAdmission {
 
 /// Structured identity is never inferred from lossy text. Large blocks are read
 /// in bounded pages by the context-bound tools before any edit is accepted.
-fn block_context_body(record: &zephium_core::resources::ResourceRecord) -> String {
+fn block_context_body(record: &basunanda_core::resources::ResourceRecord) -> String {
     let ResourceContent::Object { object } = &record.draft.content else {
         return String::new();
     };
@@ -616,7 +616,7 @@ fn block_context_body(record: &zephium_core::resources::ResourceRecord) -> Strin
 /// Context consent is not authority to disclose recognizable credentials.
 /// Check materialized context before its final byte limit; return no matched content.
 pub(crate) fn require_model_safe_text(text: &str) -> Result<(), WorkError> {
-    if zephium_agentic::contains_recognized_secret(text) {
+    if basunanda_agentic::contains_recognized_secret(text) {
         Err(WorkError::Unavailable)
     } else {
         Ok(())

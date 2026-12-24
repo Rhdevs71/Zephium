@@ -1,10 +1,10 @@
 //! Real scoped worker + common controller + private original Work owner.
 use super::*;
 use crate::work_provider_fixture::{fixture_provider_responses, response_stream};
+use basunanda_agent_controller::*;
+use basunanda_agent_runtime::*;
 use std::sync::atomic::AtomicU64;
 use std::time::{Duration, Instant};
-use zephium_agent_controller::*;
-use zephium_agent_runtime::*;
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[path = "work_resources_durable_tests.rs"]
@@ -500,13 +500,13 @@ fn setup_with_storage(
 ) {
     setup_with_document_policy(
         storage,
-        zephium_agentic::WorkBrowserDocumentPolicy::Exact,
+        basunanda_agentic::WorkBrowserDocumentPolicy::Exact,
         None,
     )
 }
 fn setup_with_document_policy(
     storage: ContextProfileStorageClass,
-    policy: zephium_agentic::WorkBrowserDocumentPolicy,
+    policy: basunanda_agentic::WorkBrowserDocumentPolicy,
     effective: Option<ContextNavigationTarget>,
 ) -> (
     WorkResourceOwner,
@@ -533,14 +533,14 @@ fn setup_with_document_policy(
 }
 fn construct_fixture(
     storage: ContextProfileStorageClass,
-    policy: zephium_agentic::WorkBrowserDocumentPolicy,
+    policy: basunanda_agentic::WorkBrowserDocumentPolicy,
     effective: Option<ContextNavigationTarget>,
 ) -> (WorkResourceOwner, Arc<Native>, WorkBrowserResourceJoin) {
     construct_fixture_with_wake(storage, policy, effective, Arc::new(|| true))
 }
 fn construct_fixture_with_wake(
     storage: ContextProfileStorageClass,
-    policy: zephium_agentic::WorkBrowserDocumentPolicy,
+    policy: basunanda_agentic::WorkBrowserDocumentPolicy,
     effective: Option<ContextNavigationTarget>,
     wake: WakeApplication,
 ) -> (WorkResourceOwner, Arc<Native>, WorkBrowserResourceJoin) {

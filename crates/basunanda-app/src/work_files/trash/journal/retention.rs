@@ -1,6 +1,6 @@
 //! Finite completed history. This never opens a source/destination or OS Trash.
 use super::{component, limit, Failure, Journal, Record, MAX_COMPLETED, MAX_RECORDS};
-use zephium_private_fs::{PrivateComponent, PrivateDirectory, PrivateFsError};
+use basunanda_private_fs::{PrivateComponent, PrivateDirectory, PrivateFsError};
 const EXPIRING: &str = "expiring";
 const CONTENTS: &[&str] = &[
     "receipt",
@@ -232,7 +232,7 @@ mod tests {
     use super::*;
     fn root() -> tempfile::TempDir {
         tempfile::Builder::new()
-            .prefix("zephium-retention-inert-")
+            .prefix("basunanda-retention-inert-")
             .tempdir()
             .unwrap()
     }
@@ -427,6 +427,6 @@ mod tests {
             Journal::open(&root_path, "profile", true),
             Err(Failure::Storage)
         ));
-        assert!(!root_path.join(".zephium-work-recovery").exists());
+        assert!(!root_path.join(".basunanda-work-recovery").exists());
     }
 }

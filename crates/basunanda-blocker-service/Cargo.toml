@@ -1,13 +1,13 @@
 [package]
-name = "zephium-blocker-service"
+name = "basunanda-blocker-service"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [features]
 default = []
-official-https = ["zephium-blocker-update/official-https"]
-tuf = ["zephium-blocker-update/tuf"]
+official-https = ["basunanda-blocker-update/official-https"]
+tuf = ["basunanda-blocker-update/tuf"]
 
 [dependencies]
 flate2 = "=1.1.9"
@@ -15,9 +15,9 @@ serde.workspace = true
 serde_json.workspace = true
 ring.workspace = true
 thiserror.workspace = true
-zephium-blocker.workspace = true
-zephium-blocker-update.workspace = true
-zephium-core.workspace = true
+basunanda-blocker.workspace = true
+basunanda-blocker-update.workspace = true
+basunanda-core.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

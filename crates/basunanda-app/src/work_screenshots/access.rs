@@ -4,19 +4,19 @@ use super::{
     consent::{RunScreenshots, ScreenshotChoice},
     sites::OriginEpoch,
 };
+use basunanda_agentic::{
+    ContextIdentity, ContextJoin, SemanticModelImageHost, SemanticModelImagePlan as Plan,
+    SemanticScreenshotRequestId,
+};
+use basunanda_core::work::{
+    model::WorkModelImageFence, runtime::WorkPageImageDisclosureV1, WorkStepId,
+};
 use std::{
     sync::{
         atomic::{AtomicU8, Ordering},
         Arc, Mutex,
     },
     time::Instant,
-};
-use zephium_agentic::{
-    ContextIdentity, ContextJoin, SemanticModelImageHost, SemanticModelImagePlan as Plan,
-    SemanticScreenshotRequestId,
-};
-use zephium_core::work::{
-    model::WorkModelImageFence, runtime::WorkPageImageDisclosureV1, WorkStepId,
 };
 
 #[derive(Clone)]
@@ -40,7 +40,7 @@ struct State {
 pub struct WorkScreenshotAccess {
     probe: crate::work_runtime::WorkAttemptProbe,
     step: WorkStepId,
-    context: zephium_agentic::ContextId,
+    context: basunanda_agentic::ContextId,
     entry_blocked: bool,
     entry: Option<crate::work_agent::WorkConfirmPort>,
     choices: Arc<RunScreenshots>,
@@ -63,7 +63,7 @@ pub fn for_page(
         || Instant::now() >= page.deadline
         || page.deadline > probe.deadline()
         || context.profile() != page.profile
-        || context.kind() != zephium_agentic::ContextKind::Owned
+        || context.kind() != basunanda_agentic::ContextKind::Owned
     {
         return None;
     }
@@ -103,7 +103,7 @@ impl WorkScreenshotAccess {
     fn accepts(&self, context: ContextJoin, origin: &str) -> bool {
         context.identity().id() == self.context
             && context.identity().profile() == self.probe.profile()
-            && zephium_core::work::screenshots::validate_origin(origin).is_ok()
+            && basunanda_core::work::screenshots::validate_origin(origin).is_ok()
     }
     fn ask(&self, context: ContextJoin, origin: &str) -> Plan {
         if !self.enabled() || !self.entry_current() || !self.accepts(context, origin) {
@@ -128,7 +128,7 @@ impl SemanticModelImageHost for WorkScreenshotAccess {
     fn private_disclosure_recorded(&self) -> bool {
         self.disclosure.load(Ordering::Acquire) == 2
     }
-    fn admits_source(&self, source: &zephium_agentic::WorkBrowserExecutionLease) -> bool {
+    fn admits_source(&self, source: &basunanda_agentic::WorkBrowserExecutionLease) -> bool {
         let identity = source.resource().identity();
         identity.profile() == self.probe.profile()
             && identity.work() == self.probe.work()

@@ -7,8 +7,8 @@
 
 use super::controller::RetainedBrowser;
 use super::*;
+use basunanda_agent_controller::{AgentWorkFailure, AgentWorkRetainedBrowser};
 use std::task::Waker;
-use zephium_agent_controller::{AgentWorkFailure, AgentWorkRetainedBrowser};
 
 type Retire = Box<dyn FnOnce(Box<dyn FnOnce(bool) + Send>) -> bool + Send>;
 

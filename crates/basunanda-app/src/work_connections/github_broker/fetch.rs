@@ -55,7 +55,7 @@ fn checked_addresses(
 ) -> Result<reqwest::dns::Addrs, std::io::Error> {
     let mut kept = Vec::new();
     for address in addresses.take(33) {
-        if kept.len() == 32 || !zephium_agentic::public_asset::public_address(address.ip()) {
+        if kept.len() == 32 || !basunanda_agentic::public_asset::public_address(address.ip()) {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::PermissionDenied,
                 "non-public broker address or resolution limit",
@@ -78,7 +78,7 @@ fn client(resolver: Arc<dyn reqwest::dns::Resolve>) -> Result<Client, Failure> {
         .dns_resolver(resolver)
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(10))
-        .user_agent("Zephium-Work-GitHub-CLI")
+        .user_agent("Basunanda-Work-GitHub-CLI")
         .build()
         .map_err(|_| Failure::Failed)
 }
@@ -116,14 +116,14 @@ async fn receive(mut response: reqwest::Response) -> Result<Vec<u8>, Failure> {
         bytes.extend_from_slice(&chunk);
     }
     let text = std::str::from_utf8(&bytes).map_err(|_| Failure::Failed)?;
-    if zephium_agentic::contains_recognized_secret(text) {
+    if basunanda_agentic::contains_recognized_secret(text) {
         return Err(Failure::Sensitive);
     }
     // Scan decoded JSON too, before clipping or discarding fields. Escaped
     // recognizable token/key shapes must not reach either child or model.
     let value: serde_json::Value = serde_json::from_slice(&bytes).map_err(|_| Failure::Failed)?;
     let normalized = serde_json::to_vec(&value).map_err(|_| Failure::Failed)?;
-    if zephium_agentic::contains_recognized_secret(
+    if basunanda_agentic::contains_recognized_secret(
         std::str::from_utf8(&normalized).map_err(|_| Failure::Failed)?,
     ) {
         return Err(Failure::Sensitive);

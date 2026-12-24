@@ -23,7 +23,7 @@ pub fn record(arguments: std::fmt::Arguments<'_>) {
 pub enum RecordMediaTrace {
     /// Closed original read authority status, never signed-out or pixel proof.
     OriginalRead {
-        status: zephium_agentic::WorkBrowserAnonymousReadStatus,
+        status: basunanda_agentic::WorkBrowserAnonymousReadStatus,
     },
     /// The retained app owner refused the queued request before native dispatch.
     OwnerRefused,

@@ -3,8 +3,7 @@
 use crate::work_runtime::{
     WorkAttemptObserver, WorkNodeAttempt, WorkNodeSettlement, WorkRuntimeService,
 };
-use std::{collections::BTreeSet, future::Future, time::Duration};
-use zephium_core::{
+use basunanda_core::{
     ids::ProfileId,
     work::{
         port::{WorkReply, WorkRequest},
@@ -13,6 +12,7 @@ use zephium_core::{
         *,
     },
 };
+use std::{collections::BTreeSet, future::Future, time::Duration};
 
 pub struct WorkExecutionRequest {
     pub profile: ProfileId,
@@ -30,7 +30,7 @@ impl WorkExecutionService {
     pub async fn read_public<F, Fut, O>(
         &self,
         profile: ProfileId,
-        command: zephium_ipc::work::WorkCommandV1,
+        command: basunanda_ipc::work::WorkCommandV1,
         execute: F,
         observe: O,
     ) -> Result<WorkRuntimeProjection, WorkError>
@@ -54,7 +54,7 @@ impl WorkExecutionService {
     pub async fn read_public_with_context<F, Fut, O>(
         &self,
         profile: ProfileId,
-        command: zephium_ipc::work::WorkCommandV1,
+        command: basunanda_ipc::work::WorkCommandV1,
         selection: Option<context::WorkContextSelectionV1>,
         execute: F,
         mut observe: O,
@@ -74,7 +74,7 @@ impl WorkExecutionService {
                 let admitted = crate::work_context::WorkContextAdmission::new(self.handle.clone())
                     .admit(profile, context::WorkContextPurpose::PublicRead, &selection)
                     .await?;
-                let zephium_ipc::work::WorkCommandV1 {
+                let basunanda_ipc::work::WorkCommandV1 {
                     work,
                     expected_revision,
                     command,
@@ -156,8 +156,8 @@ impl WorkExecutionService {
     pub async fn prepare_public_approval(
         &self,
         profile: ProfileId,
-        request: zephium_ipc::work::WorkApprovalRequestV1,
-    ) -> Result<zephium_ipc::work::WorkResponseV1, WorkError> {
+        request: basunanda_ipc::work::WorkApprovalRequestV1,
+    ) -> Result<basunanda_ipc::work::WorkResponseV1, WorkError> {
         if request.version != 1 {
             return Err(WorkError::Invalid);
         }
@@ -201,10 +201,10 @@ impl WorkExecutionService {
             crate::work_runtime::assignment_objective(&node.objective, &decisions)?;
         }
         supported_primary(&spec)?;
-        Ok(zephium_ipc::work::WorkResponseV1 {
+        Ok(basunanda_ipc::work::WorkResponseV1 {
             version: 1,
             profile: profile.to_string(),
-            reply: zephium_ipc::work::WorkReplyV1::ApprovalDraft {
+            reply: basunanda_ipc::work::WorkReplyV1::ApprovalDraft {
                 work: request.work,
                 expected_revision: request.expected_revision,
                 spec,
@@ -215,7 +215,7 @@ impl WorkExecutionService {
     pub async fn execute_request<F, Fut, O>(
         &self,
         profile: ProfileId,
-        request: zephium_ipc::work::WorkStartRequestV1,
+        request: basunanda_ipc::work::WorkStartRequestV1,
         provider: &dyn WorkSynthesisProvider,
         browser: F,
         observe: O,
@@ -343,7 +343,7 @@ impl WorkExecutionService {
             let attempt = runtime
                 .begin_node(profile, work, expected_revision, execution, primary)
                 .await?;
-            attempt.record_activity(zephium_ipc::work::WorkActivityV1::Delegating);
+            attempt.record_activity(basunanda_ipc::work::WorkActivityV1::Delegating);
             observe(attempt.observer());
             let mut coordinator = attempt.coordinate().await?;
             let mut completed = BTreeSet::new();

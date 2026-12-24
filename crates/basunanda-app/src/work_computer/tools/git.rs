@@ -89,7 +89,7 @@ impl ComputerTools {
             }
         };
         let content = output.text.replace('\r', "");
-        let kept = zephium_core::work::agent::clip_text(&content, MAX_WORK_FILE_TEXT_BYTES);
+        let kept = basunanda_core::work::agent::clip_text(&content, MAX_WORK_FILE_TEXT_BYTES);
         let truncated = kept.len() != content.len();
         let evidence = WorkCommandEvidenceV1 {
             cwd: self.root.to_string_lossy().into_owned(),

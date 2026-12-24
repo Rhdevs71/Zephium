@@ -1,17 +1,17 @@
 //! Nonshipping, explicit live-source/native-compiler qualification tool.
 //! Run with: ROOT_DIRECTORY NATIVE_VALIDATOR_EXECUTABLE (macOS validator must
 //! exit successfully only after a real WKContentRuleListStore compilation).
-use std::sync::Arc;
-use std::time::{Duration, Instant};
-use zephium_blocker::CompiledArtifactCacheConfig;
-use zephium_blocker_service::{
+use basunanda_blocker::CompiledArtifactCacheConfig;
+use basunanda_blocker_service::{
     EmbeddedReleaseAsset, LicensePolicy, ManagedBlocker, ReleaseCatalogSeed, UpdateLimits,
 };
-use zephium_core::blocker::{ContentRuleApplyFailure, ContentRulesPayload};
-use zephium_core::ports::blocker::{
+use basunanda_core::blocker::{ContentRuleApplyFailure, ContentRulesPayload};
+use basunanda_core::ports::blocker::{
     BlockerCatalog, BlockerCatalogPhase, BlockerCatalogProvenance, BlockerCompiler,
 };
-use zephium_core::ports::engine::ContentRuleValidationOutcome;
+use basunanda_core::ports::engine::ContentRuleValidationOutcome;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args_os().skip(1);
@@ -128,7 +128,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         LicensePolicy::new(["CC-BY-SA-3.0", "GPL-3.0-only"])?,
     )?;
     let artifacts = root.clone();
-    let validator: zephium_blocker_service::NativeRuleValidator =
+    let validator: basunanda_blocker_service::NativeRuleValidator =
         Arc::new(move |rules, completion| {
             let verifier = verifier.clone();
             let root = artifacts.clone();

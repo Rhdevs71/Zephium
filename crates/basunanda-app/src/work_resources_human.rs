@@ -28,7 +28,7 @@ pub struct RetainedHumanResume {
     pub generation: u32,
     pub context: ContextId,
     pub document: ContextNavigationTarget,
-    pub usage: zephium_core::work::runtime::WorkUsage,
+    pub usage: basunanda_core::work::runtime::WorkUsage,
     pub model_calls: u32,
     pub actions: u32,
     pub reason: AgentBrowserHumanReason,

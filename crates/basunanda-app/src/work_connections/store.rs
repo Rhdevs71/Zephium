@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
+use basunanda_ipc::work::{WorkServerV1, MAX_WORK_SERVERS};
+use basunanda_mcp::McpTool;
 use serde_json::{json, Value};
-use zephium_ipc::work::{WorkServerV1, MAX_WORK_SERVERS};
-use zephium_mcp::McpTool;
 
 static SHARED: OnceLock<ConnectionStore> = OnceLock::new();
 
@@ -109,7 +109,7 @@ impl ConnectionStore {
     pub fn retire_profile(
         &self,
         profile: &str,
-        vault: &dyn zephium_mcp::keychain::SecretVault,
+        vault: &dyn basunanda_mcp::keychain::SecretVault,
     ) -> Result<(), StoreError> {
         let path = self.path(profile)?;
         let state = self.profile_state(profile);
@@ -208,8 +208,8 @@ impl ConnectionStore {
         &self,
         profile: &str,
         server: &str,
-        tokens: Arc<dyn zephium_mcp::oauth::TokenStore>,
-    ) -> Arc<dyn zephium_mcp::oauth::TokenStore> {
+        tokens: Arc<dyn basunanda_mcp::oauth::TokenStore>,
+    ) -> Arc<dyn basunanda_mcp::oauth::TokenStore> {
         Arc::new(TrackedTokens {
             store: self.clone(),
             profile: profile.into(),
@@ -316,7 +316,7 @@ impl ConnectionStore {
         server: WorkServerV1,
         previous: Option<&str>,
         secrets: &std::collections::HashMap<String, String>,
-        vault: &dyn zephium_mcp::keychain::SecretVault,
+        vault: &dyn basunanda_mcp::keychain::SecretVault,
     ) -> Result<(), StoreError> {
         self.path(profile)?;
         let state = self.profile_state(profile);
@@ -325,7 +325,7 @@ impl ConnectionStore {
             return Err(StoreError::Invalid);
         }
 
-        use zephium_mcp::keychain::KeychainError;
+        use basunanda_mcp::keychain::KeychainError;
         let mut before = Vec::new();
         for account in secrets.keys() {
             let value = match vault.read(profile, &server.id, account) {
@@ -367,7 +367,7 @@ impl ConnectionStore {
         &self,
         profile: &str,
         id: &str,
-        vault: &dyn zephium_mcp::keychain::SecretVault,
+        vault: &dyn basunanda_mcp::keychain::SecretVault,
     ) -> Result<(), StoreError> {
         self.path(profile)?;
         let state = self.profile_state(profile);
@@ -440,7 +440,7 @@ impl ConnectionStore {
                                     destructive: tool["destructive"].as_bool(),
                                 })
                             })
-                            .take(zephium_mcp::MAX_TOOLS)
+                            .take(basunanda_mcp::MAX_TOOLS)
                             .collect()
                     })
                     .unwrap_or_default();
@@ -510,9 +510,9 @@ struct TrackedTokens {
     store: ConnectionStore,
     profile: String,
     server: String,
-    tokens: Arc<dyn zephium_mcp::oauth::TokenStore>,
+    tokens: Arc<dyn basunanda_mcp::oauth::TokenStore>,
 }
-impl zephium_mcp::oauth::TokenStore for TrackedTokens {
+impl basunanda_mcp::oauth::TokenStore for TrackedTokens {
     fn load(&self) -> Option<String> {
         let state = self.store.profile_state(&self.profile);
         let retired = state.read().unwrap_or_else(|p| p.into_inner());
@@ -544,7 +544,7 @@ impl zephium_mcp::oauth::TokenStore for TrackedTokens {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_ipc::work::{WorkServerAuthV1, WorkServerEnvV1, WorkServerTransportV1};
+    use basunanda_ipc::work::{WorkServerAuthV1, WorkServerEnvV1, WorkServerTransportV1};
 
     fn server(id: &str) -> WorkServerV1 {
         WorkServerV1 {
@@ -563,18 +563,18 @@ mod tests {
         std::cell::RefCell<std::collections::HashMap<(String, String), String>>,
         std::cell::Cell<bool>,
     );
-    impl zephium_mcp::keychain::SecretVault for MemoryVault {
+    impl basunanda_mcp::keychain::SecretVault for MemoryVault {
         fn read(
             &self,
             _: &str,
             server: &str,
             account: &str,
-        ) -> Result<String, zephium_mcp::keychain::KeychainError> {
+        ) -> Result<String, basunanda_mcp::keychain::KeychainError> {
             self.0
                 .borrow()
                 .get(&(server.into(), account.into()))
                 .cloned()
-                .ok_or(zephium_mcp::keychain::KeychainError::Missing)
+                .ok_or(basunanda_mcp::keychain::KeychainError::Missing)
         }
         fn write(
             &self,
@@ -582,7 +582,7 @@ mod tests {
             server: &str,
             account: &str,
             secret: &str,
-        ) -> Result<(), zephium_mcp::keychain::KeychainError> {
+        ) -> Result<(), basunanda_mcp::keychain::KeychainError> {
             self.0
                 .borrow_mut()
                 .insert((server.into(), account.into()), secret.into());
@@ -593,7 +593,7 @@ mod tests {
             _: &str,
             server: &str,
             account: &str,
-        ) -> Result<(), zephium_mcp::keychain::KeychainError> {
+        ) -> Result<(), basunanda_mcp::keychain::KeychainError> {
             self.0.borrow_mut().remove(&(server.into(), account.into()));
             Ok(())
         }
@@ -601,16 +601,16 @@ mod tests {
             &self,
             _: &str,
             server: &str,
-        ) -> Result<(), zephium_mcp::keychain::KeychainError> {
+        ) -> Result<(), basunanda_mcp::keychain::KeychainError> {
             if self.1.get() {
-                return Err(zephium_mcp::keychain::KeychainError::Inaccessible);
+                return Err(basunanda_mcp::keychain::KeychainError::Inaccessible);
             }
             self.0.borrow_mut().retain(|(s, _), _| s != server);
             Ok(())
         }
-        fn delete_profile(&self, _: &str) -> Result<(), zephium_mcp::keychain::KeychainError> {
+        fn delete_profile(&self, _: &str) -> Result<(), basunanda_mcp::keychain::KeychainError> {
             if self.1.get() {
-                return Err(zephium_mcp::keychain::KeychainError::Inaccessible);
+                return Err(basunanda_mcp::keychain::KeychainError::Inaccessible);
             }
             self.0.borrow_mut().clear();
             Ok(())
@@ -640,7 +640,7 @@ mod tests {
 
     #[test]
     fn profile_retirement_preserves_retry_evidence_on_vault_failure_and_revokes_late_writes() {
-        use zephium_mcp::keychain::SecretVault;
+        use basunanda_mcp::keychain::SecretVault;
         let dir = tempfile::tempdir().unwrap();
         let store = ConnectionStore::new(dir.path());
         let vault = MemoryVault::default();
@@ -670,7 +670,7 @@ mod tests {
         resume: Mutex<std::sync::mpsc::Receiver<()>>,
         value: Arc<Mutex<Option<String>>>,
     }
-    impl zephium_mcp::oauth::TokenStore for BlockingTokens {
+    impl basunanda_mcp::oauth::TokenStore for BlockingTokens {
         fn load(&self) -> Option<String> {
             self.value.lock().unwrap().clone()
         }
@@ -685,18 +685,18 @@ mod tests {
         }
     }
     struct TokenVault(Arc<Mutex<Option<String>>>);
-    impl zephium_mcp::keychain::SecretVault for TokenVault {
+    impl basunanda_mcp::keychain::SecretVault for TokenVault {
         fn read(
             &self,
             _: &str,
             _: &str,
             _: &str,
-        ) -> Result<String, zephium_mcp::keychain::KeychainError> {
+        ) -> Result<String, basunanda_mcp::keychain::KeychainError> {
             self.0
                 .lock()
                 .unwrap()
                 .clone()
-                .ok_or(zephium_mcp::keychain::KeychainError::Missing)
+                .ok_or(basunanda_mcp::keychain::KeychainError::Missing)
         }
         fn write(
             &self,
@@ -704,7 +704,7 @@ mod tests {
             _: &str,
             _: &str,
             secret: &str,
-        ) -> Result<(), zephium_mcp::keychain::KeychainError> {
+        ) -> Result<(), basunanda_mcp::keychain::KeychainError> {
             *self.0.lock().unwrap() = Some(secret.into());
             Ok(())
         }
@@ -713,7 +713,7 @@ mod tests {
             _: &str,
             _: &str,
             _: &str,
-        ) -> Result<(), zephium_mcp::keychain::KeychainError> {
+        ) -> Result<(), basunanda_mcp::keychain::KeychainError> {
             *self.0.lock().unwrap() = None;
             Ok(())
         }
@@ -721,11 +721,11 @@ mod tests {
             &self,
             _: &str,
             _: &str,
-        ) -> Result<(), zephium_mcp::keychain::KeychainError> {
+        ) -> Result<(), basunanda_mcp::keychain::KeychainError> {
             *self.0.lock().unwrap() = None;
             Ok(())
         }
-        fn delete_profile(&self, _: &str) -> Result<(), zephium_mcp::keychain::KeychainError> {
+        fn delete_profile(&self, _: &str) -> Result<(), basunanda_mcp::keychain::KeychainError> {
             *self.0.lock().unwrap() = None;
             Ok(())
         }
@@ -819,7 +819,7 @@ mod tests {
 
     #[test]
     fn failed_persistence_restores_keys_and_removal_clears_all_accounts() {
-        use zephium_mcp::keychain::SecretVault;
+        use basunanda_mcp::keychain::SecretVault;
         let dir = tempfile::tempdir().unwrap();
         let store = ConnectionStore::new(dir.path());
         let vault = MemoryVault::default();

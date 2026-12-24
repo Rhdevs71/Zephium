@@ -1,13 +1,15 @@
 //! Live primary/child ownership over the existing supervisor. Durable facts
 //! describe the approved graph; only the original attempts admit and publish.
 use crate::work_runtime::*;
+use basunanda_agentic::*;
+use basunanda_core::work::{
+    runtime::*, synthesis::WorkSynthesisProvider, WorkError, WorkPlanNodeId,
+};
 use std::{
     collections::{BTreeMap, BTreeSet},
     future::Future,
     time::Instant,
 };
-use zephium_agentic::*;
-use zephium_core::work::{runtime::*, synthesis::WorkSynthesisProvider, WorkError, WorkPlanNodeId};
 
 /// One live primary and its pre-approved direct children. No deserialization,
 /// restart constructor, background task, provider transcript, or effect permit.

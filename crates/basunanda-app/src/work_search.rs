@@ -1,8 +1,8 @@
 //! Provider search runs under the original admitted attempt, without a browser
 //! lease or dependency disclosure. Provider citations remain provider evidence.
 use crate::work_runtime::*;
+use basunanda_core::work::{artifact::*, runtime::*, search::*, *};
 use std::time::{Duration, Instant};
-use zephium_core::work::{artifact::*, runtime::*, search::*, *};
 
 /// One provider search outcome before publication. `record` is present only
 /// for a validated, fully attributed success.
@@ -58,7 +58,7 @@ impl WorkAttemptProbe {
         if scope
             .query
             .split(';')
-            .filter(|part| zephium_agentic::SearchQueryTerms::of(part).words() >= 2)
+            .filter(|part| basunanda_agentic::SearchQueryTerms::of(part).words() >= 2)
             .count()
             >= 2
         {
@@ -69,7 +69,7 @@ impl WorkAttemptProbe {
                 record: None,
             });
         }
-        let terms = zephium_agentic::SearchQueryTerms::of(&scope.query);
+        let terms = basunanda_agentic::SearchQueryTerms::of(&scope.query);
         if !context.is_empty()
             || terms.words() == 0
             || self.cancelled().await?
@@ -198,7 +198,7 @@ impl WorkAttemptProbe {
         if !usage.within(limits) {
             return None;
         }
-        self.record_activity(zephium_ipc::work::WorkActivityV1::Searching);
+        self.record_activity(basunanda_ipc::work::WorkActivityV1::Searching);
         Some(WorkSearchOutcome {
             status: WorkAttemptStatus::Succeeded,
             usage: Some(usage),
@@ -247,7 +247,7 @@ impl WorkAttemptProbe {
                 record: None,
             });
         }
-        self.record_activity(zephium_ipc::work::WorkActivityV1::Searching);
+        self.record_activity(basunanda_ipc::work::WorkActivityV1::Searching);
         let result = match dispatch {
             Dispatch::Provider => {
                 self.bounded_search(provider.search(scope, context, limits))
@@ -463,9 +463,9 @@ fn trace(reuse: &str, checks: usize, waited: bool, started: Instant) {
 /// The searches each work ran recently, and the ones running now.
 mod shared {
     use super::*;
+    use basunanda_agentic::SearchQueryTerms;
+    use basunanda_core::ids::ProfileId;
     use std::sync::{Mutex, PoisonError};
-    use zephium_agentic::SearchQueryTerms;
-    use zephium_core::ids::ProfileId;
 
     /// An answer is reused for this long; after it a search runs again.
     const FRESH_FOR: Duration = Duration::from_secs(30 * 60);
@@ -784,7 +784,7 @@ impl WorkNodeAttempt {
     pub async fn search_public_owned_with_context(
         self,
         provider: &dyn WorkPublicSearchProvider,
-        context: &[zephium_core::work::context::WorkContextBody],
+        context: &[basunanda_core::work::context::WorkContextBody],
     ) -> Result<WorkNodeSettlement, WorkError> {
         let WorkCapability::PublicSearch { scope } = &self.specification().capability else {
             return self

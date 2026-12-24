@@ -1,9 +1,9 @@
 //! The data schema of each object kind, with its limits, as the model sees it
 //! in the tool definitions; and a reading of the model's data against it that
 //! names the exact place a shape went wrong.
+use basunanda_core::work::artifact::{CODE_LANGUAGES, MAX_CODE_NOTES, MAX_DIAGRAM_EDGES};
+use basunanda_core::work::objects::{limit as L, *};
 use serde_json::{json, Map, Value};
-use zephium_core::work::artifact::{CODE_LANGUAGES, MAX_CODE_NOTES, MAX_DIAGRAM_EDGES};
-use zephium_core::work::objects::{limit as L, *};
 
 fn text(max: usize) -> Value {
     json!({"type": "string", "maxLength": max})
@@ -751,9 +751,9 @@ mod tests {
         assert_eq!(mismatch("list", &data), None);
         assert!(prune("list", &mut data).is_empty());
         data["kind"] = json!("list");
-        let typed: zephium_core::work::artifact::WorkArtifactDataV1 =
+        let typed: basunanda_core::work::artifact::WorkArtifactDataV1 =
             serde_json::from_value(data).unwrap();
-        let zephium_core::work::artifact::WorkArtifactDataV1::List { items, .. } = typed else {
+        let basunanda_core::work::artifact::WorkArtifactDataV1::List { items, .. } = typed else {
             panic!("list")
         };
         assert_eq!(
@@ -811,7 +811,7 @@ mod tests {
             index: Some(1),
             path: Some("steps[].detail"),
             drop: Some(WorkFaultDrop::Remove("steps[].detail")),
-            ..WorkObjectFault::of(zephium_core::work::artifact::WorkArtifactField::PlanStepDetail)
+            ..WorkObjectFault::of(basunanda_core::work::artifact::WorkArtifactField::PlanStepDetail)
         };
         assert!(drop(&mut plan, &fault));
         assert_eq!(plan["steps"][1], json!({"title": "Walk", "kind": "task"}));
@@ -821,7 +821,7 @@ mod tests {
             index: Some(0),
             sub: Some(1),
             drop: Some(WorkFaultDrop::Remove("items[].facts[]")),
-            ..WorkObjectFault::of(zephium_core::work::artifact::WorkArtifactField::PickFacts)
+            ..WorkObjectFault::of(basunanda_core::work::artifact::WorkArtifactField::PickFacts)
         };
         assert!(drop(&mut picks, &fact));
         assert_eq!(picks["items"][0]["facts"], json!([{"label": "a"}]));
@@ -830,7 +830,7 @@ mod tests {
             index: Some(0),
             sub: Some(1),
             drop: Some(WorkFaultDrop::Empty("rows[].cells[]")),
-            ..WorkObjectFault::of(zephium_core::work::artifact::WorkArtifactField::SheetCell)
+            ..WorkObjectFault::of(basunanda_core::work::artifact::WorkArtifactField::SheetCell)
         };
         assert!(drop(&mut sheet, &cell));
         assert_eq!(sheet["rows"][0]["cells"], json!(["Hetzner", ""]));
@@ -838,7 +838,7 @@ mod tests {
         let points = WorkObjectFault {
             limit: Some(5),
             drop: Some(WorkFaultDrop::Keep("points")),
-            ..WorkObjectFault::of(zephium_core::work::artifact::WorkArtifactField::ReplyPoints)
+            ..WorkObjectFault::of(basunanda_core::work::artifact::WorkArtifactField::ReplyPoints)
         };
         assert!(drop(&mut reply, &points));
         assert_eq!(reply["points"].as_array().unwrap().len(), 5);

@@ -1,8 +1,8 @@
 //! Model production consumes the original admitted attempt. Provider output is
 //! data; Rust joins evidence, enforces completion, and persists actual outcomes.
 use crate::work_runtime::*;
+use basunanda_core::work::{artifact::*, runtime::*, synthesis::*, *};
 use std::time::Instant;
-use zephium_core::work::{artifact::*, runtime::*, synthesis::*, *};
 
 impl WorkNodeAttempt {
     /// Produce semantic artifacts from this attempt's approved dependencies.
@@ -97,7 +97,7 @@ impl WorkNodeAttempt {
                 ))
                 .await;
         }
-        self.record_activity(zephium_ipc::work::WorkActivityV1::ProducingArtifact);
+        self.record_activity(basunanda_ipc::work::WorkActivityV1::ProducingArtifact);
         let result = {
             let mut changes = self.changes();
             let cancelled = async {

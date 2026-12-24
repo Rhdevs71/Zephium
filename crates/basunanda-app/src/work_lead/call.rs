@@ -4,8 +4,8 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use zephium_core::work::{model::*, runtime::*};
-use zephium_ipc::work::WorkActivityV1;
+use basunanda_core::work::{model::*, runtime::*};
+use basunanda_ipc::work::WorkActivityV1;
 
 use super::run::LeadRun;
 

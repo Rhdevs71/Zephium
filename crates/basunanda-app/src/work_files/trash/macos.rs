@@ -4,6 +4,7 @@
 mod move_file;
 use super::{digest, journal::Record, Failure, MAX_BYTES};
 use crate::work_files::{open_unix, single_link};
+use basunanda_private_fs::PrivateDirectory;
 pub(super) use move_file::Destination;
 use objc2_foundation::{NSFileManager, NSString, NSURL};
 use std::{
@@ -16,7 +17,6 @@ use std::{
     },
     path::{Path, PathBuf},
 };
-use zephium_private_fs::PrivateDirectory;
 
 type Identity = (u64, u64);
 fn identity(file: &File) -> Result<Identity, Failure> {
@@ -365,11 +365,11 @@ mod held_ack_tests {
         assert_eq!(result, Err(Failure::RecoveryPending));
         assert_eq!(
             result.unwrap_err().step_status(),
-            zephium_core::work::runtime::WorkStepStatus::OutcomeUnknown
+            basunanda_core::work::runtime::WorkStepStatus::OutcomeUnknown
         );
         assert!(!source.exists());
         let record_root = root
-            .join(".zephium-work-recovery")
+            .join(".basunanda-work-recovery")
             .join(digest(b"held-native"))
             .join(&id);
         assert_eq!(

@@ -1,5 +1,5 @@
 //! Bounded text disclosure from an already admitted, revision-bound media blob.
-use zephium_core::{
+use basunanda_core::{
     resources::{MediaAssetV1, MediaKind},
     work::{context::truncate, runtime::MAX_WORK_FILE_TEXT_BYTES},
 };
@@ -104,10 +104,10 @@ mod tests {
     use lopdf::{dictionary, Document, Object, Stream};
 
     fn asset(bytes: &[u8]) -> MediaAssetV1 {
-        zephium_store::admit_media(
+        basunanda_store::admit_media(
             bytes,
             "fixture",
-            zephium_core::resources::MediaOrigin::Imported,
+            basunanda_core::resources::MediaOrigin::Imported,
         )
         .unwrap()
     }

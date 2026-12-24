@@ -6,12 +6,12 @@
 //! profile construction and Shell attachment live in the bounded product child.
 #![allow(dead_code)] // Other private resource primitives await explicit product joins.
 
+use basunanda_agentic::*;
+use basunanda_core::ids::ProfileId;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, MutexGuard, TryLockError, Weak};
 use std::task::Wake;
-use zephium_agentic::*;
-use zephium_core::ids::ProfileId;
 
 #[cfg(feature = "work-execution")]
 #[path = "work_resources_controller.rs"]
@@ -337,7 +337,7 @@ impl WorkResourceOwner {
             context,
             storage,
             target,
-            zephium_agentic::WorkBrowserDocumentPolicy::Exact,
+            basunanda_agentic::WorkBrowserDocumentPolicy::Exact,
             now,
         )
     }
@@ -348,7 +348,7 @@ impl WorkResourceOwner {
         context: ContextId,
         storage: ContextProfileStorageClass,
         target: ContextNavigationTarget,
-        policy: zephium_agentic::WorkBrowserDocumentPolicy,
+        policy: basunanda_agentic::WorkBrowserDocumentPolicy,
         now: AgentPolicyInstant,
     ) -> Result<PendingLifecycle, Refusal> {
         self.construct_isolated(
@@ -362,15 +362,15 @@ impl WorkResourceOwner {
         context: ContextId,
         storage: ContextProfileStorageClass,
         target: ContextNavigationTarget,
-        policy: zephium_agentic::WorkBrowserDocumentPolicy,
+        policy: basunanda_agentic::WorkBrowserDocumentPolicy,
         isolated_public: bool,
         work_website_data: bool,
-        anonymous_read_authority: Option<zephium_agentic::WorkBrowserAnonymousReadAuthority>,
-        anonymous_session: Option<zephium_agentic::WorkBrowserSession>,
-        redirect: Option<zephium_agentic::WorkBrowserRedirect>,
-        unreachable: Option<zephium_agentic::WorkBrowserUnreachable>,
+        anonymous_read_authority: Option<basunanda_agentic::WorkBrowserAnonymousReadAuthority>,
+        anonymous_session: Option<basunanda_agentic::WorkBrowserSession>,
+        redirect: Option<basunanda_agentic::WorkBrowserRedirect>,
+        unreachable: Option<basunanda_agentic::WorkBrowserUnreachable>,
         construction_window: Option<(
-            zephium_agentic::WorkBrowserConstructionAttempt,
+            basunanda_agentic::WorkBrowserConstructionAttempt,
             std::time::Instant,
         )>,
         now: AgentPolicyInstant,
@@ -524,11 +524,17 @@ impl WorkResourceOwner {
     fn media_lifecycle(
         &self,
         join: &WorkBrowserResourceJoin,
-        plans: Vec<zephium_agentic::SemanticRecordMediaPlan>,
-        fetch_mode: zephium_agentic::WorkBrowserMediaFetchMode,
+        plans: Vec<basunanda_agentic::SemanticRecordMediaPlan>,
+        fetch_mode: basunanda_agentic::WorkBrowserMediaFetchMode,
         now: AgentPolicyInstant,
         deadline: AgentPolicyInstant,
-    ) -> Result<(PendingLifecycle, zephium_agentic::WorkBrowserMediaProgress), Refusal> {
+    ) -> Result<
+        (
+            PendingLifecycle,
+            basunanda_agentic::WorkBrowserMediaProgress,
+        ),
+        Refusal,
+    > {
         let resource = self.shared.resource(join)?;
         self.shared.current(&resource)?;
         if resource.flights.load(Ordering::Acquire) != 0

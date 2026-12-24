@@ -19,6 +19,7 @@ use ::windows::{
         UI::Shell::*,
     },
 };
+use basunanda_private_fs::PrivateDirectory;
 pub(super) use move_file::Destination;
 use std::{
     fs::{File, OpenOptions},
@@ -32,7 +33,6 @@ use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
-use zephium_private_fs::PrivateDirectory;
 
 type Identity = (u32, u64);
 fn identity(file: &File) -> Result<Identity, Failure> {
@@ -471,9 +471,10 @@ mod tests {
             .prefix("work-recycle-fixture-")
             .tempdir()
             .unwrap();
-        let path = scratch
-            .path()
-            .join(format!("zephium-inert-{}.txt", super::super::recovery_id()));
+        let path = scratch.path().join(format!(
+            "basunanda-inert-{}.txt",
+            super::super::recovery_id()
+        ));
         std::fs::write(&path, "inert recycle fixture").unwrap();
         let file = File::open(&path).unwrap();
         let expected = identity(&file).unwrap();

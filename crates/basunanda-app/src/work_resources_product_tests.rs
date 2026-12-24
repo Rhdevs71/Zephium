@@ -4,7 +4,7 @@ use crate::work_resources::application::{ActorRequest, StagedActor, UNCONFIRMED_
 use crate::{Command, PreparedRetainedWork, RetainedWorkPhase};
 
 fn child(name: &str) -> bool {
-    const CHILD: &str = "ZEPHIUM_RETAINED_PRODUCT_CHILD";
+    const CHILD: &str = "BASUNANDA_RETAINED_PRODUCT_CHILD";
     if std::env::var_os(CHILD).is_some() {
         return false;
     }
@@ -243,7 +243,7 @@ fn prepared_until_isolated<S: AgentWorkJournalPort + AgentAuditPort + 'static>(
     .unwrap_or_else(|_| panic!("approved dormant product input"))
 }
 
-struct StoreAlias(Arc<zephium_store::SqliteStore>);
+struct StoreAlias(Arc<basunanda_store::SqliteStore>);
 impl AgentAuditPort for StoreAlias {
     fn append(
         &self,
@@ -282,10 +282,10 @@ impl AgentWorkJournalPort for DormantStore {
 #[test]
 fn shipping_preparation_checks_profile_storage_original_audit_and_result_contract_without_effects()
 {
-    let profile = zephium_core::profiles::Profile {
+    let profile = basunanda_core::profiles::Profile {
         id: ProfileId::generate(),
         name: "fixture".into(),
-        kind: zephium_core::profiles::ProfileKind::Named,
+        kind: basunanda_core::profiles::ProfileKind::Named,
     };
     let store = Arc::new(DormantStore);
     for mode in 0..5 {
@@ -315,7 +315,7 @@ fn shipping_preparation_checks_profile_storage_original_audit_and_result_contrac
             selected.id = ProfileId::generate();
         }
         if mode == 2 {
-            selected.kind = zephium_core::profiles::ProfileKind::Incognito;
+            selected.kind = basunanda_core::profiles::ProfileKind::Incognito;
         }
         let audit = if mode == 3 {
             Arc::new(DormantStore)
@@ -358,7 +358,7 @@ fn synchronous_action_rejection_persists_failed_terminal_and_shell_shuts_down_cl
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -464,7 +464,7 @@ fn work_page_group_retains_three_distinct_pages_and_keeps_unrelated_pages_waitin
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -481,11 +481,11 @@ fn work_page_group_retains_three_distinct_pages_and_keeps_unrelated_pages_waitin
     let factories = Arc::new(AtomicUsize::new(0));
     let servers = Servers::default();
     let work = WorkId::generate();
-    let execution = zephium_core::work::WorkExecutionId::generate();
-    let attempt = zephium_core::work::WorkAttemptId::generate();
+    let execution = basunanda_core::work::WorkExecutionId::generate();
+    let attempt = basunanda_core::work::WorkAttemptId::generate();
     let deadline = Instant::now() + Duration::from_secs(30);
     let steps: Vec<_> = (0..4)
-        .map(|_| zephium_core::work::WorkStepId::generate())
+        .map(|_| basunanda_core::work::WorkStepId::generate())
         .collect();
     let mut native_pages = Vec::new();
     let mut views = Vec::new();
@@ -551,7 +551,7 @@ fn work_page_group_retains_three_distinct_pages_and_keeps_unrelated_pages_waitin
         (
             steps[3],
             work,
-            zephium_core::work::WorkAttemptId::generate(),
+            basunanda_core::work::WorkAttemptId::generate(),
         ),
     ] {
         let request = prepared_until_isolated(
@@ -726,7 +726,7 @@ fn work_page_group_retires_a_settled_uncertain_page_and_admits_a_later_read() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -743,8 +743,8 @@ fn work_page_group_retires_a_settled_uncertain_page_and_admits_a_later_read() {
     let factories = Arc::new(AtomicUsize::new(0));
     let servers = Servers::default();
     let work = WorkId::generate();
-    let execution = zephium_core::work::WorkExecutionId::generate();
-    let attempt = zephium_core::work::WorkAttemptId::generate();
+    let execution = basunanda_core::work::WorkExecutionId::generate();
+    let attempt = basunanda_core::work::WorkAttemptId::generate();
     let deadline = Instant::now() + Duration::from_secs(30);
     let attach = |native: Arc<Native>| {
         let request = prepared_until_isolated(
@@ -765,7 +765,7 @@ fn work_page_group_retires_a_settled_uncertain_page_and_admits_a_later_read() {
             work,
             execution,
             attempt,
-            step: zephium_core::work::WorkStepId::generate(),
+            step: basunanda_core::work::WorkStepId::generate(),
             workers: 3,
             deadline,
         })
@@ -846,7 +846,7 @@ fn work_page_group_keeps_a_sibling_read_when_a_page_fails_before_admission() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -863,8 +863,8 @@ fn work_page_group_keeps_a_sibling_read_when_a_page_fails_before_admission() {
     let factories = Arc::new(AtomicUsize::new(0));
     let servers = Servers::default();
     let work = WorkId::generate();
-    let execution = zephium_core::work::WorkExecutionId::generate();
-    let attempt = zephium_core::work::WorkAttemptId::generate();
+    let execution = basunanda_core::work::WorkExecutionId::generate();
+    let attempt = basunanda_core::work::WorkAttemptId::generate();
     let deadline = Instant::now() + Duration::from_secs(30);
     let attach = |native: Arc<Native>| {
         native.allow_global_shutdown.store(true, Ordering::Release);
@@ -887,7 +887,7 @@ fn work_page_group_keeps_a_sibling_read_when_a_page_fails_before_admission() {
             work,
             execution,
             attempt,
-            step: zephium_core::work::WorkStepId::generate(),
+            step: basunanda_core::work::WorkStepId::generate(),
             workers: 2,
             deadline,
         })
@@ -961,7 +961,7 @@ fn work_page_group_closes_after_a_failed_page_and_seats_the_next_read_at_once() 
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -978,8 +978,8 @@ fn work_page_group_closes_after_a_failed_page_and_seats_the_next_read_at_once() 
     let factories = Arc::new(AtomicUsize::new(0));
     let servers = Servers::default();
     let work = WorkId::generate();
-    let execution = zephium_core::work::WorkExecutionId::generate();
-    let attempt = zephium_core::work::WorkAttemptId::generate();
+    let execution = basunanda_core::work::WorkExecutionId::generate();
+    let attempt = basunanda_core::work::WorkAttemptId::generate();
     let deadline = Instant::now() + Duration::from_secs(30);
     let attach = |native: Arc<Native>| {
         native.allow_global_shutdown.store(true, Ordering::Release);
@@ -1001,7 +1001,7 @@ fn work_page_group_closes_after_a_failed_page_and_seats_the_next_read_at_once() 
             work,
             execution,
             attempt,
-            step: zephium_core::work::WorkStepId::generate(),
+            step: basunanda_core::work::WorkStepId::generate(),
             workers: 3,
             deadline,
         })
@@ -1116,7 +1116,7 @@ fn work_timer_wakes_for_the_earliest_page_deadline_not_the_last_polled() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -1133,8 +1133,8 @@ fn work_timer_wakes_for_the_earliest_page_deadline_not_the_last_polled() {
     let factories = Arc::new(AtomicUsize::new(0));
     let servers = Servers::default();
     let work = WorkId::generate();
-    let execution = zephium_core::work::WorkExecutionId::generate();
-    let attempt = zephium_core::work::WorkAttemptId::generate();
+    let execution = basunanda_core::work::WorkExecutionId::generate();
+    let attempt = basunanda_core::work::WorkAttemptId::generate();
     let group_deadline = Instant::now() + Duration::from_secs(90);
     let attach = |native: Arc<Native>, deadline: Instant| {
         native.allow_global_shutdown.store(true, Ordering::Release);
@@ -1157,7 +1157,7 @@ fn work_timer_wakes_for_the_earliest_page_deadline_not_the_last_polled() {
             work,
             execution,
             attempt,
-            step: zephium_core::work::WorkStepId::generate(),
+            step: basunanda_core::work::WorkStepId::generate(),
             workers: 3,
             deadline: group_deadline,
         })
@@ -1208,7 +1208,7 @@ fn work_page_group_admits_a_later_read_after_its_reads_close_cleanly() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -1225,8 +1225,8 @@ fn work_page_group_admits_a_later_read_after_its_reads_close_cleanly() {
     let factories = Arc::new(AtomicUsize::new(0));
     let servers = Servers::default();
     let work = WorkId::generate();
-    let execution = zephium_core::work::WorkExecutionId::generate();
-    let attempt = zephium_core::work::WorkAttemptId::generate();
+    let execution = basunanda_core::work::WorkExecutionId::generate();
+    let attempt = basunanda_core::work::WorkAttemptId::generate();
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut natives = Vec::new();
     let mut attach = || {
@@ -1251,7 +1251,7 @@ fn work_page_group_admits_a_later_read_after_its_reads_close_cleanly() {
             work,
             execution,
             attempt,
-            step: zephium_core::work::WorkStepId::generate(),
+            step: basunanda_core::work::WorkStepId::generate(),
             workers: 3,
             deadline,
         })
@@ -1321,7 +1321,7 @@ fn proven_claim_refusal_releases_the_page_lane() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -1338,8 +1338,8 @@ fn proven_claim_refusal_releases_the_page_lane() {
     let factories = Arc::new(AtomicUsize::new(0));
     let servers = Servers::default();
     let work = WorkId::generate();
-    let execution = zephium_core::work::WorkExecutionId::generate();
-    let attempt = zephium_core::work::WorkAttemptId::generate();
+    let execution = basunanda_core::work::WorkExecutionId::generate();
+    let attempt = basunanda_core::work::WorkAttemptId::generate();
     let deadline = Instant::now() + Duration::from_secs(30);
     let attach = |native: Arc<Native>| {
         native.allow_global_shutdown.store(true, Ordering::Release);
@@ -1361,7 +1361,7 @@ fn proven_claim_refusal_releases_the_page_lane() {
             work,
             execution,
             attempt,
-            step: zephium_core::work::WorkStepId::generate(),
+            step: basunanda_core::work::WorkStepId::generate(),
             workers: 1,
             deadline,
         })
@@ -1420,7 +1420,7 @@ fn pages_behind_an_unsettled_page_are_refused_at_once_not_after_their_wait() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -1437,8 +1437,8 @@ fn pages_behind_an_unsettled_page_are_refused_at_once_not_after_their_wait() {
     let factories = Arc::new(AtomicUsize::new(0));
     let servers = Servers::default();
     let work = WorkId::generate();
-    let execution = zephium_core::work::WorkExecutionId::generate();
-    let attempt = zephium_core::work::WorkAttemptId::generate();
+    let execution = basunanda_core::work::WorkExecutionId::generate();
+    let attempt = basunanda_core::work::WorkAttemptId::generate();
     // Long enough that a page waiting out its seat would fail the pump.
     let deadline = Instant::now() + Duration::from_secs(120);
     let mut natives = Vec::new();
@@ -1464,7 +1464,7 @@ fn pages_behind_an_unsettled_page_are_refused_at_once_not_after_their_wait() {
             work,
             execution,
             attempt,
-            step: zephium_core::work::WorkStepId::generate(),
+            step: basunanda_core::work::WorkStepId::generate(),
             workers: 3,
             deadline,
         })
@@ -1549,7 +1549,7 @@ fn selected_shell_retains_page_after_durable_result_and_owns_global_shutdown() {
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());
@@ -1583,11 +1583,12 @@ fn selected_shell_retains_page_after_durable_result_and_owns_global_shutdown() {
     pump(&queue, &mut shell, || {
         wrong.snapshot().phase == RetainedWorkPhase::Refused
     });
-    let foreign = crate::AgentWorkProfileBinding::from_profile(&zephium_core::profiles::Profile {
-        id: ProfileId::generate(),
-        name: "fixture".into(),
-        kind: zephium_core::profiles::ProfileKind::Named,
-    });
+    let foreign =
+        crate::AgentWorkProfileBinding::from_profile(&basunanda_core::profiles::Profile {
+            id: ProfileId::generate(),
+            name: "fixture".into(),
+            kind: basunanda_core::profiles::ProfileKind::Named,
+        });
     let wrong_profile = callback
         .attach_retained_work(prepared(
             foreign,
@@ -1731,7 +1732,7 @@ fn interrupted_construction(expire: bool, document_policy: WorkBrowserDocumentPo
         .lock()
         .unwrap_or_else(|e| e.into_inner());
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let engine = Arc::new(crate::shell::tests::FakeEngine::default());
     let queue = crate::actor::CommandQueue::new();
     let owner = crate::actor::Handle::new(queue.clone());

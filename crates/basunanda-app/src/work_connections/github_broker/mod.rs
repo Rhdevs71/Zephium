@@ -6,9 +6,9 @@ use crate::{
     work_commands::runner::{self, Failure},
     work_computer::ToolReply,
 };
+use basunanda_core::work::model::WorkModelTool;
 use serde_json::{json, Value};
 use std::time::Duration;
-use zephium_core::work::model::WorkModelTool;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Kind {
@@ -23,7 +23,7 @@ struct Request {
 }
 impl Request {
     fn parse(name: &str, args: &Value) -> Result<Self, &'static str> {
-        if zephium_agentic::contains_recognized_secret(&args.to_string()) {
+        if basunanda_agentic::contains_recognized_secret(&args.to_string()) {
             return Err("Recognizable credential content was withheld");
         }
         let repo = args["repo"]
@@ -173,7 +173,7 @@ fn field(value: &Value, key: &str, max: usize) -> String {
     super::bounded(text, max).0
 }
 fn render(request: &Request, value: &Value) -> Result<(String, CallFact), &'static str> {
-    if zephium_agentic::contains_recognized_secret(&value.to_string()) {
+    if basunanda_agentic::contains_recognized_secret(&value.to_string()) {
         return Err("Recognizable credential content was withheld");
     }
     let url = request.url();

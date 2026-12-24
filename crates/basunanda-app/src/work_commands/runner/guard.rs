@@ -15,7 +15,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::io::AsyncReadExt;
-const ARGUMENT: &str = "--zephium-private-unittest-guard-v1";
+const ARGUMENT: &str = "--basunanda-private-unittest-guard-v1";
 const REQUEST_LIMIT: usize = 64 * 1024 * 1024;
 const RESPONSE_LIMIT: usize = 512 * 1024;
 const DEADLINE: Duration = Duration::from_secs(35);
@@ -760,7 +760,7 @@ where
     let mut fetch = Some(fetch);
     let mut fetch_completed = false;
     let mut host_failure = None;
-    let id = zephium_core::work::WorkArtifactId::generate().bytes();
+    let id = basunanda_core::work::WorkArtifactId::generate().bytes();
     let mut encoded = BoundedRequest(Vec::new());
     serde_json::to_writer(
         &mut encoded,
@@ -825,7 +825,7 @@ where
             reply = replies.recv(), if protocol => {
                 let reply = reply.unwrap_or(Err(Failure::StopUnconfirmed));
                 match reply {
-                    Ok(Reply::Prepared { id: seen, root, challenge, .. }) if seen == id && !prepared && !started_child && root.starts_with("zephium-work-copy-") && !root.contains(['/', '\\']) => {
+                    Ok(Reply::Prepared { id: seen, root, challenge, .. }) if seen == id && !prepared && !started_child && root.starts_with("basunanda-work-copy-") && !root.contains(['/', '\\']) => {
                         prepared = true;
                         if !super::cancellation_requested(cancelled).await {
                             if let Some(input)=owner.input.as_mut() { let mut go=vec![1];go.extend_from_slice(&challenge);if write_control(input,&go).await.is_err() { owner.input.take(); } }

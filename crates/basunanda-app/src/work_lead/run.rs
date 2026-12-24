@@ -3,9 +3,9 @@
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use zephium_core::ids::ProfileId;
-use zephium_core::work::{artifact::*, parts::*, runtime::*, *};
-use zephium_ipc::work::WorkActivityV1;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::{artifact::*, parts::*, runtime::*, *};
+use basunanda_ipc::work::WorkActivityV1;
 
 use crate::work_runtime::{WorkAttemptProbe, WorkCancelCause};
 
@@ -988,7 +988,7 @@ fn home_page(url: &str, site: &str) -> bool {
 #[cfg(test)]
 mod save_tests {
     use super::{asks_to_save, reads_private, tool_reads_private};
-    use zephium_core::work::parts::WorkInputKindV1;
+    use basunanda_core::work::parts::WorkInputKindV1;
 
     #[test]
     fn memory_and_skills_leave_a_run_free_to_open_and_type_and_the_persons_data_does_not() {

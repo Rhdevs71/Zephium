@@ -9,15 +9,15 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use zephium_core::ids::ProfileId;
-use zephium_core::work::{
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::{
     artifact::WorkEvidenceLink,
     model::{WorkModelRole, WorkModelTool, WorkModelToolCall},
     parts::{WorkHelperV1, WorkInputFactV1},
     runtime::*,
     *,
 };
-use zephium_ipc::work::WorkActivityV1;
+use basunanda_ipc::work::WorkActivityV1;
 
 use super::run::LeadRun;
 
@@ -93,7 +93,7 @@ pub trait LeadHelper: Send + Sync {
 /// Titled objects a helper leaves on its part's row.
 pub type LeadObjectsFuture<'a> = Pin<
     Box<
-        dyn Future<Output = Vec<(String, zephium_core::work::artifact::WorkArtifactDataV1)>>
+        dyn Future<Output = Vec<(String, basunanda_core::work::artifact::WorkArtifactDataV1)>>
             + Send
             + 'a,
     >,
@@ -102,7 +102,7 @@ pub type LeadObjectsFuture<'a> = Pin<
 /// What a tool set may know about the run when it lists its tools.
 pub struct LeadRunView<'a> {
     pub(crate) run: &'a LeadRun,
-    pub(crate) service: Option<&'a zephium_core::work::parts::WorkPartServiceV1>,
+    pub(crate) service: Option<&'a basunanda_core::work::parts::WorkPartServiceV1>,
 }
 impl LeadRunView<'_> {
     pub fn profile(&self) -> ProfileId {
@@ -110,7 +110,7 @@ impl LeadRunView<'_> {
     }
     /// The site or connection the part works with, when the lead named one;
     /// `None` for the lead's own tools.
-    pub fn service(&self) -> Option<&zephium_core::work::parts::WorkPartServiceV1> {
+    pub fn service(&self) -> Option<&basunanda_core::work::parts::WorkPartServiceV1> {
         self.service
     }
     /// Folders the run may read, the request's own first.
@@ -275,7 +275,7 @@ impl<'a> LeadToolContext<'a> {
     pub async fn publish(
         &self,
         title: &str,
-        data: zephium_core::work::artifact::WorkArtifactDataV1,
+        data: basunanda_core::work::artifact::WorkArtifactDataV1,
     ) -> Result<WorkArtifactId, WorkError> {
         let title = super::call::clip(title.trim(), super::objects::MAX_TITLE_CHARS);
         if title.is_empty() || data.lead_fault(0).is_some() {

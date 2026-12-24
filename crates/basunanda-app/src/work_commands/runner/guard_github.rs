@@ -87,7 +87,7 @@ pub(super) fn response(
     let body = match result {
         Ok(bytes) if bytes.len() <= BODY_LIMIT => {
             let body = String::from_utf8(bytes).map_err(|_| Failure::Failed)?;
-            if zephium_agentic::contains_recognized_secret(&body) {
+            if basunanda_agentic::contains_recognized_secret(&body) {
                 return Err(Failure::Sensitive);
             }
             Some(body)
@@ -113,7 +113,7 @@ pub(super) async fn run(
     let listener = super::github::socket::Listener::bind(&runtime.socket)?;
     let nonce = format!(
         "{:032x}",
-        u128::from_be_bytes(zephium_core::work::WorkArtifactId::generate().bytes())
+        u128::from_be_bytes(basunanda_core::work::WorkArtifactId::generate().bytes())
     );
     let halt = AtomicBool::new(false);
     let cancelled = || async { control.check().is_err() || halt.load(Ordering::Acquire) };

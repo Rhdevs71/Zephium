@@ -105,7 +105,7 @@ where
     control.native();
     let nonce = format!(
         "{:032x}",
-        u128::from_be_bytes(zephium_core::work::WorkArtifactId::generate().bytes())
+        u128::from_be_bytes(basunanda_core::work::WorkArtifactId::generate().bytes())
     );
     let halt = AtomicBool::new(false);
     let cancellation =
@@ -174,11 +174,11 @@ where
             return Err(Failure::Limit);
         }
         let text = std::str::from_utf8(&bytes).map_err(|_| Failure::Failed)?;
-        if zephium_agentic::contains_recognized_secret(text) {
+        if basunanda_agentic::contains_recognized_secret(text) {
             return Err(Failure::Sensitive);
         }
         let value: serde_json::Value = serde_json::from_str(text).map_err(|_| Failure::Failed)?;
-        if zephium_agentic::contains_recognized_secret(&value.to_string()) {
+        if basunanda_agentic::contains_recognized_secret(&value.to_string()) {
             return Err(Failure::Sensitive);
         }
         let header = format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", bytes.len());
@@ -260,12 +260,12 @@ mod tests {
         let directory = tempfile::Builder::new()
             .prefix("zgh-")
             .tempdir_in(
-                std::env::var_os("ZEPHIUM_TEST_SOCKET_DIR")
+                std::env::var_os("BASUNANDA_TEST_SOCKET_DIR")
                     .or_else(|| std::env::var_os("PUBLIC"))
-                    .expect("set ZEPHIUM_TEST_SOCKET_DIR to a writable local AF_UNIX directory"),
+                    .expect("set BASUNANDA_TEST_SOCKET_DIR to a writable local AF_UNIX directory"),
             )
             .expect(
-                "create AF_UNIX fixture; set ZEPHIUM_TEST_SOCKET_DIR if PUBLIC is not writable",
+                "create AF_UNIX fixture; set BASUNANDA_TEST_SOCKET_DIR if PUBLIC is not writable",
             );
         #[cfg(not(any(unix, windows)))]
         let directory = tempfile::Builder::new().prefix("zgh-").tempdir().unwrap();

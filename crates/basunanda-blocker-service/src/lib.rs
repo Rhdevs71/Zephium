@@ -16,34 +16,34 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 #[cfg(any(feature = "tuf", test))]
-use zephium_blocker::PolicyCatalog;
-use zephium_blocker::{
+use basunanda_blocker::PolicyCatalog;
+use basunanda_blocker::{
     CatalogPreparationOutcome, CatalogReplacementDispatch, CompiledArtifactCacheConfig,
     StaticPolicyCatalog, WorkerBlocker,
 };
 #[cfg(feature = "tuf")]
-use zephium_blocker_update::RepositoryConfig;
-use zephium_blocker_update::{
+use basunanda_blocker_update::RepositoryConfig;
+use basunanda_blocker_update::{
     ActivatedCatalog, CandidateCommitDispatch, CandidateCommitOutcome, CandidateRejectDispatch,
     CandidateRejectOutcome, CandidateRejectionReason, CandidateRepairDispatch,
     CandidateRepairOutcome, CatalogAvailability, CatalogIdentity, CatalogUpdateWorker, FailureKind,
     RefreshAdmission, ShutdownOutcome as UpdateShutdownOutcome, StatusSnapshot, UnavailableReason,
     UpdateStatus,
 };
-use zephium_core::blocker::{BlockerConfig, ContentPolicyGeneration, PageActivity};
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::blocker::{
+use basunanda_core::blocker::{BlockerConfig, ContentPolicyGeneration, PageActivity};
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::blocker::{
     BlockerCatalog, BlockerCatalogFailure, BlockerCatalogPhase, BlockerCatalogProvenance,
     BlockerCatalogRefreshDispatch, BlockerCatalogSnapshot, BlockerCatalogUnavailable,
     BlockerCompileFailure, BlockerCompileOutcome, BlockerCompiler, BlockerDispatch,
     BlockerRetirementDispatch, BlockerShutdownOutcome,
 };
 
+pub use basunanda_blocker_update::{LicensePolicy, UpdateLimits};
 pub use release_seed::{
     EmbeddedReleaseAsset, ReleaseCatalogSeed, ReleaseSeedAssetManifest, ReleaseSeedCompression,
     ReleaseSeedError, ReleaseSeedManifest,
 };
-pub use zephium_blocker_update::{LicensePolicy, UpdateLimits};
 
 const NORMAL_REFRESH_INTERVAL: Duration = Duration::from_secs(24 * 60 * 60);
 const EXPIRY_REFRESH_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
@@ -68,8 +68,8 @@ const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(1);
 /// navigation capability, or a native handle.
 pub type NativeRuleValidator = Arc<
     dyn Fn(
-            Arc<zephium_core::blocker::ContentRules>,
-            zephium_core::ports::engine::ContentRuleValidationCompletion,
+            Arc<basunanda_core::blocker::ContentRules>,
+            basunanda_core::ports::engine::ContentRuleValidationCompletion,
         ) + Send
         + Sync,
 >;
@@ -743,8 +743,8 @@ impl ManagedBlocker {
                         match outcome {
                             Err(failure)=>{clear_marker();publish(CatalogTransitionCompletion::Prepared(callback_identity,CatalogPreparationOutcome::Failed(failure)))},
                             Ok(rules)=>if let Some(validate)=native_validation {
-                                validate(rules,zephium_core::ports::engine::ContentRuleValidationCompletion::new(move |outcome| {
-                                    use zephium_core::ports::engine::ContentRuleValidationOutcome;
+                                validate(rules,basunanda_core::ports::engine::ContentRuleValidationCompletion::new(move |outcome| {
+                                    use basunanda_core::ports::engine::ContentRuleValidationOutcome;
                                     clear_marker();
                                     publish(match outcome {
                                         ContentRuleValidationOutcome::Valid=>CatalogTransitionCompletion::Prepared(callback_identity,CatalogPreparationOutcome::Prepared),
@@ -1187,7 +1187,7 @@ impl ServiceState {
                     self.transition = Some(CatalogTransition::ReadyToCommit(completed));
                 }
                 CatalogPreparationOutcome::Failed(failure) => match failure {
-                    zephium_core::blocker::BlockerCompileFailure::SourceUnavailable => {
+                    basunanda_core::blocker::BlockerCompileFailure::SourceUnavailable => {
                         if self.repaired_candidate.as_ref() == Some(&completed) {
                             self.pending = None;
                             let seals_enabled_policy = self.installed.is_none();
@@ -1196,8 +1196,8 @@ impl ServiceState {
                             self.transition = Some(CatalogTransition::ReadyToRepair(completed));
                         }
                     }
-                    zephium_core::blocker::BlockerCompileFailure::InvalidSource
-                    | zephium_core::blocker::BlockerCompileFailure::ResourceLimit => {
+                    basunanda_core::blocker::BlockerCompileFailure::InvalidSource
+                    | basunanda_core::blocker::BlockerCompileFailure::ResourceLimit => {
                         self.pending = None;
                         self.transition = Some(CatalogTransition::ReadyToReject(
                             completed,
@@ -1205,7 +1205,7 @@ impl ServiceState {
                             CandidateRejectionReason::CompilerPolicy,
                         ));
                     }
-                    zephium_core::blocker::BlockerCompileFailure::Internal => {
+                    basunanda_core::blocker::BlockerCompileFailure::Internal => {
                         self.pending = None;
                         self.fail(BlockerCatalogFailure::Internal, true);
                     }
@@ -1941,12 +1941,12 @@ impl BlockerCatalog for ManagedBlocker {
 impl BlockerCompiler for ManagedBlocker {
     fn prepare_site_preferences(
         &self,
-        preferences: &zephium_core::blocker::BlockerSitePreferences,
-    ) -> Option<Arc<zephium_core::blocker::PreparedBlockerSites>> {
-        zephium_blocker::prepare_site_preferences(preferences)
+        preferences: &basunanda_core::blocker::BlockerSitePreferences,
+    ) -> Option<Arc<basunanda_core::blocker::PreparedBlockerSites>> {
+        basunanda_blocker::prepare_site_preferences(preferences)
     }
     fn validate_personal_selector(&self, selector: &str) -> Option<String> {
-        zephium_blocker::validate_personal_selector(selector)
+        basunanda_blocker::validate_personal_selector(selector)
     }
     fn compile(
         &self,
@@ -2031,7 +2031,7 @@ impl BlockerCompiler for ManagedBlocker {
         let updater_thread = updater_slot.as_ref().and_then(|slot| {
             let slot = Arc::clone(slot);
             thread::Builder::new()
-                .name("zephium-blocker-update-shutdown".into())
+                .name("basunanda-blocker-update-shutdown".into())
                 .spawn(move || {
                     let updater = slot
                         .lock()
@@ -2361,8 +2361,8 @@ mod tests {
 
     #[test]
     fn a_page_loading_holds_a_downloaded_list_until_the_cap() {
-        use zephium_blocker::{PolicySource, SourceFormat, SourceId};
-        use zephium_core::ports::engine::{
+        use basunanda_blocker::{PolicySource, SourceFormat, SourceId};
+        use basunanda_core::ports::engine::{
             ContentRuleValidationCompletion, ContentRuleValidationOutcome,
         };
         let root = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
@@ -3065,7 +3065,7 @@ mod tests {
         state.apply_transition_completion(CatalogTransitionCompletion::Prepared(
             candidate.clone(),
             CatalogPreparationOutcome::Failed(
-                zephium_core::blocker::BlockerCompileFailure::SourceUnavailable,
+                basunanda_core::blocker::BlockerCompileFailure::SourceUnavailable,
             ),
         ));
 
@@ -3104,7 +3104,7 @@ mod tests {
         state.apply_transition_completion(CatalogTransitionCompletion::Prepared(
             candidate.clone(),
             CatalogPreparationOutcome::Failed(
-                zephium_core::blocker::BlockerCompileFailure::SourceUnavailable,
+                basunanda_core::blocker::BlockerCompileFailure::SourceUnavailable,
             ),
         ));
         assert_eq!(state.candidate, Some(candidate));
@@ -3262,7 +3262,7 @@ mod tests {
         state.apply_transition_completion(CatalogTransitionCompletion::Prepared(
             candidate.clone(),
             CatalogPreparationOutcome::Failed(
-                zephium_core::blocker::BlockerCompileFailure::InvalidSource,
+                basunanda_core::blocker::BlockerCompileFailure::InvalidSource,
             ),
         ));
 
@@ -3537,8 +3537,8 @@ mod tests {
     #[cfg(feature = "official-https")]
     #[test]
     fn a_list_that_crashes_webkits_check_is_refused_at_the_next_launch() {
-        use zephium_blocker::{PolicySource, SourceFormat, SourceId};
-        use zephium_core::ports::engine::{
+        use basunanda_blocker::{PolicySource, SourceFormat, SourceId};
+        use basunanda_core::ports::engine::{
             ContentRuleValidationCompletion, ContentRuleValidationOutcome,
         };
         let root = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
@@ -3631,9 +3631,9 @@ mod tests {
                 identity: current,
                 catalog: PolicyCatalog::authenticated(
                     [1; 32],
-                    StaticPolicyCatalog::new(vec![zephium_blocker::PolicySource::new(
-                        zephium_blocker::SourceId::new("test").unwrap(),
-                        zephium_blocker::SourceFormat::Standard,
+                    StaticPolicyCatalog::new(vec![basunanda_blocker::PolicySource::new(
+                        basunanda_blocker::SourceId::new("test").unwrap(),
+                        basunanda_blocker::SourceFormat::Standard,
                         Arc::from("||ads.example.invalid^"),
                     )])
                     .unwrap(),
@@ -3651,8 +3651,8 @@ mod tests {
 
     #[test]
     fn native_preflight_owns_candidate_completion_and_queue_refusal_is_bounded() {
-        use zephium_blocker::{PolicySource, SourceFormat, SourceId};
-        use zephium_core::ports::engine::{
+        use basunanda_blocker::{PolicySource, SourceFormat, SourceId};
+        use basunanda_core::ports::engine::{
             ContentRuleValidationCompletion, ContentRuleValidationOutcome,
         };
         let root = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
@@ -3683,7 +3683,7 @@ mod tests {
             Some(Arc::new(move |rules, done| {
                 assert!(!matches!(
                     rules.payload(),
-                    zephium_core::blocker::ContentRulesPayload::AllowAll
+                    basunanda_core::blocker::ContentRulesPayload::AllowAll
                 ));
                 tx.send(done).unwrap();
             }));

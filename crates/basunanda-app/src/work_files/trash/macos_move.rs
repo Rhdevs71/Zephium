@@ -407,13 +407,13 @@ mod tests {
         assert_eq!(result, Err(Failure::RecoveryPending));
         assert_eq!(
             result.unwrap_err().step_status(),
-            zephium_core::work::runtime::WorkStepStatus::OutcomeUnknown
+            basunanda_core::work::runtime::WorkStepStatus::OutcomeUnknown
         );
         assert!(!f.source.exists());
         assert!(!f.target.exists());
         let record_root = f
             .root
-            .join(".zephium-work-recovery")
+            .join(".basunanda-work-recovery")
             .join(digest(b"move-held"))
             .join(&id);
         assert_eq!(

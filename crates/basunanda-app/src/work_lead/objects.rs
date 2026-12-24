@@ -1,8 +1,8 @@
 //! `create`, `revise` and `read_canvas`: model JSON in, validated objects on
 //! the canvas out. Items name their sources by key; Rust maps keys to the
 //! artifact's evidence and every limit comes back as a fault to correct.
+use basunanda_core::work::{artifact::*, runtime::*, *};
 use serde_json::{Map, Value};
-use zephium_core::work::{artifact::*, runtime::*, *};
 
 use super::call::clip;
 use super::run::LeadRun;
@@ -148,7 +148,7 @@ pub(crate) fn draft_words(
     if let Some(subject) = subject {
         words.push_str(&format!("Subject: {subject}\n"));
     }
-    let label = if *destination == zephium_core::work::objects::WorkDraftDestinationV1::Email {
+    let label = if *destination == basunanda_core::work::objects::WorkDraftDestinationV1::Email {
         "Body"
     } else {
         "Message"
@@ -286,8 +286,8 @@ fn items_mut(data: &mut Value, mut f: impl FnMut(&mut Map<String, Value>)) {
 /// their words, and text past its limit ends at a sentence, the rest moving
 /// to points while they have room.
 fn shape_reply(data: &mut Value) {
-    use zephium_core::work::objects::limit::REPLY_HEADLINE;
-    use zephium_core::work::objects::limit::{REPLY_POINT, REPLY_POINTS, REPLY_TEXT};
+    use basunanda_core::work::objects::limit::REPLY_HEADLINE;
+    use basunanda_core::work::objects::limit::{REPLY_POINT, REPLY_POINTS, REPLY_TEXT};
     if let Some(Value::String(headline)) = data.get_mut("headline") {
         *headline = words_within(headline, REPLY_HEADLINE);
     }
@@ -862,8 +862,8 @@ pub(crate) fn pick_evidence(
 }
 
 /// What a second try left out, for the model: the place and why.
-fn left_words(fault: &zephium_core::work::objects::WorkObjectFault) -> String {
-    use zephium_core::work::objects::{WorkFaultDrop, WorkTextFound};
+fn left_words(fault: &basunanda_core::work::objects::WorkObjectFault) -> String {
+    use basunanda_core::work::objects::{WorkFaultDrop, WorkTextFound};
     let place = fault
         .drop
         .map(|drop| fault.fill(drop.path()))
@@ -1171,7 +1171,7 @@ pub(crate) fn honest(data: &WorkArtifactDataV1, run: &Honesty) -> Result<(), Str
         WorkArtifactDataV1::Sheet { columns, rows, .. } => {
             for (at, row) in rows.iter().enumerate() {
                 let failed = row.cells.iter().zip(columns).any(|(cell, column)| {
-                    column.kind == zephium_core::work::objects::WorkSheetColumnKindV1::Text
+                    column.kind == basunanda_core::work::objects::WorkSheetColumnKindV1::Text
                         && says(cell, &NOT_FOUND)
                 });
                 if failed {
@@ -1213,7 +1213,7 @@ pub(crate) fn mend(
         WorkArtifactDataV1::Sheet { columns, rows, .. } => {
             for row in rows.iter_mut() {
                 for (cell, column) in row.cells.iter_mut().zip(columns.iter()) {
-                    if column.kind == zephium_core::work::objects::WorkSheetColumnKindV1::Text
+                    if column.kind == basunanda_core::work::objects::WorkSheetColumnKindV1::Text
                         && says(cell, &NOT_FOUND)
                     {
                         cell.clear();
@@ -1426,7 +1426,7 @@ pub(crate) fn strip_native_media(value: &mut Value) {
 pub(crate) fn hydrate_record_media(
     proposed: &mut Proposed,
     executions: &[WorkExecutionFact],
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     work: WorkId,
 ) {
     let lookup = |wanted: &WorkEvidenceLink| {
@@ -1503,10 +1503,10 @@ pub(crate) fn hydrate_record_media(
 fn list_record_media(
     wanted: &WorkEvidenceLink,
     executions: &[WorkExecutionFact],
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     work: WorkId,
 ) -> Option<(
-    Option<zephium_core::work::media::WorkRecordMediaRefV1>,
+    Option<basunanda_core::work::media::WorkRecordMediaRefV1>,
     bool,
 )> {
     let mut matched = false;
@@ -2037,8 +2037,8 @@ mod tests {
 #[cfg(test)]
 mod list_record_media_tests {
     use super::*;
+    use basunanda_core::{ids::ProfileId, work::media::*};
     use serde_json::json;
-    use zephium_core::{ids::ProfileId, work::media::*};
 
     fn fixture() -> (
         ProfileId,
@@ -2089,7 +2089,7 @@ mod list_record_media_tests {
     fn proposed(source: WorkEvidenceLink, record: Option<u16>) -> Proposed {
         Proposed{title:"Reading".into(),data:serde_json::from_value(json!({"kind":"list","style":"reading","items":[{"title":"Kept source-backed title","detail":"Kept detail","source":1,"record_source":record}]})).unwrap(),evidence:vec![source,WorkEvidenceLink{extraction_id:WorkArtifactId::generate(),source_id:0}],left_out:vec![]}
     }
-    fn item(proposed: &Proposed) -> &zephium_core::work::objects::WorkListItemV1 {
+    fn item(proposed: &Proposed) -> &basunanda_core::work::objects::WorkListItemV1 {
         let WorkArtifactDataV1::List { items, .. } = &proposed.data else {
             panic!("list")
         };

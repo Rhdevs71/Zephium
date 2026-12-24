@@ -4,13 +4,13 @@ use crate::storage_io::{
     sync_directory, StoreError,
 };
 use crate::types::{ActivatedCatalog, CatalogIdentity};
+use basunanda_blocker::Sha256;
+use basunanda_blocker::{PolicyCatalog, PolicySource, SourceFormat, SourceId, StaticPolicyCatalog};
+use basunanda_update_transport::official_filters::{FilterValidators, OfficialFilter};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use zephium_blocker::Sha256;
-use zephium_blocker::{PolicyCatalog, PolicySource, SourceFormat, SourceId, StaticPolicyCatalog};
-use zephium_update_transport::official_filters::{FilterValidators, OfficialFilter};
 
 const MAX_SOURCE: u64 = 16 * 1024 * 1024;
 const MAX_STATE: u64 = 64 * 1024;
@@ -601,19 +601,21 @@ impl OfficialStore {
                     let mut sources = Vec::with_capacity(package.sources.len());
                     for source in &package.sources {
                         let filter = filter_for(&source.id)
-                            .ok_or(zephium_blocker::BlockerCompileFailure::InvalidSource)?;
+                            .ok_or(basunanda_blocker::BlockerCompileFailure::InvalidSource)?;
                         let bytes = read_source(&root, source).map_err(|_| {
-                            zephium_blocker::BlockerCompileFailure::SourceUnavailable
+                            basunanda_blocker::BlockerCompileFailure::SourceUnavailable
                         })?;
                         let text = String::from_utf8(bytes)
-                            .map_err(|_| zephium_blocker::BlockerCompileFailure::InvalidSource)?;
+                            .map_err(|_| basunanda_blocker::BlockerCompileFailure::InvalidSource)?;
                         let (version, rules, _) = validate_source(filter, &text)
-                            .map_err(|_| zephium_blocker::BlockerCompileFailure::InvalidSource)?;
+                            .map_err(|_| basunanda_blocker::BlockerCompileFailure::InvalidSource)?;
                         if version != source.version || rules != source.rules {
-                            return Err(zephium_blocker::BlockerCompileFailure::SourceUnavailable);
+                            return Err(
+                                basunanda_blocker::BlockerCompileFailure::SourceUnavailable,
+                            );
                         }
                         let id = SourceId::new(filter.id()).expect("fixed source id");
-                        let trusted = zephium_blocker::official_source_trusts_scriptlets(&id);
+                        let trusted = basunanda_blocker::official_source_trusts_scriptlets(&id);
                         let source = PolicySource::new(id, SourceFormat::Standard, Arc::from(text));
                         sources.push(if trusted {
                             source.trusting_scriptlets()
@@ -622,7 +624,7 @@ impl OfficialStore {
                         });
                     }
                     StaticPolicyCatalog::new(sources)
-                        .map_err(|_| zephium_blocker::BlockerCompileFailure::InvalidSource)
+                        .map_err(|_| basunanda_blocker::BlockerCompileFailure::InvalidSource)
                 },
             ),
         }
@@ -927,7 +929,7 @@ fn validate_source(filter: OfficialFilter, text: &str) -> Result<(String, u64, u
     let field = |name: &str| head.iter().find_map(|line| line.strip_prefix(name));
     let version = if spec.dated {
         field("! Last modified: ")
-            .and_then(zephium_update_transport::official_filters::version_from_date)
+            .and_then(basunanda_update_transport::official_filters::version_from_date)
     } else if spec.time_updated {
         field("! TimeUpdated: ").and_then(version_from_time_updated)
     } else {

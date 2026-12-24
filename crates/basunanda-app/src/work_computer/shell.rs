@@ -58,7 +58,7 @@ fn failure(summary: &mut TestSummary, name: &str) {
 /// Test counts from the runners people use most: cargo, pytest, jest,
 /// vitest, go, mocha and XCTest. None when the output shows no test run.
 pub fn tests(output: &str) -> Option<TestSummary> {
-    if zephium_agentic::contains_recognized_secret(output) {
+    if basunanda_agentic::contains_recognized_secret(output) {
         return None;
     }
     static CARGO: OnceLock<Regex> = OnceLock::new();
@@ -193,7 +193,7 @@ pub fn tests(output: &str) -> Option<TestSummary> {
 /// A selected unittest run must not be mistaken for a different runner mentioned
 /// in its fixture output. Counts remain checked and malformed totals are unknown.
 pub fn unittest(output: &str) -> Option<TestSummary> {
-    if zephium_agentic::contains_recognized_secret(output) {
+    if basunanda_agentic::contains_recognized_secret(output) {
         return None;
     }
     static UNITTEST: OnceLock<Regex> = OnceLock::new();
@@ -264,7 +264,7 @@ fn is_failure_line(line: &str) -> bool {
 /// The lines the agent sees: all of short output; otherwise the first
 /// failure's neighbourhood and the tail, each marked where lines were left out.
 pub fn excerpt(output: &str) -> String {
-    if zephium_agentic::contains_recognized_secret(output) {
+    if basunanda_agentic::contains_recognized_secret(output) {
         return "Recognizable credential content was withheld".into();
     }
     let lines: Vec<&str> = output.lines().collect();
@@ -383,7 +383,7 @@ mod tests {
         let summary = tests("Ran 3 tests in 0.002s\n\nOK (skipped=1)\n").unwrap();
         assert_eq!((summary.passed, summary.failed, summary.skipped), (2, 0, 1));
 
-        assert!(tests("Compiling zephium v0.1.0\nFinished dev").is_none());
+        assert!(tests("Compiling basunanda v0.1.0\nFinished dev").is_none());
     }
 
     #[test]

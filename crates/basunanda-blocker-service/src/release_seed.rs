@@ -2,15 +2,15 @@ use std::collections::HashSet;
 use std::io::{Cursor, Read};
 use std::sync::Arc;
 
+use basunanda_blocker::Sha256;
+use basunanda_blocker::{PolicyCatalog, StaticPolicyCatalog};
+use basunanda_blocker_update::{
+    CatalogIdentity, CatalogManifest, LicensePolicy, ManifestError, UpdateLimits,
+};
+use basunanda_core::ports::blocker::BlockerCompileFailure;
 use flate2::bufread::GzDecoder;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
-use zephium_blocker::Sha256;
-use zephium_blocker::{PolicyCatalog, StaticPolicyCatalog};
-use zephium_blocker_update::{
-    CatalogIdentity, CatalogManifest, LicensePolicy, ManifestError, UpdateLimits,
-};
-use zephium_core::ports::blocker::BlockerCompileFailure;
 
 const RELEASE_SEED_SCHEMA_VERSION: u32 = 2;
 const MAX_RELEASE_SEED_MANIFEST_BYTES: usize = 128 * 1024;
@@ -518,11 +518,11 @@ pub enum ReleaseSeedError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use flate2::{Compression, GzBuilder};
-    use std::io::Write;
-    use zephium_blocker_update::{
+    use basunanda_blocker_update::{
         LicenseMetadata, ManifestSource, ManifestSourceFormat, CATALOG_MANIFEST_VERSION,
     };
+    use flate2::{Compression, GzBuilder};
+    use std::io::Write;
 
     const LICENSE: &str = "CC-BY-SA-3.0";
 

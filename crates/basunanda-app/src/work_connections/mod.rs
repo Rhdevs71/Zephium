@@ -11,10 +11,10 @@ pub mod mcp;
 pub mod store;
 
 /// The MCP client, for the app's Settings commands.
-pub use zephium_mcp as client;
+pub use basunanda_mcp as client;
 
-use zephium_core::work::runtime::WorkConfirmV1;
-use zephium_core::work::WorkError;
+use basunanda_core::work::runtime::WorkConfirmV1;
+use basunanda_core::work::WorkError;
 
 pub use crate::work_computer::{Decision, HostFuture};
 

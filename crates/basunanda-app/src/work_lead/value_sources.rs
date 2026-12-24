@@ -1,6 +1,6 @@
 //! Fact tables cite observed values, not a model-selected heading from the page.
+use basunanda_core::work::artifact::WorkEvidenceSourceV1;
 use serde_json::Value;
-use zephium_core::work::artifact::WorkEvidenceSourceV1;
 
 use super::run::LeadSource;
 
@@ -117,8 +117,8 @@ fn contains_value(text: &str, value: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use basunanda_core::work::{artifact::*, WorkArtifactId};
     use serde_json::json;
-    use zephium_core::work::{artifact::*, WorkArtifactId};
 
     fn sources() -> Vec<LeadSource> {
         let extraction = WorkArtifactId::generate();

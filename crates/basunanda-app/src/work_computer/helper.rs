@@ -2,11 +2,11 @@
 //! bridge from the lead's tool context to the tools' host.
 use std::sync::{Arc, Mutex};
 
-use zephium_core::work::artifact::WorkEvidenceLink;
-use zephium_core::work::model::{WorkModelRole, WorkModelTool, WorkModelToolCall};
-use zephium_core::work::parts::WorkHelperV1;
-use zephium_core::work::runtime::*;
-use zephium_core::work::{WorkArtifactId, WorkError, WorkExecutionId, WorkPartId, WorkStepId};
+use basunanda_core::work::artifact::WorkEvidenceLink;
+use basunanda_core::work::model::{WorkModelRole, WorkModelTool, WorkModelToolCall};
+use basunanda_core::work::parts::WorkHelperV1;
+use basunanda_core::work::runtime::*;
+use basunanda_core::work::{WorkArtifactId, WorkError, WorkExecutionId, WorkPartId, WorkStepId};
 
 use super::delegate::{self, Delegate};
 use super::{ComputerHost, ComputerTools, Decision, HostFuture, Settled};
@@ -144,7 +144,7 @@ impl LeadHelper for ComputerHelper {
                         .to_owned();
                     (
                         format!("Change to {name}"),
-                        zephium_core::work::artifact::WorkArtifactDataV1::Diff {
+                        basunanda_core::work::artifact::WorkArtifactDataV1::Diff {
                             path: diff.path,
                             language: diff.language.to_owned(),
                             summary: diff.summary,

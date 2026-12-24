@@ -1,10 +1,10 @@
 //! Global screenshot preference: pending writes revoke active model-image input.
+use basunanda_agentic::lead::ModelImageGate;
+use basunanda_core::ports::store::{AppSettingReadback, Store};
 use std::sync::{
     atomic::{AtomicBool, Ordering},
     Arc, Mutex, OnceLock,
 };
-use zephium_agentic::lead::ModelImageGate;
-use zephium_core::ports::store::{AppSettingReadback, Store};
 
 const KEY: &str = "work.screenshots";
 static OWNER: OnceLock<Arc<Preferences>> = OnceLock::new();

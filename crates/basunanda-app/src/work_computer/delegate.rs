@@ -7,7 +7,7 @@ use std::process::Command;
 
 use serde_json::Value;
 
-/// Coding agents Zephium can hand work to.
+/// Coding agents Basunanda can hand work to.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum Delegate {
     Codex,
@@ -328,7 +328,7 @@ mod tests {
             assert!(!line.contains('\n'));
             assert_eq!(
                 crate::work_commands::policy::classify(&line, Path::new(r"C:\My App"), &[]).0,
-                zephium_core::work::runtime::WorkCommandClassV1::Ask
+                basunanda_core::work::runtime::WorkCommandClassV1::Ask
             );
         }
         assert_eq!(Delegate::of_command(&line), Some(Delegate::Codex));

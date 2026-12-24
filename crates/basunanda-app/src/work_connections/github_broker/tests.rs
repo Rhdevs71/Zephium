@@ -1,10 +1,10 @@
 use super::*;
 use crate::work_connections::{Decision, HostFuture};
+use basunanda_core::work::{runtime::WorkConfirmV1, WorkError};
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
     Mutex,
 };
-use zephium_core::work::{runtime::WorkConfirmV1, WorkError};
 #[derive(Default)]
 struct Host {
     answer: Option<String>,

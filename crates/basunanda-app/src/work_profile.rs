@@ -1,16 +1,16 @@
 //! Read-only trusted browser-state binding; never a profile creator or policy installer.
+use basunanda_agentic::ContextProfileStorageClass;
+use basunanda_core::{ids::ProfileId, profiles::ProfileKind};
 use std::sync::mpsc::{Receiver, TryRecvError};
-use zephium_agentic::ContextProfileStorageClass;
-use zephium_core::{ids::ProfileId, profiles::ProfileKind};
 
 /// Actor-selected profile/session identity. Only the application actor can mint
 /// it; consumers cannot submit a profile selector. Native construction still
 /// independently checks profile retirement, policy and persistence class.
 ///
 /// ```compile_fail
-/// let _ = zephium_app::AgentWorkProfileBinding {
+/// let _ = basunanda_app::AgentWorkProfileBinding {
 ///     profile: 1_u128.into(),
-///     storage: zephium_agentic::ContextProfileStorageClass::Durable,
+///     storage: basunanda_agentic::ContextProfileStorageClass::Durable,
 /// };
 /// ```
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -19,7 +19,7 @@ pub struct AgentWorkProfileBinding {
     storage: ContextProfileStorageClass,
 }
 impl AgentWorkProfileBinding {
-    pub(crate) fn from_profile(profile: &zephium_core::profiles::Profile) -> Self {
+    pub(crate) fn from_profile(profile: &basunanda_core::profiles::Profile) -> Self {
         Self {
             profile: profile.id,
             storage: match profile.kind {
@@ -76,7 +76,7 @@ mod tests {
                 ContextProfileStorageClass::Ephemeral,
             ),
         ] {
-            let profile = zephium_core::profiles::Profile {
+            let profile = basunanda_core::profiles::Profile {
                 id: 123_u128.into(),
                 name: "private profile name".into(),
                 kind,

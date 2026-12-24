@@ -4,9 +4,9 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+use basunanda_core::work::model::WorkModelTool;
+use basunanda_core::work::runtime::{WorkConfirmCategoryV1, WorkConfirmFactV1, WorkConfirmV1};
 use serde_json::{json, Value};
-use zephium_core::work::model::WorkModelTool;
-use zephium_core::work::runtime::{WorkConfirmCategoryV1, WorkConfirmFactV1, WorkConfirmV1};
 
 use super::{bounded, CallFact, ConnectionHost, Decision};
 use crate::work_computer::ToolReply;
@@ -1179,8 +1179,8 @@ mod tests {
     #[tokio::test]
     async fn prior_service_consent_cannot_enable_unconfined_gh() {
         use super::super::{Decision, HostFuture};
+        use basunanda_core::work::WorkError;
         use std::sync::atomic::{AtomicUsize, Ordering};
-        use zephium_core::work::WorkError;
         struct Approved(AtomicUsize);
         impl ConnectionHost for Approved {
             fn record(

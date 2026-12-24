@@ -1,10 +1,10 @@
 //! A bounded recovery journal in trusted application storage, never the project.
 use super::{Failure, MAX_BYTES};
-use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
-use zephium_private_fs::{
+use basunanda_private_fs::{
     ByteLimit, LockedPrivateNamespace, PrivateComponent, PrivateDirectory, PrivateFsError,
 };
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
 pub(super) const MAX_ACTIVE: usize = 64;
 pub(super) const MAX_COMPLETED: usize = 256;
@@ -55,7 +55,7 @@ pub(super) struct Record {
 }
 impl Journal {
     pub fn open(root: &Path, profile: &str, create: bool) -> Result<Option<Self>, Failure> {
-        let path = root.join(".zephium-work-recovery");
+        let path = root.join(".basunanda-work-recovery");
         let namespace = match if create {
             LockedPrivateNamespace::open_or_create(path)
         } else {

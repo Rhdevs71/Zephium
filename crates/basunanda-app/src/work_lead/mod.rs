@@ -26,8 +26,8 @@ mod value_sources;
 use std::future::Future;
 use std::time::Duration;
 
-use zephium_core::ids::ProfileId;
-use zephium_core::work::{
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::{
     context, parts::*, port::*, runtime::*, search::WorkPublicSearchProvider, *,
 };
 
@@ -89,8 +89,8 @@ pub enum WorkLeadDiagnostic {
     /// Logical call duration includes retries; the first text/tool/search
     /// event is not network time to first byte.
     ModelSettled {
-        role: zephium_core::work::model::WorkModelRole,
-        stop: zephium_core::work::model::WorkModelStop,
+        role: basunanda_core::work::model::WorkModelRole,
+        stop: basunanda_core::work::model::WorkModelStop,
         elapsed_ms: u64,
         first_event_ms: Option<u64>,
         output_tokens: u64,
@@ -100,7 +100,7 @@ pub enum WorkLeadDiagnostic {
         generation_pending: bool,
     },
     ModelRefused {
-        error: zephium_core::work::model::WorkModelError,
+        error: basunanda_core::work::model::WorkModelError,
     },
     PartEnded {
         helper: WorkHelperV1,
@@ -170,7 +170,7 @@ impl WorkLeadService {
     pub async fn run<B, Fut, O>(
         &self,
         profile: ProfileId,
-        mut command: zephium_ipc::work::WorkCommandV1,
+        mut command: basunanda_ipc::work::WorkCommandV1,
         selection: Option<context::WorkContextSelectionV1>,
         models: WorkLeadModels,
         search: &dyn WorkPublicSearchProvider,
@@ -192,7 +192,7 @@ impl WorkLeadService {
         let search_grant = search.grant();
         let search_fallback = search.fallback();
         let free_search = search_grant.as_ref().is_some_and(|(provider, _)| {
-            *provider == zephium_core::work::search::WorkSearchProvider::Browser
+            *provider == basunanda_core::work::search::WorkSearchProvider::Browser
         }) && search_fallback.is_none();
         if let Some((provider, model)) = search_grant {
             grant.provider = provider;
@@ -212,7 +212,7 @@ impl WorkLeadService {
                     .admit(profile, context::WorkContextPurpose::Agent, &selection)
                     .await?;
                 let tabs = admitted.disclosure.tabs.clone();
-                let zephium_ipc::work::WorkCommandV1 {
+                let basunanda_ipc::work::WorkCommandV1 {
                     work,
                     expected_revision,
                     command,

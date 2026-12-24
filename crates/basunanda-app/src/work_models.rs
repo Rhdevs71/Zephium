@@ -1,4 +1,4 @@
-//! Models for the lead agent: the catalog (built in, or Zephium Cloud's when
+//! Models for the lead agent: the catalog (built in, or Basunanda Cloud's when
 //! signed in), the person's keys, per-profile choices per role, and
 //! [`resolve`], which hands the runtime a ready client.
 //!
@@ -9,12 +9,12 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::time::{Duration, Instant};
 
-use zephium_agentic::lead::{
+use basunanda_agentic::lead::{
     self, keys, models, LeadClient, LeadCloudRecord, LeadCredential, LeadKeyCheck, LeadSecret,
     LeadSecretFuture, LeadStaticCredential, LeadTarget,
 };
-use zephium_core::ids::ProfileId;
-use zephium_core::work::model::*;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::model::*;
 
 use WorkModelProvider as P;
 
@@ -83,7 +83,7 @@ pub enum WorkCallSource {
     },
 }
 
-/// A signed-in Zephium Cloud session, installed by the sign-in flow.
+/// A signed-in Basunanda Cloud session, installed by the sign-in flow.
 pub trait WorkCloudSession: Send + Sync {
     /// Whether a session is active now.
     fn signed_in(&self) -> bool;
@@ -435,7 +435,7 @@ pub async fn refresh_cloud_catalog() {
         .iter()
         .map(|model| {
             serde_json::json!({
-                "id": model.entry.id.trim_start_matches("zephium/"),
+                "id": model.entry.id.trim_start_matches("basunanda/"),
                 "provider": models::provider_slug(model.upstream),
                 "upstream_model": model.entry.model.model,
                 "display_name": model.entry.display_name,
@@ -471,7 +471,7 @@ pub async fn refresh_cloud_catalog() {
             let id = |role: WorkModelRole| {
                 defaults
                     .get(role)
-                    .map(|id| id.trim_start_matches("zephium/").to_owned())
+                    .map(|id| id.trim_start_matches("basunanda/").to_owned())
             };
             serde_json::json!({
                 "models": raw,
@@ -593,7 +593,7 @@ fn stored_choice(state: &State, profile: ProfileId, role: WorkModelRole) -> Opti
 }
 
 fn is_local(base: &str) -> bool {
-    zephium_core::work::model::local_model_endpoint(base)
+    basunanda_core::work::model::local_model_endpoint(base)
 }
 
 /// Unpriced local models are free; explicit rates remain authoritative.
@@ -890,7 +890,7 @@ impl CompatibleCredential {
         match stored {
             Some(Ok(secret)) => Ok(secret),
             Some(Err(keys::LeadKeyError::Missing)) => {
-                LeadSecret::new("zephium".into()).map(Arc::new)
+                LeadSecret::new("basunanda".into()).map(Arc::new)
             }
             Some(Err(keys::LeadKeyError::AwaitingApproval)) => {
                 record_failure(
@@ -2208,11 +2208,14 @@ mod tests {
         let view = view(hosted).await;
         assert!(view.cloud_signed_in);
         assert_eq!(view.cloud_plan.as_deref(), Some("free"));
-        assert!(view.entries.iter().any(|entry| entry.id == "zephium/deep"));
-        choose(hosted, WorkModelRole::Lead, Some("zephium/deep")).unwrap();
+        assert!(view
+            .entries
+            .iter()
+            .any(|entry| entry.id == "basunanda/deep"));
+        choose(hosted, WorkModelRole::Lead, Some("basunanda/deep")).unwrap();
         assert_eq!(
             effective(&state(), hosted, WorkModelRole::Lead).unwrap().id,
-            "zephium/deep"
+            "basunanda/deep"
         );
 
         // A plan-locked model stays listed but is never chosen or called, and
@@ -2237,21 +2240,21 @@ mod tests {
             Some(WorkModelError::BadRequest)
         );
         assert_eq!(
-            choose(hosted, WorkModelRole::Lead, Some("zephium/deep")),
+            choose(hosted, WorkModelRole::Lead, Some("basunanda/deep")),
             Err(WorkModelError::BadRequest)
         );
         choose(hosted, WorkModelRole::Lead, None).unwrap();
         let lead = effective(&state(), hosted, WorkModelRole::Lead).unwrap();
-        assert_eq!(lead.id, "zephium/fast");
-        choose(hosted, WorkModelRole::Lead, Some("zephium/fast")).unwrap();
+        assert_eq!(lead.id, "basunanda/fast");
+        choose(hosted, WorkModelRole::Lead, Some("basunanda/fast")).unwrap();
         assert_eq!(family_entry(&state(), P::Cloud, WorkModelRole::Page), None);
         assert_eq!(
             super::view(hosted).await.cloud_locked,
-            vec!["zephium/deep".to_owned()]
+            vec!["basunanda/deep".to_owned()]
         );
         assert_eq!(
             super::view(hosted).await.cloud_locked_plans,
-            vec![("zephium/deep".to_owned(), None)]
+            vec![("basunanda/deep".to_owned(), None)]
         );
 
         // Signing out takes the hosted catalog with it; the choice stays for later.

@@ -16,16 +16,16 @@ use windows as native;
 mod tests;
 
 use super::{WorkFileError, WorkFileGrant};
+use basunanda_core::work::{
+    runtime::{WorkLocalStepV1, WorkStepKindV1},
+    WorkArtifactId,
+};
 use sha2::{Digest, Sha256};
 use std::{
     path::{Path, PathBuf},
     sync::OnceLock,
 };
-use zephium_core::work::{
-    runtime::{WorkLocalStepV1, WorkStepKindV1},
-    WorkArtifactId,
-};
-const MAX_BYTES: usize = zephium_core::work::runtime::MAX_WORK_FILE_CONTENT_BYTES;
+const MAX_BYTES: usize = basunanda_core::work::runtime::MAX_WORK_FILE_CONTENT_BYTES;
 static ROOT: OnceLock<PathBuf> = OnceLock::new();
 
 /// Installs the trusted application-data root at desktop startup. Model input
@@ -50,8 +50,8 @@ pub(crate) enum Failure {
     File(WorkFileError),
 }
 impl Failure {
-    pub fn step_status(self) -> zephium_core::work::runtime::WorkStepStatus {
-        use zephium_core::work::runtime::WorkStepStatus;
+    pub fn step_status(self) -> basunanda_core::work::runtime::WorkStepStatus {
+        use basunanda_core::work::runtime::WorkStepStatus;
         match self {
             Self::Stopped => WorkStepStatus::Cancelled,
             Self::RecoveryPending => WorkStepStatus::OutcomeUnknown,

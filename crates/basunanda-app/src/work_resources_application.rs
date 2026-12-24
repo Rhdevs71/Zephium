@@ -6,12 +6,12 @@
 
 use super::shutdown::RetainedNativeShutdown;
 use super::*;
+use basunanda_agent_controller::*;
+use basunanda_agent_provider_transport::AgentProviderTransportConfig;
+use basunanda_agent_runtime::*;
 use std::collections::VecDeque;
 use std::task::Waker;
 use std::time::{Duration, Instant};
-use zephium_agent_controller::*;
-use zephium_agent_provider_transport::AgentProviderTransportConfig;
-use zephium_agent_runtime::*;
 
 #[path = "work_resources_human.rs"]
 mod human;
@@ -53,7 +53,7 @@ impl StagedActor {
     pub(super) fn for_probe(
         input: AgentWorkRunInput,
         browser: Box<dyn AgentWorkRetainedBrowser>,
-        transport: zephium_agent_provider_transport::AgentProviderTransport,
+        transport: basunanda_agent_provider_transport::AgentProviderTransport,
         access: impl Into<AgentBrowserModelAccess>,
         audit: Arc<dyn AgentAuditPort>,
         task: Box<dyn AgentWorkTask>,
@@ -64,7 +64,7 @@ impl StagedActor {
     pub(super) fn for_probe_human(
         input: AgentWorkRunInput,
         browser: Box<dyn AgentWorkRetainedBrowser>,
-        transport: zephium_agent_provider_transport::AgentProviderTransport,
+        transport: basunanda_agent_provider_transport::AgentProviderTransport,
         access: impl Into<AgentBrowserModelAccess>,
         audit: Arc<dyn AgentAuditPort>,
         task: Box<dyn AgentWorkTask>,
@@ -322,7 +322,7 @@ impl RetainedWorkGroup {
 
 pub(super) struct RetainedWork {
     media: Option<MediaReadState>,
-    media_result: Option<Vec<zephium_agentic::WorkBrowserRecordImage>>,
+    media_result: Option<Vec<basunanda_agentic::WorkBrowserRecordImage>>,
     runtime_group: Option<RetainedWorkGroup>,
     // Outlives the group itself: a page that left its group still audits
     // native state only when the Shell hands it the one audit turn.
@@ -349,8 +349,8 @@ pub(super) struct RetainedWork {
     active: Option<ActiveActor>,
     flight: Option<JournalFlight>,
     record: Option<AgentWorkRecord>,
-    terminal_usage: Option<(AgentWorkRecord, zephium_core::work::runtime::WorkUsage)>,
-    result_profile: Option<zephium_core::ids::ProfileId>,
+    terminal_usage: Option<(AgentWorkRecord, basunanda_core::work::runtime::WorkUsage)>,
+    result_profile: Option<basunanda_core::ids::ProfileId>,
     artifact: Option<AgentWorkArtifactDescriptor>,
     archived: Option<AgentWorkArchivedExtraction>,
     artifact_read: Option<Result<bool, AgentWorkJournalError>>,
@@ -363,13 +363,13 @@ pub(super) struct RetainedWork {
     unexpected_native: Option<ContextNativeEvent>,
     native_shutdown: Option<RetainedNativeShutdown>,
     /// Where the native gate saw a public first load redirected.
-    redirect: Option<zephium_agentic::WorkBrowserRedirect>,
+    redirect: Option<basunanda_agentic::WorkBrowserRedirect>,
     /// Where the native view says its first load never reached the site.
-    unreachable: Option<zephium_agentic::WorkBrowserUnreachable>,
+    unreachable: Option<basunanda_agentic::WorkBrowserUnreachable>,
 }
 impl RetainedWork {
     /// The newest canvas frame of this resource's page, if the engine hosts one.
-    pub(super) fn latest_frame(&self) -> Option<Arc<zephium_agentic::WorkBrowserFrame>> {
+    pub(super) fn latest_frame(&self) -> Option<Arc<basunanda_agentic::WorkBrowserFrame>> {
         self.owner.shared.port.latest_work_frame(&self.resource)
     }
     /// Consumes the original owner, not a replacement port or a decoded row.
@@ -640,7 +640,7 @@ impl RetainedWork {
                 .is_some_and(|redirect| redirect.destination().is_some()),
             self.unreachable
                 .as_ref()
-                .is_some_and(zephium_agentic::WorkBrowserUnreachable::unreachable),
+                .is_some_and(basunanda_agentic::WorkBrowserUnreachable::unreachable),
         );
         self.failure.get_or_insert(failure);
         self.phase = AdmissionPhase::Uncertain;
@@ -670,7 +670,7 @@ impl RetainedWork {
     ) -> Result<(), AgentWorkJournalError> {
         match (request, reply) {
             (AgentWorkJournalRequest::Claim, AgentWorkJournalReply::Claimed { owner, records }) => {
-                if records.len() > zephium_agentic::MAX_AGENT_WORK_INVENTORY
+                if records.len() > basunanda_agentic::MAX_AGENT_WORK_INVENTORY
                     || records
                         .windows(2)
                         .any(|pair| pair[0].key() >= pair[1].key())
@@ -722,7 +722,7 @@ impl RetainedWork {
                 if let Some(group) = &self.runtime_group {
                     group.remember(self.resource.identity().context(), record)?;
                 }
-                if !zephium_agentic::remember_agent_work_record(&mut self.inventory, record) {
+                if !basunanda_agentic::remember_agent_work_record(&mut self.inventory, record) {
                     return Err(AgentWorkJournalError::Capacity);
                 }
                 if phase == AdmissionPhase::Reviewing {
@@ -816,10 +816,13 @@ impl RetainedWork {
         Ok(())
     }
 
-    pub(super) fn set_unreachable(&mut self, unreachable: zephium_agentic::WorkBrowserUnreachable) {
+    pub(super) fn set_unreachable(
+        &mut self,
+        unreachable: basunanda_agentic::WorkBrowserUnreachable,
+    ) {
         self.unreachable = Some(unreachable);
     }
-    pub(super) fn set_redirect(&mut self, redirect: zephium_agentic::WorkBrowserRedirect) {
+    pub(super) fn set_redirect(&mut self, redirect: basunanda_agentic::WorkBrowserRedirect) {
         self.redirect = Some(redirect);
     }
     pub(super) fn set_runtime_group(&mut self, group: RetainedWorkGroup) {
@@ -1197,14 +1200,14 @@ impl RetainedWork {
                                 .ok()
                                 .zip(u32::try_from(accounting.consumed_cost_micro_usd()).ok())
                                 .map(|(model_tokens, cost_micro_usd)| (terminal.next(),
-                                    zephium_core::work::runtime::WorkUsage {
+                                    basunanda_core::work::runtime::WorkUsage {
                                         model_tokens,
                                         cost_micro_usd,
                                         operations: accounting.consumed_operations(),
                                         accounting: if policy.model_usage_exact() {
-                                            zephium_core::work::runtime::WorkUsageAccounting::Exact
+                                            basunanda_core::work::runtime::WorkUsageAccounting::Exact
                                         } else {
-                                            zephium_core::work::runtime::WorkUsageAccounting::ConservativeReservation
+                                            basunanda_core::work::runtime::WorkUsageAccounting::ConservativeReservation
                                         },
                                     }));
                             self.phase = AdmissionPhase::Closing;
@@ -1399,7 +1402,8 @@ impl RetainedWork {
     /// Live and debt-bearing runs fill the Store: no page may be admitted
     /// until the person settles recovery history.
     fn storage_full(&self) -> bool {
-        zephium_agentic::outstanding_agent_work_runs(&self.inventory) >= MAX_DURABLE_AGENT_WORK_RUNS
+        basunanda_agentic::outstanding_agent_work_runs(&self.inventory)
+            >= MAX_DURABLE_AGENT_WORK_RUNS
     }
 
     pub(super) fn failures(&self) -> (Option<AgentWorkFailure>, Option<AgentWorkJournalError>) {
@@ -1423,7 +1427,7 @@ impl RetainedWork {
         self.record
     }
 
-    pub(super) fn usage(&self) -> Option<zephium_core::work::runtime::WorkUsage> {
+    pub(super) fn usage(&self) -> Option<basunanda_core::work::runtime::WorkUsage> {
         let (record, usage) = self.terminal_usage?;
         (self.phase == AdmissionPhase::Terminal && self.record == Some(record)).then_some(usage)
     }
@@ -1948,15 +1952,15 @@ fn historical_record_admissible(record: AgentWorkRecord) -> bool {
 
 struct MediaReadState {
     pending: PendingLifecycle,
-    progress: zephium_agentic::WorkBrowserMediaProgress,
+    progress: basunanda_agentic::WorkBrowserMediaProgress,
     deadline: AgentPolicyInstant,
     published: bool,
 }
 impl RetainedWork {
     pub(super) fn read_media(
         &mut self,
-        plans: Vec<zephium_agentic::SemanticRecordMediaPlan>,
-        fetch_mode: zephium_agentic::WorkBrowserMediaFetchMode,
+        plans: Vec<basunanda_agentic::SemanticRecordMediaPlan>,
+        fetch_mode: basunanda_agentic::WorkBrowserMediaFetchMode,
         now: AgentPolicyInstant,
         deadline: AgentPolicyInstant,
     ) -> bool {
@@ -2015,12 +2019,12 @@ impl RetainedWork {
     }
     pub(super) fn take_public_asset(
         &self,
-    ) -> Option<zephium_agentic::WorkBrowserPublicAssetRequest> {
+    ) -> Option<basunanda_agentic::WorkBrowserPublicAssetRequest> {
         self.media.as_ref()?.progress.take_public_asset()
     }
     pub(super) fn take_media_result(
         &mut self,
-    ) -> Option<Vec<zephium_agentic::WorkBrowserRecordImage>> {
+    ) -> Option<Vec<basunanda_agentic::WorkBrowserRecordImage>> {
         self.media_result.take()
     }
 }

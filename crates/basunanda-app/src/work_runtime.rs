@@ -1,13 +1,13 @@
 //! Product-owned dispatch and exact settlement over the ordinary Shell/Store.
 //! Construction is dormant. Deserialized facts can never construct an attempt.
+use basunanda_core::{
+    ids::ProfileId,
+    work::{artifact::*, port::*, runtime::*, *},
+};
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex, OnceLock, Weak},
     time::{Duration, Instant},
-};
-use zephium_core::{
-    ids::ProfileId,
-    work::{artifact::*, port::*, runtime::*, *},
 };
 
 type Active = std::sync::Mutex<Vec<(ProfileId, WorkId, WorkPlanNodeId)>>;
@@ -110,7 +110,7 @@ impl Drop for WorkStartingAgent {
             .retain(|entry| entry.profile != self.profile || entry.work != self.work);
         crate::work_changes::publish(self.work);
         let _ = self.handle.dispatch(crate::Command::WorkChanged(
-            zephium_ipc::work::WorkChangedV1 {
+            basunanda_ipc::work::WorkChangedV1 {
                 profile: self.profile.to_string(),
                 work: self.work,
             },
@@ -268,7 +268,7 @@ pub struct WorkNodeAttempt {
     lifetime: Lifetime,
     basis_revision: Arc<Mutex<WorkRevision>>,
     owner: WorkRuntimeSessionId,
-    progress: Arc<Mutex<Option<zephium_ipc::work::WorkSignalV1>>>,
+    progress: Arc<Mutex<Option<basunanda_ipc::work::WorkSignalV1>>>,
     pages: Pages,
     page_wake: Arc<PageProjectionWake>,
     handle: crate::Handle,
@@ -277,7 +277,7 @@ pub struct WorkNodeAttempt {
     execution: WorkExecutionId,
     attempt: WorkAttemptId,
     node: WorkPlanNode,
-    decisions: Vec<zephium_core::work::planning::PlanningAnswer>,
+    decisions: Vec<basunanda_core::work::planning::PlanningAnswer>,
     dependencies: Vec<WorkArtifactV1>,
     spec: WorkNodeExecutionSpec,
     settled: bool,
@@ -287,7 +287,7 @@ impl WorkNodeAttempt {
     fn publish_driver_loss(&self) {
         crate::work_changes::publish(self.work);
         let _ = self.handle.dispatch(crate::Command::WorkChanged(
-            zephium_ipc::work::WorkChangedV1 {
+            basunanda_ipc::work::WorkChangedV1 {
                 profile: self.profile.to_string(),
                 work: self.work,
             },
@@ -345,7 +345,7 @@ impl WorkNodeAttempt {
             page_wake: self.page_wake.clone(),
         }
     }
-    pub fn record_activity(&self, activity: zephium_ipc::work::WorkActivityV1) {
+    pub fn record_activity(&self, activity: basunanda_ipc::work::WorkActivityV1) {
         self.probe().record_activity(activity);
     }
     /// A cloneable observation of this live attempt for step runners: it can
@@ -426,7 +426,7 @@ impl WorkNodeAttempt {
     pub fn node(&self) -> &WorkPlanNode {
         &self.node
     }
-    pub fn decisions(&self) -> &[zephium_core::work::planning::PlanningAnswer] {
+    pub fn decisions(&self) -> &[basunanda_core::work::planning::PlanningAnswer] {
         &self.decisions
     }
     pub fn disclosure_objective(&self) -> Result<String, WorkError> {
@@ -708,7 +708,7 @@ pub struct WorkPageFrame {
     pub step: WorkStepId,
     pub url: String,
     pub live: bool,
-    pub frame: Option<Arc<zephium_agentic::WorkBrowserFrame>>,
+    pub frame: Option<Arc<basunanda_agentic::WorkBrowserFrame>>,
 }
 type Pages = Arc<Mutex<BTreeMap<WorkStepId, WorkPageFrame>>>;
 
@@ -717,7 +717,7 @@ fn publish_page_frame(
     wake: &PageProjectionWake,
     step: WorkStepId,
     url: &str,
-    frame: Option<Arc<zephium_agentic::WorkBrowserFrame>>,
+    frame: Option<Arc<basunanda_agentic::WorkBrowserFrame>>,
 ) {
     let url: String = url.chars().take(2048).collect();
     let changed = if let Ok(mut pages) = pages.lock() {
@@ -795,7 +795,7 @@ pub struct WorkAttemptObserver {
     execution: WorkExecutionId,
     profile: ProfileId,
     work: WorkId,
-    progress: std::sync::Weak<Mutex<Option<zephium_ipc::work::WorkSignalV1>>>,
+    progress: std::sync::Weak<Mutex<Option<basunanda_ipc::work::WorkSignalV1>>>,
     pages: std::sync::Weak<Mutex<BTreeMap<WorkStepId, WorkPageFrame>>>,
     page_wake: Arc<PageProjectionWake>,
 }
@@ -821,7 +821,7 @@ impl WorkAttemptObserver {
         self.progress.strong_count() > 0
     }
     /// At most one replaceable transient signal; idle observers own no timer.
-    pub fn latest(&self) -> Option<zephium_ipc::work::WorkSignalV1> {
+    pub fn latest(&self) -> Option<basunanda_ipc::work::WorkSignalV1> {
         self.progress.upgrade()?.lock().ok()?.clone()
     }
     /// Pages this attempt has opened, newest frame each.
@@ -842,7 +842,7 @@ impl WorkAttemptObserver {
 pub struct WorkPageFrames {
     pages: Pages,
     page_wake: Arc<PageProjectionWake>,
-    progress: std::sync::Weak<Mutex<Option<zephium_ipc::work::WorkSignalV1>>>,
+    progress: std::sync::Weak<Mutex<Option<basunanda_ipc::work::WorkSignalV1>>>,
     profile: ProfileId,
     work: WorkId,
 }
@@ -882,7 +882,7 @@ mod page_mailbox_tests {
         });
         let step = WorkStepId::generate();
         let frame = |generation| {
-            Some(Arc::new(zephium_agentic::WorkBrowserFrame {
+            Some(Arc::new(basunanda_agentic::WorkBrowserFrame {
                 generation,
                 width: 1,
                 height: 1,
@@ -946,7 +946,7 @@ mod page_mailbox_tests {
         {
             let mut pages = pages.lock().unwrap();
             let page = pages.get_mut(&step).unwrap();
-            page.frame = Some(Arc::new(zephium_agentic::WorkBrowserFrame {
+            page.frame = Some(Arc::new(basunanda_agentic::WorkBrowserFrame {
                 generation: 2,
                 width: 1,
                 height: 1,
@@ -1025,7 +1025,7 @@ pub enum WorkCancelCause {
 struct Lifetime(Arc<Mutex<LifetimeState>>);
 struct LifetimeState {
     deadline: Instant,
-    session: zephium_agentic::WorkBrowserSession,
+    session: basunanda_agentic::WorkBrowserSession,
     closed: bool,
     cancellation: tokio::sync::watch::Sender<Option<WorkCancelCause>>,
     work: WorkId,
@@ -1049,7 +1049,7 @@ impl Lifetime {
     ) -> Self {
         let lifetime = Self(Arc::new(Mutex::new(LifetimeState {
             deadline,
-            session: zephium_agentic::WorkBrowserSession::new(profile, work, deadline),
+            session: basunanda_agentic::WorkBrowserSession::new(profile, work, deadline),
             closed: false,
             cancellation: tokio::sync::watch::channel(None).0,
             work,
@@ -1088,11 +1088,11 @@ impl Lifetime {
     }
     /// The browser scope for a page about to open. A scope whose deadline the
     /// attempt has since outlived is replaced; pages already open keep theirs.
-    fn session(&self) -> zephium_agentic::WorkBrowserSession {
+    fn session(&self) -> basunanda_agentic::WorkBrowserSession {
         let mut state = self.state();
         let deadline = state.deadline();
         if !state.closed && !state.session.is_current() && Instant::now() < deadline {
-            state.session = zephium_agentic::WorkBrowserSession::new(
+            state.session = basunanda_agentic::WorkBrowserSession::new(
                 state.session.profile(),
                 state.work,
                 deadline,
@@ -1156,7 +1156,7 @@ pub struct WorkAttemptProbe {
     lifetime: Lifetime,
     basis_revision: Arc<Mutex<WorkRevision>>,
     owner: WorkRuntimeSessionId,
-    progress: Arc<Mutex<Option<zephium_ipc::work::WorkSignalV1>>>,
+    progress: Arc<Mutex<Option<basunanda_ipc::work::WorkSignalV1>>>,
     pages: Pages,
     page_wake: Arc<PageProjectionWake>,
     handle: crate::Handle,
@@ -1226,7 +1226,7 @@ impl WorkAttemptProbe {
             deadline: self.deadline(),
         })
     }
-    pub fn browser_session(&self) -> zephium_agentic::WorkBrowserSession {
+    pub fn browser_session(&self) -> basunanda_agentic::WorkBrowserSession {
         self.lifetime.session()
     }
     pub fn profile(&self) -> ProfileId {
@@ -1270,9 +1270,9 @@ impl WorkAttemptProbe {
     /// Publishes optional immutable media only for this exact still-live read.
     pub async fn put_record_media(
         &self,
-        media: zephium_core::work::media::WorkRecordMediaRefV1,
+        media: basunanda_core::work::media::WorkRecordMediaRefV1,
         png: Vec<u8>,
-    ) -> Result<zephium_core::work::media::WorkRecordMediaRefV1, WorkError> {
+    ) -> Result<basunanda_core::work::media::WorkRecordMediaRefV1, WorkError> {
         if media.profile != self.profile
             || media.work != self.work
             || media.execution != self.execution
@@ -1352,7 +1352,7 @@ impl WorkAttemptProbe {
         &self,
         step: WorkStepId,
         url: &str,
-        frame: Option<Arc<zephium_agentic::WorkBrowserFrame>>,
+        frame: Option<Arc<basunanda_agentic::WorkBrowserFrame>>,
     ) {
         publish_page_frame(&self.pages, &self.page_wake, step, url, frame);
     }
@@ -1360,9 +1360,9 @@ impl WorkAttemptProbe {
     pub fn settle_page(&self, step: WorkStepId) {
         settle_page_frame(&self.pages, &self.page_wake, step);
     }
-    pub fn record_activity(&self, activity: zephium_ipc::work::WorkActivityV1) {
+    pub fn record_activity(&self, activity: basunanda_ipc::work::WorkActivityV1) {
         if let Ok(mut signal) = self.progress.lock() {
-            *signal = Some(zephium_ipc::work::WorkSignalV1 {
+            *signal = Some(basunanda_ipc::work::WorkSignalV1 {
                 version: 1,
                 owner: self.owner,
                 profile: self.profile.to_string(),
@@ -1678,7 +1678,7 @@ impl Drop for PendingBegin<'_> {
             unregister_attempt(self.profile, self.work, self.execution, self.attempt);
             crate::work_changes::publish(self.work);
             let _ = self.handle.dispatch(crate::Command::WorkChanged(
-                zephium_ipc::work::WorkChangedV1 {
+                basunanda_ipc::work::WorkChangedV1 {
                     profile: self.profile.to_string(),
                     work: self.work,
                 },
@@ -1896,12 +1896,12 @@ pub(crate) async fn admitted<T>(
 }
 pub(crate) fn decision_context(
     work: &WorkSnapshot,
-) -> Vec<zephium_core::work::planning::PlanningAnswer> {
+) -> Vec<basunanda_core::work::planning::PlanningAnswer> {
     work.current_questions()
         .filter_map(|q| {
             q.answer
                 .as_ref()
-                .map(|answer| zephium_core::work::planning::PlanningAnswer {
+                .map(|answer| basunanda_core::work::planning::PlanningAnswer {
                     question: q.prompt.clone(),
                     answer: answer.clone(),
                 })
@@ -1911,7 +1911,7 @@ pub(crate) fn decision_context(
 
 pub(crate) fn assignment_objective(
     objective: &str,
-    decisions: &[zephium_core::work::planning::PlanningAnswer],
+    decisions: &[basunanda_core::work::planning::PlanningAnswer],
 ) -> Result<String, WorkError> {
     let mut text = objective.to_owned();
     if !decisions.is_empty() {

@@ -1,7 +1,7 @@
 //! Exact policy refusal through the production actor and durable application.
 //! Synthetic provider/native data; all closure owners are the originals.
 use super::*;
-use zephium_agent_controller::AgentBrowserRetention;
+use basunanda_agent_controller::AgentBrowserRetention;
 
 struct RefusedTask;
 impl AgentWorkTask for RefusedTask {

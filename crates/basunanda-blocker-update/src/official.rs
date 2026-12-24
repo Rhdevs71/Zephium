@@ -1,14 +1,14 @@
 //! Single bounded worker for official HTTPS sources; idle workers block on IPC.
 use crate::official_store::{OfficialStore, Package, Record, Schedule, Source, REVERT_AFTER};
 use crate::types::*;
+use basunanda_update_transport::official_filters::{
+    FilterResponse, OfficialFilter, OfficialFilterClient,
+};
 use std::path::PathBuf;
 use std::sync::{mpsc, Arc, Condvar, Mutex, MutexGuard};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tokio::sync::watch;
-use zephium_update_transport::official_filters::{
-    FilterResponse, OfficialFilter, OfficialFilterClient,
-};
 
 const DAY: u64 = 86400;
 const BACKOFF: [u64; 4] = [900, 3600, 21600, 86400];
@@ -732,12 +732,13 @@ async fn fetch_official_sources(
     cancelled: &mut watch::Receiver<bool>,
     force: bool,
 ) -> Result<Fetched, (FailureKind, Option<u64>)> {
-    let mut fetch =
-        |source,
-         validators: Option<zephium_update_transport::official_filters::FilterValidators>| {
-            let client = client.clone();
-            async move { client.fetch(source, validators.as_ref()).await }
-        };
+    let mut fetch = |source,
+                     validators: Option<
+        basunanda_update_transport::official_filters::FilterValidators,
+    >| {
+        let client = client.clone();
+        async move { client.fetch(source, validators.as_ref()).await }
+    };
     fetch_sources(store, &mut fetch, cancelled, force).await
 }
 
@@ -753,12 +754,12 @@ async fn fetch_sources<F, Fut>(
 where
     F: FnMut(
         OfficialFilter,
-        Option<zephium_update_transport::official_filters::FilterValidators>,
+        Option<basunanda_update_transport::official_filters::FilterValidators>,
     ) -> Fut,
     Fut: std::future::Future<
         Output = Result<
             FilterResponse,
-            zephium_update_transport::official_filters::FilterFetchFailure,
+            basunanda_update_transport::official_filters::FilterFetchFailure,
         >,
     >,
 {
@@ -853,12 +854,12 @@ async fn fetch_one<F, Fut>(
 where
     F: FnMut(
         OfficialFilter,
-        Option<zephium_update_transport::official_filters::FilterValidators>,
+        Option<basunanda_update_transport::official_filters::FilterValidators>,
     ) -> Fut,
     Fut: std::future::Future<
         Output = Result<
             FilterResponse,
-            zephium_update_transport::official_filters::FilterFetchFailure,
+            basunanda_update_transport::official_filters::FilterFetchFailure,
         >,
     >,
 {
@@ -1032,8 +1033,8 @@ fn freshness_deadline(record: &crate::official_store::Record, status: &UpdateSta
 mod tests {
     use super::*;
     use crate::official_store::{test_list, test_sources};
+    use basunanda_update_transport::official_filters::{FilterFetchFailure, FilterValidators};
     use std::collections::VecDeque;
-    use zephium_update_transport::official_filters::{FilterFetchFailure, FilterValidators};
 
     fn seed(created: u64) -> ActivatedCatalog {
         ActivatedCatalog {
@@ -1045,8 +1046,8 @@ mod tests {
                 source_count: 4,
                 source_bytes: 1200000,
             },
-            catalog: zephium_blocker::PolicyCatalog::eager(
-                zephium_blocker::StaticPolicyCatalog::empty(),
+            catalog: basunanda_blocker::PolicyCatalog::eager(
+                basunanda_blocker::StaticPolicyCatalog::empty(),
             ),
         }
     }

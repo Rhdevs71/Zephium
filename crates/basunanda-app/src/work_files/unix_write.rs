@@ -1,6 +1,7 @@
 //! Approved writes use the directory we opened, never a pathname reopened after
 //! validation. A replaced parent cannot redirect creation, publication or cleanup.
 use super::{open_unix, protected_path, single_link, WorkFileError, MAX_READ_BYTES};
+use basunanda_core::work::WorkArtifactId;
 use sha2::{Digest, Sha256};
 use std::{
     ffi::{CStr, CString},
@@ -12,7 +13,6 @@ use std::{
     },
     path::{Path, PathBuf},
 };
-use zephium_core::work::WorkArtifactId;
 
 type Identity = (u64, u64);
 fn identity(metadata: &Metadata) -> Identity {
@@ -97,7 +97,7 @@ impl PendingWrite {
         if original.as_ref().map(|file| file.digest.as_str()) != expected {
             return Err(WorkFileError::Changed);
         }
-        let temporary = CString::new(format!(".zephium-{}", WorkArtifactId::generate()))
+        let temporary = CString::new(format!(".basunanda-{}", WorkArtifactId::generate()))
             .map_err(|_| WorkFileError::Denied)?;
         let fd = unsafe {
             libc::openat(

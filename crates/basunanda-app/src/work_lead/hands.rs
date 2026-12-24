@@ -6,8 +6,10 @@ use std::collections::BTreeSet;
 use std::future::Future;
 use std::sync::Mutex;
 
+use basunanda_core::work::{
+    artifact::*, collection::WorkBrowseCollection, runtime::*, search::*, *,
+};
 use serde_json::Value;
-use zephium_core::work::{artifact::*, collection::WorkBrowseCollection, runtime::*, search::*, *};
 
 use super::call::clip;
 use super::run::LeadRun;
@@ -592,8 +594,8 @@ where
                     step.note.as_deref(),
                     Some(
                         NOT_READY
-                            | zephium_core::work::runtime::read_note::WORK_STORAGE
-                            | zephium_core::work::runtime::read_note::STORAGE_UNCONFIRMED
+                            | basunanda_core::work::runtime::read_note::WORK_STORAGE
+                            | basunanda_core::work::runtime::read_note::STORAGE_UNCONFIRMED
                     )
                 )
         }) {
@@ -1032,7 +1034,7 @@ where
     /// key, address and the engine's own snippet. No answer: the model reads
     /// the pages it picks.
     fn results(&self, record: &WorkProviderSearchRecordV1) -> String {
-        let engine = zephium_core::search::SearchEngine::from_id(&record.evidence.model)
+        let engine = basunanda_core::search::SearchEngine::from_id(&record.evidence.model)
             .map_or("the search engine", |engine| engine.name());
         let mut out = format!(
             "Results from {engine}, in its order. Snippets are the engine's, not the pages': web_fetch the best pages before you rely on them.\n"
@@ -1248,7 +1250,7 @@ struct SearchLane<'a> {
     permits: &'a tokio::sync::Semaphore,
 }
 impl WorkPublicSearchProvider for SearchLane<'_> {
-    fn grant(&self) -> Option<(zephium_core::work::search::WorkSearchProvider, String)> {
+    fn grant(&self) -> Option<(basunanda_core::work::search::WorkSearchProvider, String)> {
         self.inner.grant()
     }
     fn fallback(&self) -> Option<WorkSearchFallbackV1> {
@@ -1299,7 +1301,7 @@ impl WorkPublicSearchProvider for SearchLane<'_> {
     fn minimum_reservation(
         &self,
         scope: &WorkPublicSearchScope,
-        context: &[zephium_core::work::context::WorkContextBody],
+        context: &[basunanda_core::work::context::WorkContextBody],
     ) -> Option<WorkUsage> {
         self.inner.minimum_reservation(scope, context)
     }
@@ -1318,7 +1320,7 @@ impl WorkPublicSearchProvider for SearchLane<'_> {
     fn search<'a>(
         &'a self,
         scope: &'a WorkPublicSearchScope,
-        context: &'a [zephium_core::work::context::WorkContextBody],
+        context: &'a [basunanda_core::work::context::WorkContextBody],
         limits: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {
@@ -1432,8 +1434,8 @@ pub(crate) fn collection(value: Option<&Value>) -> Result<Option<WorkBrowseColle
     let Some(value) = value.filter(|v| !v.is_null()) else {
         return Ok(None);
     };
-    use zephium_core::work::artifact::{MAX_ARTIFACT_CRITERIA, MAX_ARTIFACT_SUBJECTS};
-    use zephium_core::work::collection::{WorkBrowseExtraction, WorkBrowseValue};
+    use basunanda_core::work::artifact::{MAX_ARTIFACT_CRITERIA, MAX_ARTIFACT_SUBJECTS};
+    use basunanda_core::work::collection::{WorkBrowseExtraction, WorkBrowseValue};
     // What a helper means is clear even when it leaves out the title or
     // the count: they take their usual values rather than costing a turn.
     let mut value = value.clone();
@@ -1540,7 +1542,7 @@ mod tests {
         fn search<'a>(
             &'a self,
             _: &'a WorkPublicSearchScope,
-            _: &'a [zephium_core::work::context::WorkContextBody],
+            _: &'a [basunanda_core::work::context::WorkContextBody],
             _: WorkExecutionLimits,
         ) -> WorkPublicSearchFuture<'a> {
             Box::pin(async move {
@@ -1685,7 +1687,7 @@ mod tests {
 
     #[test]
     fn model_record_fields_cannot_request_generated_prices_dates_or_stock() {
-        use zephium_core::work::collection::WorkBrowseExtraction;
+        use basunanda_core::work::collection::WorkBrowseExtraction;
         let records = serde_json::json!({"max_items":3,"columns":[
             {"name":"price","value":{"kind":"text"},"required":true,"extraction":"generate"},
             {"name":"date","value":{"kind":"text"},"required":true},
@@ -1702,7 +1704,7 @@ mod tests {
 
     #[test]
     fn a_price_column_keeps_the_price_as_the_page_shows_it() {
-        use zephium_core::work::collection::{WorkBrowseExtraction, WorkBrowseValue};
+        use basunanda_core::work::collection::{WorkBrowseExtraction, WorkBrowseValue};
         let records = serde_json::json!({
             "title": "Flights", "max_items": 8,
             "columns": [

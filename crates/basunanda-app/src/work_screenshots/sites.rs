@@ -1,17 +1,17 @@
 //! Standing screenshot choices and closed revocation state. No image grant is
 //! issued by this settings path; native source proof is independently required.
-use std::{
-    collections::BTreeMap,
-    sync::{Arc, Mutex, OnceLock},
-};
-use zephium_agentic::lead::ModelImageGate;
-use zephium_core::{
+use basunanda_agentic::lead::ModelImageGate;
+use basunanda_core::{
     ids::ProfileId,
     work::{
         port::{WorkReply, WorkRequest},
         screenshots::{validate_origin, WorkScreenshotSiteV1, MAX_SCREENSHOT_SITES},
         WorkError,
     },
+};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Mutex, OnceLock},
 };
 
 const MAX_ORIGINS: usize = 4096;

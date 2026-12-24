@@ -1,8 +1,8 @@
 //! Real stdio calls prove that settings changes revoke captured approval.
 use super::*;
 use crate::work_connections::{store, HostFuture};
+use basunanda_core::work::WorkError;
 use std::sync::{Arc, Condvar, Mutex};
-use zephium_core::work::WorkError;
 
 struct Person(Box<dyn Fn() + Send + Sync>);
 impl ConnectionHost for Person {
@@ -33,13 +33,13 @@ struct BlockingVault {
     entered: tokio::sync::Notify,
     release: (Mutex<bool>, Condvar),
 }
-impl zephium_mcp::keychain::SecretVault for BlockingVault {
+impl basunanda_mcp::keychain::SecretVault for BlockingVault {
     fn read(
         &self,
         _: &str,
         _: &str,
         _: &str,
-    ) -> Result<String, zephium_mcp::keychain::KeychainError> {
+    ) -> Result<String, basunanda_mcp::keychain::KeychainError> {
         Ok(self.value.lock().unwrap().clone())
     }
     fn write(
@@ -48,7 +48,7 @@ impl zephium_mcp::keychain::SecretVault for BlockingVault {
         _: &str,
         _: &str,
         value: &str,
-    ) -> Result<(), zephium_mcp::keychain::KeychainError> {
+    ) -> Result<(), basunanda_mcp::keychain::KeychainError> {
         self.entered.notify_one();
         let ready = self.release.0.lock().unwrap();
         let _ready = self.release.1.wait_while(ready, |ready| !*ready).unwrap();
@@ -60,10 +60,14 @@ impl zephium_mcp::keychain::SecretVault for BlockingVault {
         _: &str,
         _: &str,
         _: &str,
-    ) -> Result<(), zephium_mcp::keychain::KeychainError> {
+    ) -> Result<(), basunanda_mcp::keychain::KeychainError> {
         Ok(())
     }
-    fn delete_server(&self, _: &str, _: &str) -> Result<(), zephium_mcp::keychain::KeychainError> {
+    fn delete_server(
+        &self,
+        _: &str,
+        _: &str,
+    ) -> Result<(), basunanda_mcp::keychain::KeychainError> {
         Ok(())
     }
 }
@@ -155,7 +159,7 @@ for line in sys.stdin:
     let tokens = store.track_tokens(
         "lifecycle",
         "fixture",
-        Arc::new(zephium_mcp::oauth::MemoryTokens::default()),
+        Arc::new(basunanda_mcp::oauth::MemoryTokens::default()),
     );
     assert!(tokens.load().is_none());
     assert!(signed_in.is_current());

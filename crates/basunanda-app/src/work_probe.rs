@@ -4,8 +4,8 @@
 compile_error!("Work application qualification is forbidden in optimized builds");
 
 use super::*;
-use zephium_agent_controller::{AgentBrowserModelAccess, AgentBrowserRetention};
-use zephium_agent_provider_transport::AgentProviderTransport;
+use basunanda_agent_controller::{AgentBrowserModelAccess, AgentBrowserRetention};
+use basunanda_agent_provider_transport::AgentProviderTransport;
 
 impl PreparedAgentWork {
     /// Explicit public-test-data qualifier. Only provider retention differs;

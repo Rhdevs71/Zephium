@@ -1,11 +1,11 @@
 //! One on-demand planning call, followed by one profile-bound Store CAS.
 //! There is no approval, execution capability, polling worker, or automatic retry.
-use std::sync::Arc;
-use std::time::Duration;
-use zephium_core::{
+use basunanda_core::{
     ids::ProfileId,
     work::{planning::*, port::*, *},
 };
+use std::sync::Arc;
+use std::time::Duration;
 
 type Active = std::sync::Mutex<Vec<(ProfileId, WorkId)>>;
 /// The app's active runs. Tests run many apps in one process, so each test
@@ -72,9 +72,9 @@ impl WorkPlanningService {
     pub async fn prepare_request(
         &self,
         profile: ProfileId,
-        request: zephium_ipc::work::WorkPlanRequestV1,
-    ) -> zephium_ipc::work::WorkPlanningResponseV1 {
-        use zephium_ipc::work::*;
+        request: basunanda_ipc::work::WorkPlanRequestV1,
+    ) -> basunanda_ipc::work::WorkPlanningResponseV1 {
+        use basunanda_ipc::work::*;
         let result = self.prepare_execution(profile, &request).await;
         let usage_view = |usage: WorkPlanningUsage| WorkPlanningUsageV1 {
             input_tokens: usage.input_tokens,
@@ -126,7 +126,7 @@ impl WorkPlanningService {
     async fn prepare_execution(
         &self,
         profile: ProfileId,
-        request: &zephium_ipc::work::WorkPlanRequestV1,
+        request: &basunanda_ipc::work::WorkPlanRequestV1,
     ) -> Result<
         (
             WorkPlanningUsage,
@@ -192,7 +192,7 @@ impl WorkPlanningService {
     async fn approval_basis(
         &self,
         profile: ProfileId,
-        request: &zephium_ipc::work::WorkPlanRequestV1,
+        request: &basunanda_ipc::work::WorkPlanRequestV1,
     ) -> Result<runtime::WorkRuntimeProjection, WorkError> {
         let response = tokio::time::timeout(
             Duration::from_secs(10),
@@ -219,9 +219,9 @@ impl WorkPlanningService {
     pub async fn plan_request(
         &self,
         profile: ProfileId,
-        request: zephium_ipc::work::WorkPlanRequestV1,
-    ) -> zephium_ipc::work::WorkPlanningResponseV1 {
-        use zephium_ipc::work::*;
+        request: basunanda_ipc::work::WorkPlanRequestV1,
+    ) -> basunanda_ipc::work::WorkPlanningResponseV1 {
+        use basunanda_ipc::work::*;
         let result = if request.version == 1 {
             self.plan(
                 profile,

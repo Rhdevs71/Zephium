@@ -1,16 +1,16 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
+use basunanda_blocker::Sha256;
+use basunanda_blocker::{PolicySource, SourceFormat, SourceId, StaticPolicyCatalog};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use url::Url;
-use zephium_blocker::Sha256;
-use zephium_blocker::{PolicySource, SourceFormat, SourceId, StaticPolicyCatalog};
 
 use crate::types::{CatalogIdentity, LicensePolicy, UpdateLimits};
 
 /// Exact TUF target containing the package catalog.
-pub const CATALOG_MANIFEST_TARGET: &str = "zephium-filter-catalog-v1.json";
+pub const CATALOG_MANIFEST_TARGET: &str = "basunanda-filter-catalog-v1.json";
 /// Current canonical package-manifest schema.
 pub const CATALOG_MANIFEST_VERSION: u32 = 1;
 const MAX_LICENSE_FIELD_BYTES: usize = 2 * 1024;
@@ -234,7 +234,7 @@ impl CatalogManifest {
                 return Err(ManifestError::TargetMismatch);
             }
             let id = SourceId::new(descriptor.id.as_str()).map_err(|_| ManifestError::SourceId)?;
-            let trusted = zephium_blocker::official_source_trusts_scriptlets(&id);
+            let trusted = basunanda_blocker::official_source_trusts_scriptlets(&id);
             let source = PolicySource::new(id, descriptor.format.into(), Arc::clone(contents));
             sources.push(if trusted {
                 source.trusting_scriptlets()
@@ -425,7 +425,7 @@ mod tests {
             "../list.txt",
             "list%2etxt",
             "white space.txt",
-            "zephium-filter-catalog-v1.json",
+            "basunanda-filter-catalog-v1.json",
         ] {
             assert!(validate_target_name(invalid).is_err(), "{invalid}");
         }
