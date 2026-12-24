@@ -5,7 +5,7 @@ fn context() -> ContextJoin {
     let identity = ContextIdentity::new(
         ContextId::generate(),
         ContextRunId::generate(),
-        zephium_core::ids::ProfileId::generate(),
+        basunanda_core::ids::ProfileId::generate(),
         ContextKind::Owned,
     );
     let mut registry = ContextRegistry::new();

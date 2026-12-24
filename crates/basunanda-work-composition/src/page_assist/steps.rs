@@ -4,7 +4,7 @@
 //! the engine runs. Protected fields, other sites and controls a verb cannot
 //! use are refused here, before anything reaches the page.
 
-use zephium_agentic::{
+use basunanda_agentic::{
     ContextNavigationTarget, SemanticActionBatch, SemanticActionBatchId, SemanticActionIntent,
     SemanticActionKind, SemanticActionProposal, SemanticActionText, SemanticEffectClass,
     SemanticFrameJoin, SemanticNode, SemanticObservation, SemanticPressKey, SemanticReferenceId,
@@ -12,8 +12,8 @@ use zephium_agentic::{
     SemanticSettleBudget, SemanticSnapshot, SemanticState, SemanticVerification,
     SemanticWaitCondition,
 };
-use zephium_ipc::page_assist::WorkConfirmCategoryV1;
-use zephium_page_assist::actions::{Direction, Verb};
+use basunanda_ipc::page_assist::WorkConfirmCategoryV1;
+use basunanda_page_assist::actions::{Direction, Verb};
 
 use super::port::{ResolvedStep, StepEffect, StepFailure, StepRequest};
 use crate::open_objective::site_work::{classify, Consequence, SiteEffect};
@@ -64,7 +64,7 @@ fn name(node: &SemanticNode) -> String {
 fn page_site(frame: &SemanticFrameJoin) -> Option<String> {
     ContextNavigationTarget::parse(frame.origin().as_url().as_str())
         .ok()
-        .and_then(|target| zephium_agentic::registrable_site(&target))
+        .and_then(|target| basunanda_agentic::registrable_site(&target))
 }
 
 /// The option of `select` named `value`, among its descendants.
@@ -184,7 +184,7 @@ pub fn plan(
         Verb::Open if role == SemanticRole::Link => {
             let destination = node.link_destination().ok_or(StepFailure::Unsuitable)?;
             let same = page_site(frame).is_some_and(|site| {
-                zephium_agentic::registrable_site(destination).as_deref() == Some(site.as_str())
+                basunanda_agentic::registrable_site(destination).as_deref() == Some(site.as_str())
             });
             if !same {
                 return Err(StepFailure::Refused);
@@ -308,7 +308,7 @@ fn name_of(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_agentic::{
+    use basunanda_agentic::{
         decode_semantic_snapshot, ContextCapabilities, ContextCapability, ContextId,
         ContextIdentity, ContextKind, ContextOperationId, ContextRegistry, ContextRunId,
         ContextSettlement, FrameId, SemanticDecodeContext, SemanticFrameTrust,

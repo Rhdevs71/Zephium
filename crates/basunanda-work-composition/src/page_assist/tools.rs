@@ -1,9 +1,9 @@
 //! The assistant's tools: their fixed definitions and the closed shape of each call.
 //! Arguments are the model's words; everything they name is admitted again
 //! by the service against what was actually read.
+use basunanda_core::work::model::WorkModelTool;
+use basunanda_page_assist::actions::{self, Step, MAX_STEPS};
 use serde_json::{json, Value};
-use zephium_core::work::model::WorkModelTool;
-use zephium_page_assist::actions::{self, Step, MAX_STEPS};
 
 use super::port::BringRequest;
 
@@ -181,11 +181,11 @@ pub(crate) fn definitions() -> Vec<WorkModelTool> {
         ),
         tool(
             "hand_off",
-            "Proposes a job for Work, Zephium's agent workspace, with what it should bring along. Nothing runs until the person continues.",
+            "Proposes a job for Work, Basunanda's agent workspace, with what it should bring along. Nothing runs until the person continues.",
             json!({
                 "type": "object",
                 "properties": {
-                    "title": {"type": "string", "description": "Short, such as \"Zephium status page\"."},
+                    "title": {"type": "string", "description": "Short, such as \"Basunanda status page\"."},
                     "summary": {"type": "string", "description": "One line on what Work will do."},
                     "tabs": {"type": "array", "items": {"type": "string"}, "description": "Tab handles to bring, from list_tabs or the attached page (t1)."},
                     "task": {"type": "string", "description": "Words naming a task of the person's to bring."},
@@ -204,12 +204,12 @@ fn string(value: &Value, key: &str) -> Option<String> {
     value
         .get(key)
         .and_then(Value::as_str)
-        .map(zephium_page_assist::text::clean)
+        .map(basunanda_page_assist::text::clean)
         .filter(|text| !text.is_empty())
 }
 
 fn bounded(value: &Value, key: &str, limit: usize) -> Option<String> {
-    string(value, key).map(|text| zephium_page_assist::text::bounded(&text, limit))
+    string(value, key).map(|text| basunanda_page_assist::text::bounded(&text, limit))
 }
 
 fn strings(value: &Value, key: &str, max: usize, limit: usize) -> Vec<String> {
@@ -219,9 +219,9 @@ fn strings(value: &Value, key: &str, max: usize, limit: usize) -> Vec<String> {
         .map(|list| {
             list.iter()
                 .filter_map(Value::as_str)
-                .map(zephium_page_assist::text::clean)
+                .map(basunanda_page_assist::text::clean)
                 .filter(|text| !text.is_empty())
-                .map(|text| zephium_page_assist::text::bounded(&text, limit))
+                .map(|text| basunanda_page_assist::text::bounded(&text, limit))
                 .take(max)
                 .collect()
         })
@@ -278,7 +278,7 @@ pub(crate) fn parse(name: &str, arguments: &Value) -> Option<Call> {
                 let target = arguments.get("target")?.as_str()?.trim();
                 if target.is_empty()
                     || target.chars().count() > 2048
-                    || target != zephium_page_assist::text::clean(target)
+                    || target != basunanda_page_assist::text::clean(target)
                 {
                     return None;
                 }

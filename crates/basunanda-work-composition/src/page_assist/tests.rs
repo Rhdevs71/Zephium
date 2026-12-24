@@ -1,17 +1,17 @@
 use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
 
-use serde_json::{json, Value};
-use zephium_app::work_models::WorkCallSource;
-use zephium_core::work::model::{
+use basunanda_app::work_models::WorkCallSource;
+use basunanda_core::work::model::{
     WorkModelClient, WorkModelEntry, WorkModelError, WorkModelEvent, WorkModelFuture,
     WorkModelMessage, WorkModelOutcome, WorkModelPart, WorkModelProvider, WorkModelRef,
     WorkModelRequest, WorkModelStop, WorkModelSupports, WorkModelToolCall, WorkModelUsage,
     WorkModelWire,
 };
+use serde_json::{json, Value};
 
 use super::*;
-use zephium_page_assist::actions::Verb;
+use basunanda_page_assist::actions::Verb;
 
 const TAB: &str = "tab-1";
 const SPACE: &str = "space-1";
@@ -1603,11 +1603,11 @@ async fn a_handoff_is_a_card_until_the_person_continues() {
     let h = harness(vec![
         tool(
             "hand_off",
-            json!({"title": "Zephium status page", "summary": "Compare three monitors and run one.", "folder": "~/Dev/zephium-infra"}),
+            json!({"title": "Basunanda status page", "summary": "Compare three monitors and run one.", "folder": "~/Dev/basunanda-infra"}),
         ),
         say("never asked"),
     ]);
-    h.ask("Set up a status page in ~/Dev/zephium-infra", true)
+    h.ask("Set up a status page in ~/Dev/basunanda-infra", true)
         .await
         .unwrap();
     h.settle().await;
@@ -1881,7 +1881,7 @@ async fn conversations_start_over_and_reopen_from_history() {
 #[test]
 fn history_lists_every_kept_conversation() {
     let h = harness(vec![]);
-    for index in 0..zephium_core::ports::store::MAX_CHATS {
+    for index in 0..basunanda_core::ports::store::MAX_CHATS {
         let entry = StoredConversation {
             id: format!("conversation-{index}"),
             space: SPACE.into(),
@@ -1893,7 +1893,7 @@ fn history_lists_every_kept_conversation() {
     let history = h.service.history(SPACE);
     assert_eq!(
         history.conversations.len(),
-        zephium_core::ports::store::MAX_CHATS
+        basunanda_core::ports::store::MAX_CHATS
     );
     assert_eq!(history.conversations.last().unwrap().id, "conversation-0");
 }

@@ -1,7 +1,7 @@
 //! Public-data retention only. Native and application composition stay identical.
 use crate::{NativeWorkComposition, TrustedWorkRequest};
-use zephium_agent_controller::AgentWorkFailure;
-use zephium_app::PreparedAgentWork;
+use basunanda_agent_controller::AgentWorkFailure;
+use basunanda_app::PreparedAgentWork;
 
 impl NativeWorkComposition {
     /// Explicit excluded public qualifier; never accepts private/BYOK task data.

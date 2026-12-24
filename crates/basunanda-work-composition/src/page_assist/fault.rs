@@ -1,9 +1,9 @@
 //! Model failures and costs in the panel's closed words.
-use zephium_core::work::model::{
+use basunanda_core::work::model::{
     HostedRefusal, WorkModelEntry, WorkModelError, WorkModelProvider, WorkModelUsage,
 };
-use zephium_ipc::page_assist::{PageAssistCostV1, PageAssistFaultV1, WorkModelFaultV1};
-use zephium_page_assist::cost;
+use basunanda_ipc::page_assist::{PageAssistCostV1, PageAssistFaultV1, WorkModelFaultV1};
+use basunanda_page_assist::cost;
 
 /// A failed model call as the person can act on it.
 pub(crate) fn model_fault(error: WorkModelError, hosted: bool) -> PageAssistFaultV1 {
@@ -63,7 +63,7 @@ pub(crate) fn provider_name(provider: WorkModelProvider) -> &'static str {
         WorkModelProvider::Groq => "Groq",
         WorkModelProvider::Cerebras => "Cerebras",
         WorkModelProvider::Compatible => "your server",
-        WorkModelProvider::Cloud => "Zephium",
+        WorkModelProvider::Cloud => "Basunanda",
     }
 }
 
@@ -109,12 +109,12 @@ mod tests {
 
     #[test]
     fn sidebar_cost_distinguishes_local_and_remote_compatible_servers() {
-        let mut entry = zephium_agentic::lead::models::builtin()
+        let mut entry = basunanda_agentic::lead::models::builtin()
             .into_iter()
             .next()
             .unwrap();
         entry.model.provider = WorkModelProvider::Compatible;
-        entry.price = Some(zephium_core::work::model::WorkModelPrice {
+        entry.price = Some(basunanda_core::work::model::WorkModelPrice {
             input: 0,
             cached_input: 0,
             output: 0,

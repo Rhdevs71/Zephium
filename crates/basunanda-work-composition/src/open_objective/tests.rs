@@ -175,7 +175,7 @@ fn public_discovery_product_budget_compiles_to_an_isolated_retained_resource() {
     definition.navigation = AgentNavigationDiscovery::try_new_public_web(
         ContextNavigationTarget::parse("https://www.bing.com/search?q=Svelte+Flow+compatibility")
             .unwrap(),
-        usize::from(zephium_core::work::runtime::WORK_PUBLIC_DISCOVERY_MAX_HOPS),
+        usize::from(basunanda_core::work::runtime::WORK_PUBLIC_DISCOVERY_MAX_HOPS),
         2,
     )
     .unwrap();
@@ -295,9 +295,9 @@ fn assembled_scope_and_task_pass_ordinary_controller_admission() {
             settings(account),
         )
         .unwrap();
-        let result = zephium_agent_controller::AgentWorkController::try_new(
+        let result = basunanda_agent_controller::AgentWorkController::try_new(
             input,
-            zephium_agent_provider_transport::AgentProviderTransportConfig::STANDARD,
+            basunanda_agent_provider_transport::AgentProviderTransportConfig::STANDARD,
             AgentProviderCredential::try_new(
                 AgentProviderKind::OpenAiResponses,
                 "unused-test-credential".into(),
@@ -350,9 +350,9 @@ fn ordinary_local_action_objective_keeps_discovery_account_and_result_contract()
     assert!(task.navigation_route().is_none());
     assert!(task.allows_progressive_observation());
     let input = input.persist_extraction_result().unwrap();
-    assert!(zephium_agent_controller::AgentWorkController::try_new(
+    assert!(basunanda_agent_controller::AgentWorkController::try_new(
         input,
-        zephium_agent_provider_transport::AgentProviderTransportConfig::STANDARD,
+        basunanda_agent_provider_transport::AgentProviderTransportConfig::STANDARD,
         AgentProviderCredential::try_new(
             AgentProviderKind::OpenAiResponses,
             "unused-test-credential".into()
@@ -1082,14 +1082,14 @@ fn site_task(
 #[cfg(feature = "durable-runtime")]
 #[test]
 fn a_site_task_admits_an_objective_up_to_the_provider_count_and_no_further() {
-    let limit = zephium_agentic::MAX_AGENT_PROVIDER_OBJECTIVE_TOKENS as usize;
+    let limit = basunanda_agentic::MAX_AGENT_PROVIDER_OBJECTIVE_TOKENS as usize;
     for yours in [false, true] {
         let (input, task) = site_task(limit, yours).unwrap();
         assert!(task.allows_actions_before_extraction());
         let input = input.persist_extraction_result().unwrap();
-        assert!(zephium_agent_controller::AgentWorkController::try_new(
+        assert!(basunanda_agent_controller::AgentWorkController::try_new(
             input,
-            zephium_agent_provider_transport::AgentProviderTransportConfig::STANDARD,
+            basunanda_agent_provider_transport::AgentProviderTransportConfig::STANDARD,
             AgentProviderCredential::try_new(
                 AgentProviderKind::OpenAiResponses,
                 "unused-test-credential".into()

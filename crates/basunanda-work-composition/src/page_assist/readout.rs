@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use zephium_page_assist::page::{Fragment, PageKind, PageRead, PageTraits};
-use zephium_page_assist::text;
+use basunanda_page_assist::page::{Fragment, PageKind, PageRead, PageTraits};
+use basunanda_page_assist::text;
 
 use super::port::{FieldKind, Passage, Readout, Role};
 
@@ -197,7 +197,7 @@ pub(crate) fn page_read(
                 href: passage
                     .filter(|passage| matches!(passage.role, Role::Link { .. }))
                     .and_then(|passage| passage.href.clone())
-                    .filter(|href| zephium_page_assist::policy::is_web_url(href)),
+                    .filter(|href| basunanda_page_assist::policy::is_web_url(href)),
             },
         );
     }

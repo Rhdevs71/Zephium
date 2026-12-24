@@ -14,12 +14,12 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use zephium_app::{Handle, WebExtensionStatus};
-use zephium_core::ids::{ExtensionInstallId, ItemId, ProfileId};
-use zephium_core::ports::engine::WebExtensionLoad;
-use zephium_webext::limits::{self, Platform};
-use zephium_webext::manifest::Manifest;
-use zephium_webext::{archive, crx, permissions, ExtensionId};
+use basunanda_app::{Handle, WebExtensionStatus};
+use basunanda_core::ids::{ExtensionInstallId, ItemId, ProfileId};
+use basunanda_core::ports::engine::WebExtensionLoad;
+use basunanda_webext::limits::{self, Platform};
+use basunanda_webext::manifest::Manifest;
+use basunanda_webext::{archive, crx, permissions, ExtensionId};
 
 use super::{
     Access, Entry, Original, Registry, WebExtensionOptionalAccessView, WebExtensionView,
@@ -88,7 +88,7 @@ impl WebExtensions {
 
     #[cfg(test)]
     fn save(&self, profile: ProfileId, registry: &Registry) -> Result<(), String> {
-        let _registry_io = zephium_core::extensions::REGISTRY_IO
+        let _registry_io = basunanda_core::extensions::REGISTRY_IO
             .lock()
             .map_err(|_| "Extension state is unavailable.")?;
         self.save_unlocked(profile, registry)
@@ -98,11 +98,11 @@ impl WebExtensions {
         &self,
         profile: ProfileId,
         registry: &Registry,
-        ticket: &zephium_core::extensions::ExtensionPublicationTicket,
+        ticket: &basunanda_core::extensions::ExtensionPublicationTicket,
     ) -> Result<(), String> {
         let root =
             std::fs::canonicalize(&self.root).map_err(|_| "The extension profile was removed.")?;
-        let _registry_io = zephium_core::extensions::REGISTRY_IO
+        let _registry_io = basunanda_core::extensions::REGISTRY_IO
             .lock()
             .map_err(|_| "Extension state is unavailable.")?;
         if !ticket.allows(&root, profile) {
@@ -120,7 +120,7 @@ impl WebExtensions {
     }
 
     fn save_holder(&self, profile: ProfileId, registry: &Registry) -> Result<bool, String> {
-        let _registry_io = zephium_core::extensions::REGISTRY_IO
+        let _registry_io = basunanda_core::extensions::REGISTRY_IO
             .lock()
             .map_err(|_| "Extension state is unavailable.")?;
         match std::fs::metadata(self.registry_path(profile)) {
@@ -171,7 +171,7 @@ impl WebExtensions {
             root: self.packages(&entry.id).join(&entry.package),
             permissions: entry.permissions.clone(),
             external_native_messaging:
-                zephium_webext::permissions::external_native_messaging_allowed(
+                basunanda_webext::permissions::external_native_messaging_allowed(
                     &entry.reviewed_permissions,
                     entry.publisher_verified,
                 ) || (entry.publisher_verified && entry.native_messaging_granted),
@@ -236,7 +236,7 @@ impl WebExtensions {
         profile: ProfileId,
         registry: &mut Registry,
         active: impl Fn() -> bool,
-        dispatch: impl FnOnce(zephium_app::Command) -> bool,
+        dispatch: impl FnOnce(basunanda_app::Command) -> bool,
     ) -> bool {
         if !active() {
             return false;
@@ -290,14 +290,14 @@ impl WebExtensions {
         registry: &Registry,
         prepared: NativePreparation,
         active: impl Fn() -> bool,
-        dispatch: impl FnOnce(zephium_app::Command) -> bool,
+        dispatch: impl FnOnce(basunanda_app::Command) -> bool,
     ) -> bool {
         // Preparation owns no profile lifetime. A delete or a newer grant,
         // disable or uninstall wins while archives are rebuilt off-thread.
         let Ok(_publication) = PUBLICATION.lock() else {
             return false;
         };
-        let Ok(_registry_io) = zephium_core::extensions::REGISTRY_IO.lock() else {
+        let Ok(_registry_io) = basunanda_core::extensions::REGISTRY_IO.lock() else {
             return false;
         };
         if !active()
@@ -311,7 +311,7 @@ impl WebExtensions {
             DEFER_PRUNE.store(true, std::sync::atomic::Ordering::Relaxed);
         }
         drop(_registry_io);
-        dispatch(zephium_app::Command::SetWebExtensions {
+        dispatch(basunanda_app::Command::SetWebExtensions {
             profile,
             extensions: prepared.loads,
             failures: prepared.failures,
@@ -390,7 +390,7 @@ impl WebExtensions {
         let packages = self.packages(&entry.id);
         // A missing tree fails its load the usual way.
         let Ok(longest) =
-            zephium_webext::windows::longest_relative_path(&packages.join(&entry.package))
+            basunanda_webext::windows::longest_relative_path(&packages.join(&entry.package))
         else {
             return Ok(false);
         };
@@ -403,7 +403,7 @@ impl WebExtensions {
         entry: &mut Entry,
         revision: &str,
     ) -> Result<(), String> {
-        use zephium_webext::package::{publish_directory, tree_digest};
+        use basunanda_webext::package::{publish_directory, tree_digest};
         let packages = self.packages(&entry.id);
         let key = if entry.source.is_empty() {
             &entry.version
@@ -484,8 +484,11 @@ impl WebExtensions {
                 &granted_optional_hosts,
             )?;
             let prepared_digest = tree_digest(&staged).map_err(|e| e.to_string())?;
-            let package =
-                zephium_webext::package::publication_identity(&source, revision, &prepared_digest);
+            let package = basunanda_webext::package::publication_identity(
+                &source,
+                revision,
+                &prepared_digest,
+            );
             install::keep_original(&packages, &source, &original)?;
             publish_directory(&staged, &packages.join(&package)).map_err(|e| e.to_string())?;
             entry.package = package;
@@ -510,7 +513,7 @@ impl WebExtensions {
 }
 
 fn push_failure(failures: &mut Vec<(ExtensionInstallId, String)>, entry: &Entry, message: String) {
-    if failures.len() < zephium_core::extensions::MAX_EXTENSION_INSTALLS_PER_PROFILE {
+    if failures.len() < basunanda_core::extensions::MAX_EXTENSION_INSTALLS_PER_PROFILE {
         if let Some(install) = ExtensionInstallId::parse(&entry.install) {
             failures.push((install, message));
         }
@@ -521,8 +524,8 @@ fn push_failure(failures: &mut Vec<(ExtensionInstallId, String)>, entry: &Entry,
 /// path inside being `longest`, loads where it is; if not, whether a short name
 /// would make it (`true`, to republish) or why nothing will (the error).
 fn republish_for_depth(packages: &Path, package: &str, longest: usize) -> Result<bool, String> {
-    use zephium_webext::package::{is_long_publication, publication_identity};
-    use zephium_webext::windows::path_budget;
+    use basunanda_webext::package::{is_long_publication, publication_identity};
+    use basunanda_webext::windows::path_budget;
     let Err(refusal) = path_budget(&packages.join(package), longest) else {
         return Ok(false);
     };
@@ -537,9 +540,9 @@ fn republish_for_depth(packages: &Path, package: &str, longest: usize) -> Result
 #[cfg(test)]
 #[test]
 fn a_package_past_the_path_limit_is_republished_only_where_a_short_name_fits() {
-    use zephium_webext::package::publication_identity;
-    use zephium_webext::windows::MAX_LOADABLE_PATH;
-    let packages = Path::new(r"C:\Users\user\AppData\Roaming\app.zephium\webext\packages\ext");
+    use basunanda_webext::package::publication_identity;
+    use basunanda_webext::windows::MAX_LOADABLE_PATH;
+    let packages = Path::new(r"C:\Users\user\AppData\Roaming\app.basunanda\webext\packages\ext");
     let short = publication_identity("crx-a", "windows-1", "digest");
     let long = format!("pkg-{}", "0".repeat(64));
     let root_len = |name: &str| packages.join(name).to_string_lossy().encode_utf16().count();
@@ -656,7 +659,10 @@ pub(in crate::webext) fn counts(extensions: &WebExtensions) -> (usize, usize) {
         })
 }
 
-pub(in crate::webext) fn restore(extensions: &WebExtensions, shell: &zephium_app::CallbackHandle) {
+pub(in crate::webext) fn restore(
+    extensions: &WebExtensions,
+    shell: &basunanda_app::CallbackHandle,
+) {
     let _finished = RestoreFinished;
     for profile in extensions.profiles() {
         if !shell.is_accepting_commands() {
@@ -676,7 +682,7 @@ pub(in crate::webext) fn restore(extensions: &WebExtensions, shell: &zephium_app
 pub(in crate::webext) async fn target(
     shell: &Handle,
     tab: Option<ItemId>,
-) -> Result<zephium_app::WebExtensionTarget, String> {
+) -> Result<basunanda_app::WebExtensionTarget, String> {
     let receiver = shell.web_extension_target(tab);
     tauri::async_runtime::spawn_blocking(move || receiver.recv_timeout(Duration::from_secs(2)))
         .await
@@ -688,10 +694,10 @@ pub(in crate::webext) async fn target(
 pub(in crate::webext) fn publication_ticket(
     extensions: &WebExtensions,
     profile: ProfileId,
-) -> Result<zephium_core::extensions::ExtensionPublicationTicket, String> {
+) -> Result<basunanda_core::extensions::ExtensionPublicationTicket, String> {
     let root = std::fs::canonicalize(&extensions.root)
         .map_err(|_| "The extension profile was removed.")?;
-    zephium_core::extensions::REGISTRY_IO
+    basunanda_core::extensions::REGISTRY_IO
         .lock()
         .map_err(|_| "Extension state is unavailable.")?
         .register(root, profile)
@@ -857,7 +863,7 @@ async fn publish_mutation(
     profile: ProfileId,
     mutation: RegistryMutation,
     active: impl Fn() -> bool + Send + 'static,
-    dispatch: impl Fn(zephium_app::Command) -> bool + Send + 'static,
+    dispatch: impl Fn(basunanda_app::Command) -> bool + Send + 'static,
 ) -> Result<(), String> {
     crate::webext::publication(move || execute_mutation(root, profile, mutation, active, dispatch))
         .await
@@ -868,7 +874,7 @@ fn execute_mutation(
     profile: ProfileId,
     mutation: RegistryMutation,
     active: impl Fn() -> bool,
-    dispatch: impl Fn(zephium_app::Command) -> bool,
+    dispatch: impl Fn(basunanda_app::Command) -> bool,
 ) -> Result<(), String> {
     let extensions = WebExtensions {
         root,
@@ -923,7 +929,7 @@ fn execute_mutation(
     if let Some(entry) = removed {
         // Keep packages until the next launch: native may need to load one to erase its data.
         if let Some(install) = ExtensionInstallId::parse(&entry.install) {
-            dispatch(zephium_app::Command::RemoveWebExtension {
+            dispatch(basunanda_app::Command::RemoveWebExtension {
                 profile,
                 extension: Box::new(extensions.load(&entry, install, false)),
             });
@@ -1129,7 +1135,7 @@ pub(in crate::webext) async fn set_optional_access(
 
 pub(in crate::webext) async fn open_options(shell: &Handle, id: &str) -> Result<(), String> {
     let profile = target(shell, None).await?.profile;
-    shell.dispatch(zephium_app::Command::OpenWebExtensionOptions {
+    shell.dispatch(basunanda_app::Command::OpenWebExtensionOptions {
         profile,
         extension_id: id.to_owned(),
     });
@@ -1137,9 +1143,9 @@ pub(in crate::webext) async fn open_options(shell: &Handle, id: &str) -> Result<
 }
 
 pub(in crate::webext) fn answer_access(
-    dispatch: impl FnOnce(zephium_app::Command),
+    dispatch: impl FnOnce(basunanda_app::Command),
     extensions: &WebExtensions,
-    request: zephium_ipc::WebExtensionAccessRequestView,
+    request: basunanda_ipc::WebExtensionAccessRequestView,
     allowed: bool,
 ) -> Result<(), String> {
     let profile = ProfileId::parse(&request.profile_id).ok_or("Invalid profile.")?;
@@ -1178,7 +1184,7 @@ pub(in crate::webext) fn answer_access(
                 }
             }
             if let Err(error) = extensions.save_existing(profile, &registry) {
-                dispatch(zephium_app::Command::AnswerWebExtensionAccess {
+                dispatch(basunanda_app::Command::AnswerWebExtensionAccess {
                     profile,
                     request: number,
                     allowed: false,
@@ -1187,7 +1193,7 @@ pub(in crate::webext) fn answer_access(
             }
         }
     }
-    dispatch(zephium_app::Command::AnswerWebExtensionAccess {
+    dispatch(basunanda_app::Command::AnswerWebExtensionAccess {
         profile,
         request: number,
         allowed,
@@ -1197,7 +1203,7 @@ pub(in crate::webext) fn answer_access(
 
 pub(in crate::webext) fn access_removed(
     extensions: &WebExtensions,
-    removal: zephium_ipc::WebExtensionAccessRemovalView,
+    removal: basunanda_ipc::WebExtensionAccessRemovalView,
 ) -> Result<(), String> {
     let profile = ProfileId::parse(&removal.profile_id).ok_or("Invalid profile.")?;
     let _publication = PUBLICATION

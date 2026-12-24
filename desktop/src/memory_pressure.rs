@@ -5,7 +5,7 @@ use tauri::Manager;
 
 pub(crate) fn install(app: &tauri::AppHandle) {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
-    if let Some(shell) = app.try_state::<zephium_app::Handle>() {
+    if let Some(shell) = app.try_state::<basunanda_app::Handle>() {
         if let Some(monitor) = native::Monitor::new(shell.inner().clone()) {
             app.manage(monitor);
         }
@@ -16,9 +16,9 @@ pub(crate) fn install(app: &tauri::AppHandle) {
 
 #[cfg(target_os = "macos")]
 mod native {
+    use basunanda_app::{Command, Handle};
+    use basunanda_core::ports::engine::MemoryPressure;
     use dispatch2::{DispatchObject, DispatchRetained, DispatchSource};
-    use zephium_app::{Command, Handle};
-    use zephium_core::ports::engine::MemoryPressure;
 
     pub(super) struct Monitor(DispatchRetained<DispatchSource>);
 
@@ -112,8 +112,8 @@ mod native {
 /// is high (three times the low threshold). Between the two, memory is
 /// tight: macOS's warning.
 #[cfg(any(test, target_os = "windows"))]
-fn windows_tier(low: bool, high: bool) -> zephium_core::ports::engine::MemoryPressure {
-    use zephium_core::ports::engine::MemoryPressure;
+fn windows_tier(low: bool, high: bool) -> basunanda_core::ports::engine::MemoryPressure {
+    use basunanda_core::ports::engine::MemoryPressure;
     if low {
         MemoryPressure::Critical
     } else if high {
@@ -128,8 +128,8 @@ fn windows_tier(low: bool, high: bool) -> zephium_core::ports::engine::MemoryPre
 /// the set. Leaving the low state cannot be waited for at all: while
 /// critical, the state is read again after a pause.
 #[cfg(any(test, target_os = "windows"))]
-fn windows_watch(tier: zephium_core::ports::engine::MemoryPressure) -> (bool, bool, bool) {
-    use zephium_core::ports::engine::MemoryPressure;
+fn windows_watch(tier: basunanda_core::ports::engine::MemoryPressure) -> (bool, bool, bool) {
+    use basunanda_core::ports::engine::MemoryPressure;
     match tier {
         MemoryPressure::Normal => (true, false, false),
         MemoryPressure::Warning => (true, true, false),
@@ -140,7 +140,7 @@ fn windows_watch(tier: zephium_core::ports::engine::MemoryPressure) -> (bool, bo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::ports::engine::MemoryPressure;
+    use basunanda_core::ports::engine::MemoryPressure;
 
     #[test]
     fn windows_tiers_follow_the_two_memory_notifications() {
@@ -168,6 +168,8 @@ mod tests {
 
 #[cfg(target_os = "windows")]
 mod native {
+    use basunanda_app::{Command, Handle};
+    use basunanda_core::ports::engine::MemoryPressure;
     use std::sync::{Arc, Mutex};
     use windows::core::PCWSTR;
     use windows::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
@@ -178,8 +180,6 @@ mod native {
     use windows::Win32::System::Threading::{
         CreateEventW, SetEvent, WaitForMultipleObjects, INFINITE,
     };
-    use zephium_app::{Command, Handle};
-    use zephium_core::ports::engine::MemoryPressure;
 
     /// How often a critical state is read again to notice it easing.
     const CRITICAL_RECHECK_MS: u32 = 10_000;

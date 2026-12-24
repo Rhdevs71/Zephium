@@ -1,13 +1,13 @@
 //! Product admission for one objective and bounded observed-link exploration.
 
-use std::{sync::Arc, time::Instant};
-use zephium_agent_controller::{
+use basunanda_agent_controller::{
     AgentBrowserModel, AgentBrowserModelAccess, AgentWorkAccountSource, AgentWorkContextSpec,
     AgentWorkDiscoveryTask, AgentWorkFailure, AgentWorkLocalActionPolicy, AgentWorkRunInput,
     AgentWorkRunSettings, AgentWorkTask, TerraControllerIds,
 };
-use zephium_agentic::*;
-use zephium_app::{AgentWorkApplicationConfig, AgentWorkProfileBinding};
+use basunanda_agentic::*;
+use basunanda_app::{AgentWorkApplicationConfig, AgentWorkProfileBinding};
+use std::{sync::Arc, time::Instant};
 
 use crate::{
     native_work_clock::{authority_window, NativeWorkClock},
@@ -34,7 +34,7 @@ pub enum PublicReadWorkAccount {
     /// Explicit actor enrollment paired with an independent host collector.
     /// Admission checks the enrolled profile and service origin as well as the
     /// account; enrollment alone supplies no current-document evidence.
-    Enrolled(Box<zephium_app::AgentWorkEnrolledAccount>),
+    Enrolled(Box<basunanda_app::AgentWorkEnrolledAccount>),
     /// A host source independently identifies the account for each current
     /// document. Missing, changed or stale samples prevent execution. The ID
     /// must name that identified account, never a generated stand-in inferred

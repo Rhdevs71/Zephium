@@ -6,6 +6,12 @@ mod idle;
 mod model;
 #[cfg(target_os = "windows")]
 mod viewport;
+#[cfg(target_os = "macos")]
+use basunanda_core::ports::store::Store;
+use basunanda_ipc::{
+    OperationDisposition, OperationOutcome, OperationReason, PanelIntent, PanelLayout, PanelOwner,
+    PanelState, SearchContext, ToolKind,
+};
 use model::{Model, Owner};
 use std::sync::{Arc, Mutex};
 #[cfg(not(target_os = "macos"))]
@@ -13,17 +19,11 @@ use tauri::PhysicalPosition;
 #[cfg(target_os = "windows")]
 use tauri::PhysicalSize;
 use tauri::{LogicalSize, Manager, WebviewWindow};
-#[cfg(target_os = "macos")]
-use zephium_core::ports::store::Store;
-use zephium_ipc::{
-    OperationDisposition, OperationOutcome, OperationReason, PanelIntent, PanelLayout, PanelOwner,
-    PanelState, SearchContext, ToolKind,
-};
 pub const PANEL_LABEL: &str = "panel";
 pub const PANEL_SIZE: (f64, f64) = (geometry::WIDTH, geometry::INITIAL_HEIGHT);
 #[cfg(target_os = "macos")]
 pub const PANEL_RADIUS: u16 = model::RADIUS;
-pub const EVENT_STATE: &str = "zephium:panel-state";
+pub const EVENT_STATE: &str = "basunanda:panel-state";
 #[derive(Default)]
 pub struct ContextCache(Mutex<Option<Owner>>);
 impl ContextCache {
@@ -215,8 +215,12 @@ impl Overlay {
         self.state().model.ready = true;
         // Every load of the page reports here, and a page just loaded holds
         // none of the icons it was sent before.
-        if let Some(shell) = self.window.app_handle().try_state::<zephium_app::Handle>() {
-            shell.dispatch(zephium_app::Command::PanelLoaded);
+        if let Some(shell) = self
+            .window
+            .app_handle()
+            .try_state::<basunanda_app::Handle>()
+        {
+            shell.dispatch(basunanda_app::Command::PanelLoaded);
         }
         self.on_main(|this| this.present());
         self.snapshot()
@@ -294,7 +298,7 @@ impl Overlay {
             this.present();
         });
     }
-    pub fn switcher(&self, snapshot: zephium_ipc::TabSwitcherState) {
+    pub fn switcher(&self, snapshot: basunanda_ipc::TabSwitcherState) {
         self.on_main(move |this| {
             if !crate::tab_switcher::may_present(this.window_app(), &snapshot) {
                 return;
@@ -526,9 +530,13 @@ impl Overlay {
         }
     }
     fn cancel_search(&self, session_id: String) {
-        if let Some(shell) = self.window.app_handle().try_state::<zephium_app::Handle>() {
+        if let Some(shell) = self
+            .window
+            .app_handle()
+            .try_state::<basunanda_app::Handle>()
+        {
             crate::search_providers::cancel(&session_id);
-            shell.dispatch(zephium_app::Command::CancelSearch { session_id });
+            shell.dispatch(basunanda_app::Command::CancelSearch { session_id });
         }
     }
     fn publish(&self) {
@@ -604,7 +612,7 @@ impl Overlay {
             } else {
                 0.0
             };
-            zephium_ipc::PanelRect {
+            basunanda_ipc::PanelRect {
                 x: inset,
                 y: inset,
                 width,

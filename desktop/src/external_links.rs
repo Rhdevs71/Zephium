@@ -1,12 +1,12 @@
-//! Links other applications hand to Zephium: a clicked link once Zephium is
+//! Links other applications hand to Basunanda: a clicked link once Basunanda is
 //! the default browser, a double-clicked local HTML file, or addresses on
 //! the command line of a launch. Core admits every address before the
 //! shell sees it; a local document is admitted only as an HTML file.
 
 use super::*;
+use basunanda_core::navigation::{external_document, MAX_EXTERNAL_TARGETS};
 use std::sync::atomic::AtomicBool;
 use std::sync::Mutex;
-use zephium_core::navigation::{external_document, MAX_EXTERNAL_TARGETS};
 
 /// Hand-offs that arrive before the shell exists. macOS delivers a link that
 /// launched the app through the run loop, which can precede setup.

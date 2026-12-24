@@ -2,9 +2,9 @@
 //! whole look and the page ends there. Nothing on it is pressed, a consent
 //! wall included: a page that cannot be read as it stands is a wall.
 use super::*;
+use basunanda_core::search::SearchEngine;
+use basunanda_core::work::search::WorkSearchPage;
 use std::sync::Mutex;
-use zephium_core::search::SearchEngine;
-use zephium_core::work::search::WorkSearchPage;
 
 /// What the page showed, kept for the step that opened it.
 pub(crate) struct ResultsReader {
@@ -68,7 +68,7 @@ impl AgentWorkLocalActionPolicy for ResultsPagePolicy {
     fn results_drawn(&self, observation: &SemanticObservation) -> bool {
         !matches!(
             read_search_page(self.reader.engine, self.reader.own.as_deref(), observation).page,
-            WorkSearchPage::Wall(zephium_core::work::search::WorkSearchWall::Unreadable)
+            WorkSearchPage::Wall(basunanda_core::work::search::WorkSearchWall::Unreadable)
         )
     }
 

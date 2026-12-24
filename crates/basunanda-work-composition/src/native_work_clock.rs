@@ -1,20 +1,20 @@
 //! Native Work admission and controller effects must share one process epoch.
+use basunanda_agent_controller::{TerraControllerClock, TerraControllerClockError};
+use basunanda_agentic::AgentPolicyInstant;
 use std::time::Instant;
-use zephium_agent_controller::{TerraControllerClock, TerraControllerClockError};
-use zephium_agentic::AgentPolicyInstant;
 
 pub(crate) struct NativeWorkClock;
 impl TerraControllerClock for NativeWorkClock {
     fn now(&self) -> Result<AgentPolicyInstant, TerraControllerClockError> {
-        zephium_engine::work_browser_monotonic_now().ok_or(TerraControllerClockError::Invalid)
+        basunanda_engine::work_browser_monotonic_now().ok_or(TerraControllerClockError::Invalid)
     }
 }
 
 pub(crate) fn authority_window(
     deadline: Instant,
 ) -> Result<(AgentPolicyInstant, AgentPolicyInstant), &'static str> {
-    let issued = zephium_engine::work_browser_monotonic_now().ok_or("clock")?;
-    let expires = zephium_engine::work_browser_monotonic_deadline(deadline).ok_or("deadline")?;
+    let issued = basunanda_engine::work_browser_monotonic_now().ok_or("clock")?;
+    let expires = basunanda_engine::work_browser_monotonic_deadline(deadline).ok_or("deadline")?;
     if Instant::now() >= deadline || expires <= issued {
         return Err("deadline");
     }
@@ -23,13 +23,13 @@ pub(crate) fn authority_window(
 
 #[cfg(test)]
 pub(crate) fn assert_native_timing(
-    input: &zephium_agent_controller::AgentWorkRunInput,
+    input: &basunanda_agent_controller::AgentWorkRunInput,
     deadline: Instant,
 ) {
     let spec = input.retained_resource_spec().unwrap();
-    let before = zephium_engine::work_browser_monotonic_now().unwrap();
+    let before = basunanda_engine::work_browser_monotonic_now().unwrap();
     let policy_now = spec.clock.now().unwrap();
-    let after = zephium_engine::work_browser_monotonic_now().unwrap();
+    let after = basunanda_engine::work_browser_monotonic_now().unwrap();
     assert!(
         before <= policy_now && policy_now <= after,
         "controller action timestamps must be in the native ingress epoch"
@@ -40,7 +40,7 @@ pub(crate) fn assert_native_timing(
     );
     assert_eq!(
         Some(spec.expires_at),
-        zephium_engine::work_browser_monotonic_deadline(deadline)
+        basunanda_engine::work_browser_monotonic_deadline(deadline)
     );
 }
 
@@ -58,11 +58,11 @@ mod tests {
         let (_, expires) = authority_window(deadline).unwrap();
         assert_eq!(
             Some(expires),
-            zephium_engine::work_browser_monotonic_deadline(deadline)
+            basunanda_engine::work_browser_monotonic_deadline(deadline)
         );
         assert!(
             expires
-                < zephium_engine::work_browser_monotonic_deadline(
+                < basunanda_engine::work_browser_monotonic_deadline(
                     now + std::time::Duration::from_secs(150)
                 )
                 .unwrap()

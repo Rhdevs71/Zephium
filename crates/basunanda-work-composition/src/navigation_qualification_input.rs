@@ -2,14 +2,14 @@
 //! and explicit retention without changing any runtime/native lifecycle.
 use super::*;
 use crate::native_work_clock::{authority_window, NativeWorkClock};
+#[cfg(not(feature = "public-qualification"))]
+use basunanda_agent_provider_transport::load_development_openai_credential;
+#[cfg(feature = "public-qualification")]
+use basunanda_agent_provider_transport::load_probe_openai_credential;
+use basunanda_agent_provider_transport::{AgentProviderCredential, AgentProviderTransportConfig};
+use basunanda_agent_runtime::AgentRuntimeConfig;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-#[cfg(not(feature = "public-qualification"))]
-use zephium_agent_provider_transport::load_development_openai_credential;
-#[cfg(feature = "public-qualification")]
-use zephium_agent_provider_transport::load_probe_openai_credential;
-use zephium_agent_provider_transport::{AgentProviderCredential, AgentProviderTransportConfig};
-use zephium_agent_runtime::AgentRuntimeConfig;
 
 const TOTAL: Duration = Duration::from_secs(150);
 
@@ -17,14 +17,14 @@ const TOTAL: Duration = Duration::from_secs(150);
 /// deadline includes credential loading and is never restarted after a hop.
 pub fn load_request(
     started: Instant,
-    profile: zephium_app::AgentWorkProfileBinding,
+    profile: basunanda_app::AgentWorkProfileBinding,
 ) -> Result<crate::TrustedWorkRequest, &'static str> {
     load_configured_request(started, profile, &DEFINITION)
 }
 
 pub(crate) fn load_configured_request(
     started: Instant,
-    profile: zephium_app::AgentWorkProfileBinding,
+    profile: basunanda_app::AgentWorkProfileBinding,
     definition: &'static QualificationDefinition,
 ) -> Result<crate::TrustedWorkRequest, &'static str> {
     #[cfg(not(feature = "public-qualification"))]
@@ -40,7 +40,7 @@ pub(crate) fn load_configured_request(
 fn request(
     credential: AgentProviderCredential,
     started: Instant,
-    profile: zephium_app::AgentWorkProfileBinding,
+    profile: basunanda_app::AgentWorkProfileBinding,
     definition: &QualificationDefinition,
 ) -> Result<crate::TrustedWorkRequest, &'static str> {
     let identity = ContextIdentity::new(
@@ -57,7 +57,7 @@ fn request(
     Ok((definition.configure_request)(
         crate::TrustedWorkRequest::new(
             input,
-            zephium_app::AgentWorkApplicationConfig::new(
+            basunanda_app::AgentWorkApplicationConfig::new(
                 AgentRuntimeConfig::STANDARD,
                 AgentProviderTransportConfig::STANDARD,
             ),
@@ -191,7 +191,7 @@ mod tests {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
-            zephium_core::ids::ProfileId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
             ContextKind::Owned,
         );
         for storage in [

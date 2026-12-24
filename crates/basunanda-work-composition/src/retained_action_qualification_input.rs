@@ -1,16 +1,16 @@
 //! One frozen local-only policy. No page or model input creates authority.
 use super::*;
 use crate::native_work_clock::{authority_window, NativeWorkClock};
-use std::{sync::Arc, time::Duration};
-use zephium_agent_provider_transport::{
+use basunanda_agent_provider_transport::{
     load_probe_openai_credential, AgentProviderTransportConfig,
 };
-use zephium_agent_runtime::AgentRuntimeConfig;
+use basunanda_agent_runtime::AgentRuntimeConfig;
+use std::{sync::Arc, time::Duration};
 const TOTAL: Duration = Duration::from_secs(150);
 
 pub fn load_request(
     started: Instant,
-    profile: zephium_app::AgentWorkProfileBinding,
+    profile: basunanda_app::AgentWorkProfileBinding,
 ) -> Result<crate::TrustedWorkRequest, &'static str> {
     let deadline = started.checked_add(TOTAL).ok_or("deadline")?;
     if Instant::now() >= deadline {
@@ -41,7 +41,7 @@ pub fn load_request(
     }
     Ok(crate::TrustedWorkRequest::new(
         input,
-        zephium_app::AgentWorkApplicationConfig::new(
+        basunanda_app::AgentWorkApplicationConfig::new(
             AgentRuntimeConfig::STANDARD,
             AgentProviderTransportConfig::STANDARD,
         ),

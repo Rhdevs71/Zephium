@@ -1,5 +1,20 @@
 //! One closed actual-app retained-controller witness. No second agent loop,
 //! product admission, durable result, successor, or replacement native runtime.
+use basunanda_agent_controller::*;
+use basunanda_agent_runtime::*;
+use basunanda_agentic::*;
+use basunanda_app::retained_work_probe::{
+    RetainedProbeCapture, RetainedProbeRetire, RetainedWorkProbeOwner,
+};
+use basunanda_core::{
+    blocker::{ContentPolicyGeneration, ContentRuleDigest, ContentRules},
+    ports::engine::{ContentRuleSettlement, Engine, EngineEvent, NativeDispatch},
+};
+use basunanda_engine::{
+    ForegroundAdmissionWake, ForegroundRenderingAdmission, ForegroundRenderingWitnessReport,
+    WebviewEngine, WorkResourceRenderingProbe,
+};
+use basunanda_store::SqliteStore;
 use std::{
     cell::{Cell, RefCell},
     mem::ManuallyDrop,
@@ -10,21 +25,6 @@ use std::{
     thread::JoinHandle,
     time::{Duration, Instant},
 };
-use zephium_agent_controller::*;
-use zephium_agent_runtime::*;
-use zephium_agentic::*;
-use zephium_app::retained_work_probe::{
-    RetainedProbeCapture, RetainedProbeRetire, RetainedWorkProbeOwner,
-};
-use zephium_core::{
-    blocker::{ContentPolicyGeneration, ContentRuleDigest, ContentRules},
-    ports::engine::{ContentRuleSettlement, Engine, EngineEvent, NativeDispatch},
-};
-use zephium_engine::{
-    ForegroundAdmissionWake, ForegroundRenderingAdmission, ForegroundRenderingWitnessReport,
-    WebviewEngine, WorkResourceRenderingProbe,
-};
-use zephium_store::SqliteStore;
 
 #[path = "retained_qualification_input.rs"]
 mod input;
@@ -84,7 +84,7 @@ pub enum RetainedProbeTrace {
         terminal: &'static str,
         failure: Option<WorkBrowserResourceFailure>,
         admission_failure: Option<ContextPortFailure>,
-        construction: Option<zephium_engine::WorkResourceConstructionEvidence>,
+        construction: Option<basunanda_engine::WorkResourceConstructionEvidence>,
     },
     Configured,
     ConfiguredPublic,
@@ -252,7 +252,7 @@ enum Phase {
 fn lifecycle_trace(
     phase: Phase,
     event: &WorkBrowserResourceEvent,
-    construction: Option<zephium_engine::WorkResourceConstructionEvidence>,
+    construction: Option<basunanda_engine::WorkResourceConstructionEvidence>,
 ) -> RetainedProbeTrace {
     let phase = match phase {
         Phase::Preparing => "preparing",
@@ -629,7 +629,7 @@ pub fn retained_controller_native_drain() -> Option<bool> {
     EXPECTED_RESOURCE.with(|r| {
         r.borrow()
             .as_ref()
-            .and_then(zephium_engine::retained_resource_rendering_drain)
+            .and_then(basunanda_engine::retained_resource_rendering_drain)
     })
 }
 /// Called by the actual desktop's ordinary Exit event. A failed handoff remains
@@ -641,15 +641,15 @@ pub fn retained_controller_shutdown_complete() -> bool {
             .release_if(NativeShutdownOwner::drain_after_engine_shutdown)
     })
 }
-pub fn retained_controller_native_failures() -> Option<zephium_engine::ForegroundNativeFailures> {
+pub fn retained_controller_native_failures() -> Option<basunanda_engine::ForegroundNativeFailures> {
     EXPECTED_RESOURCE.with(|r| {
         r.borrow()
             .as_ref()
-            .and_then(zephium_engine::retained_resource_rendering_failures)
+            .and_then(basunanda_engine::retained_resource_rendering_failures)
     })
 }
 fn now() -> Result<AgentPolicyInstant, &'static str> {
-    zephium_engine::work_browser_monotonic_now().ok_or("clock")
+    basunanda_engine::work_browser_monotonic_now().ok_or("clock")
 }
 fn fail(reason: &'static str) {
     DRIVER.with(|slot| {
@@ -659,7 +659,7 @@ fn fail(reason: &'static str) {
     });
 }
 fn schedule() {
-    let timer = zephium_engine::schedule_foreground_admission_wake(tick);
+    let timer = basunanda_engine::schedule_foreground_admission_wake(tick);
     DRIVER.with(|slot| {
         if let Some(driver) = slot.borrow_mut().as_mut() {
             driver.timer = timer;

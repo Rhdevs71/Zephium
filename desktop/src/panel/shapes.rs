@@ -6,6 +6,7 @@
 use std::cell::{Cell, RefCell};
 use std::ptr::NonNull;
 
+use basunanda_ipc::{PanelLayout, PanelRect};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::MainThreadMarker;
@@ -17,7 +18,6 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
 use objc2_quartz_core::CAMediaTimingFunction;
-use zephium_ipc::{PanelLayout, PanelRect};
 
 use crate::material::Material;
 use crate::overlay::geometry::SWITCHER_RADIUS;

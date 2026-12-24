@@ -49,6 +49,8 @@ mod native_work_clock;
 mod open_objective;
 #[cfg(feature = "durable-runtime")]
 pub mod page_assist;
+#[cfg(feature = "native-work")]
+pub use basunanda_agent_controller::AgentWorkFailure;
 #[cfg(feature = "macos-work")]
 pub use native::NativeWorkComposition as MacosWorkComposition;
 #[cfg(feature = "native-work")]
@@ -58,8 +60,6 @@ pub use open_objective::{
     PublicLocalActionWorkInvocation, PublicReadWorkAccount, PublicReadWorkInvocation,
     PublicReadWorkObjective, PublicReadWorkSettings,
 };
-#[cfg(feature = "native-work")]
-pub use zephium_agent_controller::AgentWorkFailure;
 #[cfg(feature = "public-qualification")]
 mod qualification;
 #[cfg(feature = "retained-action-qualification")]

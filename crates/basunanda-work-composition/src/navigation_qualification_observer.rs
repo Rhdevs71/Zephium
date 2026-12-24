@@ -1,7 +1,7 @@
 //! Content-free observation only. Application/runtime/native ownership never
 //! leaves the ordinary Work handle or enters a qualifier lifecycle.
 use super::*;
-use zephium_app::{AgentWorkApplicationHandle, AgentWorkApplicationPhase};
+use basunanda_app::{AgentWorkApplicationHandle, AgentWorkApplicationPhase};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct ApplicationReport {
@@ -33,7 +33,7 @@ pub fn cancel(view: &AgentWorkApplicationHandle) -> bool {
     view.snapshot().run.is_some_and(|run| {
         view.stop(
             run,
-            zephium_agent_runtime::AgentRuntimeStopReason::Cancelled,
+            basunanda_agent_runtime::AgentRuntimeStopReason::Cancelled,
         )
     })
 }

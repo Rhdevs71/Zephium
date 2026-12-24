@@ -845,7 +845,7 @@ fn open_page<'a>(nodes: impl IntoIterator<Item = &'a SemanticNode>) -> bool {
     let mut links = 0;
     for node in nodes {
         if node.role() == SemanticRole::Searchbox
-            || node.landmark_kind() == Some(zephium_agentic::SemanticLandmarkKind::Search)
+            || node.landmark_kind() == Some(basunanda_agentic::SemanticLandmarkKind::Search)
         {
             return true;
         }
@@ -1050,7 +1050,7 @@ pub(crate) struct Preview {
 impl Preview {
     fn digest(&self) -> [u8; 32] {
         let mut hasher = Sha256::new();
-        hasher.update(b"ZEPHIUM-SITE-PREVIEW-1\0");
+        hasher.update(b"BASUNANDA-SITE-PREVIEW-1\0");
         for part in [&self.headline, &self.action]
             .into_iter()
             .chain(self.text.as_ref())
@@ -1362,10 +1362,10 @@ pub(crate) fn preview(
 /// Content, required proof and opaque native element identity promised by an approval.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Fingerprint {
-    approval: Option<zephium_agentic::SemanticApprovalBinding>,
-    context: zephium_agentic::ContextId,
-    profile: zephium_core::ids::ProfileId,
-    frame: zephium_agentic::FrameId,
+    approval: Option<basunanda_agentic::SemanticApprovalBinding>,
+    context: basunanda_agentic::ContextId,
+    profile: basunanda_core::ids::ProfileId,
+    frame: basunanda_agentic::FrameId,
     option: Option<(Option<SemanticValueSummary>, [bool; 6], [u8; 32])>,
     structure: [u8; 32],
     verification: SemanticVerification,
@@ -1458,7 +1458,7 @@ fn structure(
     snapshot: &SemanticSnapshot,
 ) -> [u8; 32] {
     let mut hasher = Sha256::new();
-    hasher.update(b"ZEPHIUM-SITE-STEP-1\0");
+    hasher.update(b"BASUNANDA-SITE-STEP-1\0");
     let mut part = |bytes: &[u8]| {
         hasher.update((bytes.len() as u64).to_be_bytes());
         hasher.update(bytes);
@@ -1573,9 +1573,9 @@ struct GateState {
     /// The original task expects the person's account, even outside app views.
     account_expected: bool,
     /// The app's views still to open for the read, in order.
-    views: Vec<zephium_agentic::AppView>,
+    views: Vec<basunanda_agentic::AppView>,
     /// The views Rust opened, oldest first.
-    opened: Vec<zephium_agentic::AppView>,
+    opened: Vec<basunanda_agentic::AppView>,
 }
 
 /// A commit handed to the page, by what it is.
@@ -1657,14 +1657,14 @@ impl SiteGate {
         {
             let mut state = self.state();
             state.view = true;
-            state.views = zephium_agentic::ContextNavigationTarget::parse(url)
+            state.views = basunanda_agentic::ContextNavigationTarget::parse(url)
                 .ok()
                 .and_then(|url| {
                     url.as_url()
                         .host_str()
-                        .and_then(zephium_agentic::DailyApp::of)
+                        .and_then(basunanda_agentic::DailyApp::of)
                 })
-                .map(|app| zephium_agentic::app_views(app, goal).to_vec())
+                .map(|app| basunanda_agentic::app_views(app, goal).to_vec())
                 .unwrap_or_default();
         }
         self
@@ -1680,7 +1680,7 @@ impl SiteGate {
     pub(crate) fn view_note(&self) -> Option<String> {
         let state = self.state();
         let (last, before) = state.opened.split_last()?;
-        let names = |views: &[zephium_agentic::AppView]| {
+        let names = |views: &[basunanda_agentic::AppView]| {
             views
                 .iter()
                 .map(|view| view.name())
@@ -2026,11 +2026,11 @@ fn credential(node: &SemanticNode) -> bool {
 impl AgentWorkLocalActionPolicy for SiteWorkPolicy {
     fn decision_action_recipe(
         &self,
-        operation: &zephium_agentic::DecisionOperation,
+        operation: &basunanda_agentic::DecisionOperation,
         observation: &SemanticObservation,
     ) -> Result<
-        Option<zephium_agentic::SemanticActionProposal>,
-        zephium_agent_controller::AgentWorkFailure,
+        Option<basunanda_agentic::SemanticActionProposal>,
+        basunanda_agent_controller::AgentWorkFailure,
     > {
         // The pilot executes only existing noncommitting read recipes. Text,
         // unsupported controls and consequential actions stay with the planner.
@@ -2078,7 +2078,7 @@ impl AgentWorkLocalActionPolicy for SiteWorkPolicy {
         let mut state = self.gate.state();
         while !state.views.is_empty() {
             let view = state.views.remove(0);
-            if let Some(control) = zephium_agentic::app_view_control(observation, view) {
+            if let Some(control) = basunanda_agentic::app_view_control(observation, view) {
                 state.opened.push(view);
                 return Some(control);
             }
@@ -2704,7 +2704,7 @@ mod tests {
         ]);
         let results = super::super::results_page::ResultsPagePolicy {
             reader: Arc::new(super::super::results_page::ResultsReader::new(
-                zephium_core::search::SearchEngine::Google,
+                basunanda_core::search::SearchEngine::Google,
                 None,
             )),
         };
@@ -2931,7 +2931,7 @@ mod tests {
             json!({"k":2,"p":0,"r":"button","n":"Share","o":1,"ak":1}),
             json!({"k":3,"p":0,"r":"group","n":"Quick add"}),
             json!({"k":4,"p":2,"r":"textbox","n":"Task name","o":11,"fs":1,"es":[1,2,false],
-                "v":{"k":"text","value":"Zephium test"}}),
+                "v":{"k":"text","value":"Basunanda test"}}),
             json!({"k":5,"p":2,"r":"button","n":"Add task","o":1,"ak":1}),
         ]);
         assert_eq!(
@@ -2953,7 +2953,7 @@ mod tests {
             json!({"k":1,"r":"document","o":16}),
             json!({"k":2,"p":0,"r":"dialog","n":"Quick Add"}),
             json!({"k":3,"p":1,"r":"combobox","n":"Task name","o":11,"fs":1,
-                "v":{"k":"text","value":"Zephium test tomorrow"}}),
+                "v":{"k":"text","value":"Basunanda test tomorrow"}}),
             json!({"k":4,"p":1,"r":"button","n":"Cancel","o":1,"ak":1}),
             json!({"k":5,"p":1,"r":"button","n":"Add task","o":1,"ak":1}),
         ]);
@@ -2974,7 +2974,7 @@ mod tests {
             json!({"k":2,"p":0,"r":"button","n":"Comment","o":1,"ak":1}),
             json!({"k":3,"p":0,"r":"group","n":"Quick add"}),
             json!({"k":4,"p":2,"r":"textbox","n":"Task name","o":11,"fs":1,"es":[1,2,false],
-                "v":{"k":"text","value":"Zephium test"}}),
+                "v":{"k":"text","value":"Basunanda test"}}),
         ]);
         assert_eq!(
             effect_key(
@@ -3330,7 +3330,7 @@ mod tests {
             gate: gate.clone(),
             asks: true,
         };
-        let drafted = row("Zephium test");
+        let drafted = row("Basunanda test");
         let add = click(&drafted, 4, SemanticEffectClass::ExternalWrite);
         assert!(
             policy.assess(&add, &drafted).is_ok(),
@@ -4677,7 +4677,7 @@ mod tests {
                 json!({"k":2,"p":0,"r":"textbox","n":"Message to design","o":10,"s":states,"fc":true,"v":{"k":"text","value":value},"b":{"x":1,"y":1,"w":200,"h":30}}),
             ])
         };
-        let prefix = "x".repeat(zephium_agentic::MAX_SEMANTIC_VALUE_PREVIEW_BYTES + 100);
+        let prefix = "x".repeat(basunanda_agentic::MAX_SEMANTIC_VALUE_PREVIEW_BYTES + 100);
         let before = look(format!("{prefix}A"), 0);
         let changed = look(format!("{prefix}B"), 0);
         let focused = look(format!("{prefix}A"), 64);

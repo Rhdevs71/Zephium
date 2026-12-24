@@ -1,4 +1,4 @@
-//! Updates from GitHub Releases, signed with Zephium's updater key.
+//! Updates from GitHub Releases, signed with Basunanda's updater key.
 //!
 //! A check downloads a newer release in the background and parks it on disk.
 //! It installs when the person relaunches, or on macOS when they quit, always
@@ -65,7 +65,7 @@ static INSTALL_AFTER_EXIT: Mutex<Option<(Parked, std::path::PathBuf)>> = Mutex::
 const SUPPORTED: bool = !cfg!(debug_assertions) && cfg!(any(target_os = "macos", windows));
 
 fn supported_identity(native_release: bool, identifier: &str) -> bool {
-    native_release && identifier == "app.zephium"
+    native_release && identifier == "app.basunanda"
 }
 
 fn supported(app: &tauri::AppHandle) -> bool {
@@ -401,7 +401,7 @@ pub(crate) fn update_relaunch(caller: WebviewWindow, app: tauri::AppHandle) -> b
             };
             let worker_app = install_app.clone();
             let spawned = std::thread::Builder::new()
-                .name("zephium-update-install".into())
+                .name("basunanda-update-install".into())
                 .spawn(move || {
                     let next_version = parked.update.version.clone();
                     if let Err(error) = stage(parked, &worker_app) {
@@ -475,7 +475,7 @@ pub(crate) fn restore(app: &tauri::AppHandle, directory: &std::path::Path) {
     if !path.exists() {
         return;
     }
-    // The installer replaced this build and exited before Zephium could clean
+    // The installer replaced this build and exited before Basunanda could clean
     // up; running the retained version means the update finished.
     if recovery::retained_version(&path)
         .is_some_and(|version| version == app.package_info().version.to_string())
@@ -517,7 +517,7 @@ fn stage(mut parked: Parked, _app: &tauri::AppHandle) -> Result<(), InstallError
 }
 
 /// The Windows installer replaces the running executable, so it starts only
-/// after Zephium has shut down completely.
+/// after Basunanda has shut down completely.
 #[cfg(target_os = "windows")]
 fn stage(mut parked: Parked, app: &tauri::AppHandle) -> Result<(), InstallError> {
     let path = lock(&app.state::<Updates>().recovery_path)
@@ -593,7 +593,7 @@ fn install_on_quit(app: &tauri::AppHandle) {
 
 /// Called after the WebView2 runtime has been released. On success the
 /// installer takes over; the caller then flushes logs and terminates this
-/// process. The installer relaunches Zephium itself.
+/// process. The installer relaunches Basunanda itself.
 #[cfg(target_os = "windows")]
 pub(crate) fn finish_after_exit(clean: bool) {
     let Some((mut parked, _path)) = lock(&INSTALL_AFTER_EXIT).take() else {
@@ -621,11 +621,11 @@ pub(crate) fn finish_after_exit(clean: bool) {
 #[cfg(target_os = "windows")]
 fn explain_deferred_update() {
     rfd::MessageDialog::new()
-        .set_title(menu_text::label("Zephium update postponed"))
+        .set_title(menu_text::label("Basunanda update postponed"))
         .set_level(rfd::MessageLevel::Warning)
         .set_description(menu_text::message(
             "native_update_postponed_message",
-            "Zephium could not finish the update safely. The downloaded update has been kept. Open Zephium again to retry from Settings → About.",
+            "Basunanda could not finish the update safely. The downloaded update has been kept. Open Basunanda again to retry from Settings → About.",
         ))
         .set_buttons(rfd::MessageButtons::Ok)
         .show();
@@ -685,18 +685,18 @@ mod tests {
 
     #[test]
     fn only_the_release_production_identity_can_use_the_production_updater() {
-        assert!(supported_identity(true, "app.zephium"));
+        assert!(supported_identity(true, "app.basunanda"));
         for identifier in [
-            "app.zephium.dev",
-            "app.zephium.protection-qa",
-            "app.zephium.files-qa",
-            "app.zephium.webext-qa",
+            "app.basunanda.dev",
+            "app.basunanda.protection-qa",
+            "app.basunanda.files-qa",
+            "app.basunanda.webext-qa",
             "",
-            "app.zephium.evil",
+            "app.basunanda.evil",
         ] {
             assert!(!supported_identity(true, identifier), "{identifier}");
         }
-        assert!(!supported_identity(false, "app.zephium"));
+        assert!(!supported_identity(false, "app.basunanda"));
     }
 
     #[test]
@@ -731,7 +731,7 @@ mod tests {
             .split("/// Opens the system")
             .next()
             .unwrap();
-        assert!(dialog.contains(".set_title(menu_text::label(\"Zephium update postponed\"))"));
+        assert!(dialog.contains(".set_title(menu_text::label(\"Basunanda update postponed\"))"));
         assert!(dialog.contains(".set_description(menu_text::message("));
         assert!(dialog.contains("\"native_update_postponed_message\""));
     }

@@ -4,8 +4,8 @@ use super::*;
 pub(super) fn capture(retire: RetainedProbeRetire) -> RetainedProbeCapture {
     RetainedProbeCapture::BoundedReadiness(retire)
 }
-pub(super) fn document_policy() -> zephium_agentic::WorkBrowserDocumentPolicy {
-    zephium_agentic::WorkBrowserDocumentPolicy::Exact
+pub(super) fn document_policy() -> basunanda_agentic::WorkBrowserDocumentPolicy {
+    basunanda_agentic::WorkBrowserDocumentPolicy::Exact
 }
 
 const MARKERS: [&str; 5] = [
@@ -309,7 +309,7 @@ mod tests {
     fn fixture_task_requires_complete_current_unique_paragraph_markers() {
         assert_eq!(
             document_policy(),
-            zephium_agentic::WorkBrowserDocumentPolicy::Exact
+            basunanda_agentic::WorkBrowserDocumentPolicy::Exact
         );
         assert!(matches!(
             capture(Box::new(|_| false)),

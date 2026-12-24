@@ -1,30 +1,30 @@
 //! The only production adapter from actual desktop owners to Work admission.
 
-use std::sync::{Arc, Mutex};
-use zephium_agent_controller::{
+use basunanda_agent_controller::{
     AgentBrowserModelAccess, AgentWorkFailure, AgentWorkRunInput, AgentWorkTask,
 };
-use zephium_app::{
+use basunanda_app::{
     AgentWorkApplicationConfig, AgentWorkApplicationHandle, AgentWorkApplicationPorts,
     CallbackHandle, PreparedAgentWork,
 };
-use zephium_engine::WebviewEngine;
-use zephium_store::SqliteStore;
+use basunanda_engine::WebviewEngine;
+use basunanda_store::SqliteStore;
+use std::sync::{Arc, Mutex};
 
 /// Product-owned input. No objective parser or model text may mint the task,
 /// effect assessment, account attestation, manifest or profile assignment.
 /// This layer intentionally has no default task or implicit effect permission.
 pub struct TrustedWorkRequest {
-    pub(crate) construction_attempt: zephium_agentic::WorkBrowserConstructionAttempt,
-    page: Option<zephium_app::RetainedPageAdmission>,
-    anonymous_session: Option<zephium_agentic::WorkBrowserSession>,
-    pub(crate) redirect: Option<zephium_agentic::WorkBrowserRedirect>,
-    work: Option<zephium_agentic::WorkId>,
+    pub(crate) construction_attempt: basunanda_agentic::WorkBrowserConstructionAttempt,
+    page: Option<basunanda_app::RetainedPageAdmission>,
+    anonymous_session: Option<basunanda_agentic::WorkBrowserSession>,
+    pub(crate) redirect: Option<basunanda_agentic::WorkBrowserRedirect>,
+    work: Option<basunanda_agentic::WorkId>,
     pub(crate) input: AgentWorkRunInput,
     pub(crate) config: AgentWorkApplicationConfig,
     pub(crate) access: AgentBrowserModelAccess,
     pub(crate) task: Box<dyn AgentWorkTask>,
-    browser_profile: Option<zephium_app::AgentWorkProfileBinding>,
+    browser_profile: Option<basunanda_app::AgentWorkProfileBinding>,
     #[cfg(feature = "public-qualification")]
     public_qualification: bool,
 }
@@ -55,25 +55,28 @@ impl TrustedWorkRequest {
     #[cfg(feature = "durable-runtime")]
     pub(crate) fn with_construction_attempt(
         mut self,
-        attempt: zephium_agentic::WorkBrowserConstructionAttempt,
+        attempt: basunanda_agentic::WorkBrowserConstructionAttempt,
     ) -> Self {
         self.construction_attempt = attempt;
         self
     }
     #[cfg(feature = "durable-runtime")]
-    pub(crate) fn with_page_admission(mut self, page: zephium_app::RetainedPageAdmission) -> Self {
+    pub(crate) fn with_page_admission(
+        mut self,
+        page: basunanda_app::RetainedPageAdmission,
+    ) -> Self {
         self.page = Some(page);
         self
     }
     #[cfg(feature = "durable-runtime")]
     pub(crate) fn model_images_for(
         &mut self,
-        probe: &zephium_app::work_runtime::WorkAttemptProbe,
+        probe: &basunanda_app::work_runtime::WorkAttemptProbe,
         blocked: bool,
-        entry: Option<zephium_app::work_agent::WorkConfirmPort>,
+        entry: Option<basunanda_app::work_agent::WorkConfirmPort>,
     ) -> Result<
-        Option<Arc<zephium_app::work_screenshots::WorkScreenshotAccess>>,
-        zephium_core::work::WorkError,
+        Option<Arc<basunanda_app::work_screenshots::WorkScreenshotAccess>>,
+        basunanda_core::work::WorkError,
     > {
         let Some(page) = self.page.as_ref() else {
             return Ok(None);
@@ -81,35 +84,38 @@ impl TrustedWorkRequest {
         let identity = self
             .input
             .retained_resource_spec()
-            .map_err(|_| zephium_core::work::WorkError::Invalid)?
+            .map_err(|_| basunanda_core::work::WorkError::Invalid)?
             .identity;
-        let host = zephium_app::work_screenshots::for_page(probe, page, identity, blocked, entry)
-            .ok_or(zephium_core::work::WorkError::Invalid)?;
+        let host = basunanda_app::work_screenshots::for_page(probe, page, identity, blocked, entry)
+            .ok_or(basunanda_core::work::WorkError::Invalid)?;
         self.input
             .bind_model_image_host(host.clone())
-            .map_err(|_| zephium_core::work::WorkError::Invalid)?;
+            .map_err(|_| basunanda_core::work::WorkError::Invalid)?;
         Ok(Some(host))
     }
     pub(crate) fn with_anonymous_session(
         mut self,
-        session: zephium_agentic::WorkBrowserSession,
+        session: basunanda_agentic::WorkBrowserSession,
     ) -> Self {
         self.anonymous_session = Some(session);
         self
     }
     /// Where the native gate keeps a public first load's refused redirect.
     #[cfg(feature = "durable-runtime")]
-    pub(crate) fn with_redirect(mut self, redirect: zephium_agentic::WorkBrowserRedirect) -> Self {
+    pub(crate) fn with_redirect(
+        mut self,
+        redirect: basunanda_agentic::WorkBrowserRedirect,
+    ) -> Self {
         self.redirect = Some(redirect);
         self
     }
     /// Bind the aggregate owning this fresh dispatch; no authority is added.
-    pub fn with_work_identity(mut self, work: zephium_agentic::WorkId) -> Self {
+    pub fn with_work_identity(mut self, work: basunanda_agentic::WorkId) -> Self {
         self.work = Some(work);
         self
     }
     /// Requests the exact actor-selected browser session, revalidated by Shell.
-    pub fn with_browser_profile(mut self, binding: zephium_app::AgentWorkProfileBinding) -> Self {
+    pub fn with_browser_profile(mut self, binding: basunanda_app::AgentWorkProfileBinding) -> Self {
         self.browser_profile = Some(binding);
         self
     }
@@ -136,7 +142,7 @@ pub struct NativeWorkComposition {
     pub(crate) human_pages: crate::human::HumanPages,
     /// Public record pictures are refused until the composition root sets it.
     #[cfg(feature = "durable-runtime")]
-    pub(crate) public_routes: std::sync::OnceLock<zephium_agentic::public_asset::RouteSource>,
+    pub(crate) public_routes: std::sync::OnceLock<basunanda_agentic::public_asset::RouteSource>,
     engine: Arc<WebviewEngine>,
     store: Arc<SqliteStore>,
     native: Arc<Mutex<NativeLifetimeOwner>>,
@@ -144,7 +150,7 @@ pub struct NativeWorkComposition {
 
 enum NativeLifetimeOwner {
     Dormant,
-    Factory(zephium_engine::AgentBrowserLifetimeFactory),
+    Factory(basunanda_engine::AgentBrowserLifetimeFactory),
     Unavailable,
 }
 
@@ -152,8 +158,8 @@ impl NativeWorkComposition {
     #[cfg(feature = "retained-lifetime-diagnostic")]
     pub fn retained_resource_failure_cause(
         &self,
-        view: &zephium_app::RetainedWorkHandle,
-    ) -> Option<zephium_engine::WorkResourceFailureCause> {
+        view: &basunanda_app::RetainedWorkHandle,
+    ) -> Option<basunanda_engine::WorkResourceFailureCause> {
         self.engine
             .work_resource_failure_cause(&view.construction_resource_for_qualification()?)
     }
@@ -165,18 +171,18 @@ impl NativeWorkComposition {
         &self,
         shell: &CallbackHandle,
         request: TrustedWorkRequest,
-    ) -> Result<Option<zephium_app::RetainedWorkHandle>, AgentWorkFailure> {
+    ) -> Result<Option<basunanda_app::RetainedWorkHandle>, AgentWorkFailure> {
         let binding = request.browser_profile.ok_or(AgentWorkFailure::Contract)?;
-        let ports = zephium_app::RetainedWorkPorts::new(
+        let ports = basunanda_app::RetainedWorkPorts::new(
             self.engine.clone(),
             self.store.clone(),
             self.store.clone(),
             self.native_factory_for_group(request.page.as_ref().map(|page| page.native_group())),
         );
-        let prepare = zephium_app::PreparedRetainedWork::try_new;
+        let prepare = basunanda_app::PreparedRetainedWork::try_new;
         #[cfg(feature = "public-qualification")]
         let prepare = if request.public_qualification {
-            zephium_app::PreparedRetainedWork::try_new_for_public_qualification
+            basunanda_app::PreparedRetainedWork::try_new_for_public_qualification
         } else {
             prepare
         };
@@ -222,7 +228,7 @@ impl NativeWorkComposition {
 
     /// The route anonymous public fetches take; the first one set is kept.
     #[cfg(feature = "durable-runtime")]
-    pub fn set_public_routes(&self, routes: zephium_agentic::public_asset::RouteSource) {
+    pub fn set_public_routes(&self, routes: basunanda_agentic::public_asset::RouteSource) {
         let _ = self.public_routes.set(routes);
     }
 
@@ -290,14 +296,14 @@ impl NativeWorkComposition {
 
     // Both product lifetimes share the original one-shot factory acquisition;
     // neither composition can reopen a port or fork native lifetime ownership.
-    fn native_factory(&self) -> zephium_app::RetainedWorkNativeFactory {
+    fn native_factory(&self) -> basunanda_app::RetainedWorkNativeFactory {
         self.native_factory_for_group(None)
     }
 
     fn native_factory_for_group(
         &self,
-        group: Option<(zephium_agentic::WorkId, u8)>,
-    ) -> zephium_app::RetainedWorkNativeFactory {
+        group: Option<(basunanda_agentic::WorkId, u8)>,
+    ) -> basunanda_app::RetainedWorkNativeFactory {
         let engine = self.engine.clone();
         let native = self.native.clone();
         Box::new(move |sink| {

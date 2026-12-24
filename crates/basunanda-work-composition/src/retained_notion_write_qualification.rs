@@ -3,15 +3,15 @@
 //! it grants no click, submit, navigation, arbitrary text or script authority.
 
 use crate::retained_notion_support::{load_parts, ORIGIN};
+use basunanda_agent_controller::*;
+use basunanda_agentic::*;
+use basunanda_app::{RetainedWorkHandle, RetainedWorkPhase};
 use std::io::Write as _;
-use zephium_agent_controller::*;
-use zephium_agentic::*;
-use zephium_app::{RetainedWorkHandle, RetainedWorkPhase};
 
 const MAX_MODEL_CALLS: u8 = 6;
-const ORIGINAL_TITLE: &str = "Zephium Agent Qualification";
-const TEMPORARY_TITLE: &str = "Zephium Agent Qualification — Write Probe";
-pub const OBJECTIVE: &str = "Temporarily change the current signed-in Notion page title from exactly `Zephium Agent Qualification` to exactly `Zephium Agent Qualification — Write Probe`, then restore it to exactly `Zephium Agent Qualification`. Use the current semantic field reference; do not invent selectors. Perform exactly one bounded fill action per turn with effect=external_write, wait=mutation_quiet 1000 ms, verification=target_value_matches_input, and settle_budget=5000 ms. Continue after the first verified change and restore the original title. After the host verifies the restoration from fresh browser state, call extract with trusted schema 1 and return restored_page_title as the exact current title field value with only its value-preview source. Do not navigate, click, submit, edit any other field, open another page, or run code. Both exact remote updates are explicitly approved for this disposable qualification workspace; the host independently restricts the targets, values, ordering, account, origin, and effects.";
+const ORIGINAL_TITLE: &str = "Basunanda Agent Qualification";
+const TEMPORARY_TITLE: &str = "Basunanda Agent Qualification — Write Probe";
+pub const OBJECTIVE: &str = "Temporarily change the current signed-in Notion page title from exactly `Basunanda Agent Qualification` to exactly `Basunanda Agent Qualification — Write Probe`, then restore it to exactly `Basunanda Agent Qualification`. Use the current semantic field reference; do not invent selectors. Perform exactly one bounded fill action per turn with effect=external_write, wait=mutation_quiet 1000 ms, verification=target_value_matches_input, and settle_budget=5000 ms. Continue after the first verified change and restore the original title. After the host verifies the restoration from fresh browser state, call extract with trusted schema 1 and return restored_page_title as the exact current title field value with only its value-preview source. Do not navigate, click, submit, edit any other field, open another page, or run code. Both exact remote updates are explicitly approved for this disposable qualification workspace; the host independently restricts the targets, values, ordering, account, origin, and effects.";
 
 pub fn configuration_diagnostic() -> String {
     "work-retained-notion-write-config: entry=admit_retained_trusted_work provider=OpenAIResponses model=gpt-5.6-luna retention=inspectable-synthetic-authenticated task=notion-title-restore-v1 effect=approved_external_write account=user_attested".into()
@@ -19,7 +19,7 @@ pub fn configuration_diagnostic() -> String {
 
 pub fn load_request(
     started: std::time::Instant,
-    profile: zephium_app::AgentWorkProfileBinding,
+    profile: basunanda_app::AgentWorkProfileBinding,
 ) -> Result<crate::TrustedWorkRequest, &'static str> {
     let parts = load_parts(
         started,
@@ -453,7 +453,7 @@ impl ApplicationObserver {
     pub fn poll(
         &mut self,
         view: &RetainedWorkHandle,
-        resource_failure: impl FnOnce() -> Option<zephium_engine::WorkResourceFailureCause>,
+        resource_failure: impl FnOnce() -> Option<basunanda_engine::WorkResourceFailureCause>,
     ) -> Option<ApplicationReport> {
         let snapshot = view.snapshot();
         for _ in 0..256 {
@@ -538,7 +538,7 @@ mod tests {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
-            zephium_core::ids::ProfileId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
             ContextKind::Owned,
         );
         let mut registry = ContextRegistry::new();
@@ -690,7 +690,7 @@ mod tests {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
-            zephium_core::ids::ProfileId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
             ContextKind::Owned,
         );
         let account = AgentAccountScope::Authenticated(AgentAccountId::generate());

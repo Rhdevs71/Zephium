@@ -4,9 +4,9 @@ use std::io::Read as _;
 use std::path::Path;
 use std::time::Duration;
 
-use zephium_app::Handle;
-use zephium_core::ids::{ExtensionInstallId, ProfileId};
-use zephium_webext::{archive, crx, manifest::Manifest, store, ExtensionId};
+use basunanda_app::Handle;
+use basunanda_core::ids::{ExtensionInstallId, ProfileId};
+use basunanda_webext::{archive, crx, manifest::Manifest, store, ExtensionId};
 
 use super::install::{discard, download, publish, stage, store_client, Source};
 use crate::webext::{Entry, WebExtensions};
@@ -243,7 +243,7 @@ fn requires_review(root: &Path, profile: ProfileId, old: &Entry, fresh: &Entry) 
 
 fn permission_baseline(root: &Path, profile: ProfileId, old: &Entry) -> Option<Vec<String>> {
     if !old.reviewed_permissions.is_empty() {
-        let native = zephium_webext::permissions::external_native_messaging_allowed(
+        let native = basunanda_webext::permissions::external_native_messaging_allowed(
             &old.reviewed_permissions,
             old.publisher_verified,
         );
@@ -288,7 +288,7 @@ fn permission_baseline(root: &Path, profile: ProfileId, old: &Entry) -> Option<V
         .ok()?;
     if bytes.len() as u64 > super::MAX_PACKAGE_BYTES
         || (!old.source.is_empty()
-            && old.source != format!("crx-{}", zephium_webext::package::bytes_digest(&bytes)))
+            && old.source != format!("crx-{}", basunanda_webext::package::bytes_digest(&bytes)))
     {
         return None;
     }

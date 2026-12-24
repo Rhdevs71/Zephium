@@ -1,17 +1,17 @@
 //! Bounded supplementary providers. Query replacement aborts network observation;
 //! the actor independently checks exact context before admitting any result.
+use basunanda_app::{Command, Handle};
+use basunanda_core::notes::{NoteCall, NoteQuery, NoteResponse};
+use basunanda_core::ports::store::Store;
+use basunanda_core::search::{
+    remote_query_allowed, scoped_query, ParsedSearch, SearchEngine, SearchScope, ShortcutRegistry,
+};
+use basunanda_ipc::{SearchAction, SearchContext, SearchResult};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 use tauri::{Manager, WebviewWindow};
-use zephium_app::{Command, Handle};
-use zephium_core::notes::{NoteCall, NoteQuery, NoteResponse};
-use zephium_core::ports::store::Store;
-use zephium_core::search::{
-    remote_query_allowed, scoped_query, ParsedSearch, SearchEngine, SearchScope, ShortcutRegistry,
-};
-use zephium_ipc::{SearchAction, SearchContext, SearchResult};
 
 struct Pending {
     token: u64,
@@ -262,7 +262,7 @@ pub(super) fn schedule(
             }
             // A saved Kagi token rides only into Kagi suggestion URLs.
             let kagi_token = if kagi_saved && engine == SearchEngine::Kagi {
-                zephium_app::kagi_token::load().unwrap_or_default()
+                basunanda_app::kagi_token::load().unwrap_or_default()
             } else {
                 String::new()
             };

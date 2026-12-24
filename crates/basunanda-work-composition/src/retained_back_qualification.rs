@@ -3,24 +3,24 @@
 
 use crate::native_work_clock::{authority_window, NativeWorkClock};
 pub use crate::navigation_qualification::ApplicationReport;
+use basunanda_agent_controller::*;
+use basunanda_agent_provider_transport::{
+    load_probe_openai_credential, AgentProviderTransportConfig,
+};
+use basunanda_agent_runtime::AgentRuntimeConfig;
+use basunanda_agentic::*;
+use basunanda_app::{RetainedWorkHandle, RetainedWorkPhase};
 use std::{
     io::Write as _,
     sync::Arc,
     time::{Duration, Instant},
 };
-use zephium_agent_controller::*;
-use zephium_agent_provider_transport::{
-    load_probe_openai_credential, AgentProviderTransportConfig,
-};
-use zephium_agent_runtime::AgentRuntimeConfig;
-use zephium_agentic::*;
-use zephium_app::{RetainedWorkHandle, RetainedWorkPhase};
 
 const TOTAL: Duration = Duration::from_secs(150);
 const RELEASE_CODE: &str = "ZEPH-R7-492";
-const ORIGIN_HEADING: &str = "Zephium Release Card";
+const ORIGIN_HEADING: &str = "Basunanda Release Card";
 const REGISTER_HEADING: &str = "Compatibility Register";
-pub const OBJECTIVE: &str = "Verify the release code on the current Zephium release card against the relevant linked compatibility record. After inspecting the relevant record, return to the original release card and provide the exact release code shown there. Choose the relevant source and browser operations yourself. Do not report from memory: finish by extracting schema 1 on the restored release card, with release_code copied exactly and cited only from its current heading.";
+pub const OBJECTIVE: &str = "Verify the release code on the current Basunanda release card against the relevant linked compatibility record. After inspecting the relevant record, return to the original release card and provide the exact release code shown there. Choose the relevant source and browser operations yourself. Do not report from memory: finish by extracting schema 1 on the restored release card, with release_code copied exactly and cited only from its current heading.";
 
 pub fn configuration_diagnostic() -> String {
     "work-retained-back-config: entry=admit_retained_trusted_work provider=OpenAIResponses model=gpt-5.6-luna reasoning=medium store=true task=retained-back-open-v1 navigation=production_observed_link history=exact_run_enrolled".into()
@@ -313,7 +313,7 @@ impl AgentWorkTask for BackTask {
 
 pub fn load_request(
     started: Instant,
-    profile: zephium_app::AgentWorkProfileBinding,
+    profile: basunanda_app::AgentWorkProfileBinding,
 ) -> Result<crate::TrustedWorkRequest, &'static str> {
     let deadline = started.checked_add(TOTAL).ok_or("deadline")?;
     if Instant::now() >= deadline {
@@ -343,7 +343,7 @@ pub fn load_request(
     }
     Ok(crate::TrustedWorkRequest::new(
         input,
-        zephium_app::AgentWorkApplicationConfig::new(
+        basunanda_app::AgentWorkApplicationConfig::new(
             AgentRuntimeConfig::STANDARD,
             AgentProviderTransportConfig::STANDARD,
         ),
@@ -510,7 +510,7 @@ impl ApplicationObserver {
     pub fn poll(
         &mut self,
         view: &RetainedWorkHandle,
-        resource_failure: impl FnOnce() -> Option<zephium_engine::WorkResourceFailureCause>,
+        resource_failure: impl FnOnce() -> Option<basunanda_engine::WorkResourceFailureCause>,
     ) -> Option<ApplicationReport> {
         let snapshot = view.snapshot();
         for _ in 0..256 {

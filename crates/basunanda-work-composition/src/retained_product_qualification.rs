@@ -1,10 +1,10 @@
 //! Public observed-link discovery through the shipping retained product entry.
 use crate::navigation_qualification::{self as navigation, QualificationDefinition};
+use basunanda_agent_controller::*;
+use basunanda_agentic::*;
+use basunanda_app::{RetainedWorkHandle, RetainedWorkPhase};
 pub use navigation::ApplicationReport;
 use std::io::Write as _;
-use zephium_agent_controller::*;
-use zephium_agentic::*;
-use zephium_app::{RetainedWorkHandle, RetainedWorkPhase};
 
 // Static qualification selection only. No URL, prompt, expected answer or
 // authority is accepted from an environment variable, page or IPC request.
@@ -38,7 +38,7 @@ pub fn configuration_diagnostic() -> String {
 }
 pub fn load_request(
     started: std::time::Instant,
-    profile: zephium_app::AgentWorkProfileBinding,
+    profile: basunanda_app::AgentWorkProfileBinding,
 ) -> Result<crate::TrustedWorkRequest, &'static str> {
     navigation::load_configured_request(started, profile, &DEFINITION)
 }
@@ -183,14 +183,14 @@ pub struct ApplicationObserver {
     report: ApplicationReport,
     sequence: u64,
     failed: bool,
-    resource_failure_cause: Option<zephium_engine::WorkResourceFailureCause>,
+    resource_failure_cause: Option<basunanda_engine::WorkResourceFailureCause>,
 }
 impl ApplicationObserver {
     /// Descriptive first cause only, read from the original resource before
     /// shutdown removes it. Does not affect native or controller decisions.
     fn observe_resource_failure_cause(
         &mut self,
-        failure: Option<zephium_engine::WorkResourceFailureCause>,
+        failure: Option<basunanda_engine::WorkResourceFailureCause>,
     ) {
         if self.resource_failure_cause.is_none() {
             self.resource_failure_cause = failure;
@@ -211,7 +211,7 @@ impl ApplicationObserver {
     pub fn poll(
         &mut self,
         view: &RetainedWorkHandle,
-        resource_failure_cause: impl FnOnce() -> Option<zephium_engine::WorkResourceFailureCause>,
+        resource_failure_cause: impl FnOnce() -> Option<basunanda_engine::WorkResourceFailureCause>,
     ) -> Option<ApplicationReport> {
         let snapshot = view.snapshot();
         for _ in 0..256 {
@@ -326,7 +326,7 @@ mod tests {
     use super::*;
     #[test]
     fn resource_failure_cause_survives_observer_to_closed_content_free_log() {
-        use zephium_engine::{
+        use basunanda_engine::{
             WorkObservationPresentationFailure as PresentationFailure,
             WorkResourceDeadlineStage as Stage, WorkResourceFailureCause as Failure,
             WorkSuccessorNavigationFailure as NavigationFailure,
@@ -391,7 +391,7 @@ mod tests {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
-            zephium_core::ids::ProfileId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
             ContextKind::Owned,
         );
         let task = (DEFINITION.task)(identity).unwrap();
@@ -422,7 +422,7 @@ mod tests {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
-            zephium_core::ids::ProfileId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
             ContextKind::Owned,
         );
         let wrapped = (DEFINITION.task)(identity).unwrap();

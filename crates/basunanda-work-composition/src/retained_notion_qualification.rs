@@ -4,10 +4,10 @@
 //! factual-verification claim.
 
 use crate::retained_notion_support::{load_parts, ORIGIN};
+use basunanda_agent_controller::*;
+use basunanda_agentic::*;
+use basunanda_app::{RetainedWorkHandle, RetainedWorkPhase};
 use std::{cell::Cell, io::Write as _};
-use zephium_agent_controller::*;
-use zephium_agentic::*;
-use zephium_app::{RetainedWorkHandle, RetainedWorkPhase};
 
 const MAX_MODEL_CALLS: u8 = 6;
 pub const OBJECTIVE: &str = "Read and understand the current signed-in Notion page. Decide yourself whether the delivered baseline is sufficient or whether one of the available bounded read or snapshot-inspection tools is useful. Then call extract with trusted schema 1 and produce a concise, source-grounded work brief: page_title, summary, key_facts, and unfinished_items. Use only evidence delivered from the current page; do not fill gaps from memory. Every statement must be supported by its declared current-page sources. This page contains deliberately synthetic qualification data, but its contents and useful answer are not preselected for you. Do not navigate, click, edit, type, submit, run code, open another page, or perform any external action. If the bounded projection cannot support an answer, state that limitation through supported evidence rather than inventing details. The host verifies account scope, execution, limits, and source binding; a human will judge factual accuracy and usefulness separately.";
@@ -22,7 +22,7 @@ pub fn configuration_diagnostic() -> String {
 /// included in the model objective.
 pub fn load_request(
     started: std::time::Instant,
-    profile: zephium_app::AgentWorkProfileBinding,
+    profile: basunanda_app::AgentWorkProfileBinding,
 ) -> Result<crate::TrustedWorkRequest, &'static str> {
     let parts = load_parts(
         started,
@@ -289,7 +289,7 @@ pub struct ApplicationObserver {
     report: ApplicationReport,
     sequence: u64,
     failed: bool,
-    resource_failure_cause: Option<zephium_engine::WorkResourceFailureCause>,
+    resource_failure_cause: Option<basunanda_engine::WorkResourceFailureCause>,
 }
 
 impl ApplicationObserver {
@@ -304,7 +304,7 @@ impl ApplicationObserver {
     pub fn poll(
         &mut self,
         view: &RetainedWorkHandle,
-        resource_failure_cause: impl FnOnce() -> Option<zephium_engine::WorkResourceFailureCause>,
+        resource_failure_cause: impl FnOnce() -> Option<basunanda_engine::WorkResourceFailureCause>,
     ) -> Option<ApplicationReport> {
         let snapshot = view.snapshot();
         for _ in 0..256 {
@@ -419,7 +419,7 @@ mod tests {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
-            zephium_core::ids::ProfileId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
             ContextKind::Owned,
         );
         let account = AgentAccountScope::Authenticated(AgentAccountId::generate());

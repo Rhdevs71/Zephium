@@ -2,10 +2,10 @@
 //! This module is release-excluded. The task's local effect attestation applies
 //! only to the script-free fixture owned here, never an arbitrary website.
 pub use crate::navigation_qualification::ApplicationReport;
+use basunanda_agent_controller::*;
+use basunanda_agentic::*;
+use basunanda_app::{RetainedWorkHandle, RetainedWorkPhase};
 use std::{io::Write as _, time::Instant};
-use zephium_agent_controller::*;
-use zephium_agentic::*;
-use zephium_app::{RetainedWorkHandle, RetainedWorkPhase};
 
 #[path = "retained_action_qualification_input.rs"]
 mod input;
@@ -259,7 +259,7 @@ impl ApplicationObserver {
     pub fn poll(
         &mut self,
         view: &RetainedWorkHandle,
-        resource_failure: impl FnOnce() -> Option<zephium_engine::WorkResourceFailureCause>,
+        resource_failure: impl FnOnce() -> Option<basunanda_engine::WorkResourceFailureCause>,
     ) -> Option<ApplicationReport> {
         let snapshot = view.snapshot();
         for _ in 0..256 {

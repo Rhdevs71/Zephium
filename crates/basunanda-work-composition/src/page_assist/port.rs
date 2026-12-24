@@ -5,14 +5,14 @@ use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
 
-use zephium_app::work_models::WorkCallSource;
-use zephium_core::ids::ProfileId;
-use zephium_core::work::model::{
+use basunanda_app::work_models::WorkCallSource;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::model::{
     WorkModelClient, WorkModelEntry, WorkModelError, WorkModelReasoning,
 };
-use zephium_ipc::page_assist::{PageAssistBringV1, PageAssistChangedV1, WorkConfirmCategoryV1};
-use zephium_page_assist::actions::{Direction, Verb};
-pub use zephium_page_assist::outline::{Outline, OutlineKind, OutlineNode, Rgb};
+use basunanda_ipc::page_assist::{PageAssistBringV1, PageAssistChangedV1, WorkConfirmCategoryV1};
+use basunanda_page_assist::actions::{Direction, Verb};
+pub use basunanda_page_assist::outline::{Outline, OutlineKind, OutlineNode, Rgb};
 
 /// A boxed, sendable future.
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
@@ -392,7 +392,7 @@ pub struct BringRequest {
     pub note: Option<String>,
     /// A GitHub repository, `owner/name`.
     pub repository: Option<String>,
-    /// A local folder, such as `~/Dev/zephium-infra`.
+    /// A local folder, such as `~/Dev/basunanda-infra`.
     pub folder: Option<String>,
 }
 

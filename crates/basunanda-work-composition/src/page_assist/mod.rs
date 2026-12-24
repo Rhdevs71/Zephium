@@ -7,7 +7,7 @@
 mod agent;
 mod fault;
 pub mod port;
-pub use zephium_page_assist as core;
+pub use basunanda_page_assist as core;
 mod readout;
 pub mod steps;
 mod tools;
@@ -19,17 +19,17 @@ use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::store::{MAX_CHAT_BODY_BYTES, MAX_CHAT_TITLE_BYTES};
+use basunanda_core::work::model::WorkModelReasoning;
+use basunanda_ipc::page_assist::*;
+use basunanda_page_assist::citations::CitationBook;
+use basunanda_page_assist::conversation::Conversation;
+use basunanda_page_assist::outline::Outline;
+use basunanda_page_assist::page::{PageRead, PageTraits};
+use basunanda_page_assist::policy::{self, TabFacts as PolicyFacts};
+use basunanda_page_assist::{suggest, text};
 use tokio::sync::{oneshot, Notify};
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::store::{MAX_CHAT_BODY_BYTES, MAX_CHAT_TITLE_BYTES};
-use zephium_core::work::model::WorkModelReasoning;
-use zephium_ipc::page_assist::*;
-use zephium_page_assist::citations::CitationBook;
-use zephium_page_assist::conversation::Conversation;
-use zephium_page_assist::outline::Outline;
-use zephium_page_assist::page::{PageRead, PageTraits};
-use zephium_page_assist::policy::{self, TabFacts as PolicyFacts};
-use zephium_page_assist::{suggest, text};
 
 use port::*;
 
@@ -44,7 +44,7 @@ const MAX_LIVE: usize = 12;
 /// Addresses a conversation may open, from its reads and the person's words.
 const MAX_LINKS: usize = 4096;
 /// Conversations the history list shows.
-const HISTORY: u32 = zephium_core::ports::store::MAX_CHATS as u32;
+const HISTORY: u32 = basunanda_core::ports::store::MAX_CHATS as u32;
 /// Picked elements one tab keeps attached.
 const MAX_PICKS: usize = 3;
 
@@ -203,7 +203,7 @@ pub struct PageAssist {
 pub type TurnTask = port::BoxFuture<'static, ()>;
 
 fn site_of(url: Option<&str>) -> Option<String> {
-    url.and_then(zephium_app::work_sites::site_of)
+    url.and_then(basunanda_app::work_sites::site_of)
 }
 
 fn host_of(url: &str) -> String {
@@ -342,7 +342,7 @@ impl PageAssist {
             viewer: facts.viewer || site.is_none(),
             sensitive: site
                 .as_deref()
-                .is_some_and(zephium_app::work_sites::is_sensitive),
+                .is_some_and(basunanda_app::work_sites::is_sensitive),
             loading: facts.loading,
             has_model: true,
             supported: self.ports().page.supported(),
@@ -476,7 +476,7 @@ impl PageAssist {
             .map(|choice| PageAssistModelV1 {
                 id: choice.entry.id.clone(),
                 hosted: choice.entry.model.provider
-                    == zephium_core::work::model::WorkModelProvider::Cloud,
+                    == basunanda_core::work::model::WorkModelProvider::Cloud,
                 name: choice.entry.display_name,
                 effort: choice
                     .effort
@@ -519,7 +519,7 @@ impl PageAssist {
                         site.as_deref().unwrap_or_default(),
                         &host_of(&url),
                         &readout,
-                        &zephium_agentic::contains_recognized_secret,
+                        &basunanda_agentic::contains_recognized_secret,
                     );
                     self.state()
                         .traits
@@ -1409,7 +1409,8 @@ impl PageAssist {
                     _ => None,
                 });
             let data = live.replies.get_mut(&reply)?;
-            let total = zephium_page_assist::cost::add_credits(data.credits.as_deref(), &credits)?;
+            let total =
+                basunanda_page_assist::cost::add_credits(data.credits.as_deref(), &credits)?;
             data.credits = Some(total.clone());
             model.map(|model| PageAssistCostV1::Hosted {
                 model,

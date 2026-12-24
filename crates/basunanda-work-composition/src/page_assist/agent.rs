@@ -6,20 +6,20 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use tokio::sync::{mpsc, oneshot};
-use zephium_app::work_models::WorkCallSource;
-use zephium_core::ids::ProfileId;
-use zephium_core::work::model::{
+use basunanda_app::work_models::WorkCallSource;
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::model::{
     work_model_cache_key, WorkModelEvent, WorkModelMessage, WorkModelPart, WorkModelRequest,
     WorkModelStop, WorkModelSystemBlock, WorkModelToolChoice, WorkModelToolResult, WorkModelUsage,
 };
-use zephium_ipc::page_assist::*;
-use zephium_page_assist::actions::{Step, Verb};
-use zephium_page_assist::outline::Outline;
-use zephium_page_assist::pacer::Pacer;
-use zephium_page_assist::refs::{self, Ref};
-use zephium_page_assist::stream::CiteRewriter;
-use zephium_page_assist::{css, guard, prompt, suggest, text};
+use basunanda_ipc::page_assist::*;
+use basunanda_page_assist::actions::{Step, Verb};
+use basunanda_page_assist::outline::Outline;
+use basunanda_page_assist::pacer::Pacer;
+use basunanda_page_assist::refs::{self, Ref};
+use basunanda_page_assist::stream::CiteRewriter;
+use basunanda_page_assist::{css, guard, prompt, suggest, text};
+use tokio::sync::{mpsc, oneshot};
 
 use super::port::{
     BringRequest, Glow, ReadFailure, ResolvedModel, Role, StepEffect, StepFailure, StepRequest,
@@ -168,7 +168,7 @@ impl Reply {
                 if live.links.len() >= MAX_LINKS {
                     break;
                 }
-                if zephium_page_assist::policy::is_web_url(&link) {
+                if basunanda_page_assist::policy::is_web_url(&link) {
                     live.links.insert(link);
                 }
             }
@@ -280,7 +280,7 @@ impl Reply {
             .filter(|facts| facts.profile == self.profile)
             .ok_or(PageAssistFaultV1::Unavailable)?;
         if let Some(fault) =
-            zephium_page_assist::policy::refusal(self.service.availability(Some(&facts)).await)
+            basunanda_page_assist::policy::refusal(self.service.availability(Some(&facts)).await)
         {
             return Err(fault);
         }
@@ -312,7 +312,7 @@ impl Reply {
             &site,
             &host,
             &readout,
-            &zephium_agentic::contains_recognized_secret,
+            &basunanda_agentic::contains_recognized_secret,
         );
         if page.fragments.is_empty() {
             return Err(PageAssistFaultV1::Unreadable);
@@ -508,7 +508,7 @@ impl Reply {
         request: WorkModelRequest,
         text: &mut Text,
         hosted: bool,
-    ) -> Result<zephium_core::work::model::WorkModelOutcome, End> {
+    ) -> Result<basunanda_core::work::model::WorkModelOutcome, End> {
         self.call_limited(
             model,
             request,
@@ -528,7 +528,7 @@ impl Reply {
         hosted: bool,
         idle_timeout: Duration,
         overall_timeout: Duration,
-    ) -> Result<zephium_core::work::model::WorkModelOutcome, End> {
+    ) -> Result<basunanda_core::work::model::WorkModelOutcome, End> {
         let (sender, mut receiver) = mpsc::unbounded_channel::<Option<String>>();
         let events = move |event: WorkModelEvent| {
             let chunk = match event {
@@ -672,7 +672,8 @@ async fn body(reply: &Reply) -> End {
         Ok(model) => model,
         Err(error) => return End::Failed(fault::model_fault(error, false)),
     };
-    let hosted = model.entry.model.provider == zephium_core::work::model::WorkModelProvider::Cloud;
+    let hosted =
+        model.entry.model.provider == basunanda_core::work::model::WorkModelProvider::Cloud;
     reply.note(format_args!(
         "start model={} effort={:?} tools={} attachments={} suggestion={:?}",
         model.entry.id,
@@ -1182,7 +1183,7 @@ async fn go_to(reply: &Reply, text: &mut Text, target: &str, new_tab: bool) -> T
     {
         if query.chars().count() > 512
             || query != text::clean(query)
-            || zephium_agentic::contains_recognized_secret(query)
+            || basunanda_agentic::contains_recognized_secret(query)
         {
             return Err(
                 "That search cannot be safely reviewed. Use a shorter query without credentials."
@@ -1193,7 +1194,7 @@ async fn go_to(reply: &Reply, text: &mut Text, target: &str, new_tab: bool) -> T
             .tabs
             .search_url(&reply.profile, query)
             .ok_or_else(|| "That search cannot be made.".to_owned())?;
-        let destination = zephium_agentic::SemanticOrigin::parse(&url)
+        let destination = basunanda_agentic::SemanticOrigin::parse(&url)
             .map_err(|_| "That search destination cannot be safely reviewed.".to_owned())?
             .as_url()
             .origin()
@@ -1471,7 +1472,7 @@ fn transcript(reply: &Reply) -> String {
     };
     let mut lines: Vec<String> = prompt::history(&messages)
         .into_iter()
-        .map(|exchange| format!("Person: {}\nZephium: {}", exchange.person, exchange.reply))
+        .map(|exchange| format!("Person: {}\nBasunanda: {}", exchange.person, exchange.reply))
         .collect();
     lines.push(format!(
         "Person: {}",
@@ -1557,7 +1558,7 @@ fn admissible(record: &ReadRecord, step: &StepRequest) -> Result<(), StepFailure
         && step
             .value
             .as_deref()
-            .is_some_and(zephium_agentic::contains_recognized_secret)
+            .is_some_and(basunanda_agentic::contains_recognized_secret)
     {
         return Err(StepFailure::Refused);
     }
@@ -1750,7 +1751,7 @@ fn planned_label(step: &Step, record: &ReadRecord) -> String {
         (Verb::Submit, Some(name), _) => format!("Press Return in {}", quoted(name)),
         (Verb::Submit, None, _) => "Press Return".to_owned(),
         (Verb::Scroll, None, _) => match step.direction {
-            Some(zephium_page_assist::actions::Direction::Up) => "Scroll up".to_owned(),
+            Some(basunanda_page_assist::actions::Direction::Up) => "Scroll up".to_owned(),
             _ => "Scroll down".to_owned(),
         },
         (verb, name, _) => {

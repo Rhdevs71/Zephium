@@ -1,9 +1,9 @@
 //! One closed public two-document witness shared by actual-app and standalone
 //! qualifications. Never a shipping site adapter or alternate controller.
 
+use basunanda_agent_controller::*;
+use basunanda_agentic::*;
 use std::{cell::Cell, io::Write as _};
-use zephium_agent_controller::*;
-use zephium_agentic::*;
 
 #[path = "navigation_qualification_input.rs"]
 mod input;
