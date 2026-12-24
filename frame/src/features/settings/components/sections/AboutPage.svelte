@@ -279,7 +279,7 @@
 </SettingsGroup>
 <SettingsGroup title={m.about_group_licenses()}>
   <SettingsRow title="Basunanda" description={m.about_licenses_adaptation()} />
-  <SettingsRow title="Basunanda" description={m.about_licenses_basunanda()} />
+  <SettingsRow title="Zephium" description={m.about_licenses_zephium()} />
   <SettingsRow title={m.about_licenses_blocker_title()} description={m.about_licenses_blocker()} />
 </SettingsGroup>
 <SettingsGroup title={m.settings_advanced()}>
