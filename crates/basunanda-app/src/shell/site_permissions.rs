@@ -4,23 +4,23 @@
 //! profile. Pop-ups and downloads are the browser's own lists on both.
 //! Private profiles show nothing here and are never read or written.
 
-use zephium_core::ids::PagePermissionGrantId;
-use zephium_core::permissions::{
+use basunanda_core::ids::PagePermissionGrantId;
+use basunanda_core::permissions::{
     DownloadSiteDecision, PageOrigin, PagePermissionChange, PagePermissionKind,
     PagePermissionPatch, RememberedPagePermission, SitePermission, SitePermissionDecision,
     SitePermissionKind,
 };
-use zephium_core::ports::store::{
+use basunanda_core::ports::store::{
     PagePermissionCatalogLoadOutcome, PagePermissionCatalogMutationOutcome,
 };
-use zephium_ipc::{
+use basunanda_ipc::{
     SitePermissionDecisionView, SitePermissionKindView, SitePermissionView, SitePermissionsView,
 };
 
 use super::*;
 
 /// Windows saves every prompt answer in its WebView2 profile; macOS keeps
-/// Zephium's own catalog.
+/// Basunanda's own catalog.
 const ENGINE_KEEPS_DECISIONS: bool = cfg!(target_os = "windows");
 
 fn kinds() -> Vec<SitePermissionKind> {
@@ -80,10 +80,10 @@ fn entries(
     decisions.retain(|entry| origin.is_none_or(|origin| entry.origin == *origin));
     decisions.sort_by(|a, b| (a.kind, &a.origin, &a.scheme).cmp(&(b.kind, &b.origin, &b.scheme)));
     decisions.dedup_by(|a, b| a.kind == b.kind && a.origin == b.origin && a.scheme == b.scheme);
-    let whole = decisions.len() <= zephium_core::permissions::MAX_SITE_PERMISSIONS;
+    let whole = decisions.len() <= basunanda_core::permissions::MAX_SITE_PERMISSIONS;
     let listed = decisions
         .into_iter()
-        .take(zephium_core::permissions::MAX_SITE_PERMISSIONS)
+        .take(basunanda_core::permissions::MAX_SITE_PERMISSIONS)
         .map(|entry| SitePermissionView {
             origin: entry.origin.to_string(),
             kind: kind_view(entry.kind),
@@ -99,7 +99,7 @@ fn entries(
 }
 
 fn catalog_change(
-    catalog: &zephium_core::permissions::PagePermissionCatalog,
+    catalog: &basunanda_core::permissions::PagePermissionCatalog,
     origin: &PageOrigin,
     kind: PagePermissionKind,
     decision: Option<RememberedPagePermission>,
@@ -182,7 +182,7 @@ impl Shell {
         scheme: String,
         allowed: bool,
     ) -> bool {
-        if !zephium_core::navigation::app_link_scheme(&scheme) {
+        if !basunanda_core::navigation::app_link_scheme(&scheme) {
             return false;
         }
         self.ensure_app_link_sites(profile);
@@ -193,7 +193,7 @@ impl Shell {
         if current.contains(&key) == allowed {
             return true;
         }
-        if allowed && current.len() >= zephium_core::navigation::MAX_APP_LINK_SITES {
+        if allowed && current.len() >= basunanda_core::navigation::MAX_APP_LINK_SITES {
             return false;
         }
         if !self.private_profile(profile)
@@ -256,7 +256,7 @@ impl Shell {
         }
         if decision.is_some()
             && !current.contains_key(&origin)
-            && current.len() >= zephium_core::permissions::MAX_DOWNLOAD_SITES
+            && current.len() >= basunanda_core::permissions::MAX_DOWNLOAD_SITES
         {
             return false;
         }
@@ -677,7 +677,7 @@ impl Shell {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::permissions::{
+    use basunanda_core::permissions::{
         PagePermissionCatalog, PagePermissionCatalogRevision, PagePermissionGrant,
         PagePermissionGrantRevision,
     };
@@ -793,7 +793,7 @@ mod tests {
                 })
                 .collect::<Vec<_>>()
         };
-        let cap = zephium_core::permissions::MAX_SITE_PERMISSIONS;
+        let cap = basunanda_core::permissions::MAX_SITE_PERMISSIONS;
         assert!(entries(many(cap), None).1);
         let (listed, whole) = entries(many(cap + 1), None);
         assert_eq!(listed.len(), cap);

@@ -1,11 +1,11 @@
 use super::history::{drain_reads, visit};
 use super::*;
 
-use zephium_core::browsing_data::{
+use basunanda_core::browsing_data::{
     EngineDataCall, EngineDataFailure, EngineDataKinds, EngineDataReply, EngineSite,
 };
-use zephium_core::downloads::DownloadCall;
-use zephium_ipc::{
+use basunanda_core::downloads::DownloadCall;
+use basunanda_ipc::{
     BrowsingDataCall, BrowsingDataError, BrowsingDataRange as Range, BrowsingDataResponse,
 };
 
@@ -391,7 +391,7 @@ fn a_site_removal_the_engine_could_only_partly_do_says_so() {
     let (mut shell, engine, _screen, _queue) = browsed(store);
     let profile = focused_profile(&shell);
     *engine.data_reply.lock().unwrap() =
-        Some(zephium_core::browsing_data::EngineDataReply::PartlyCleared);
+        Some(basunanda_core::browsing_data::EngineDataReply::PartlyCleared);
 
     let answer = dispatch(
         &mut shell,

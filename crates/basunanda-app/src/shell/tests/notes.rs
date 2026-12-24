@@ -1,6 +1,6 @@
 use super::*;
 
-use zephium_core::notes::{NoteCall, NoteDone, NoteError, NoteReply, NoteResponse};
+use basunanda_core::notes::{NoteCall, NoteDone, NoteError, NoteReply, NoteResponse};
 
 #[derive(Default)]
 struct FakeNotes {
@@ -8,7 +8,7 @@ struct FakeNotes {
     released: Mutex<Vec<ProfileId>>,
 }
 
-impl zephium_core::ports::notes::Notes for FakeNotes {
+impl basunanda_core::ports::notes::Notes for FakeNotes {
     fn call(&self, profile: ProfileId, _call: NoteCall, done: NoteDone) {
         self.calls.lock().unwrap().push(profile);
         done(NoteResponse::Done);

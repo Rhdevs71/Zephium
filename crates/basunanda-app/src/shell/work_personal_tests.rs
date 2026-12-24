@@ -4,14 +4,14 @@
 use super::work_planning_tests::{drive, fixture};
 use crate::work_lead::{LeadModel, WorkLeadModels, WorkLeadService};
 use crate::WorkIntent;
+use basunanda_core::ports::store::Store;
+use basunanda_core::work::{
+    model::*, parts::*, personal::*, port::WorkReply, runtime::*, search::*, *,
+};
+use basunanda_ipc::work::WorkCommandV1;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use zephium_core::ports::store::Store;
-use zephium_core::work::{
-    model::*, parts::*, personal::*, port::WorkReply, runtime::*, search::*, *,
-};
-use zephium_ipc::work::WorkCommandV1;
 
 struct Script {
     seen: Mutex<Vec<String>>,
@@ -113,7 +113,7 @@ impl WorkPublicSearchProvider for NoSearch {
     fn search<'a>(
         &'a self,
         _: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async { Err(WorkPublicSearchError::NotDispatched(WorkError::Unavailable)) })
@@ -182,7 +182,7 @@ fn begin(work: WorkId, expected: WorkRevision) -> WorkCommandV1 {
 
 async fn projection(
     handle: &crate::Handle,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     work: WorkId,
 ) -> WorkRuntimeProjection {
     let WorkReply::Runtime(state) = handle
@@ -200,7 +200,7 @@ async fn projection(
 /// Answers every consent question with Allow, counting them, until the run ends.
 async fn allow(
     handle: &crate::Handle,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     work: WorkId,
     asked: &Mutex<Vec<String>>,
 ) {
@@ -210,7 +210,7 @@ async fn allow(
 /// Answers every question with `reply`, counting them, until the run ends.
 async fn answer(
     handle: &crate::Handle,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     work: WorkId,
     asked: &Mutex<Vec<String>>,
     reply: &str,
@@ -267,7 +267,7 @@ async fn answer(
 
 #[tokio::test]
 async fn work_lead_remembers_asks_once_for_history_and_shows_what_it_read() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     store.record_visit(
         profile,
@@ -425,7 +425,7 @@ impl WorkModelClient for MemoryProposal {
 #[tokio::test]
 async fn a_memory_proposal_requires_the_persons_exact_approval() {
     for reply in ["Not now", "yes", "Allow this forever", "Allow"] {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let create = handle
             .work_document(WorkIntent::Create {
@@ -535,7 +535,7 @@ impl WorkModelClient for Day {
 
 #[tokio::test]
 async fn a_day_plan_asks_for_its_sources_once_and_remembers_them() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     store.record_visit(
         profile,
@@ -592,7 +592,7 @@ async fn a_day_plan_asks_for_its_sources_once_and_remembers_them() {
     };
     assert!(
         asked.starts_with("Plan your day from Gmail")
-            && asked.ends_with(" and Zephium tasks and notes?"),
+            && asked.ends_with(" and Basunanda tasks and notes?"),
         "{asked}"
     );
     let kept = drive(
@@ -605,7 +605,7 @@ async fn a_day_plan_asks_for_its_sources_once_and_remembers_them() {
     assert!(
         kept.iter()
             .any(|m| m.text.starts_with("Plans the day from Gmail")
-                && m.text.ends_with(" and Zephium tasks and notes")),
+                && m.text.ends_with(" and Basunanda tasks and notes")),
         "{:?}",
         kept.iter().map(|m| m.text.clone()).collect::<Vec<_>>()
     );

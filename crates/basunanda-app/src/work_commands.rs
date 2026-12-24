@@ -9,6 +9,7 @@ pub mod policy;
 pub(crate) mod runner;
 #[cfg(target_os = "windows")]
 mod windows;
+use basunanda_core::work::runtime::*;
 #[cfg(any(unix, windows, test))]
 use sha2::{Digest, Sha256};
 #[cfg(any(unix, windows, test))]
@@ -21,7 +22,6 @@ use std::{
 use std::{future::Future, path::Path};
 #[cfg(target_os = "windows")]
 pub use windows::run;
-use zephium_core::work::runtime::*;
 
 pub struct CommandResult {
     pub evidence: WorkCommandEvidenceV1,
@@ -327,7 +327,7 @@ mod groups {
                 os::fd::{FromRawFd, IntoRawFd, OwnedFd},
             };
             assert_eq!(
-                std::env::var("ZEPHIUM_GUARD_SHUTDOWN_FIXTURE").as_deref(),
+                std::env::var("BASUNANDA_GUARD_SHUTDOWN_FIXTURE").as_deref(),
                 Ok("1")
             );
             let (mut read, write) = std::io::pipe().unwrap();
@@ -363,7 +363,7 @@ mod groups {
                     "work_commands::groups::tests::guard_shutdown_fixture_child",
                     "--ignored",
                 ])
-                .env("ZEPHIUM_GUARD_SHUTDOWN_FIXTURE", "1")
+                .env("BASUNANDA_GUARD_SHUTDOWN_FIXTURE", "1")
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
                 .spawn()

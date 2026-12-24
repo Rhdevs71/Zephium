@@ -26,9 +26,9 @@ pub(super) struct PrivateSession {
     other: Scope,
     shown: bool,
     /// Session-only search engine chosen while private; never persisted.
-    search_engine: Option<zephium_core::search::SearchEngine>,
+    search_engine: Option<basunanda_core::search::SearchEngine>,
     /// The regular scope's engine, restored when leaving private.
-    regular_search_engine: zephium_core::search::SearchEngine,
+    regular_search_engine: basunanda_core::search::SearchEngine,
 }
 
 impl PrivateSession {
@@ -334,7 +334,7 @@ impl Shell {
         self.engine.erase_profile_data(
             session.profile,
             Box::new(|outcome| {
-                if outcome != zephium_core::ports::engine::ProfileDataErasureOutcome::Verified {
+                if outcome != basunanda_core::ports::engine::ProfileDataErasureOutcome::Verified {
                     crate::diagnostic!("private: partition erasure did not verify: {outcome:?}");
                 }
             }),

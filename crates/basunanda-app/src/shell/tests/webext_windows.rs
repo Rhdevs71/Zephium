@@ -1,6 +1,6 @@
 use super::*;
-use zephium_core::ids::ExtensionInstallId;
-use zephium_core::ports::engine::{WebExtensionLoad, WebExtensionLoaded};
+use basunanda_core::ids::ExtensionInstallId;
+use basunanda_core::ports::engine::{WebExtensionLoad, WebExtensionLoaded};
 
 fn load(seed: u128) -> WebExtensionLoad {
     WebExtensionLoad {

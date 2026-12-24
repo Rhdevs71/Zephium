@@ -12,7 +12,7 @@ fn request(profile: ProfileId, id: u64, action: ExtensionBrowserRequestAction) -
 }
 
 fn activate_extensions(shell: &mut Shell, profile: ProfileId) {
-    let mut profiles = zephium_core::extensions::ExtensionActiveProfiles::EMPTY;
+    let mut profiles = basunanda_core::extensions::ExtensionActiveProfiles::EMPTY;
     assert!(profiles.try_insert(profile));
     assert!(shell
         .extension_browser_surfaces
@@ -37,7 +37,7 @@ fn auth_cleanup_closes_only_its_unchanged_committed_document() {
             tab,
             navigation,
             url: Arc::from(provider),
-            cleanup: zephium_core::extensions::AuthTabCleanupPermit::default(),
+            cleanup: basunanda_core::extensions::AuthTabCleanupPermit::default(),
         },
     )));
     assert!(shell.items.tab(tab).is_none());
@@ -61,7 +61,7 @@ fn auth_cleanup_refuses_reused_or_navigating_tabs_when_the_close_is_processed() 
         tab,
         navigation: original,
         url: Arc::from(provider),
-        cleanup: zephium_core::extensions::AuthTabCleanupPermit::default(),
+        cleanup: basunanda_core::extensions::AuthTabCleanupPermit::default(),
     };
     shell.handle(Command::Navigate {
         id: tab,
@@ -93,7 +93,7 @@ fn auth_cleanup_revoked_after_queueing_cannot_close_the_old_url_snapshot() {
     navigate_and_commit(&mut shell, tab, provider);
     activate_extensions(&mut shell, profile);
     let navigation = shell.presentation.presented_navigations[&tab].0;
-    let cleanup = zephium_core::extensions::AuthTabCleanupPermit::default();
+    let cleanup = basunanda_core::extensions::AuthTabCleanupPermit::default();
     let queued = request(
         profile,
         106,
@@ -416,7 +416,7 @@ fn extension_page_authority_is_limited_to_the_active_profile() {
     let state = shell.items.tab(tab).unwrap();
     assert_eq!(
         state.content,
-        zephium_core::item::TabContent::ExtensionOwned
+        basunanda_core::item::TabContent::ExtensionOwned
     );
     assert!(state.url.is_none());
     assert!(state.has_view());

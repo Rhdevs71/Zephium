@@ -1,7 +1,7 @@
 use super::*;
+use basunanda_core::work::search::*;
 use std::future::Future;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use zephium_core::work::search::*;
 fn scope() -> WorkPublicSearchScope {
     WorkPublicSearchScope {
         provider: WorkSearchProvider::OpenAi,
@@ -13,7 +13,7 @@ struct SearchFixture {
     mode: u8,
     called: AtomicUsize,
     dropped: AtomicBool,
-    cancel: Option<(crate::Handle, zephium_core::ids::ProfileId, WorkCommandV1)>,
+    cancel: Option<(crate::Handle, basunanda_core::ids::ProfileId, WorkCommandV1)>,
 }
 struct DropNotice<'a>(&'a AtomicBool);
 impl Drop for DropNotice<'_> {
@@ -25,7 +25,7 @@ impl WorkPublicSearchProvider for SearchFixture {
     fn search<'a>(
         &'a self,
         actual: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {
@@ -106,7 +106,7 @@ async fn original_search_worker_publishes_exact_sources_and_rejects_mismatched_r
 }
 async fn search_case(mode: u8) {
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -338,10 +338,10 @@ async fn search_case(mode: u8) {
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
     drop(store);
-    let reopened_store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let reopened_store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut reopened_shell, reopened_queue, reopened_handle, _) = fixture(reopened_store.clone());
     let WorkReply::Runtime(reopened) = drive(
         &mut reopened_shell,
@@ -359,14 +359,14 @@ async fn search_case(mode: u8) {
     drop(reopened_shell);
     assert_eq!(
         reopened_store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }
 
 #[tokio::test]
 async fn original_search_worker_capacity_failure_retains_usage_and_first_publication() {
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -526,10 +526,10 @@ async fn original_search_worker_capacity_failure_retains_usage_and_first_publica
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
     drop(store);
-    let reopened_store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let reopened_store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, _) = fixture(reopened_store.clone());
     let WorkReply::Runtime(reopened) = drive(
         &mut shell,
@@ -547,18 +547,18 @@ async fn original_search_worker_capacity_failure_retains_usage_and_first_publica
     drop(shell);
     assert_eq!(
         reopened_store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }
 
 struct LargeSearchPrimary;
-impl zephium_core::work::synthesis::WorkSynthesisProvider for LargeSearchPrimary {
+impl basunanda_core::work::synthesis::WorkSynthesisProvider for LargeSearchPrimary {
     fn produce<'a>(
         &'a self,
-        input: &'a zephium_core::work::synthesis::WorkSynthesisDisclosure,
-    ) -> zephium_core::work::synthesis::WorkSynthesisFuture<'a> {
+        input: &'a basunanda_core::work::synthesis::WorkSynthesisDisclosure,
+    ) -> basunanda_core::work::synthesis::WorkSynthesisFuture<'a> {
         Box::pin(async move {
-            use zephium_core::work::synthesis::*;
+            use basunanda_core::work::synthesis::*;
             assert_eq!(input.context().sources.len(), 3);
             assert_eq!(input.context().evidence.len(), 37);
             assert!(
@@ -598,7 +598,7 @@ impl zephium_core::work::synthesis::WorkSynthesisProvider for LargeSearchPrimary
 #[tokio::test]
 async fn delegated_search_large_child_results_keep_exact_sources_and_bounded_synthesis() {
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -762,7 +762,7 @@ async fn direct_public_read_dispatches_only_after_fresh_receipt_and_never_on_rep
     use crate::work_execution::WorkExecutionService;
     for dormant in [false, true] {
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
         let (mut shell, queue, handle, profile) = fixture(store.clone());
         let create = handle
             .work_document(WorkIntent::Create {
@@ -876,9 +876,9 @@ async fn direct_public_read_dispatches_only_after_fresh_receipt_and_never_on_rep
         drop(shell);
         assert!(matches!(
             store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-            zephium_core::ports::store::StoreShutdownOutcome::Clean
+            basunanda_core::ports::store::StoreShutdownOutcome::Clean
         ));
-        let reopened_store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+        let reopened_store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
         let (mut shell, queue, handle, _) = fixture(reopened_store.clone());
         let service = WorkExecutionService::new(handle.clone());
         let replay = drive(
@@ -900,7 +900,7 @@ async fn direct_public_read_dispatches_only_after_fresh_receipt_and_never_on_rep
         drop(shell);
         assert!(matches!(
             reopened_store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-            zephium_core::ports::store::StoreShutdownOutcome::Clean
+            basunanda_core::ports::store::StoreShutdownOutcome::Clean
         ));
     }
 }
@@ -938,7 +938,7 @@ impl WorkPublicSearchProvider for ReuseFixture {
     fn search<'a>(
         &'a self,
         scope: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {
@@ -982,7 +982,7 @@ async fn a_work_reuses_a_search_that_already_answers_a_query() {
 
 async fn reuse_case(reuse: bool) {
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -1221,6 +1221,6 @@ async fn reuse_case(reuse: bool) {
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }

@@ -1,5 +1,10 @@
 use crate::work_planning::*;
 use crate::{actor::CommandQueue, Command, Handle, Shell, WorkIntent, WorkUserEdit};
+use basunanda_core::work::proposal::{WorkNodeProposal, WorkPlanProposal};
+use basunanda_core::{
+    ids::ProfileId,
+    work::{planning::*, port::*, *},
+};
 use std::{
     future::Future,
     sync::atomic::{AtomicUsize, Ordering},
@@ -8,11 +13,6 @@ use std::{
 use std::{
     sync::{Arc, Mutex},
     time::Duration,
-};
-use zephium_core::work::proposal::{WorkNodeProposal, WorkPlanProposal};
-use zephium_core::{
-    ids::ProfileId,
-    work::{planning::*, port::*, *},
 };
 
 struct Scripted {
@@ -67,7 +67,7 @@ fn draft() -> WorkPlanningProposal {
     }
 }
 pub(super) fn fixture(
-    store: Arc<zephium_store::SqliteStore>,
+    store: Arc<basunanda_store::SqliteStore>,
 ) -> (Shell, CommandQueue, Handle, ProfileId) {
     let mut shell = Shell::new(
         Arc::new(crate::shell::tests::FakeEngine::default()),
@@ -125,7 +125,7 @@ async fn read(
 #[tokio::test]
 async fn planning_application_persists_questions_answers_and_agent_drafts_across_restart() {
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -187,21 +187,21 @@ async fn planning_application_persists_questions_answers_and_agent_drafts_across
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
     drop(store);
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, reopened_profile) = fixture(store.clone());
     assert_eq!(profile, reopened_profile);
     assert_eq!(read(&mut shell, &queue, &handle, id).await, planned);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }
 #[tokio::test]
 async fn planning_application_refuses_stale_private_and_cancelled_results() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -259,7 +259,7 @@ async fn planning_application_refuses_stale_private_and_cancelled_results() {
             dispatched += 1;
             if dispatched == 2 {
                 let mut selected = shell.profiles.remove(profile).unwrap();
-                selected.kind = zephium_core::profiles::ProfileKind::Incognito;
+                selected.kind = basunanda_core::profiles::ProfileKind::Incognito;
                 assert!(shell.profiles.insert(selected));
             }
         },
@@ -271,7 +271,7 @@ async fn planning_application_refuses_stale_private_and_cancelled_results() {
         Err(WorkError::ProfileUnavailable)
     ));
     let mut selected = shell.profiles.remove(profile).unwrap();
-    selected.kind = zephium_core::profiles::ProfileKind::Default;
+    selected.kind = basunanda_core::profiles::ProfileKind::Default;
     assert!(shell.profiles.insert(selected));
     let provider = scripted(None);
     let service = WorkPlanningService::new(handle.clone(), provider.clone());
@@ -301,7 +301,7 @@ async fn planning_application_refuses_stale_private_and_cancelled_results() {
     assert!(read(&mut shell, &queue, &handle, id).await.plan.is_some());
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }
 
@@ -311,12 +311,12 @@ async fn planning_application_refuses_stale_private_and_cancelled_results() {
 #[tokio::test]
 #[ignore = "live OpenAI development credential qualification; run explicitly"]
 async fn planning_live_openai_through_application_and_reopened_store() {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         load_macos_development_openai_credential, AgentProviderTransport,
         AgentProviderTransportConfig, OpenAiWorkPlanner, WorkPlanningConfig,
     };
     let config = WorkPlanningConfig::try_new(
-        zephium_agent_model_catalog::try_luna_provider_exact_call_config(4096).unwrap(),
+        basunanda_agent_model_catalog::try_luna_provider_exact_call_config(4096).unwrap(),
         8192,
         100_000,
     )
@@ -330,7 +330,7 @@ async fn planning_live_openai_through_application_and_reopened_store() {
     )
     .unwrap();
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create=handle.work_document(WorkIntent::Create {objective:"Draft a plan to compare SQLite and PostgreSQL for a single-user offline macOS desktop application. Use only public documentation in the eventual research; no accounts or private files are needed. The output should be a short cited comparison, with durability and migration tradeoffs, for an engineering review. Planning only; make reasonable assumptions and do not ask clarification questions.".into()}).unwrap();
     let id = create.work_id().unwrap();
@@ -364,10 +364,10 @@ async fn planning_live_openai_through_application_and_reopened_store() {
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
     drop(store);
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, reopened) = fixture(store.clone());
     assert_eq!(profile, reopened);
     assert_eq!(read(&mut shell, &queue, &handle, id).await, planned);
@@ -375,6 +375,6 @@ async fn planning_live_openai_through_application_and_reopened_store() {
     assert_eq!(transport.snapshot().unwrap().active_attempts(), 0);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }

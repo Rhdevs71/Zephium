@@ -1,6 +1,6 @@
 use super::*;
 
-use zephium_ipc::{HistoryCall, HistoryError, HistoryRange, HistoryResponse};
+use basunanda_ipc::{HistoryCall, HistoryError, HistoryRange, HistoryResponse};
 
 type Answer = Arc<Mutex<Option<HistoryResponse>>>;
 
@@ -85,7 +85,7 @@ fn a_history_page_carries_icon_references_for_addresses_chrome_already_holds() {
     shell.handle(Command::Engine(EngineEvent::FaviconPixels {
         id,
         page_url: "https://visited.example/".into(),
-        rgba: vec![13; zephium_core::icon::RGBA32_BYTES],
+        rgba: vec![13; basunanda_core::icon::RGBA32_BYTES],
     }));
     let profile = shell.windows.focused().unwrap().profile;
 
@@ -660,7 +660,7 @@ fn the_closed_tabs_list_is_newest_first_per_profile_and_reopens_by_id() {
     shell.handle(Command::Close(newer));
     let mut foreign = shell.recently_closed[0].clone();
     foreign.profile = ProfileId::from(9_001);
-    foreign.session_id = Some(zephium_core::ids::ClosedSessionId::generate());
+    foreign.session_id = Some(basunanda_core::ids::ClosedSessionId::generate());
     shell.recently_closed.push(foreign);
 
     let answer = dispatch(&mut shell, profile, HistoryCall::ClosedTabs);
@@ -730,7 +730,7 @@ fn closed_tab_list_answers_even_when_storage_is_degraded() {
 
 #[test]
 fn the_menus_hear_of_closed_tabs_only_when_the_list_changes() {
-    let log: Arc<Mutex<Vec<Vec<zephium_ipc::ClosedTabView>>>> = Arc::default();
+    let log: Arc<Mutex<Vec<Vec<basunanda_ipc::ClosedTabView>>>> = Arc::default();
     let sink = log.clone();
     let screen: Screen = Arc::new(Mutex::new(empty_items()));
     let items = screen.clone();

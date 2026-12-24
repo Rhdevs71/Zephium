@@ -261,7 +261,7 @@ fn browser_page_hides_native_content_and_restores_exact_tab() {
 
 #[test]
 fn settings_is_a_window_page_and_extensions_is_a_deduplicated_tab() {
-    use zephium_core::item::{BrowserOwnedTab, TabContent};
+    use basunanda_core::item::{BrowserOwnedTab, TabContent};
 
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
@@ -428,7 +428,7 @@ fn tab_close_on_a_window_page_closes_the_page_not_the_tab_behind_it() {
 
 #[test]
 fn trusted_extension_page_closure_removes_only_matching_typed_marker() {
-    use zephium_core::item::TabContent;
+    use basunanda_core::item::TabContent;
 
     let (mut shell, _engine, screen) = setup();
     shell.handle(Command::Bootstrap);
@@ -496,12 +496,12 @@ fn trusted_extension_page_closure_removes_only_matching_typed_marker() {
 
     let other_profile = ProfileId::from(901);
     let other_space = SpaceId::from(902);
-    assert!(shell.profiles.insert(zephium_core::profiles::Profile {
+    assert!(shell.profiles.insert(basunanda_core::profiles::Profile {
         id: other_profile,
         name: "Other".into(),
         kind: ProfileKind::Named,
     }));
-    assert!(shell.spaces.insert(zephium_core::spaces::Space {
+    assert!(shell.spaces.insert(basunanda_core::spaces::Space {
         id: other_space,
         profile: other_profile,
         name: "Other".into(),
@@ -624,7 +624,7 @@ fn native_guest_title_arriving_during_chrome_restore_keeps_exact_activation() {
     );
     assert!(snapshot.tabs.iter().any(|tab| {
         tab.id == guest.to_string()
-            && tab.content == zephium_ipc::TabContentView::ExtensionOwned
+            && tab.content == basunanda_ipc::TabContentView::ExtensionOwned
             && tab.title == "Extension"
             && tab.url.is_none()
     }));
@@ -703,11 +703,11 @@ fn address_submission_on_extension_guest_opens_an_ordinary_tab() {
     assert_ne!(ordinary, guest);
     assert_eq!(
         shell.items.tab(ordinary).unwrap().content,
-        zephium_core::item::TabContent::Web
+        basunanda_core::item::TabContent::Web
     );
     assert_eq!(
         shell.items.tab(guest).unwrap().content,
-        zephium_core::item::TabContent::ExtensionOwned
+        basunanda_core::item::TabContent::ExtensionOwned
     );
     assert!(shell.items.tab(guest).unwrap().url.is_none());
 }
@@ -728,7 +728,7 @@ fn new_web_tab_from_settings_waits_for_chrome_restore_barrier() {
     assert_eq!(shell.active_browser_page(), None);
     assert_eq!(
         shell.items.tab(web).unwrap().content,
-        zephium_core::item::TabContent::Web
+        basunanda_core::item::TabContent::Web
     );
     assert!(shell.items.tab(prior_web).is_some());
 }
@@ -807,7 +807,7 @@ fn browser_page_return_accepts_a_retained_single_leaf_split() {
     navigate_and_commit(&mut shell, id, "settings-return.example");
     // Removing one side of a split can retain its remaining leaf. The
     // projection correctly represents that as no visible split group.
-    shell.windows.focused_mut().unwrap().splits = Some(zephium_core::split::Pane::leaf(id));
+    shell.windows.focused_mut().unwrap().splits = Some(basunanda_core::split::Pane::leaf(id));
     shell.handle_operation(Command::ShowBrowserPage(Some(crate::BrowserPage::Settings)));
     shell.handle_operation(Command::ShowBrowserPage(None));
     assert_eq!(shell.active_browser_page(), None);
@@ -947,7 +947,7 @@ fn essential_move_preserves_the_active_native_tab_and_can_be_reversed() {
 
 #[test]
 fn an_essential_mark_is_set_reset_and_cleared_on_leaving_but_regular_tabs_refuse() {
-    use zephium_core::spaces::SpaceIcon;
+    use basunanda_core::spaces::SpaceIcon;
     let store = Arc::new(FakeStore::default());
     let (mut shell, _, screen) = setup_with(store.clone());
     shell.handle(Command::Bootstrap);
@@ -1091,7 +1091,7 @@ fn scoped_launcher_actions_reject_stale_requests_and_unoffered_actions() {
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
     let window = shell.windows.focused().unwrap();
-    let context = zephium_ipc::SearchContext {
+    let context = basunanda_ipc::SearchContext {
         window_id: window.id.to_string(),
         session_id: "0000000000000001".into(),
         request_id: "one".into(),
@@ -1133,7 +1133,7 @@ fn a_background_launcher_open_keeps_the_current_tab_and_the_search() {
     shell.handle(Command::Bootstrap);
     let active = active_id(&screen);
     let window = shell.windows.focused().unwrap();
-    let context = zephium_ipc::SearchContext {
+    let context = basunanda_ipc::SearchContext {
         window_id: window.id.to_string(),
         session_id: "0000000000000001".into(),
         request_id: "one".into(),
@@ -1179,7 +1179,7 @@ fn an_address_chosen_while_editing_replaces_the_page_in_front() {
     shell.handle(Command::Bootstrap);
     let active = active_id(&screen);
     let window = shell.windows.focused().unwrap();
-    let context = zephium_ipc::SearchContext {
+    let context = basunanda_ipc::SearchContext {
         window_id: window.id.to_string(),
         session_id: "0000000000000001".into(),
         request_id: "one".into(),
@@ -1555,7 +1555,7 @@ fn links_from_other_apps_wait_for_the_session_then_open_in_new_tabs() {
 #[test]
 fn find_follows_the_page_in_front_and_answers_only_for_it() {
     let engine = Arc::new(FakeEngine::default());
-    let results: Arc<Mutex<Vec<zephium_ipc::FindResultView>>> = Arc::default();
+    let results: Arc<Mutex<Vec<basunanda_ipc::FindResultView>>> = Arc::default();
     let screen: Screen = Arc::new(Mutex::new(ItemsState {
         projection_revision: String::new(),
         profile: None,
@@ -1584,7 +1584,7 @@ fn find_follows_the_page_in_front_and_answers_only_for_it() {
     shell.handle(Command::Run("tab.new".into()));
     let second = active_id(&screen);
     let request = |query: &str, forward| {
-        Some(zephium_core::ports::engine::FindRequest {
+        Some(basunanda_core::ports::engine::FindRequest {
             query: query.into(),
             forward,
         })
@@ -1625,7 +1625,7 @@ fn find_follows_the_page_in_front_and_answers_only_for_it() {
     );
     assert_eq!(
         results.lock().unwrap().as_slice(),
-        [zephium_ipc::FindResultView {
+        [basunanda_ipc::FindResultView {
             query: "apple".into(),
             matches: 3,
             active: Some(1),
@@ -1637,7 +1637,7 @@ fn find_follows_the_page_in_front_and_answers_only_for_it() {
     shell.handle(Command::Find(request("needle", true)));
     assert_eq!(
         results.lock().unwrap().last().unwrap(),
-        &zephium_ipc::FindResultView {
+        &basunanda_ipc::FindResultView {
             query: "needle".into(),
             matches: 0,
             active: None,

@@ -11,6 +11,16 @@ mod probe;
 #[cfg(test)]
 #[path = "work_tests.rs"]
 mod tests;
+use basunanda_agent_controller::{
+    AgentBrowserModelAccess, AgentWorkController, AgentWorkEvent, AgentWorkFailure,
+    AgentWorkHandle, AgentWorkOutcome, AgentWorkRunInput, AgentWorkTask,
+};
+use basunanda_agent_provider_transport::AgentProviderTransportConfig;
+use basunanda_agent_runtime::{
+    AgentRuntimeCompletion, AgentRuntimeConfig, AgentRuntimeHandle, AgentRuntimeStopReason,
+    NativeEventSink, PendingAgentRuntime,
+};
+use basunanda_agentic::*;
 use std::{
     collections::VecDeque,
     fmt,
@@ -21,16 +31,6 @@ use std::{
     task::{Wake, Waker},
     time::{Duration, Instant},
 };
-use zephium_agent_controller::{
-    AgentBrowserModelAccess, AgentWorkController, AgentWorkEvent, AgentWorkFailure,
-    AgentWorkHandle, AgentWorkOutcome, AgentWorkRunInput, AgentWorkTask,
-};
-use zephium_agent_provider_transport::AgentProviderTransportConfig;
-use zephium_agent_runtime::{
-    AgentRuntimeCompletion, AgentRuntimeConfig, AgentRuntimeHandle, AgentRuntimeStopReason,
-    NativeEventSink, PendingAgentRuntime,
-};
-use zephium_agentic::*;
 
 /// Trusted composition-root factory for the original one-shot engine port.
 /// Invoked only after durable admission. It must not reopen a sealed port,
@@ -88,7 +88,7 @@ pub struct PreparedAgentWork {
     native: AgentWorkNativeFactory,
     deadline: Instant,
     run: ContextRunId,
-    result_profile: Option<zephium_core::ids::ProfileId>,
+    result_profile: Option<basunanda_core::ids::ProfileId>,
     browser_profile: Option<crate::AgentWorkProfileBinding>,
 }
 
@@ -225,7 +225,7 @@ impl AgentWorkApplicationHandle {
     pub fn read_artifact(
         &self,
         record: AgentWorkRecord,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
     ) -> bool {
         self.send_control(WorkControl::ReadArtifact { record, profile })
     }
@@ -315,7 +315,7 @@ impl fmt::Debug for WorkSubmission {
 pub enum WorkControl {
     ReadArtifact {
         record: AgentWorkRecord,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
     },
     Stop {
         run: ContextRunId,
@@ -453,7 +453,7 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 }
 
 struct ActiveWork {
-    result_profile: Option<zephium_core::ids::ProfileId>,
+    result_profile: Option<basunanda_core::ids::ProfileId>,
     pending_event: Option<AgentWorkEvent>,
     needs_review: bool,
     handle: AgentWorkHandle,
@@ -786,7 +786,7 @@ impl ApplicationWork {
     }
 
     fn remember(&mut self, record: AgentWorkRecord) -> bool {
-        zephium_agentic::remember_agent_work_record(&mut lock(&self.projection).records, record)
+        basunanda_agentic::remember_agent_work_record(&mut lock(&self.projection).records, record)
     }
 
     fn acknowledge(
@@ -881,7 +881,7 @@ impl ApplicationWork {
                 AgentWorkJournalRequest::Claim,
                 AgentWorkJournalReply::Claimed { owner, records },
             ) => {
-                if records.len() > zephium_agentic::MAX_AGENT_WORK_INVENTORY
+                if records.len() > basunanda_agentic::MAX_AGENT_WORK_INVENTORY
                     || records
                         .windows(2)
                         .any(|pair| pair[0].key() >= pair[1].key())
@@ -1019,12 +1019,12 @@ impl ApplicationWork {
             {
                 if matches!(
                     event.kind(),
-                    zephium_agent_controller::AgentWorkEventKind::NeedsHuman(_)
+                    basunanda_agent_controller::AgentWorkEventKind::NeedsHuman(_)
                 ) {
                     active.needs_review = true;
                 }
                 let mut projection = lock(&self.projection);
-                if projection.events.len() == zephium_agent_controller::MAX_AGENT_WORK_EVENTS {
+                if projection.events.len() == basunanda_agent_controller::MAX_AGENT_WORK_EVENTS {
                     active.pending_event = Some(event);
                     active
                         .runtime
@@ -1325,7 +1325,7 @@ impl ApplicationWork {
         }
     }
 
-    fn recovery_mut(&mut self) -> Option<&mut zephium_agent_controller::AgentWorkRecovery> {
+    fn recovery_mut(&mut self) -> Option<&mut basunanda_agent_controller::AgentWorkRecovery> {
         let outcome = if let Some(active) = &mut self.active {
             active.outcome.as_mut()
         } else {

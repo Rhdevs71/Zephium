@@ -155,7 +155,7 @@ impl Shell {
                     self.items.tab(*id).is_some_and(|tab| {
                         tab.has_view()
                             && (tab.url.is_some()
-                                || tab.content == zephium_core::item::TabContent::ExtensionOwned)
+                                || tab.content == basunanda_core::item::TabContent::ExtensionOwned)
                             // Verified, the layout that admits the page is
                             // the one that makes room for it.
                             && (!self.presentation.deferred_first_content_layout.contains(id)

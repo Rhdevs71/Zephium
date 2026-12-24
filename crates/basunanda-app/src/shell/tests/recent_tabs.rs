@@ -1,5 +1,5 @@
 use super::*;
-use zephium_ipc::TabSwitcherAction;
+use basunanda_ipc::TabSwitcherAction;
 
 fn loaded(shell: &mut Shell, screen: &Screen, name: &str) -> ItemId {
     shell.handle(Command::Open);

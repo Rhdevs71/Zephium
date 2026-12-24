@@ -1,7 +1,7 @@
 use super::*;
+use basunanda_agentic::*;
+use basunanda_core::profiles::{Profile, ProfileKind};
 use std::sync::{Arc, Mutex};
-use zephium_agentic::*;
-use zephium_core::profiles::{Profile, ProfileKind};
 
 type Published =
     Arc<Mutex<Result<(SemanticOrigin, AgentContextAccountBinding), AgentWorkAccountFailure>>>;
@@ -215,7 +215,7 @@ fn source_cannot_be_reused_by_another_run_even_in_the_same_profile() {
 
 #[test]
 fn ordinary_discovery_uses_the_enrolled_source_without_minting_freshness() {
-    use zephium_agent_controller::{AgentWorkDiscoveryTask, AgentWorkTask};
+    use basunanda_agent_controller::{AgentWorkDiscoveryTask, AgentWorkTask};
     let (source, published, mut registry, context) = fixture();
     let task = AgentWorkDiscoveryTask::try_new_with_account_source(
         context.identity(),

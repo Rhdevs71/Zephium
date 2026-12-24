@@ -3,7 +3,7 @@
 //! window out for it where the engine presents fullscreen inside the window.
 
 use super::*;
-use zephium_core::ports::engine::FullscreenPresentation;
+use basunanda_core::ports::engine::FullscreenPresentation;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct ContentFullscreen {
@@ -117,7 +117,7 @@ impl Shell {
             && self.blocker.native_policy_available(window.profile)
             && (self.active_browser_page().is_none() || !self.fills_host_window())
             && self.items.tab(id).is_some_and(|tab| {
-                tab.has_view() && tab.content == zephium_core::item::TabContent::Web
+                tab.has_view() && tab.content == basunanda_core::item::TabContent::Web
             })
             && self.visible_tree().is_some_and(|tree| tree.contains(id))
     }

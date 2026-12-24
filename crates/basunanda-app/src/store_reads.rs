@@ -8,17 +8,17 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Instant;
 
-use zephium_core::bookmarks::{
+use basunanda_core::bookmarks::{
     BookmarkChange, BookmarkFailure, BookmarkNode, BookmarkReply, BookmarkRequest,
 };
-use zephium_core::export::{ExportKind, HISTORY_CSV_HEADER, MAX_EXPORT_VISITS};
-use zephium_core::extension_data::{
+use basunanda_core::export::{ExportKind, HISTORY_CSV_HEADER, MAX_EXPORT_VISITS};
+use basunanda_core::extension_data::{
     ExtensionDataChange, ExtensionDataInterest, ExtensionDataReply, HistoryReply, HistoryRequest,
 };
-use zephium_core::ids::{ItemId, ProfileId, SpaceId};
-use zephium_core::item::sanitize_page_title;
-use zephium_core::ports::store::HistoryHit;
-use zephium_core::{icon, navigation};
+use basunanda_core::ids::{ItemId, ProfileId, SpaceId};
+use basunanda_core::item::sanitize_page_title;
+use basunanda_core::ports::store::HistoryHit;
+use basunanda_core::{icon, navigation};
 
 use crate::{CallbackHandle, Command, SharedStore};
 
@@ -41,7 +41,7 @@ fn now_secs() -> i64 {
 /// Reads the icon of an origin and, when named, of one page of it. Both come
 /// with whether they are old enough to be asked of the renderer again.
 pub(crate) fn read_favicon(
-    store: &dyn zephium_core::ports::store::Store,
+    store: &dyn basunanda_core::ports::store::Store,
     generation: u64,
     id: ItemId,
     profile: ProfileId,
@@ -145,7 +145,7 @@ pub enum StoreReadResult {
     HistorySurface {
         token: u64,
         profile: ProfileId,
-        visits: Vec<zephium_core::ports::store::HistoryVisit>,
+        visits: Vec<basunanda_core::ports::store::HistoryVisit>,
         next: Option<i64>,
         removed: Option<u32>,
     },
@@ -194,9 +194,9 @@ pub enum ExtensionDataWork {
 pub enum ImportWork {
     Bookmarks {
         folder: String,
-        nodes: Vec<zephium_core::bookmarks::ImportNode>,
+        nodes: Vec<basunanda_core::bookmarks::ImportNode>,
     },
-    History(Vec<zephium_core::ports::store::ImportedVisit>),
+    History(Vec<basunanda_core::ports::store::ImportedVisit>),
     Essentials(Vec<ImportedSite>),
     /// Fixed 32x32 rasters by HTTPS origin, from the source browser's own
     /// icon cache. Stored only; listings read them when they need them.
@@ -214,7 +214,7 @@ pub struct ImportedSite {
 /// in front, whose address only the shell may name.
 #[derive(Clone, Debug)]
 pub enum BookmarkWork {
-    Surface(zephium_ipc::BookmarkCall),
+    Surface(basunanda_ipc::BookmarkCall),
     AddPage {
         url: String,
         title: String,
@@ -268,7 +268,7 @@ enum Request {
     HistorySurface {
         token: u64,
         profile: ProfileId,
-        call: zephium_ipc::HistoryCall,
+        call: basunanda_ipc::HistoryCall,
     },
     Bookmarks {
         token: u64,
@@ -383,7 +383,7 @@ impl StoreReadQueue {
         &self,
         token: u64,
         profile: ProfileId,
-        call: zephium_ipc::HistoryCall,
+        call: basunanda_ipc::HistoryCall,
     ) -> bool {
         if !call.validate() {
             return false;
@@ -596,7 +596,7 @@ impl StoreReadQueue {
         space: SpaceId,
         origins: Vec<String>,
     ) -> bool {
-        if origins.len() > zephium_core::ports::store::MAX_FAVICON_BATCH_ORIGINS {
+        if origins.len() > basunanda_core::ports::store::MAX_FAVICON_BATCH_ORIGINS {
             return false;
         }
         let mut state = self
@@ -623,7 +623,7 @@ impl StoreReadQueue {
         profile: ProfileId,
         origins: Vec<String>,
     ) -> bool {
-        if origins.len() > zephium_core::ports::store::MAX_FAVICON_BATCH_ORIGINS {
+        if origins.len() > basunanda_core::ports::store::MAX_FAVICON_BATCH_ORIGINS {
             return false;
         }
         let mut state = self
@@ -805,7 +805,7 @@ const BOOKMARK_READ_LIMIT: usize = 10;
 /// Visited pages and saved pages for the launcher, vetted before they leave
 /// the worker: only allowed addresses, titles with their controls stripped.
 pub(crate) fn read_suggestions(
-    store: &dyn zephium_core::ports::store::Store,
+    store: &dyn basunanda_core::ports::store::Store,
     profile: ProfileId,
     query: &str,
     sources: Sources,
@@ -851,12 +851,12 @@ pub(crate) fn read_suggestions(
 }
 
 fn bookmark_work(
-    store: &dyn zephium_core::ports::store::Store,
+    store: &dyn basunanda_core::ports::store::Store,
     profile: ProfileId,
     work: BookmarkWork,
     observe: bool,
 ) -> (BookmarkSurfaceReply, Option<BookmarkChange>) {
-    use zephium_ipc::{bookmark_id, BookmarkCall};
+    use basunanda_ipc::{bookmark_id, BookmarkCall};
     let made = std::cell::Cell::new(None);
     let write = |request: BookmarkRequest| {
         if observe {
@@ -962,7 +962,7 @@ fn bookmark_work(
             url,
         } => parent(at).and_then(|parent| {
             let url =
-                zephium_core::navigation::web_address(&url).ok_or(BookmarkFailure::Invalid)?;
+                basunanda_core::navigation::web_address(&url).ok_or(BookmarkFailure::Invalid)?;
             let title = if title.trim().is_empty() {
                 url.host_str().unwrap_or_default().to_owned()
             } else {
@@ -1000,13 +1000,13 @@ const EXPORT_PAGE: u32 = 200;
 
 /// The file for an export, or None when the store could not be read.
 fn export_text(
-    store: &dyn zephium_core::ports::store::Store,
+    store: &dyn basunanda_core::ports::store::Store,
     profile: ProfileId,
     kind: ExportKind,
 ) -> Option<String> {
     match kind {
         ExportKind::Bookmarks => match store.bookmarks(profile, BookmarkRequest::All) {
-            BookmarkReply::Nodes(nodes) => Some(zephium_core::export::bookmarks_html(&nodes)),
+            BookmarkReply::Nodes(nodes) => Some(basunanda_core::export::bookmarks_html(&nodes)),
             _ => None,
         },
         ExportKind::History => history_export(|before| {
@@ -1019,8 +1019,8 @@ fn history_export(
     mut page: impl FnMut(
         Option<i64>,
     ) -> Result<
-        Vec<zephium_core::ports::store::HistoryVisit>,
-        zephium_core::ports::store::HistoryPageError,
+        Vec<basunanda_core::ports::store::HistoryVisit>,
+        basunanda_core::ports::store::HistoryPageError,
     >,
 ) -> Option<String> {
     let mut text = String::from(HISTORY_CSV_HEADER);
@@ -1028,12 +1028,12 @@ fn history_export(
     while exported < MAX_EXPORT_VISITS {
         let visits = match page(before) {
             Err(
-                zephium_core::ports::store::HistoryPageError::TimedOut
-                | zephium_core::ports::store::HistoryPageError::NotAdmitted,
+                basunanda_core::ports::store::HistoryPageError::TimedOut
+                | basunanda_core::ports::store::HistoryPageError::NotAdmitted,
             ) => page(before).ok()?,
             result => result.ok()?,
         };
-        zephium_core::export::push_history_rows(&visits, &mut text);
+        basunanda_core::export::push_history_rows(&visits, &mut text);
         exported += visits.len();
         match visits.last() {
             Some(last) if visits.len() == EXPORT_PAGE as usize => before = Some(last.id),
@@ -1080,7 +1080,7 @@ fn run_with(
                 profile,
                 call,
             } => match call {
-                zephium_ipc::HistoryCall::Page {
+                basunanda_ipc::HistoryCall::Page {
                     query,
                     range,
                     before,
@@ -1104,7 +1104,7 @@ fn run_with(
                         removed: None,
                     }
                 }
-                zephium_ipc::HistoryCall::Forget { urls } => {
+                basunanda_ipc::HistoryCall::Forget { urls } => {
                     match store.forget_history_urls_checked(profile, &urls) {
                         Some(removed) => {
                             if queue.interest(profile).history {
@@ -1124,11 +1124,11 @@ fn run_with(
                         None => StoreReadResult::HistorySurfaceFailed { token, profile },
                     }
                 }
-                call @ (zephium_ipc::HistoryCall::Clear { .. }
-                | zephium_ipc::HistoryCall::ClearSince { .. }) => {
+                call @ (basunanda_ipc::HistoryCall::Clear { .. }
+                | basunanda_ipc::HistoryCall::ClearSince { .. }) => {
                     let since = match call {
-                        zephium_ipc::HistoryCall::ClearSince { since } => Some(since),
-                        zephium_ipc::HistoryCall::Clear { range } => {
+                        basunanda_ipc::HistoryCall::ClearSince { since } => Some(since),
+                        basunanda_ipc::HistoryCall::Clear { range } => {
                             range.window_seconds().map(|window| now_secs() - window)
                         }
                         _ => unreachable!(),
@@ -1166,8 +1166,8 @@ fn run_with(
                     }
                 }
                 // The shell answers these itself; the store holds nothing of them.
-                zephium_ipc::HistoryCall::ClosedTabs
-                | zephium_ipc::HistoryCall::ReopenClosed { .. } => {
+                basunanda_ipc::HistoryCall::ClosedTabs
+                | basunanda_ipc::HistoryCall::ReopenClosed { .. } => {
                     StoreReadResult::HistorySurfaceFailed { token, profile }
                 }
             },
@@ -1251,7 +1251,7 @@ fn run_with(
                 let rasters = store
                     .favicon_rasters(profile, &origins)
                     .into_iter()
-                    .take(zephium_core::ports::store::MAX_FAVICON_BATCH_ORIGINS)
+                    .take(basunanda_core::ports::store::MAX_FAVICON_BATCH_ORIGINS)
                     .filter(|(origin, bytes)| {
                         requested.contains(origin.as_str())
                             && icon::validated_rgba32(bytes).is_some()
@@ -1298,7 +1298,7 @@ fn run_with(
 
 /// An extension's request, with what it changed when someone listens.
 fn extension_work(
-    store: &dyn zephium_core::ports::store::Store,
+    store: &dyn basunanda_core::ports::store::Store,
     profile: ProfileId,
     work: ExtensionDataWork,
     interest: ExtensionDataInterest,
@@ -1348,7 +1348,7 @@ mod tests {
 
     #[test]
     fn history_export_refuses_first_or_middle_page_errors_and_accepts_real_eof() {
-        use zephium_core::ports::store::{HistoryPageError, HistoryVisit};
+        use basunanda_core::ports::store::{HistoryPageError, HistoryVisit};
         for error in [
             HistoryPageError::TimedOut,
             HistoryPageError::NotAdmitted,
@@ -1395,7 +1395,7 @@ mod tests {
 
     #[test]
     fn history_export_retries_only_the_failed_page_once_without_losing_or_duplicating_rows() {
-        use zephium_core::ports::store::{HistoryPageError, HistoryVisit};
+        use basunanda_core::ports::store::{HistoryPageError, HistoryVisit};
         for error in [HistoryPageError::TimedOut, HistoryPageError::NotAdmitted] {
             for failed_page in [None, Some(2)] {
                 let mut retried = false;
@@ -1441,13 +1441,13 @@ mod tests {
 
     #[test]
     fn a_failed_checked_history_forget_delivers_failure_instead_of_removed_zero() {
-        let store: SharedStore = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store: SharedStore = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let profile = ProfileId::from(777);
         let queue = StoreReadQueue::new();
         assert!(queue.request_history_call(
             43,
             profile,
-            zephium_ipc::HistoryCall::Forget {
+            basunanda_ipc::HistoryCall::Forget {
                 urls: vec!["https://example.test/".into()]
             }
         ));
@@ -1465,14 +1465,14 @@ mod tests {
 
     #[test]
     fn a_failed_checked_history_clear_delivers_failure_instead_of_removed_zero() {
-        let store: SharedStore = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store: SharedStore = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let profile = ProfileId::from(777); // No authoritative profile exists.
         let queue = StoreReadQueue::new();
         assert!(queue.request_history_call(
             42,
             profile,
-            zephium_ipc::HistoryCall::Clear {
-                range: zephium_ipc::HistoryRange::Everything,
+            basunanda_ipc::HistoryCall::Clear {
+                range: basunanda_ipc::HistoryRange::Everything,
             }
         ));
         let mut result = None;
@@ -1493,19 +1493,19 @@ mod tests {
         let profile = ProfileId::from(1);
         for (call, window) in [
             (
-                zephium_ipc::HistoryCall::Clear {
-                    range: zephium_ipc::HistoryRange::Hour,
+                basunanda_ipc::HistoryCall::Clear {
+                    range: basunanda_ipc::HistoryRange::Hour,
                 },
                 Some(3600),
             ),
             (
-                zephium_ipc::HistoryCall::Clear {
-                    range: zephium_ipc::HistoryRange::Everything,
+                basunanda_ipc::HistoryCall::Clear {
+                    range: basunanda_ipc::HistoryRange::Everything,
                 },
                 None,
             ),
             (
-                zephium_ipc::HistoryCall::ClearSince {
+                basunanda_ipc::HistoryCall::ClearSince {
                     since: now_secs() - 28 * 24 * 3600,
                 },
                 Some(28 * 24 * 3600),

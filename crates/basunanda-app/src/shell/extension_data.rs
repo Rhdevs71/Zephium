@@ -5,11 +5,11 @@
 use super::*;
 
 use crate::store_reads::{ExtensionDataWork, MAX_PENDING_EXTENSION_CALLS};
-use zephium_core::extension_data::{
+use basunanda_core::extension_data::{
     ClosedTab, ExtensionDataCall, ExtensionDataChange, ExtensionDataInterest, ExtensionDataReply,
     HistoryReply, HistoryRequest,
 };
-use zephium_core::ports::engine::WebExtensionDataRequest;
+use basunanda_core::ports::engine::WebExtensionDataRequest;
 
 #[derive(Default)]
 pub(super) struct ExtensionDataState {
@@ -193,7 +193,7 @@ impl Shell {
             .focused()
             .is_some_and(|window| window.profile == profile);
         let named = match session {
-            Some(id) => match zephium_core::ids::ClosedSessionId::parse(id) {
+            Some(id) => match basunanda_core::ids::ClosedSessionId::parse(id) {
                 Some(id) => Some(id),
                 None => return ExtensionDataReply::Unavailable,
             },

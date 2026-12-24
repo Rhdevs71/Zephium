@@ -2,8 +2,8 @@
 //! through generation-correlated native requests that settle exactly.
 
 use super::*;
-use zephium_core::zoom::{self, DEFAULT_PERCENT, MAX_SITE_LEVELS};
-use zephium_ipc::{ZoomCall, ZoomError, ZoomLevelView, ZoomResponse};
+use basunanda_core::zoom::{self, DEFAULT_PERCENT, MAX_SITE_LEVELS};
+use basunanda_ipc::{ZoomCall, ZoomError, ZoomLevelView, ZoomResponse};
 
 /// Whose wish a native request carries out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -52,7 +52,7 @@ impl Default for ZoomState {
 }
 
 impl ZoomState {
-    pub(super) fn load(store: &dyn zephium_core::ports::store::Store) -> Self {
+    pub(super) fn load(store: &dyn basunanda_core::ports::store::Store) -> Self {
         let mut state = Self::default();
         if let Some(percent) = store
             .app_setting("zoom.default")
@@ -78,7 +78,7 @@ pub(super) enum ZoomStep {
 }
 
 fn default_percent(value: &str) -> Option<u16> {
-    zephium_core::preferences::value_allowed("zoom.default", value)
+    basunanda_core::preferences::value_allowed("zoom.default", value)
         .then(|| value.parse().ok())
         .flatten()
 }
@@ -181,7 +181,7 @@ impl Shell {
         let Some(tab) = self.items.tab(id) else {
             return;
         };
-        if tab.content != zephium_core::item::TabContent::Web || !tab.has_view() {
+        if tab.content != basunanda_core::item::TabContent::Web || !tab.has_view() {
             return;
         }
         let settled = tab.zoom;
@@ -352,7 +352,7 @@ impl Shell {
     /// The percent chrome shows for a tab with a page: the level just asked
     /// for while a request is in flight, so the glass answers the key.
     pub(super) fn zoom_view(&self, id: ItemId, tab: &TabState) -> Option<u16> {
-        (tab.content == zephium_core::item::TabContent::Web && tab.has_view()).then(|| {
+        (tab.content == basunanda_core::item::TabContent::Web && tab.has_view()).then(|| {
             zoom::percent(
                 self.zoom
                     .pending

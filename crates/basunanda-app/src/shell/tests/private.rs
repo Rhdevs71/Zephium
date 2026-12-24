@@ -385,7 +385,7 @@ fn a_private_search_engine_choice_never_rewrites_the_regular_one() {
     shell.operation_set_app_setting("search.engine".into(), "brave".into());
     assert_eq!(
         shell.search.engine,
-        zephium_core::search::SearchEngine::Brave
+        basunanda_core::search::SearchEngine::Brave
     );
     assert_eq!(
         store.app_setting("search.engine").as_deref(),
@@ -395,13 +395,13 @@ fn a_private_search_engine_choice_never_rewrites_the_regular_one() {
     shell.handle(Command::Run("window.showRegular".into()));
     assert_eq!(
         shell.search.engine,
-        zephium_core::search::SearchEngine::Bing,
+        basunanda_core::search::SearchEngine::Bing,
         "leaving private restores the regular engine"
     );
     shell.handle(Command::Run("window.showPrivate".into()));
     assert_eq!(
         shell.search.engine,
-        zephium_core::search::SearchEngine::Brave,
+        basunanda_core::search::SearchEngine::Brave,
         "returning to private keeps its session-only engine"
     );
 }

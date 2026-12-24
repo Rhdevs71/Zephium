@@ -1,8 +1,8 @@
 //! Approval classification retained for a future confined runner. This parser
 //! cannot enforce filesystem or network boundaries and does not authorize
 //! execution; the runtime capability gate applies independently.
+use basunanda_core::work::runtime::{WorkCommandClassV1 as Class, WorkCommandReasonV1 as Reason};
 use std::path::{Component, Path, PathBuf};
-use zephium_core::work::runtime::{WorkCommandClassV1 as Class, WorkCommandReasonV1 as Reason};
 
 #[derive(Debug, PartialEq)]
 enum Token {

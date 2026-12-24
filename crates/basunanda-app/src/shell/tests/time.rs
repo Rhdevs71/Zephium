@@ -1,6 +1,6 @@
 use super::*;
 
-use zephium_core::time::{HourTally, Place};
+use basunanda_core::time::{HourTally, Place};
 
 fn spent(store: &FakeStore) -> Vec<(Place, i64, u32)> {
     let mut totals: Vec<(Place, i64, u32)> = Vec::new();
@@ -23,7 +23,7 @@ fn pause() {
 }
 
 #[test]
-fn time_counts_while_zephium_is_in_front_and_reaches_the_store_on_the_tick() {
+fn time_counts_while_basunanda_is_in_front_and_reaches_the_store_on_the_tick() {
     let store = Arc::new(FakeStore::default());
     let (mut shell, _engine, screen) = setup_with(store.clone());
     shell.handle(Command::Bootstrap);
@@ -100,7 +100,7 @@ fn turning_tracking_off_counts_nothing() {
     assert!(spent(&store).is_empty());
 }
 
-fn focus(shell: &mut Shell, control: zephium_ipc::FocusControl) {
+fn focus(shell: &mut Shell, control: basunanda_ipc::FocusControl) {
     shell.handle(Command::Operation {
         operation_id: format!("focus-{control:?}"),
         command: Box::new(Command::Focus(control)),
@@ -126,7 +126,7 @@ fn a_round_shuts_sites_covers_the_tab_and_holds_its_media() {
 
     focus(
         &mut shell,
-        zephium_ipc::FocusControl::Start {
+        basunanda_ipc::FocusControl::Start {
             minutes: 25,
             breaks: false,
         },
@@ -138,13 +138,13 @@ fn a_round_shuts_sites_covers_the_tab_and_holds_its_media() {
 
     focus(
         &mut shell,
-        zephium_ipc::FocusControl::Allow {
+        basunanda_ipc::FocusControl::Allow {
             site: "youtube.com".into(),
         },
     );
     assert!(!shell.focus_covers());
 
-    focus(&mut shell, zephium_ipc::FocusControl::Stop);
+    focus(&mut shell, basunanda_ipc::FocusControl::Stop);
     let calls = engine.calls();
     assert_eq!(calls.last().map(String::as_str), Some("focus-gate open"));
     assert!(calls.contains(&format!("media {id} free")));
@@ -160,7 +160,7 @@ fn a_fresh_tab_shut_by_focus_is_covered_and_opens_when_let_through() {
     shut(&mut shell, "x.com");
     focus(
         &mut shell,
-        zephium_ipc::FocusControl::Start {
+        basunanda_ipc::FocusControl::Start {
             minutes: 50,
             breaks: true,
         },
@@ -174,7 +174,7 @@ fn a_fresh_tab_shut_by_focus_is_covered_and_opens_when_let_through() {
     let before = engine.calls().len();
     focus(
         &mut shell,
-        zephium_ipc::FocusControl::Allow {
+        basunanda_ipc::FocusControl::Allow {
             site: "x.com".into(),
         },
     );
@@ -191,13 +191,13 @@ fn refused_focus_record_is_retained_retried_once_and_blocks_false_clean_shutdown
     store
         .reject_focus_records
         .store(true, std::sync::atomic::Ordering::Release);
-    shell.operation_focus(zephium_ipc::FocusControl::Start {
+    shell.operation_focus(basunanda_ipc::FocusControl::Start {
         minutes: 5,
         breaks: false,
     });
     pause();
-    let stopped = shell.operation_focus(zephium_ipc::FocusControl::Stop);
-    assert_eq!(stopped.outcome, zephium_ipc::OperationOutcome::Deferred);
+    let stopped = shell.operation_focus(basunanda_ipc::FocusControl::Stop);
+    assert_eq!(stopped.outcome, basunanda_ipc::OperationOutcome::Deferred);
     assert!(shell.has_unadmitted_time_writes());
     assert!(store.recorded_focus.lock().unwrap().is_empty());
     let (ack, result) = std::sync::mpsc::sync_channel(1);
@@ -232,33 +232,33 @@ fn focus_retry_buffer_refuses_new_sessions_at_capacity_and_preserves_every_recor
     for index in 0..8 {
         assert_eq!(
             shell
-                .operation_focus(zephium_ipc::FocusControl::Start {
+                .operation_focus(basunanda_ipc::FocusControl::Start {
                     minutes: 5,
                     breaks: false
                 })
                 .outcome,
             if index == 0 {
-                zephium_ipc::OperationOutcome::Applied
+                basunanda_ipc::OperationOutcome::Applied
             } else {
-                zephium_ipc::OperationOutcome::Deferred
+                basunanda_ipc::OperationOutcome::Deferred
             }
         );
         pause();
         assert_eq!(
             shell
-                .operation_focus(zephium_ipc::FocusControl::Stop)
+                .operation_focus(basunanda_ipc::FocusControl::Stop)
                 .outcome,
-            zephium_ipc::OperationOutcome::Deferred
+            basunanda_ipc::OperationOutcome::Deferred
         );
     }
     assert_eq!(
         shell
-            .operation_focus(zephium_ipc::FocusControl::Start {
+            .operation_focus(basunanda_ipc::FocusControl::Start {
                 minutes: 5,
                 breaks: false
             })
             .outcome,
-        zephium_ipc::OperationOutcome::NativeAdmissionFailed
+        basunanda_ipc::OperationOutcome::NativeAdmissionFailed
     );
     store
         .reject_focus_records
@@ -273,14 +273,14 @@ fn time_and_focus_off_records_nothing_ends_a_round_and_refuses_new_ones() {
     let store = Arc::new(FakeStore::default());
     let (mut shell, _engine, screen) = setup_with(store.clone());
     shell.handle(Command::Bootstrap);
-    shell.operation_focus(zephium_ipc::FocusControl::Start {
+    shell.operation_focus(basunanda_ipc::FocusControl::Start {
         minutes: 5,
         breaks: false,
     });
     shell.operation_set_app_setting("time.enabled".into(), "false".into());
-    let ended = shell.operation_focus(zephium_ipc::FocusControl::Stop);
-    assert_eq!(ended.outcome, zephium_ipc::OperationOutcome::NoOp);
-    let refused = shell.operation_focus(zephium_ipc::FocusControl::Start {
+    let ended = shell.operation_focus(basunanda_ipc::FocusControl::Stop);
+    assert_eq!(ended.outcome, basunanda_ipc::OperationOutcome::NoOp);
+    let refused = shell.operation_focus(basunanda_ipc::FocusControl::Start {
         minutes: 5,
         breaks: false,
     });

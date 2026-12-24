@@ -52,9 +52,10 @@ pub(super) struct PresentationState {
     pub(super) projection_sequence: std::cell::Cell<u128>,
     /// The last sidebar snapshot offered to chrome. Chrome holds it plus the
     /// per-tab deltas since, so a snapshot equal to it would change nothing.
-    pub(super) last_items: std::cell::RefCell<Option<zephium_ipc::ItemsState>>,
+    pub(super) last_items: std::cell::RefCell<Option<basunanda_ipc::ItemsState>>,
     /// The player last offered to chrome, as of its page's report.
-    pub(super) last_media_player: std::cell::RefCell<Option<Option<zephium_ipc::MediaPlayerView>>>,
+    pub(super) last_media_player:
+        std::cell::RefCell<Option<Option<basunanda_ipc::MediaPlayerView>>>,
 }
 
 impl Shell {

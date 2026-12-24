@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::store_reads::{BookmarkHit, Sources};
-use zephium_core::search::{
+use basunanda_core::search::{
     capacity_group, interleave_bookmarks, kind_capacity, match_quality, result_section,
     scoped_query, SearchScope, MAX_RESULTS,
 };
@@ -26,12 +26,12 @@ pub(super) struct SearchState {
     /// The Kagi session token from the OS vault; empty when none is saved.
     /// Never projected to the frame or logged.
     pub(super) kagi_token: String,
-    pub(super) engine: zephium_core::search::SearchEngine,
-    pub(super) shortcuts: zephium_core::search::ShortcutRegistry,
+    pub(super) engine: basunanda_core::search::SearchEngine,
+    pub(super) shortcuts: basunanda_core::search::ShortcutRegistry,
     /// Pages visited before are offered as places to go. An explicit
     /// history search still reads them.
     pub(super) include_history: bool,
-    pub(super) context: Option<zephium_ipc::SearchContext>,
+    pub(super) context: Option<basunanda_ipc::SearchContext>,
     /// The bound launcher is choosing a page for a mini window.
     pub(super) mini: bool,
     pub(super) results: Vec<SearchResult>,
@@ -40,12 +40,12 @@ pub(super) struct SearchState {
 }
 
 impl SearchState {
-    pub(super) fn load(store: &dyn zephium_core::ports::store::Store) -> Self {
+    pub(super) fn load(store: &dyn basunanda_core::ports::store::Store) -> Self {
         Self {
             shortcuts: store
                 .app_setting("search.shortcuts")
                 .as_deref()
-                .and_then(zephium_core::search::ShortcutRegistry::from_setting)
+                .and_then(basunanda_core::search::ShortcutRegistry::from_setting)
                 .unwrap_or_default(),
             custom_url: store.app_setting("search.custom-url").unwrap_or_default(),
             // The store holds only the presence flag; the token lives in
@@ -58,7 +58,7 @@ impl SearchState {
             engine: store
                 .app_setting("search.engine")
                 .as_deref()
-                .and_then(zephium_core::search::SearchEngine::from_id)
+                .and_then(basunanda_core::search::SearchEngine::from_id)
                 .unwrap_or_default(),
             include_history: store
                 .app_setting("search.history")
@@ -129,18 +129,20 @@ impl Shell {
             .iter()
             .filter(|result| matches!(result.kind.as_str(), "tab" | "history"))
             .find_map(|result| match &result.action {
-                SearchAction::ActivateTab { .. } => zephium_core::search::host_completion(
+                SearchAction::ActivateTab { .. } => basunanda_core::search::host_completion(
                     typed,
                     &format!("https://{}", result.detail),
                 ),
-                SearchAction::OpenUrl { url } => zephium_core::search::host_completion(typed, url),
+                SearchAction::OpenUrl { url } => {
+                    basunanda_core::search::host_completion(typed, url)
+                }
                 _ => None,
             })
     }
 
     pub(super) fn search_supplementary_finished(
         &mut self,
-        context: zephium_ipc::SearchContext,
+        context: basunanda_ipc::SearchContext,
         query: String,
     ) {
         if self.search.context.as_ref() != Some(&context)
@@ -162,7 +164,7 @@ impl Shell {
 
     pub(super) fn search_additional(
         &mut self,
-        context: zephium_ipc::SearchContext,
+        context: basunanda_ipc::SearchContext,
         query: String,
         results: Vec<SearchResult>,
     ) {
@@ -181,7 +183,7 @@ impl Shell {
                     && result.icon.is_none()
                     && match &result.action {
                         SearchAction::OpenNote { id } => {
-                            result.kind == "note" && zephium_core::resources::valid_id(id)
+                            result.kind == "note" && basunanda_core::resources::valid_id(id)
                         }
                         SearchAction::OpenUrl { url } => {
                             result.kind == "suggestion" && navigation::is_allowed_str(url)
@@ -208,7 +210,7 @@ impl Shell {
     pub(super) fn search_scoped(
         &mut self,
         query: &str,
-        context: zephium_ipc::SearchContext,
+        context: basunanda_ipc::SearchContext,
         mini: bool,
     ) {
         if !self.search_context_current(&context) {
@@ -228,11 +230,11 @@ impl Shell {
 
     /// Search results reach New Tab through chrome and the launcher through
     /// the panel, so their icons must be delivered to the same webview.
-    fn search_surface(&self) -> zephium_ipc::IconSurface {
+    fn search_surface(&self) -> basunanda_ipc::IconSurface {
         if self.search_is_newtab() {
-            zephium_ipc::IconSurface::Chrome
+            basunanda_ipc::IconSurface::Chrome
         } else {
-            zephium_ipc::IconSurface::Panel
+            basunanda_ipc::IconSurface::Panel
         }
     }
 
@@ -244,7 +246,7 @@ impl Shell {
             .is_some_and(|context| context.session_id.starts_with("newtab:"))
     }
 
-    fn search_context_current(&self, context: &zephium_ipc::SearchContext) -> bool {
+    fn search_context_current(&self, context: &basunanda_ipc::SearchContext) -> bool {
         self.windows.focused().is_some_and(|window| {
             if let Some(tab) = context.session_id.strip_prefix("newtab:") {
                 let Some(id) = tab.split_once(':').and_then(|(id, _)| ItemId::parse(id)) else {
@@ -280,7 +282,7 @@ impl Shell {
 
     pub(super) fn operation_run_search_action(
         &mut self,
-        context: zephium_ipc::SearchContext,
+        context: basunanda_ipc::SearchContext,
         action: SearchAction,
         background: bool,
         replace: Option<String>,
@@ -314,7 +316,7 @@ impl Shell {
                 if let Some(query) = query {
                     if let Some(profile) = ProfileId::parse(&context.profile_id) {
                         if self.profiles.get(profile).is_some_and(|profile| {
-                            profile.kind != zephium_core::profiles::ProfileKind::Incognito
+                            profile.kind != basunanda_core::profiles::ProfileKind::Incognito
                         }) {
                             self.store
                                 .record_search(profile, query.to_owned(), url.clone());
@@ -557,7 +559,7 @@ impl Shell {
                         c.id != "launcher.toggle"
                             && !matches!(c.group, commands::Group::Work | commands::Group::Keys)
                             && commands::feature_of(c.id).is_none_or(|feature| {
-                                zephium_core::preferences::feature_enabled(
+                                basunanda_core::preferences::feature_enabled(
                                     |key| self.store.app_setting(key),
                                     feature,
                                 )
@@ -595,7 +597,7 @@ impl Shell {
                 history: scope == SearchScope::History || self.search.include_history,
                 bookmarks: scope == SearchScope::All
                     && self.profiles.get(profile).is_some_and(|profile| {
-                        profile.kind != zephium_core::profiles::ProfileKind::Incognito
+                        profile.kind != basunanda_core::profiles::ProfileKind::Incognito
                     }),
             };
             if q.len() > MAX_ASYNC_SEARCH_QUERY_BYTES
@@ -655,7 +657,7 @@ impl Shell {
         generation: u64,
         profile: ProfileId,
         query: String,
-        hits: Vec<zephium_core::ports::store::HistoryHit>,
+        hits: Vec<basunanda_core::ports::store::HistoryHit>,
         bookmarks: Vec<BookmarkHit>,
     ) {
         if self
@@ -722,11 +724,11 @@ impl Shell {
             if !navigation::is_allowed_str(&hit.url) || !seen.insert(hit.url.clone()) {
                 continue;
             }
-            let title = zephium_core::item::sanitize_page_title(&hit.title);
+            let title = basunanda_core::item::sanitize_page_title(&hit.title);
             visited.push((
                 rank(&title, &hit.url),
                 SearchResult {
-                    kind: if zephium_core::search::is_search_url(&hit.url) {
+                    kind: if basunanda_core::search::is_search_url(&hit.url) {
                         "search_history"
                     } else {
                         "history"
@@ -768,7 +770,7 @@ impl Shell {
 fn tab_result(
     id: ItemId,
     tab: &TabState,
-    icon: Option<zephium_ipc::IconRef>,
+    icon: Option<basunanda_ipc::IconRef>,
     mini: bool,
 ) -> SearchResult {
     let detail = tab

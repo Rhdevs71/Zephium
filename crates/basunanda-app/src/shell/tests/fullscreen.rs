@@ -175,7 +175,7 @@ fn browser_surfaces_and_a_hidden_window_take_fullscreen_away() {
 
 #[test]
 fn a_permission_prompt_takes_fullscreen_away() {
-    use zephium_core::permissions::{
+    use basunanda_core::permissions::{
         PageOrigin, PagePermissionRequest, PagePermissionRequestId, PagePermissionRequestKind,
     };
     let (mut shell, engine, _screen, host, page) = ready(true);

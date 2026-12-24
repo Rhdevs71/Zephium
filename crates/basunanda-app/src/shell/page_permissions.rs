@@ -7,14 +7,14 @@
 //! re-observed the exact durable decision. One-time answers live here only,
 //! for the committed document that asked.
 
-use zephium_core::ids::PagePermissionGrantId;
-use zephium_core::permissions::{
+use basunanda_core::ids::PagePermissionGrantId;
+use basunanda_core::permissions::{
     PageOrigin, PagePermissionCatalog, PagePermissionCatalogRevision, PagePermissionChange,
     PagePermissionGrant, PagePermissionKind, PagePermissionPatch, PagePermissionRequest,
     PagePermissionRequestId, PagePermissionRequestKind, PagePermissionRequestSettlement,
     RememberedPagePermission,
 };
-use zephium_core::ports::store::{
+use basunanda_core::ports::store::{
     PagePermissionCatalogLoadOutcome, PagePermissionCatalogMutationOutcome,
 };
 
@@ -1118,9 +1118,11 @@ mod tests {
             kind,
             grant: Some(PagePermissionGrant {
                 id: PagePermissionGrantId::from(seed),
-                revision: zephium_core::permissions::PagePermissionGrantRevision::INITIAL,
-                origin: zephium_core::permissions::PageOrigin::parse_exact("https://media.example")
-                    .expect("canonical test origin"),
+                revision: basunanda_core::permissions::PagePermissionGrantRevision::INITIAL,
+                origin: basunanda_core::permissions::PageOrigin::parse_exact(
+                    "https://media.example",
+                )
+                .expect("canonical test origin"),
                 kind,
                 decision,
             }),

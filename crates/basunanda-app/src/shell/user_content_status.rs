@@ -2,9 +2,9 @@
 
 use std::collections::HashMap;
 
-use zephium_core::ports::engine::{ContentScope, UserContentGeneration, UserContentSettlement};
+use basunanda_core::ports::engine::{ContentScope, UserContentGeneration, UserContentSettlement};
 
-const MAX_USER_CONTENT_SCOPES: usize = zephium_core::session::MAX_SESSION_PROFILES + 1;
+const MAX_USER_CONTENT_SCOPES: usize = basunanda_core::session::MAX_SESSION_PROFILES + 1;
 
 #[derive(Clone, Copy)]
 struct ScopeStatus {
@@ -91,7 +91,7 @@ impl UserContentStatus {
         UserContentObservation::Changed
     }
 
-    pub(super) fn retire_profile(&mut self, profile: zephium_core::ids::ProfileId) -> bool {
+    pub(super) fn retire_profile(&mut self, profile: basunanda_core::ids::ProfileId) -> bool {
         self.scopes
             .remove(&ContentScope::Profile(profile))
             .is_some_and(|status| status.degraded)
@@ -113,7 +113,7 @@ impl UserContentStatus {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::ports::engine::UserContentApplyFailure;
+    use basunanda_core::ports::engine::UserContentApplyFailure;
 
     fn generation(value: u64) -> UserContentGeneration {
         UserContentGeneration::new(value).expect("nonzero generation")
@@ -212,8 +212,8 @@ mod tests {
         let applied = UserContentSettlement::Applied {
             generation: generation(1),
         };
-        let healthy = zephium_core::ids::ProfileId::from(17);
-        let degraded = zephium_core::ids::ProfileId::from(18);
+        let healthy = basunanda_core::ids::ProfileId::from(17);
+        let degraded = basunanda_core::ids::ProfileId::from(18);
 
         status.observe(ContentScope::Global, generation(1), &unavailable);
         status.observe(ContentScope::Profile(healthy), generation(1), &applied);
@@ -237,10 +237,10 @@ mod tests {
             status.observe(ContentScope::Global, generation(1), &applied),
             UserContentObservation::Changed
         );
-        for raw in 1..=zephium_core::session::MAX_SESSION_PROFILES {
+        for raw in 1..=basunanda_core::session::MAX_SESSION_PROFILES {
             assert_eq!(
                 status.observe(
-                    ContentScope::Profile(zephium_core::ids::ProfileId::from(raw as u128)),
+                    ContentScope::Profile(basunanda_core::ids::ProfileId::from(raw as u128)),
                     generation(1),
                     &applied,
                 ),
@@ -250,14 +250,14 @@ mod tests {
         assert_eq!(status.degraded_scope_count(), 0);
         assert_eq!(
             status.observe(
-                ContentScope::Profile(zephium_core::ids::ProfileId::from(u128::MAX)),
+                ContentScope::Profile(basunanda_core::ids::ProfileId::from(u128::MAX)),
                 generation(1),
                 &applied,
             ),
             UserContentObservation::CapacityExceeded
         );
         assert_eq!(status.degraded_scope_count(), 1);
-        assert!(!status.retire_profile(zephium_core::ids::ProfileId::from(1)));
+        assert!(!status.retire_profile(basunanda_core::ids::ProfileId::from(1)));
         assert_eq!(status.degraded_scope_count(), 1);
 
         let unavailable = UserContentSettlement::Unavailable {
@@ -267,10 +267,10 @@ mod tests {
             status.observe(ContentScope::Global, generation(2), &unavailable),
             UserContentObservation::Changed
         );
-        for raw in 1..=zephium_core::session::MAX_SESSION_PROFILES {
+        for raw in 1..=basunanda_core::session::MAX_SESSION_PROFILES {
             assert_eq!(
                 status.observe(
-                    ContentScope::Profile(zephium_core::ids::ProfileId::from(raw as u128)),
+                    ContentScope::Profile(basunanda_core::ids::ProfileId::from(raw as u128)),
                     generation(2),
                     &unavailable,
                 ),

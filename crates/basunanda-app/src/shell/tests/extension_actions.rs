@@ -1,13 +1,13 @@
 use super::extension_browser_surface::{activate_profile, install_profile};
 use super::*;
 use crate::shell::extension_actions::ExtensionActionInvocationObservation;
-use zephium_core::extensions::{
+use basunanda_core::extensions::{
     ExtensionActionIcon, ExtensionActionRevision, ExtensionActionScope, ExtensionActionSnapshot,
     ExtensionActionSnapshotSettlement, ExtensionActionState, ExtensionBrowserSurface,
     ExtensionBrowserTab, ExtensionBrowserWindow, ExtensionPopupAnchor, ExtensionRuntimeGeneration,
     ExtensionRuntimeInstance, EXTENSION_ACTION_ICON_RGBA_BYTES,
 };
-use zephium_core::ids::ExtensionInstallId;
+use basunanda_core::ids::ExtensionInstallId;
 
 #[test]
 fn newest_exact_action_snapshot_replaces_and_failures_retain() {
@@ -110,7 +110,7 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
             tab,
             generation.next().unwrap(),
         ),
-        Err(zephium_core::extensions::ExtensionActionRejection::TabUnavailable)
+        Err(basunanda_core::extensions::ExtensionActionRejection::TabUnavailable)
     );
     let projected = shell
         .extension_actions
@@ -144,7 +144,7 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
             ExtensionActionRevision::INITIAL.next().unwrap(),
             anchor,
         ),
-        Err(zephium_core::extensions::ExtensionActionRejection::RuntimeSuperseded)
+        Err(basunanda_core::extensions::ExtensionActionRejection::RuntimeSuperseded)
     );
     let invocation = shell
         .invoke_extension_action(runtime, ExtensionActionRevision::INITIAL, anchor)
@@ -163,7 +163,7 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
     shell.handle(Command::Engine(EngineEvent::ExtensionActionSettled {
         profile,
         request: invocation,
-        settlement: zephium_core::extensions::ExtensionActionSettlement::Dispatched,
+        settlement: basunanda_core::extensions::ExtensionActionSettlement::Dispatched,
     }));
     let dismissed_invocation = shell
         .invoke_extension_action(runtime, ExtensionActionRevision::INITIAL, anchor)
@@ -172,7 +172,7 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
         shell.extension_actions.settle_invocation(
             profile,
             dismissed_invocation,
-            zephium_core::extensions::ExtensionActionSettlement::PopupDismissed,
+            basunanda_core::extensions::ExtensionActionSettlement::PopupDismissed,
         ),
         ExtensionActionInvocationObservation::PopupDismissed
     );
@@ -183,13 +183,13 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
         shell.extension_actions.settle_invocation(
             profile,
             rejected_invocation,
-            zephium_core::extensions::ExtensionActionSettlement::Rejected(
-                zephium_core::extensions::ExtensionActionRejection::TabDiscarded,
+            basunanda_core::extensions::ExtensionActionSettlement::Rejected(
+                basunanda_core::extensions::ExtensionActionRejection::TabDiscarded,
             ),
         ),
         ExtensionActionInvocationObservation::Rejected {
             tab,
-            reason: zephium_core::extensions::ExtensionActionRejection::TabDiscarded,
+            reason: basunanda_core::extensions::ExtensionActionRejection::TabDiscarded,
         }
     );
     shell.handle(Command::Engine(EngineEvent::ExtensionActionsInvalidated {
@@ -203,7 +203,7 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
             tab,
             surface_generation: generation,
             settlement: ExtensionActionSnapshotSettlement::Rejected(
-                zephium_core::extensions::ExtensionActionRejection::RuntimeUnavailable,
+                basunanda_core::extensions::ExtensionActionRejection::RuntimeUnavailable,
             ),
         },
     ));
@@ -226,7 +226,7 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
             tab,
             surface_generation: stale_generation,
             settlement: ExtensionActionSnapshotSettlement::Rejected(
-                zephium_core::extensions::ExtensionActionRejection::RuntimeUnavailable,
+                basunanda_core::extensions::ExtensionActionRejection::RuntimeUnavailable,
             ),
         },
     ));
@@ -266,7 +266,7 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
             tab,
             generation,
         ),
-        Err(zephium_core::extensions::ExtensionActionRejection::TabDiscarded)
+        Err(basunanda_core::extensions::ExtensionActionRejection::TabDiscarded)
     );
 
     // A physical view can bind after the default action was projected. The
@@ -301,7 +301,7 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
     ));
     assert_eq!(
         shell.invoke_extension_action(runtime, ExtensionActionRevision::INITIAL, anchor),
-        Err(zephium_core::extensions::ExtensionActionRejection::RuntimeSuperseded)
+        Err(basunanda_core::extensions::ExtensionActionRejection::RuntimeSuperseded)
     );
     let opened = shell
         .invoke_extension_action(runtime, rebound_revision, anchor)
@@ -309,9 +309,9 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
     shell.handle(Command::Engine(EngineEvent::ExtensionActionSettled {
         profile,
         request: opened,
-        settlement: zephium_core::extensions::ExtensionActionSettlement::PopupPresented(Size::new(
-            320.0, 400.0,
-        )),
+        settlement: basunanda_core::extensions::ExtensionActionSettlement::PopupPresented(
+            Size::new(320.0, 400.0),
+        ),
     }));
     let reopened = shell
         .invoke_extension_action(runtime, rebound_revision, anchor)
@@ -320,7 +320,7 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
         shell.extension_actions.settle_invocation(
             profile,
             reopened,
-            zephium_core::extensions::ExtensionActionSettlement::PopupDismissed,
+            basunanda_core::extensions::ExtensionActionSettlement::PopupDismissed,
         ),
         ExtensionActionInvocationObservation::PopupDismissed
     );
@@ -351,9 +351,9 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
     ));
     assert_eq!(
         shell.invoke_extension_action(runtime, rebound_revision, anchor),
-        Err(zephium_core::extensions::ExtensionActionRejection::ActionDisabled)
+        Err(basunanda_core::extensions::ExtensionActionRejection::ActionDisabled)
     );
-    let rows = Arc::from([zephium_core::extensions::ExtensionButtonMenuRow::Item {
+    let rows = Arc::from([basunanda_core::extensions::ExtensionButtonMenuRow::Item {
         id: format!("extension.menu=manage:{}", runtime.install_id()),
         label: "Manage extensions".into(),
         enabled: true,
@@ -370,8 +370,8 @@ fn newest_exact_action_snapshot_replaces_and_failures_retain() {
         shell.extension_actions.settle_invocation(
             profile,
             menu,
-            zephium_core::extensions::ExtensionActionSettlement::Rejected(
-                zephium_core::extensions::ExtensionActionRejection::UnsupportedPlatform,
+            basunanda_core::extensions::ExtensionActionSettlement::Rejected(
+                basunanda_core::extensions::ExtensionActionRejection::UnsupportedPlatform,
             ),
         ),
         ExtensionActionInvocationObservation::Dispatched

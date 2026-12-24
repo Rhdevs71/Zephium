@@ -1,6 +1,6 @@
 //! User-facing authoring grammar. New durable identities and attribution are
 //! selected by Rust, while existing identities are references checked by Store.
-use zephium_core::work::{port::WorkRequest, *};
+use basunanda_core::work::{port::WorkRequest, *};
 
 #[derive(Clone)]
 pub enum WorkIntent {
@@ -31,7 +31,7 @@ pub enum WorkIntent {
         edit: WorkUserEdit,
     },
 }
-pub use zephium_core::work::authoring::WorkUserEdit;
+pub use basunanda_core::work::authoring::WorkUserEdit;
 impl WorkIntent {
     pub(crate) fn into_request(self) -> Result<WorkRequest, WorkError> {
         let author = WorkAuthor::User;
@@ -66,7 +66,7 @@ impl std::fmt::Debug for WorkIntent {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::work::proposal::{WorkNodeProposal, WorkPlanProposal};
+    use basunanda_core::work::proposal::{WorkNodeProposal, WorkPlanProposal};
 
     #[test]
     fn work_document_intents_mint_new_identity_graphs_and_fix_user_attribution() {

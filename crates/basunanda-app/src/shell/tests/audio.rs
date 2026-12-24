@@ -1,6 +1,6 @@
 use super::*;
 
-use zephium_core::audio::AUDIO_HOLD;
+use basunanda_core::audio::AUDIO_HOLD;
 
 fn ready() -> (Shell, Arc<FakeEngine>, Screen, ItemId) {
     let (mut shell, engine, screen) = setup();
@@ -10,7 +10,7 @@ fn ready() -> (Shell, Arc<FakeEngine>, Screen, ItemId) {
     (shell, engine, screen, item)
 }
 
-fn audio(screen: &Screen, id: ItemId) -> Option<zephium_ipc::TabAudioView> {
+fn audio(screen: &Screen, id: ItemId) -> Option<basunanda_ipc::TabAudioView> {
     let id = id.to_string();
     last(screen)
         .tabs
@@ -37,7 +37,7 @@ fn sound_shows_the_speaker_at_once_and_quiet_hides_it_after_the_hold() {
     let (mut shell, _engine, screen, item) = ready();
     assert_eq!(audio(&screen, item), None);
     sound(&mut shell, item, true);
-    let playing = Some(zephium_ipc::TabAudioView {
+    let playing = Some(basunanda_ipc::TabAudioView {
         muted: false,
         audio_only: false,
         can_mute: true,
@@ -81,7 +81,7 @@ fn mute_holds_across_navigation_and_returns_with_a_new_view() {
     assert_eq!(mutes(&engine, item), vec![format!("mute {item} true")]);
     assert_eq!(
         audio(&screen, item),
-        Some(zephium_ipc::TabAudioView {
+        Some(basunanda_ipc::TabAudioView {
             muted: true,
             audio_only: false,
             can_mute: true,
@@ -150,7 +150,7 @@ fn an_engine_that_cannot_mute_only_shows_the_speaker() {
     sound(&mut shell, item, true);
     assert_eq!(
         audio(&screen, item),
-        Some(zephium_ipc::TabAudioView {
+        Some(basunanda_ipc::TabAudioView {
             muted: false,
             audio_only: false,
             can_mute: false,
@@ -178,7 +178,7 @@ fn audio_only_toggles_the_engine_and_projects_even_in_silence() {
     assert!(engine.calls().contains(&format!("media watch {item}")));
     assert_eq!(
         audio(&screen, item),
-        Some(zephium_ipc::TabAudioView {
+        Some(basunanda_ipc::TabAudioView {
             muted: false,
             audio_only: true,
             can_mute: true,

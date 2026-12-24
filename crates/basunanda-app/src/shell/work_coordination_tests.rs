@@ -1,12 +1,12 @@
 use super::work_planning_tests::{drive, fixture};
 use super::work_runtime_tests::SynthesisFixture;
 use crate::{work_runtime::*, WorkIntent, WorkUserEdit};
+use basunanda_core::work::{artifact::*, port::*, proposal::*, runtime::*, synthesis::*, *};
+use basunanda_ipc::work::WorkCommandV1;
 use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
-use zephium_core::work::{artifact::*, port::*, proposal::*, runtime::*, synthesis::*, *};
-use zephium_ipc::work::WorkCommandV1;
 
 struct Primary;
 impl WorkSynthesisProvider for Primary {
@@ -43,7 +43,7 @@ async fn coordinator_joins_original_child_publication_and_fails_closed_on_loss()
     let mut foreign = None;
     for mode in 0..5 {
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
         let (mut shell, queue, handle, profile) = fixture(store.clone());
         let create = handle
             .work_document(WorkIntent::Create {
@@ -297,10 +297,10 @@ async fn coordinator_joins_original_child_publication_and_fails_closed_on_loss()
         drop(shell);
         assert_eq!(
             store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-            zephium_core::ports::store::StoreShutdownOutcome::Clean
+            basunanda_core::ports::store::StoreShutdownOutcome::Clean
         );
         drop(store);
-        let reopened = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+        let reopened = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
         let (mut shell, queue, handle, _) = fixture(reopened.clone());
         let WorkReply::Runtime(read) = drive(
             &mut shell,
@@ -318,7 +318,7 @@ async fn coordinator_joins_original_child_publication_and_fails_closed_on_loss()
         drop(shell);
         assert_eq!(
             reopened.shutdown_until(Instant::now() + Duration::from_secs(5)),
-            zephium_core::ports::store::StoreShutdownOutcome::Clean
+            basunanda_core::ports::store::StoreShutdownOutcome::Clean
         );
     }
 }
@@ -370,7 +370,7 @@ async fn dependent_research_chain_receives_only_completed_direct_handoffs() {
         }
     }
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -425,7 +425,7 @@ async fn dependent_research_chain_receives_only_completed_direct_handoffs() {
         timeout_seconds: 60,
         max_workers: 2,
     };
-    use zephium_core::work::execution_proposal::{
+    use basunanda_core::work::execution_proposal::{
         WorkCapabilityProposal, WorkExecutionProposal, WorkResponsibilityProposal,
     };
     let primary_key = plan.draft.nodes.iter().position(|n| n.id == root).unwrap() as u8;
@@ -513,6 +513,6 @@ async fn dependent_research_chain_receives_only_completed_direct_handoffs() {
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }

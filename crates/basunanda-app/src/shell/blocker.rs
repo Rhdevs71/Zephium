@@ -5,21 +5,21 @@ use super::*;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use zephium_core::blocker::{
+use basunanda_core::blocker::{
     BlockerCompileFailure, BlockerConfig, BlockerConfigRevision, ContentPolicyFailure,
     ContentPolicyGeneration, ContentRuleApplyFailure, ContentRuleCoverage, ContentRuleDigest,
     NetworkPolicyDiagnostics, NetworkRequestPolicy, ProfileBlockerConfig,
     ProfileContentPolicyState, ProfileContentPolicyStatus,
 };
-use zephium_core::ports::blocker::{
+use basunanda_core::ports::blocker::{
     BlockerCatalogFailure, BlockerCatalogPhase, BlockerCatalogProvenance,
     BlockerCatalogRefreshDispatch, BlockerCatalogSnapshot, BlockerCompileOutcome, BlockerDispatch,
     BlockerRetirementDispatch, BlockerShutdownOutcome,
 };
-use zephium_core::ports::engine::ContentRuleSettlement;
-use zephium_core::ports::store::{BlockerConfigLoadOutcome, BlockerConfigUpdateOutcome};
+use basunanda_core::ports::engine::ContentRuleSettlement;
+use basunanda_core::ports::store::{BlockerConfigLoadOutcome, BlockerConfigUpdateOutcome};
 
-const MAX_HELD_EFFECTS_PER_PROFILE: usize = zephium_core::session::MAX_SESSION_ITEMS * 2;
+const MAX_HELD_EFFECTS_PER_PROFILE: usize = basunanda_core::session::MAX_SESSION_ITEMS * 2;
 const MAX_EXPLICIT_POLICY_RETRIES: u8 = 3;
 const MAX_PREFERENCE_RECONCILE_ATTEMPTS: u8 = 3;
 const PREFERENCE_RECONCILE_RETRY_BASE: std::time::Duration = std::time::Duration::from_millis(250);
@@ -178,7 +178,7 @@ fn publish_store_result(
     let mut inbox = inbox
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if inbox.store_results.len() >= zephium_core::session::MAX_SESSION_PROFILES
+    if inbox.store_results.len() >= basunanda_core::session::MAX_SESSION_PROFILES
         && !inbox.store_results.contains_key(&profile)
     {
         return;
@@ -256,7 +256,7 @@ pub(super) struct BlockerCoordinator {
     compiler_terminal: bool,
     catalog_initialized: bool,
     last_projected_status: Cell<Option<FocusedBlockerStatus>>,
-    last_projected_site: RefCell<Option<zephium_ipc::BlockerSiteView>>,
+    last_projected_site: RefCell<Option<basunanda_ipc::BlockerSiteView>>,
     last_projected_degraded: Cell<bool>,
     /// Live views whose native filters left them unprotected while resumed.
     degraded_views: HashSet<ItemId>,
@@ -445,7 +445,7 @@ impl BlockerCoordinator {
     fn should_project(
         &self,
         status: FocusedBlockerStatus,
-        site: &Option<zephium_ipc::BlockerSiteView>,
+        site: &Option<basunanda_ipc::BlockerSiteView>,
         degraded: bool,
     ) -> bool {
         let mut previous_site = self.last_projected_site.borrow_mut();
@@ -467,7 +467,7 @@ impl BlockerCoordinator {
         configs: Vec<ProfileBlockerConfig>,
     ) -> bool {
         if configs.len() != profiles.iter().count()
-            || configs.len() > zephium_core::session::MAX_SESSION_PROFILES
+            || configs.len() > basunanda_core::session::MAX_SESSION_PROFILES
         {
             return false;
         }
@@ -519,7 +519,7 @@ impl BlockerCoordinator {
     }
 
     pub(super) fn initialize_new_profile(&mut self, profile: ProfileId) -> bool {
-        if self.profiles.len() >= zephium_core::session::MAX_SESSION_PROFILES
+        if self.profiles.len() >= basunanda_core::session::MAX_SESSION_PROFILES
             || self.profiles.contains_key(&profile)
         {
             return false;
@@ -592,7 +592,7 @@ impl BlockerCoordinator {
                 PendingCompileResult {
                     generation,
                     outcome: BlockerCompileOutcome::Compiled(
-                        zephium_core::blocker::ContentRules::allow_all(
+                        basunanda_core::blocker::ContentRules::allow_all(
                             ContentRuleDigest::from_bytes([0; 32]),
                         ),
                     ),
@@ -686,7 +686,7 @@ impl BlockerCoordinator {
                     PendingCompileResult {
                         generation,
                         outcome: BlockerCompileOutcome::Compiled(
-                            zephium_core::blocker::ContentRules::allow_all(
+                            basunanda_core::blocker::ContentRules::allow_all(
                                 ContentRuleDigest::from_bytes([0; 32]),
                             ),
                         ),
@@ -760,7 +760,7 @@ impl BlockerCoordinator {
                 let mut inbox = inbox
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
-                if inbox.results.len() < zephium_core::session::MAX_SESSION_PROFILES
+                if inbox.results.len() < basunanda_core::session::MAX_SESSION_PROFILES
                     || inbox.results.contains_key(&profile)
                 {
                     match inbox.results.entry(profile) {
@@ -2674,7 +2674,7 @@ impl Shell {
                 }
             }
             ContentRuleSettlement::Retained {
-                failure: zephium_core::blocker::ContentRuleApplyFailure::NativeCleanup,
+                failure: basunanda_core::blocker::ContentRuleApplyFailure::NativeCleanup,
                 ..
             } => {
                 // Cleanup failure means multiple registrations may coexist;
@@ -2693,7 +2693,7 @@ impl Shell {
                         desired,
                         None,
                         ContentPolicyFailure::Native(
-                            zephium_core::blocker::ContentRuleApplyFailure::NativeCleanup,
+                            basunanda_core::blocker::ContentRuleApplyFailure::NativeCleanup,
                         ),
                         0,
                     );
@@ -3495,16 +3495,16 @@ fn apply_catalog_status(view: &mut BlockerStatusView, catalog: BlockerCatalogSna
     let (phase, failure) = match catalog.phase {
         BlockerCatalogPhase::Unavailable(reason) => (
             match reason {
-                zephium_core::ports::blocker::BlockerCatalogUnavailable::NotConfigured => {
+                basunanda_core::ports::blocker::BlockerCatalogUnavailable::NotConfigured => {
                     BlockerSourcePhase::NotConfigured
                 }
-                zephium_core::ports::blocker::BlockerCatalogUnavailable::DurableActivationUnsupported => {
+                basunanda_core::ports::blocker::BlockerCatalogUnavailable::DurableActivationUnsupported => {
                     BlockerSourcePhase::DurableActivationUnsupported
                 }
-                zephium_core::ports::blocker::BlockerCatalogUnavailable::StorageUnavailable => {
+                basunanda_core::ports::blocker::BlockerCatalogUnavailable::StorageUnavailable => {
                     BlockerSourcePhase::StorageUnavailable
                 }
-                zephium_core::ports::blocker::BlockerCatalogUnavailable::ClockUnsafe => {
+                basunanda_core::ports::blocker::BlockerCatalogUnavailable::ClockUnsafe => {
                     BlockerSourcePhase::ClockUnsafe
                 }
             },

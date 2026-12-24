@@ -3,13 +3,13 @@ use super::work_lead_tests::{command, model};
 use super::work_planning_tests::{drive, fixture};
 use crate::work_lead::{WorkLeadModels, WorkLeadService};
 use crate::WorkIntent;
+use basunanda_core::work::{model::*, port::*, runtime::*, search::*, *};
+use basunanda_ipc::work::WorkCommandV1;
 use std::sync::{
     atomic::{AtomicBool, AtomicUsize, Ordering},
     Arc,
 };
 use std::time::{Duration, Instant};
-use zephium_core::work::{model::*, port::*, runtime::*, search::*, *};
-use zephium_ipc::work::WorkCommandV1;
 
 struct StalledModel {
     started: tokio::sync::Notify,
@@ -47,7 +47,7 @@ impl WorkPublicSearchProvider for NoSearch {
     fn search<'a>(
         &'a self,
         _: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         panic!("Stop never launches another tool")
@@ -74,7 +74,7 @@ impl WorkPublicSearchProvider for FreeSearch {
     fn search<'a>(
         &'a self,
         _: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         panic!("no search requested")
@@ -95,7 +95,7 @@ fn caller_cannot_claim_an_execution_has_no_usage_charge() {
     assert!(matches!(request.into_request(), Err(WorkError::Invalid)));
 }
 async fn stopped_call(refusal: bool, local: bool, paid_helper: bool) {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -276,7 +276,7 @@ async fn a_same_process_orphan_can_be_acknowledged_and_continue_without_replayin
 }
 
 async fn recover_orphan(acknowledge: bool) {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -459,7 +459,7 @@ impl WorkModelClient for FetchModel {
 
 #[tokio::test]
 async fn stop_revokes_a_hung_browser_and_closes_logical_work_before_its_native_drain() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -575,7 +575,7 @@ async fn stop_revokes_a_hung_browser_and_closes_logical_work_before_its_native_d
 
 #[tokio::test]
 async fn an_approved_fifth_run_refused_by_capacity_does_not_remain_live_or_disrupt_existing_runs() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let runtime = crate::work_runtime::WorkRuntimeService::new(handle.clone());
     let mut active = Vec::new();
@@ -733,9 +733,9 @@ async fn work_owned_terminal_refusal_recovers_a_published_reply_without_hiding_m
     use crate::work_runtime::{
         WorkAdapterResult, WorkArtifactDraft, WorkRuntimeService, WorkStartingAgent,
     };
-    use zephium_core::work::artifact::WorkArtifactDataV1;
+    use basunanda_core::work::artifact::WorkArtifactDataV1;
     for uncertain_write in [false, true] {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let create = handle
             .work_document(WorkIntent::Create {

@@ -140,7 +140,7 @@ fn asks(execution: &WorkExecutionFact) -> Vec<(String, Option<String>)> {
 #[tokio::test]
 async fn work_page_tasks_ask_once_per_site_and_keep_the_answer() {
     install_sessions();
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let work = new_work(&mut shell, &queue, &handle, "Catch up on #design in Slack").await;
     let service = WorkAgentService::new(handle.clone());
@@ -266,7 +266,7 @@ async fn work_page_tasks_ask_once_per_site_and_keep_the_answer() {
 #[tokio::test]
 async fn work_declined_never_sensitive_and_private_runs_keep_the_session_closed() {
     install_sessions();
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let service = WorkAgentService::new(handle.clone());
     drive(
@@ -276,7 +276,7 @@ async fn work_declined_never_sensitive_and_private_runs_keep_the_session_closed(
             &handle,
             profile,
             "notion.so".into(),
-            Some(zephium_core::work::sites::WorkSiteAccessV1::Never),
+            Some(basunanda_core::work::sites::WorkSiteAccessV1::Never),
         ),
     )
     .await
@@ -374,11 +374,11 @@ async fn work_declined_never_sensitive_and_private_runs_keep_the_session_closed(
         [
             (
                 "notion.so",
-                zephium_core::work::sites::WorkSiteAccessV1::Never
+                basunanda_core::work::sites::WorkSiteAccessV1::Never
             ),
             (
                 "slack.com",
-                zephium_core::work::sites::WorkSiteAccessV1::Always
+                basunanda_core::work::sites::WorkSiteAccessV1::Always
             ),
         ]
     );
@@ -421,7 +421,7 @@ async fn work_declined_never_sensitive_and_private_runs_keep_the_session_closed(
 #[tokio::test]
 async fn work_a_spent_budget_asks_to_keep_going_and_grows_by_the_same_amount() {
     install_sessions();
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let service = WorkAgentService::new(handle.clone());
     let work = new_work(&mut shell, &queue, &handle, "Find the opening hours").await;
@@ -488,7 +488,7 @@ async fn edit_page(
 #[tokio::test]
 async fn work_a_held_edit_is_confirmed_once_and_allowed_for_the_run() {
     install_sessions();
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let service = WorkAgentService::new(handle.clone());
     drive(
@@ -498,7 +498,7 @@ async fn work_a_held_edit_is_confirmed_once_and_allowed_for_the_run() {
             &handle,
             profile,
             "notion.so".into(),
-            Some(zephium_core::work::sites::WorkSiteAccessV1::Always),
+            Some(basunanda_core::work::sites::WorkSiteAccessV1::Always),
         ),
     )
     .await

@@ -6,18 +6,18 @@ use super::*;
 
 #[derive(Default)]
 pub(super) struct ExtensionBrowserSurfaceState {
-    active_profiles: zephium_core::extensions::ExtensionActiveProfiles,
-    retry_profiles: zephium_core::extensions::ExtensionActiveProfiles,
-    retiring_profiles: zephium_core::extensions::ExtensionActiveProfiles,
+    active_profiles: basunanda_core::extensions::ExtensionActiveProfiles,
+    retry_profiles: basunanda_core::extensions::ExtensionActiveProfiles,
+    retiring_profiles: basunanda_core::extensions::ExtensionActiveProfiles,
     published: HashMap<ProfileId, ExtensionBrowserSurface>,
 }
 
 #[derive(Default)]
 pub(super) struct ExtensionBrowserSurfaceSync {
     pub(super) native: NativeWork,
-    failed_profiles: zephium_core::extensions::ExtensionActiveProfiles,
+    failed_profiles: basunanda_core::extensions::ExtensionActiveProfiles,
     // Profiles whose new surface awaits a toolbar action read.
-    published_profiles: zephium_core::extensions::ExtensionActiveProfiles,
+    published_profiles: basunanda_core::extensions::ExtensionActiveProfiles,
 }
 
 impl ExtensionBrowserSurfaceSync {
@@ -63,7 +63,7 @@ impl ExtensionBrowserSurfaceState {
     /// until an empty native browser surface is accepted.
     pub(super) fn replace_active_profiles(
         &mut self,
-        profiles: zephium_core::extensions::ExtensionActiveProfiles,
+        profiles: basunanda_core::extensions::ExtensionActiveProfiles,
     ) -> bool {
         for profile in self.active_profiles.iter() {
             if !profiles.contains(profile) && !self.retiring_profiles.try_insert(profile) {
@@ -77,7 +77,7 @@ impl ExtensionBrowserSurfaceState {
         true
     }
 
-    pub(super) fn active_profiles(&self) -> zephium_core::extensions::ExtensionActiveProfiles {
+    pub(super) fn active_profiles(&self) -> basunanda_core::extensions::ExtensionActiveProfiles {
         self.active_profiles
     }
 
@@ -102,11 +102,11 @@ impl ExtensionBrowserSurfaceState {
         self.retry_profiles.try_insert(profile)
     }
 
-    fn retry_profiles(&self) -> zephium_core::extensions::ExtensionActiveProfiles {
+    fn retry_profiles(&self) -> basunanda_core::extensions::ExtensionActiveProfiles {
         self.retry_profiles
     }
 
-    fn retiring_profiles(&self) -> zephium_core::extensions::ExtensionActiveProfiles {
+    fn retiring_profiles(&self) -> basunanda_core::extensions::ExtensionActiveProfiles {
         self.retiring_profiles
     }
 }
@@ -217,7 +217,7 @@ impl Shell {
         &mut self,
         profile: ProfileId,
     ) -> ExtensionBrowserSurfaceSync {
-        let mut profiles = zephium_core::extensions::ExtensionActiveProfiles::EMPTY;
+        let mut profiles = basunanda_core::extensions::ExtensionActiveProfiles::EMPTY;
         if self
             .extension_browser_surfaces
             .active_profiles()
@@ -234,7 +234,7 @@ impl Shell {
 
     fn sync_extension_browser_surface_profiles(
         &mut self,
-        profiles: zephium_core::extensions::ExtensionActiveProfiles,
+        profiles: basunanda_core::extensions::ExtensionActiveProfiles,
     ) -> ExtensionBrowserSurfaceSync {
         if profiles.is_empty() {
             return ExtensionBrowserSurfaceSync::default();
@@ -328,7 +328,7 @@ impl Shell {
         }
 
         let mut tabs = Vec::new();
-        // Current Zephium sessions expose at most one extension-visible window
+        // Current Basunanda sessions expose at most one extension-visible window
         // per profile. Reuse immutable metadata from the prior ordered surface
         // on the common unchanged-order path, avoiding URL/title copies on
         // unrelated Shell commits.
@@ -339,7 +339,7 @@ impl Shell {
             .map_or(&[][..], ExtensionBrowserWindow::tabs);
         let mut previous_index = 0_usize;
         for space in self.spaces.iter().filter(|space| space.profile == profile) {
-            for placement in zephium_core::session::space_placements(space.id) {
+            for placement in basunanda_core::session::space_placements(space.id) {
                 self.append_extension_placement_tabs(
                     placement,
                     previous_tabs,
@@ -428,15 +428,15 @@ impl Shell {
                 );
                 // One odd tab must not take every extension's view of the
                 // window down: an unshowable title or address is withheld.
-                let title = if zephium_core::item::page_title_is_sanitized(&tab.title) {
+                let title = if basunanda_core::item::page_title_is_sanitized(&tab.title) {
                     std::borrow::Cow::Borrowed(tab.title.as_str())
                 } else {
-                    std::borrow::Cow::Owned(zephium_core::item::sanitize_page_title(&tab.title))
+                    std::borrow::Cow::Owned(basunanda_core::item::sanitize_page_title(&tab.title))
                 };
                 let url = tab
                     .url
                     .as_ref()
-                    .filter(|url| zephium_core::navigation::is_browser_target(url));
+                    .filter(|url| basunanda_core::navigation::is_browser_target(url));
                 tabs.push(
                     ExtensionBrowserTab::from_snapshot(
                         previous,

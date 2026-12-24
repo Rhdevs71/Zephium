@@ -5,15 +5,15 @@ use std::sync::Arc;
 
 use base64::engine::general_purpose::STANDARD;
 use base64::Engine as _;
-use zephium_core::extensions::{
+use basunanda_core::extensions::{
     ExtensionActionRejection, ExtensionActionRequest, ExtensionActionRequestId,
     ExtensionActionRevision, ExtensionActionSettlement, ExtensionActionSnapshot,
     ExtensionActionSnapshotSettlement, ExtensionBrowserSurface, ExtensionBrowserSurfaceGeneration,
     ExtensionButtonMenuRow, ExtensionPopupAnchor, ExtensionRuntimeInstance,
 };
-use zephium_core::ids::{ItemId, ProfileId};
-use zephium_core::ports::engine::NativeDispatch;
-use zephium_ipc::{ExtensionActionRuntimeView, ExtensionActionView};
+use basunanda_core::ids::{ItemId, ProfileId};
+use basunanda_core::ports::engine::NativeDispatch;
+use basunanda_ipc::{ExtensionActionRuntimeView, ExtensionActionView};
 
 use super::{NativeWork, Shell};
 
@@ -24,7 +24,7 @@ pub(super) struct ExtensionActionState {
     // Also acts as a bounded pending-settlement watchdog. A scheduled read
     // remains here until an exact applied result arrives, so the ordinary
     // maintenance tick repairs a dropped callback without a hot timer.
-    retry_profiles: zephium_core::extensions::ExtensionActiveProfiles,
+    retry_profiles: basunanda_core::extensions::ExtensionActiveProfiles,
     pending: HashMap<ExtensionActionRequestId, ExtensionActionRequest>,
     next_request_id: Option<u64>,
 }
@@ -33,7 +33,7 @@ impl Default for ExtensionActionState {
     fn default() -> Self {
         Self {
             snapshots: HashMap::new(),
-            retry_profiles: zephium_core::extensions::ExtensionActiveProfiles::EMPTY,
+            retry_profiles: basunanda_core::extensions::ExtensionActiveProfiles::EMPTY,
             pending: HashMap::new(),
             next_request_id: Some(1),
         }
@@ -110,7 +110,7 @@ impl ExtensionActionState {
                     && surface
                         .windows()
                         .first()
-                        .and_then(zephium_core::extensions::ExtensionBrowserWindow::active)
+                        .and_then(basunanda_core::extensions::ExtensionBrowserWindow::active)
                         == Some(tab)
             })
             .ok_or(ExtensionActionRejection::TabUnavailable)?;
@@ -118,7 +118,7 @@ impl ExtensionActionState {
             .windows()
             .first()
             .and_then(|window| window.tabs().iter().find(|candidate| candidate.id() == tab))
-            .is_some_and(zephium_core::extensions::ExtensionBrowserTab::resident);
+            .is_some_and(basunanda_core::extensions::ExtensionBrowserTab::resident);
         let action = self
             .snapshots
             .get(&runtime.profile())
@@ -155,7 +155,7 @@ impl ExtensionActionState {
                 && surface
                     .windows()
                     .first()
-                    .and_then(zephium_core::extensions::ExtensionBrowserWindow::active)
+                    .and_then(basunanda_core::extensions::ExtensionBrowserWindow::active)
                     == Some(tab)
         });
         if !current {
@@ -191,7 +191,7 @@ impl ExtensionActionState {
         self.retry_profiles.try_insert(profile)
     }
 
-    fn retry_profiles(&self) -> zephium_core::extensions::ExtensionActiveProfiles {
+    fn retry_profiles(&self) -> basunanda_core::extensions::ExtensionActiveProfiles {
         self.retry_profiles
     }
 
@@ -215,7 +215,7 @@ impl ExtensionActionState {
         let tab = surface
             .windows()
             .first()
-            .and_then(zephium_core::extensions::ExtensionBrowserWindow::active)
+            .and_then(basunanda_core::extensions::ExtensionBrowserWindow::active)
             .ok_or(ExtensionActionRejection::TabUnavailable)?;
         let snapshot = self
             .snapshots
@@ -332,7 +332,7 @@ impl Shell {
                 surface
                     .windows()
                     .first()
-                    .and_then(zephium_core::extensions::ExtensionBrowserWindow::active)
+                    .and_then(basunanda_core::extensions::ExtensionBrowserWindow::active)
                     .map(|tab| (tab, surface.generation()))
             });
         let Some((tab, generation)) = target else {

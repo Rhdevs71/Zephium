@@ -44,18 +44,18 @@ fn favicon_pipeline_accepts_only_fixed_renderer_rasters_for_current_origin() {
     shell.handle(Command::Engine(EngineEvent::FaviconPixels {
         id,
         page_url: "https://attacker.example/".into(),
-        rgba: vec![1; zephium_core::icon::RGBA32_BYTES],
+        rgba: vec![1; basunanda_core::icon::RGBA32_BYTES],
     }));
     assert!(store.icons.lock().unwrap().is_empty());
 
     shell.handle(Command::Engine(EngineEvent::FaviconPixels {
         id,
         page_url: "https://example.com/".into(),
-        rgba: vec![1; zephium_core::icon::RGBA32_BYTES - 1],
+        rgba: vec![1; basunanda_core::icon::RGBA32_BYTES - 1],
     }));
     assert!(store.icons.lock().unwrap().is_empty());
 
-    let rgba = vec![7; zephium_core::icon::RGBA32_BYTES];
+    let rgba = vec![7; basunanda_core::icon::RGBA32_BYTES];
     shell.handle(Command::Engine(EngineEvent::FaviconPixels {
         id,
         page_url: "https://example.com/".into(),
@@ -73,7 +73,7 @@ fn favicon_pipeline_accepts_only_fixed_renderer_rasters_for_current_origin() {
     let profile = shell.windows.focused().unwrap().profile;
     assert!(shell
         .icon_ref_for_url(
-            zephium_ipc::IconSurface::Chrome,
+            basunanda_ipc::IconSurface::Chrome,
             profile,
             "https://example.com"
         )
@@ -98,7 +98,7 @@ fn stale_favicon_store_reply_cannot_cross_a_navigation_generation() {
         url: "https://second.example/".into(),
     }));
     let second_generation = shell.favicons.store_reads.get(&id).unwrap().generation;
-    let rgba = vec![91; zephium_core::icon::RGBA32_BYTES];
+    let rgba = vec![91; basunanda_core::icon::RGBA32_BYTES];
 
     shell.handle(Command::StoreRead(StoreReadResult::Favicon {
         generation: first_generation,
@@ -113,7 +113,7 @@ fn stale_favicon_store_reply_cannot_cross_a_navigation_generation() {
     }));
     assert!(shell
         .icon_ref_for_url(
-            zephium_ipc::IconSurface::Chrome,
+            basunanda_ipc::IconSurface::Chrome,
             profile,
             "https://first.example/"
         )
@@ -146,7 +146,7 @@ fn stale_favicon_store_reply_cannot_cross_a_navigation_generation() {
     }));
     assert!(shell
         .icon_ref_for_url(
-            zephium_ipc::IconSurface::Chrome,
+            basunanda_ipc::IconSurface::Chrome,
             profile,
             "https://second.example/"
         )
@@ -192,11 +192,11 @@ fn bootstrap_hydrates_restored_tab_icons_without_native_callbacks() {
     store.icons.lock().unwrap().extend([
         (
             "https://restored-one.example".to_owned(),
-            vec![31; zephium_core::icon::RGBA32_BYTES],
+            vec![31; basunanda_core::icon::RGBA32_BYTES],
         ),
         (
             "https://restored-two.example".to_owned(),
-            vec![47; zephium_core::icon::RGBA32_BYTES],
+            vec![47; basunanda_core::icon::RGBA32_BYTES],
         ),
     ]);
     drop(first);
@@ -229,7 +229,7 @@ fn bootstrap_hydrates_restored_tab_icons_without_native_callbacks() {
 fn positive_cache_eviction_allows_later_rehydration() {
     let (mut shell, _engine, _screen) = setup();
     let profile = ProfileId::from(91_000);
-    let rgba = vec![83; zephium_core::icon::RGBA32_BYTES];
+    let rgba = vec![83; basunanda_core::icon::RGBA32_BYTES];
     let first = (profile, "https://icon-0.example".to_owned());
 
     for index in 0..=ICON_CACHE_CAPACITY {
@@ -302,7 +302,7 @@ fn private_favicon_is_visible_but_never_written_to_persistent_storage() {
     shell.handle(Command::Engine(EngineEvent::FaviconPixels {
         id,
         page_url: "https://private.example/".into(),
-        rgba: vec![9; zephium_core::icon::RGBA32_BYTES],
+        rgba: vec![9; basunanda_core::icon::RGBA32_BYTES],
     }));
 
     assert!(store.icons.lock().unwrap().is_empty());
@@ -327,7 +327,7 @@ fn a_favourite_tab_restores_its_icon_like_any_other() {
     });
     store.icons.lock().unwrap().push((
         "https://kept.example".to_owned(),
-        vec![19; zephium_core::icon::RGBA32_BYTES],
+        vec![19; basunanda_core::icon::RGBA32_BYTES],
     ));
     drop(first);
 
@@ -351,7 +351,7 @@ fn a_stored_icon_is_drawn_whatever_its_age_while_a_newer_one_is_fetched() {
     let store = Arc::new(FakeStore::default());
     store.icons.lock().unwrap().push((
         "https://ancient.example".to_owned(),
-        vec![23; zephium_core::icon::RGBA32_BYTES],
+        vec![23; basunanda_core::icon::RGBA32_BYTES],
     ));
     store
         .icon_ages
@@ -367,7 +367,7 @@ fn a_stored_icon_is_drawn_whatever_its_age_while_a_newer_one_is_fetched() {
     let profile = shell.windows.focused().unwrap().profile;
     assert!(shell
         .icon_ref_for_url(
-            zephium_ipc::IconSurface::Chrome,
+            basunanda_ipc::IconSurface::Chrome,
             profile,
             "https://ancient.example/"
         )
@@ -384,7 +384,7 @@ fn identical_pixels_are_sent_once_and_a_reattached_surface_gets_them_again() {
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
     navigate_and_commit(&mut shell, id, "once.example");
-    let rgba = vec![55; zephium_core::icon::RGBA32_BYTES];
+    let rgba = vec![55; basunanda_core::icon::RGBA32_BYTES];
 
     shell.handle(Command::Engine(EngineEvent::FaviconPixels {
         id,
@@ -416,7 +416,7 @@ fn identical_pixels_are_sent_once_and_a_reattached_surface_gets_them_again() {
         .lock()
         .unwrap()
         .iter()
-        .all(|view| view.surface == zephium_ipc::IconSurface::Chrome));
+        .all(|view| view.surface == basunanda_ipc::IconSurface::Chrome));
 }
 
 fn delivered_origins(icons: &IconLog) -> Vec<String> {
@@ -424,7 +424,7 @@ fn delivered_origins(icons: &IconLog) -> Vec<String> {
         .lock()
         .unwrap()
         .iter()
-        .filter(|view| view.surface == zephium_ipc::IconSurface::Chrome)
+        .filter(|view| view.surface == basunanda_ipc::IconSurface::Chrome)
         .flat_map(|view| view.entries.iter().map(|entry| entry.origin.clone()))
         .collect()
 }
@@ -438,7 +438,7 @@ fn returning_from_a_private_profile_resends_unchanged_favicons() {
     shell.handle(Command::Engine(EngineEvent::FaviconPixels {
         id: regular,
         page_url: "https://kept.example/".into(),
-        rgba: vec![5; zephium_core::icon::RGBA32_BYTES],
+        rgba: vec![5; basunanda_core::icon::RGBA32_BYTES],
     }));
     shell.handle(Command::Run("window.newPrivate".into()));
     let private = active_id(&screen);
@@ -465,7 +465,7 @@ fn a_background_profiles_favicon_does_not_replace_foreground_rasters() {
     shell.handle(Command::Engine(EngineEvent::WorkPageFavicon {
         profile: regular_profile,
         page_url: "https://background.example/".into(),
-        rgba: vec![6; zephium_core::icon::RGBA32_BYTES],
+        rgba: vec![6; basunanda_core::icon::RGBA32_BYTES],
     }));
     assert!(shell
         .favicons
@@ -484,16 +484,16 @@ fn work_page_read_feeds_the_favicon_cache_by_origin() {
     shell.handle(Command::Engine(EngineEvent::WorkPageFavicon {
         profile,
         page_url: "https://docs.example/guide".into(),
-        rgba: vec![3; zephium_core::icon::RGBA32_BYTES - 1],
+        rgba: vec![3; basunanda_core::icon::RGBA32_BYTES - 1],
     }));
     shell.handle(Command::Engine(EngineEvent::WorkPageFavicon {
         profile: ProfileId::from(0xdead_u128),
         page_url: "https://other.example/".into(),
-        rgba: vec![3; zephium_core::icon::RGBA32_BYTES],
+        rgba: vec![3; basunanda_core::icon::RGBA32_BYTES],
     }));
     assert!(shell.favicons.icon_values.is_empty());
 
-    let rgba = vec![3; zephium_core::icon::RGBA32_BYTES];
+    let rgba = vec![3; basunanda_core::icon::RGBA32_BYTES];
     shell.handle(Command::Engine(EngineEvent::WorkPageFavicon {
         profile,
         page_url: "https://docs.example/guide".into(),
@@ -701,7 +701,7 @@ fn enabling_a_proxy_cancels_active_probes_and_refuses_queued_network_work() {
 #[test]
 fn favicon_probe_delivers_held_icons_and_asks_four_origins_at_a_time() {
     let store = Arc::new(FakeStore::default());
-    let held = vec![5; zephium_core::icon::RGBA32_BYTES];
+    let held = vec![5; basunanda_core::icon::RGBA32_BYTES];
     store.icons.lock().unwrap().extend([
         ("https://held.example".to_owned(), held.clone()),
         ("https://old.example".to_owned(), held.clone()),
@@ -745,7 +745,7 @@ fn favicon_probe_delivers_held_icons_and_asks_four_origins_at_a_time() {
         ]
     );
 
-    let rgba = vec![9; zephium_core::icon::RGBA32_BYTES];
+    let rgba = vec![9; basunanda_core::icon::RGBA32_BYTES];
     shell.handle(Command::FaviconProbed {
         profile,
         origin: "https://a.example".into(),
@@ -767,7 +767,7 @@ fn favicon_probe_delivers_held_icons_and_asks_four_origins_at_a_time() {
     shell.handle(Command::FaviconProbed {
         profile,
         origin: "https://unasked.example".into(),
-        rgba: Some(vec![1; zephium_core::icon::RGBA32_BYTES]),
+        rgba: Some(vec![1; basunanda_core::icon::RGBA32_BYTES]),
     });
     assert!(!shell
         .favicons
@@ -821,7 +821,7 @@ fn a_failed_origin_is_not_probed_again_within_the_hour() {
 #[test]
 fn a_listed_address_without_an_icon_is_fetched_once_and_sent_to_the_surface_that_asked() {
     let store = Arc::new(FakeStore::default());
-    let stored = vec![4; zephium_core::icon::RGBA32_BYTES];
+    let stored = vec![4; basunanda_core::icon::RGBA32_BYTES];
     store
         .icons
         .lock()
@@ -841,13 +841,13 @@ fn a_listed_address_without_an_icon_is_fetched_once_and_sent_to_the_surface_that
             .lock()
             .unwrap()
             .iter()
-            .filter(|view| view.surface == zephium_ipc::IconSurface::Panel)
+            .filter(|view| view.surface == basunanda_ipc::IconSurface::Panel)
             .flat_map(|view| view.entries.iter().map(|entry| entry.origin.clone()))
             .collect()
     };
 
     shell.want_icons(
-        zephium_ipc::IconSurface::Panel,
+        basunanda_ipc::IconSurface::Panel,
         profile,
         [
             "https://stored.example/page",
@@ -864,13 +864,13 @@ fn a_listed_address_without_an_icon_is_fetched_once_and_sent_to_the_surface_that
     shell.handle(Command::FaviconProbed {
         profile,
         origin: "https://music.example".into(),
-        rgba: Some(vec![7; zephium_core::icon::RGBA32_BYTES]),
+        rgba: Some(vec![7; basunanda_core::icon::RGBA32_BYTES]),
     });
     assert!(panel_origins(&icons).contains(&"https://music.example".to_owned()));
 
     // Now held: listing it again asks nothing.
     shell.want_icons(
-        zephium_ipc::IconSurface::Panel,
+        basunanda_ipc::IconSurface::Panel,
         profile,
         ["https://music.example/album/3"],
     );
@@ -882,7 +882,7 @@ fn the_launcher_is_sent_its_icons_again_only_after_its_page_loads_afresh() {
     let store = Arc::new(FakeStore::default());
     store.icons.lock().unwrap().push((
         "https://stored.example".to_owned(),
-        vec![4; zephium_core::icon::RGBA32_BYTES],
+        vec![4; basunanda_core::icon::RGBA32_BYTES],
     ));
     store
         .icon_ages
@@ -898,7 +898,7 @@ fn the_launcher_is_sent_its_icons_again_only_after_its_page_loads_afresh() {
             .lock()
             .unwrap()
             .iter()
-            .filter(|view| view.surface == zephium_ipc::IconSurface::Panel)
+            .filter(|view| view.surface == basunanda_ipc::IconSurface::Panel)
             .map(|view| view.entries.len())
             .sum::<usize>()
     };
@@ -906,7 +906,7 @@ fn the_launcher_is_sent_its_icons_again_only_after_its_page_loads_afresh() {
         shell.handle(Command::SearchScoped {
             mini: false,
             query: String::new(),
-            context: Box::new(zephium_ipc::SearchContext {
+            context: Box::new(basunanda_ipc::SearchContext {
                 window_id: window_id.to_string(),
                 profile_id: profile.to_string(),
                 space_id: space.to_string(),
@@ -915,14 +915,14 @@ fn the_launcher_is_sent_its_icons_again_only_after_its_page_loads_afresh() {
             }),
         });
         shell.want_icons(
-            zephium_ipc::IconSurface::Panel,
+            basunanda_ipc::IconSurface::Panel,
             profile,
             ["https://stored.example/page"],
         );
         // Once held, a result names the icon it carries and the surface is
         // sent whatever it lacks.
         let _ = shell.icon_ref_for(
-            zephium_ipc::IconSurface::Panel,
+            basunanda_ipc::IconSurface::Panel,
             profile,
             "https://stored.example",
         );
@@ -945,7 +945,7 @@ fn an_essential_never_opened_is_given_its_icon_from_the_store_or_the_network() {
     let store = Arc::new(FakeStore::default());
     store.icons.lock().unwrap().push((
         "https://kept.example".to_owned(),
-        vec![6; zephium_core::icon::RGBA32_BYTES],
+        vec![6; basunanda_core::icon::RGBA32_BYTES],
     ));
     let (mut shell, _engine, _screen, icons) = setup_with_icon_log(store);
     shell.handle(Command::Bootstrap);
@@ -984,7 +984,7 @@ impl Surface {
             .lock()
             .unwrap()
             .iter()
-            .filter(|view| view.surface == zephium_ipc::IconSurface::Chrome)
+            .filter(|view| view.surface == basunanda_ipc::IconSurface::Chrome)
         {
             surface.owner = Some(view.profile_id.clone());
             for entry in &view.entries {
@@ -1015,7 +1015,7 @@ fn paint(shell: &mut Shell, id: ItemId, host: &str, fill: u8) {
     shell.handle(Command::Engine(EngineEvent::FaviconPixels {
         id,
         page_url: format!("https://{host}/"),
-        rgba: vec![fill; zephium_core::icon::RGBA32_BYTES],
+        rgba: vec![fill; basunanda_core::icon::RGBA32_BYTES],
     }));
 }
 
@@ -1028,8 +1028,8 @@ fn icons_survive_switching_profiles_and_coming_back() {
 
     shell.handle_operation(Command::CreateProfile {
         name: "Work".into(),
-        avatar: zephium_core::profiles::ProfileAvatar {
-            style: zephium_core::profiles::ProfileAvatarStyle::Symbol,
+        avatar: basunanda_core::profiles::ProfileAvatar {
+            style: basunanda_core::profiles::ProfileAvatarStyle::Symbol,
             color: 2,
             symbol: 5,
             revision: 0,
@@ -1068,8 +1068,8 @@ fn a_returning_profile_is_announced_even_when_every_icon_is_already_held() {
     let work = {
         shell.handle_operation(Command::CreateProfile {
             name: "Work".into(),
-            avatar: zephium_core::profiles::ProfileAvatar {
-                style: zephium_core::profiles::ProfileAvatarStyle::Symbol,
+            avatar: basunanda_core::profiles::ProfileAvatar {
+                style: basunanda_core::profiles::ProfileAvatarStyle::Symbol,
                 color: 2,
                 symbol: 5,
                 revision: 0,
@@ -1095,10 +1095,10 @@ fn a_returning_profile_is_announced_even_when_every_icon_is_already_held() {
 }
 
 fn raster(fill: u8) -> Vec<u8> {
-    vec![fill; zephium_core::icon::RGBA32_BYTES]
+    vec![fill; basunanda_core::icon::RGBA32_BYTES]
 }
 
-fn tab_icon(screen: &Screen, id: ItemId) -> Option<zephium_ipc::IconRef> {
+fn tab_icon(screen: &Screen, id: ItemId) -> Option<basunanda_ipc::IconRef> {
     last(screen)
         .tabs
         .into_iter()
@@ -1125,7 +1125,7 @@ fn pages_of_one_origin_each_wear_the_icon_they_declare() {
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
     let (docs, sheets) = (raster(10), raster(20));
-    let revision = |rgba: &[u8]| zephium_core::icon::revision(rgba).unwrap();
+    let revision = |rgba: &[u8]| basunanda_core::icon::revision(rgba).unwrap();
 
     open_page(&mut shell, id, "https://example.com/docs/", &docs);
     assert_eq!(
@@ -1197,7 +1197,7 @@ fn an_icon_is_looked_up_by_page_then_origin_then_nothing_of_another_page() {
     assert!(shell.cache_icon(key("https://example.com/sheets/"), &raster(2)));
     let origin_of = |shell: &Shell, url: &str| {
         shell
-            .icon_ref_for_url(zephium_ipc::IconSurface::Chrome, profile, url)
+            .icon_ref_for_url(basunanda_ipc::IconSurface::Chrome, profile, url)
             .map(|icon| icon.origin)
     };
 
@@ -1500,7 +1500,10 @@ fn replacing_an_origins_icon_keeps_it_for_the_open_pages_that_wore_it() {
 
     let icon = tab_icon(&screen, id).unwrap();
     assert_eq!(icon.origin, "https://example.com/docs/");
-    assert_eq!(icon.revision, zephium_core::icon::revision(&docs).unwrap());
+    assert_eq!(
+        icon.revision,
+        basunanda_core::icon::revision(&docs).unwrap()
+    );
     let saved = store.icons.lock().unwrap().clone();
     assert!(saved
         .iter()
@@ -1511,12 +1514,12 @@ fn replacing_an_origins_icon_keeps_it_for_the_open_pages_that_wore_it() {
     assert_eq!(
         shell
             .icon_ref_for_url(
-                zephium_ipc::IconSurface::Chrome,
+                basunanda_ipc::IconSurface::Chrome,
                 profile,
                 "https://example.com/other"
             )
             .map(|icon| icon.revision),
-        zephium_core::icon::revision(&sheets)
+        basunanda_core::icon::revision(&sheets)
     );
 }
 
@@ -1588,7 +1591,7 @@ fn a_path_too_long_to_key_falls_back_to_its_origin_alone() {
     );
 }
 
-use zephium_core::icon::{IconCandidate, IconKind};
+use basunanda_core::icon::{IconCandidate, IconKind};
 
 fn link(url: &str, kind: IconKind, side: Option<u32>) -> IconCandidate {
     let svg = url.ends_with(".svg");
@@ -2466,7 +2469,7 @@ fn only_the_apex_and_www_of_one_host_stand_in_for_each_other() {
     let profile = shell.profile_of_item(id).unwrap();
     let wears = |shell: &Shell, url: &str| {
         shell
-            .icon_ref_for_url(zephium_ipc::IconSurface::Chrome, profile, url)
+            .icon_ref_for_url(basunanda_ipc::IconSurface::Chrome, profile, url)
             .is_some()
     };
     assert!(wears(&shell, "https://example.com/other"));

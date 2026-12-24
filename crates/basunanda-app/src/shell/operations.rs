@@ -170,7 +170,7 @@ impl Shell {
     pub(super) fn operation_set_tab_icon(
         &mut self,
         id: ItemId,
-        icon: Option<zephium_core::spaces::SpaceIcon>,
+        icon: Option<basunanda_core::spaces::SpaceIcon>,
     ) -> OperationDisposition {
         if !self.item_in_focused_scope(id) {
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidScope);
@@ -213,7 +213,7 @@ impl Shell {
         let Some(url) = self
             .items
             .tab(id)
-            .filter(|tab| tab.content == zephium_core::item::TabContent::Web)
+            .filter(|tab| tab.content == basunanda_core::item::TabContent::Web)
             .and_then(|tab| tab.url.as_ref())
             .map(ToString::to_string)
         else {
@@ -301,10 +301,10 @@ impl Shell {
 
     fn operation_invoke_extension_action(
         &mut self,
-        runtime: zephium_core::extensions::ExtensionRuntimeInstance,
-        revision: zephium_core::extensions::ExtensionActionRevision,
-        anchor: zephium_core::extensions::ExtensionPopupAnchor,
-        menu: Option<std::sync::Arc<[zephium_core::extensions::ExtensionButtonMenuRow]>>,
+        runtime: basunanda_core::extensions::ExtensionRuntimeInstance,
+        revision: basunanda_core::extensions::ExtensionActionRevision,
+        anchor: basunanda_core::extensions::ExtensionPopupAnchor,
+        menu: Option<std::sync::Arc<[basunanda_core::extensions::ExtensionButtonMenuRow]>>,
     ) -> OperationDisposition {
         match self.dispatch_extension_action(runtime, revision, anchor, menu) {
             Ok(_) => operation_result(
@@ -312,7 +312,8 @@ impl Shell {
                 OperationReason::NativeWorkPending,
             ),
             Err(
-                reason @ zephium_core::extensions::ExtensionActionRejection::NativeAdmissionFailed,
+                reason
+                @ basunanda_core::extensions::ExtensionActionRejection::NativeAdmissionFailed,
             ) => {
                 crate::diagnostic!(
                     "extensions: toolbar action synchronously rejected with typed reason {reason:?}"
@@ -324,8 +325,8 @@ impl Shell {
                 )
             }
             Err(
-                reason @ (zephium_core::extensions::ExtensionActionRejection::UnsupportedPlatform
-                | zephium_core::extensions::ExtensionActionRejection::PopupUnavailable),
+                reason @ (basunanda_core::extensions::ExtensionActionRejection::UnsupportedPlatform
+                | basunanda_core::extensions::ExtensionActionRejection::PopupUnavailable),
             ) => {
                 crate::diagnostic!(
                     "extensions: toolbar action synchronously rejected with typed reason {reason:?}"
@@ -379,7 +380,7 @@ impl Shell {
             )
             .map(|url| url.to_string())
             .or_else(|| {
-                zephium_core::navigation::typed_local_document(input).map(|url| url.to_string())
+                basunanda_core::navigation::typed_local_document(input).map(|url| url.to_string())
             })
     }
 
@@ -387,11 +388,11 @@ impl Shell {
     /// document through its explicit door instead of `classify`.
     pub(super) fn navigate_item(
         &mut self,
-        id: zephium_core::ids::ItemId,
+        id: basunanda_core::ids::ItemId,
         input: &str,
     ) -> Vec<Effect> {
         match url::Url::parse(input) {
-            Ok(url) if zephium_core::navigation::local_document(&url) => {
+            Ok(url) if basunanda_core::navigation::local_document(&url) => {
                 self.items.navigate_local(id, url)
             }
             _ => self.items.navigate(id, input),
@@ -456,7 +457,7 @@ impl Shell {
     /// the one before, so its highlights never linger out of sight.
     pub(super) fn find_in_page(
         &mut self,
-        request: Option<zephium_core::ports::engine::FindRequest>,
+        request: Option<basunanda_core::ports::engine::FindRequest>,
     ) {
         let page = if self.active_browser_page().is_some() {
             self.work_pane_tab()
@@ -474,7 +475,7 @@ impl Shell {
             return;
         };
         let Some(page) = page else {
-            (self.emit)(Projection::FindResult(zephium_ipc::FindResultView {
+            (self.emit)(Projection::FindResult(basunanda_ipc::FindResultView {
                 query: request.query,
                 matches: 0,
                 active: None,
@@ -482,12 +483,12 @@ impl Shell {
             return;
         };
         if self.engine.find(page, Some(request.clone()))
-            != zephium_core::ports::engine::NativeDispatch::Rejected
+            != basunanda_core::ports::engine::NativeDispatch::Rejected
         {
             self.find_target = Some(page);
         } else {
             self.find_target = None;
-            (self.emit)(Projection::FindResult(zephium_ipc::FindResultView {
+            (self.emit)(Projection::FindResult(basunanda_ipc::FindResultView {
                 query: request.query,
                 matches: 0,
                 active: None,
@@ -500,7 +501,7 @@ impl Shell {
     /// mini windows chosen, each opens in one and the main window is left
     /// as it was; a link no mini window can take still opens as a tab.
     pub(super) fn open_external(&mut self, urls: Vec<String>) {
-        let limit = zephium_core::navigation::MAX_EXTERNAL_TARGETS;
+        let limit = basunanda_core::navigation::MAX_EXTERNAL_TARGETS;
         if !self.bootstrapped {
             let room = limit.saturating_sub(self.pending_external.len());
             self.pending_external.extend(urls.into_iter().take(room));
@@ -511,7 +512,7 @@ impl Shell {
             // A local document never opens in a mini window; it stays for
             // the regular tab path below.
             urls.retain(|url| {
-                zephium_core::navigation::external_target(url)
+                basunanda_core::navigation::external_target(url)
                     .is_none_or(|url| !self.open_mini(url.to_string()))
             });
             if urls.is_empty() {
@@ -535,7 +536,7 @@ impl Shell {
             .unwrap_or(self.tab_preferences.new_position);
         let mut opened = false;
         for url in urls {
-            if let Some(url) = zephium_core::navigation::external_document(&url) {
+            if let Some(url) = basunanda_core::navigation::external_document(&url) {
                 let _ = self.open_url_in_new_tab_at(url.to_string(), position);
                 opened = true;
             }
@@ -625,7 +626,7 @@ impl Shell {
             && self
                 .items
                 .tab(id)
-                .is_some_and(|tab| tab.content != zephium_core::item::TabContent::Web)
+                .is_some_and(|tab| tab.content != basunanda_core::item::TabContent::Web)
         {
             self.touch(id);
             return operation_result(OperationOutcome::NoOp, OperationReason::StateUnchanged);
@@ -633,14 +634,20 @@ impl Shell {
         if self.active_browser_page().is_some()
             && !self.browser_return_ready
             && self.items.tab(id).is_some_and(|tab| {
-                !matches!(tab.content, zephium_core::item::TabContent::BrowserOwned(_))
+                !matches!(
+                    tab.content,
+                    basunanda_core::item::TabContent::BrowserOwned(_)
+                )
             })
         {
             self.browser_after_return = Some(Box::new(Command::Activate(id)));
             return self.operation_show_browser_page(None);
         }
         if self.items.tab(id).is_some_and(|tab| {
-            matches!(tab.content, zephium_core::item::TabContent::BrowserOwned(_))
+            matches!(
+                tab.content,
+                basunanda_core::item::TabContent::BrowserOwned(_)
+            )
         }) {
             self.browser_page = None;
         }
@@ -680,7 +687,7 @@ impl Shell {
             && self
                 .items
                 .tab(id)
-                .is_some_and(|tab| tab.content != zephium_core::item::TabContent::Web)
+                .is_some_and(|tab| tab.content != basunanda_core::item::TabContent::Web)
         {
             self.browser_after_return = Some(Box::new(Command::Close(id)));
             return self.request_browser_return();
@@ -707,7 +714,10 @@ impl Shell {
         {
             self.browser_after_return = Some(Box::new(
                 if self.items.tab(id).is_some_and(|tab| {
-                    matches!(tab.content, zephium_core::item::TabContent::BrowserOwned(_))
+                    matches!(
+                        tab.content,
+                        basunanda_core::item::TabContent::BrowserOwned(_)
+                    )
                 }) {
                     Command::OpenUrl {
                         input,
@@ -726,7 +736,7 @@ impl Shell {
         if self
             .items
             .tab(id)
-            .is_some_and(|tab| tab.content != zephium_core::item::TabContent::Web)
+            .is_some_and(|tab| tab.content != basunanda_core::item::TabContent::Web)
         {
             // The address field never turns a browser-owned or extension-owned
             // principal into an ordinary site. Navigate in a fresh web tab.
@@ -860,7 +870,10 @@ impl Shell {
         }
         if [active, other].into_iter().any(|id| {
             self.items.tab(id).is_some_and(|tab| {
-                matches!(tab.content, zephium_core::item::TabContent::BrowserOwned(_))
+                matches!(
+                    tab.content,
+                    basunanda_core::item::TabContent::BrowserOwned(_)
+                )
             })
         }) {
             return operation_result(
@@ -971,7 +984,7 @@ impl Shell {
         key: String,
         value: String,
     ) -> OperationDisposition {
-        if !zephium_core::preferences::value_allowed(&key, &value) {
+        if !basunanda_core::preferences::value_allowed(&key, &value) {
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);
         }
         #[cfg(feature = "work-planning")]
@@ -1000,7 +1013,7 @@ impl Shell {
                 kagi_token = Some(String::new());
                 String::new()
             } else {
-                let Some(token) = zephium_core::search::normalize_kagi_token(&value) else {
+                let Some(token) = basunanda_core::search::normalize_kagi_token(&value) else {
                     return operation_result(
                         OperationOutcome::Rejected,
                         OperationReason::InvalidInput,
@@ -1016,7 +1029,7 @@ impl Shell {
                 "stored".to_owned()
             }
         } else if key == "search.shortcuts" && !value.is_empty() {
-            let Some(filtered) = zephium_core::search::ShortcutRegistry::from_setting(&value)
+            let Some(filtered) = basunanda_core::search::ShortcutRegistry::from_setting(&value)
                 .and_then(|registry| registry.to_setting())
             else {
                 return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);
@@ -1036,7 +1049,7 @@ impl Shell {
         }
         if key == "search.shortcuts" {
             self.search.shortcuts =
-                zephium_core::search::ShortcutRegistry::from_setting(&value).unwrap_or_default();
+                basunanda_core::search::ShortcutRegistry::from_setting(&value).unwrap_or_default();
             self.search.pending = None;
             self.search.context = None;
             self.search.results.clear();
@@ -1049,7 +1062,7 @@ impl Shell {
         }
         if key == "search.engine" {
             self.search.engine =
-                zephium_core::search::SearchEngine::from_id(&value).unwrap_or_default();
+                basunanda_core::search::SearchEngine::from_id(&value).unwrap_or_default();
         }
         if key == "search.history" {
             self.search.include_history = value == "true";
@@ -1072,7 +1085,7 @@ impl Shell {
         self.apply_zoom_setting(&key, &value);
         if key == "ui.cursor" {
             self.engine.set_cursor_style(std::sync::Arc::from(
-                zephium_core::preferences::cursor_css(&value),
+                basunanda_core::preferences::cursor_css(&value),
             ));
         }
         // This projection is downstream of truthful store-queue admission.
@@ -1164,7 +1177,7 @@ impl Shell {
             ),
             "tab.reopen" => self.operation_reopen_closed_tab(None),
             _ if id.starts_with("tab.reopen=") => {
-                match zephium_core::ids::ClosedSessionId::parse(&id["tab.reopen=".len()..]) {
+                match basunanda_core::ids::ClosedSessionId::parse(&id["tab.reopen=".len()..]) {
                     Some(named) => self.operation_reopen_closed_tab(Some(named)),
                     None => {
                         operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput)
@@ -1278,7 +1291,7 @@ impl Shell {
     /// failure.
     pub(super) fn operation_reopen_closed_tab(
         &mut self,
-        named: Option<zephium_core::ids::ClosedSessionId>,
+        named: Option<basunanda_core::ids::ClosedSessionId>,
     ) -> OperationDisposition {
         if self.active_browser_page().is_some() {
             let command =

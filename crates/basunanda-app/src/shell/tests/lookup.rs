@@ -1,13 +1,13 @@
 use super::*;
 use crate::lookup::{note_row, task_row};
-use zephium_core::notes::{NoteCall, NoteDone, NoteError, NoteResponse, NoteSummary};
+use basunanda_core::notes::{NoteCall, NoteDone, NoteError, NoteResponse, NoteSummary};
 
 struct FakeNotes {
     notes: Vec<NoteSummary>,
     searches: Mutex<Vec<String>>,
 }
 
-impl zephium_core::ports::notes::Notes for FakeNotes {
+impl basunanda_core::ports::notes::Notes for FakeNotes {
     fn call(&self, _profile: ProfileId, call: NoteCall, done: NoteDone) {
         let NoteCall::List { query } = call else {
             return done(NoteResponse::Error {

@@ -77,7 +77,7 @@ impl Shell {
         let Some(current) = self
             .items
             .tab(id)
-            .filter(|tab| tab.content == zephium_core::item::TabContent::Web)
+            .filter(|tab| tab.content == basunanda_core::item::TabContent::Web)
             .map(|tab| tab.audio.muted)
         else {
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);
@@ -106,7 +106,7 @@ impl Shell {
         let Some(current) = self
             .items
             .tab(id)
-            .filter(|tab| tab.content == zephium_core::item::TabContent::Web)
+            .filter(|tab| tab.content == basunanda_core::item::TabContent::Web)
             .map(|tab| tab.audio.audio_only)
         else {
             return operation_result(OperationOutcome::Rejected, OperationReason::InvalidInput);

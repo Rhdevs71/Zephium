@@ -1,6 +1,6 @@
 use super::*;
 use crate::SpaceCommand;
-use zephium_core::spaces::{SpaceIcon, SpaceLook, SpaceTheme};
+use basunanda_core::spaces::{SpaceIcon, SpaceLook, SpaceTheme};
 
 fn browsed() -> (Shell, Arc<FakeEngine>, Screen, Arc<FakeStore>) {
     let store = Arc::new(FakeStore::default());
@@ -62,13 +62,13 @@ fn a_new_space_is_drawn_switched_to_and_opens_a_tab_of_its_own() {
     assert_eq!(views, vec![("Space", 1, 0), ("Studio", 1, 5)]);
     assert_eq!(
         state.spaces[1].icon,
-        Some(zephium_ipc::SpaceIconView::Emoji {
+        Some(basunanda_ipc::SpaceIconView::Emoji {
             text: "🎨".into()
         })
     );
     assert_eq!(
         state.spaces[1].theme,
-        Some(zephium_ipc::SpaceThemeView::Preset { id: "nord".into() })
+        Some(basunanda_ipc::SpaceThemeView::Preset { id: "nord".into() })
     );
 
     let blank = space_op(
@@ -399,7 +399,7 @@ fn private_browsing_keeps_one_space_and_profiles_return_to_theirs() {
 
     let created = shell.handle_operation(Command::CreateProfile {
         name: "Work".into(),
-        avatar: zephium_core::profiles::ProfileAvatar::initial(ProfileId::from(9)),
+        avatar: basunanda_core::profiles::ProfileAvatar::initial(ProfileId::from(9)),
         photo: None,
         switch: true,
     });
@@ -444,9 +444,9 @@ fn essentials_shown(screen: &Screen) -> Vec<String> {
     last(screen)
         .nodes
         .iter()
-        .filter(|node| node.section == zephium_ipc::SidebarSectionView::Favorites)
+        .filter(|node| node.section == basunanda_ipc::SidebarSectionView::Favorites)
         .filter_map(|node| match &node.kind {
-            zephium_ipc::SidebarNodeKindView::Tab { tab_id } => Some(tab_id.clone()),
+            basunanda_ipc::SidebarNodeKindView::Tab { tab_id } => Some(tab_id.clone()),
             _ => None,
         })
         .collect()

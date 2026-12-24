@@ -1,14 +1,14 @@
 use super::work_planning_tests::{drive, fixture};
 use crate::{work_execution::*, work_runtime::*};
+use basunanda_core::{
+    ports::store::Store,
+    work::{artifact::*, port::*, proposal::*, runtime::*, synthesis::*, *},
+};
+use basunanda_ipc::work::*;
 use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
-use zephium_core::{
-    ports::store::Store,
-    work::{artifact::*, port::*, proposal::*, runtime::*, synthesis::*, *},
-};
-use zephium_ipc::work::*;
 
 struct Primary;
 impl WorkSynthesisProvider for Primary {
@@ -47,7 +47,7 @@ fn projection(response: WorkResponseV1) -> WorkProjectionV1 {
 #[tokio::test]
 async fn product_commands_execute_review_edit_and_reopen_without_mutating_original_outputs() {
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create: WorkAuthoringCommandV1 = serde_json::from_value(serde_json::json!({
         "version": 1, "command": WorkCommandId::generate(),
@@ -368,9 +368,9 @@ async fn product_commands_execute_review_edit_and_reopen_without_mutating_origin
     assert_eq!(state.executions[0].artifacts, original);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
-    let reopened = zephium_store::SqliteStore::open(dir.path()).unwrap();
+    let reopened = basunanda_store::SqliteStore::open(dir.path()).unwrap();
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
     reopened
         .work_document(
@@ -388,6 +388,6 @@ async fn product_commands_execute_review_edit_and_reopen_without_mutating_origin
     assert_eq!(*restored, state);
     assert_eq!(
         reopened.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }

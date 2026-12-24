@@ -686,7 +686,7 @@ impl Shell {
             let mut pending = inbox
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner());
-            if (pending.len() < zephium_core::session::MAX_SESSION_PROFILES
+            if (pending.len() < basunanda_core::session::MAX_SESSION_PROFILES
                 || pending.contains_key(&profile))
                 && pending
                     .get(&profile)
@@ -768,7 +768,7 @@ impl Shell {
                 let mut pending = inbox
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
-                if pending.len() < zephium_core::session::MAX_SESSION_PROFILES
+                if pending.len() < basunanda_core::session::MAX_SESSION_PROFILES
                     || pending.contains_key(&profile)
                 {
                     pending.insert(

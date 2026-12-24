@@ -1,10 +1,10 @@
 use super::*;
 use crate::work_agent::*;
+use basunanda_core::work::{agent::*, search::*, synthesis::*};
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
     Mutex,
 };
-use zephium_core::work::{agent::*, search::*, synthesis::*};
 
 struct Turns(AtomicUsize);
 impl WorkAgentTurnProvider for Turns {
@@ -46,7 +46,7 @@ impl WorkPublicSearchProvider for NoSearch {
     fn search<'a>(
         &'a self,
         _: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         panic!("exact source URLs need no search");
@@ -63,7 +63,7 @@ async fn work_parallel_reads_partition_retries_and_drain_unknown_outcomes() {
         (false, false, false, true),
         (false, false, true, true),
     ] {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let create = handle.work_document(WorkIntent::Create {
             objective: "Read https://example.test/a https://example.test/b https://example.test/c https://example.test/d and compare".into(),
@@ -291,13 +291,13 @@ async fn work_parallel_reads_partition_retries_and_drain_unknown_outcomes() {
             let retry = &requests[3];
             assert_eq!(retry.id, initial[0].id);
             assert!(initial.iter().all(|request| request.construction_attempt
-                == zephium_agentic::WorkBrowserConstructionAttempt::Initial));
+                == basunanda_agentic::WorkBrowserConstructionAttempt::Initial));
             assert_eq!(
                 retry.construction_attempt,
                 if slow {
-                    zephium_agentic::WorkBrowserConstructionAttempt::SlowPageRetry
+                    basunanda_agentic::WorkBrowserConstructionAttempt::SlowPageRetry
                 } else {
-                    zephium_agentic::WorkBrowserConstructionAttempt::Initial
+                    basunanda_agentic::WorkBrowserConstructionAttempt::Initial
                 }
             );
             assert_eq!(
@@ -370,7 +370,7 @@ impl WorkPublicSearchProvider for BudgetedSearch {
     fn minimum_reservation(
         &self,
         _: &WorkPublicSearchScope,
-        _: &[zephium_core::work::context::WorkContextBody],
+        _: &[basunanda_core::work::context::WorkContextBody],
     ) -> Option<WorkUsage> {
         (self.width == 1).then_some(WorkUsage {
             model_tokens: 60_000,
@@ -382,7 +382,7 @@ impl WorkPublicSearchProvider for BudgetedSearch {
     fn search<'a>(
         &'a self,
         _: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         limits: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {
@@ -408,7 +408,7 @@ impl WorkPublicSearchProvider for BudgetedSearch {
 #[tokio::test]
 async fn work_parallel_searches_share_and_recalculate_the_remaining_grant() {
     for width in [2, 1] {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let create = handle
             .work_document(WorkIntent::Create {
@@ -513,7 +513,7 @@ impl WorkPublicSearchProvider for RankedSearch {
     fn search<'a>(
         &'a self,
         scope: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {
@@ -635,7 +635,7 @@ impl WorkAgentTurnProvider for RankedSearch {
 #[tokio::test]
 async fn work_search_ranking_preserves_sources_and_accounts_for_refused_or_unknown_calls() {
     for mode in 0..5 {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let create = handle
             .work_document(WorkIntent::Create {

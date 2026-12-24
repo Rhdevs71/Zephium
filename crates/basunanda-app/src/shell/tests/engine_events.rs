@@ -148,10 +148,10 @@ fn user_content_failure_is_projected_and_only_a_newer_success_clears_it() {
     shell.handle(Command::SetWindowSize(Size::new(1200.0, 800.0)));
     shell.handle(Command::Bootstrap);
     let profile = shell.profiles.iter().next().unwrap().id;
-    let first = zephium_core::ports::engine::UserContentGeneration::new(1).unwrap();
-    let second = zephium_core::ports::engine::UserContentGeneration::new(2).unwrap();
-    let failure = zephium_core::ports::engine::UserContentSettlement::Unavailable {
-        failure: zephium_core::ports::engine::UserContentApplyFailure::NativeInstallation,
+    let first = basunanda_core::ports::engine::UserContentGeneration::new(1).unwrap();
+    let second = basunanda_core::ports::engine::UserContentGeneration::new(2).unwrap();
+    let failure = basunanda_core::ports::engine::UserContentSettlement::Unavailable {
+        failure: basunanda_core::ports::engine::UserContentApplyFailure::NativeInstallation,
     };
 
     shell.handle(Command::Engine(EngineEvent::UserContentSettled {
@@ -172,7 +172,7 @@ fn user_content_failure_is_projected_and_only_a_newer_success_clears_it() {
     shell.handle(Command::Engine(EngineEvent::UserContentSettled {
         scope: ContentScope::Profile(profile),
         requested: second,
-        settlement: zephium_core::ports::engine::UserContentSettlement::Applied {
+        settlement: basunanda_core::ports::engine::UserContentSettlement::Applied {
             generation: second,
         },
     }));
@@ -183,13 +183,13 @@ fn user_content_failure_is_projected_and_only_a_newer_success_clears_it() {
 #[test]
 fn bootstrap_projects_every_sanitized_runtime_security_advisory() {
     let engine = Arc::new(FakeEngine::default());
-    let mut advisories = zephium_core::runtime_security::RuntimeSecurityAdvisories::new();
+    let mut advisories = basunanda_core::runtime_security::RuntimeSecurityAdvisories::new();
     advisories.insert(
-        zephium_core::runtime_security::RuntimeSecurityAdvisory::update_recommended(
-            zephium_core::runtime_security::RuntimeSecurityUpdateTarget::OperatingSystem,
+        basunanda_core::runtime_security::RuntimeSecurityAdvisory::update_recommended(
+            basunanda_core::runtime_security::RuntimeSecurityUpdateTarget::OperatingSystem,
         ),
     );
-    advisories.insert(zephium_core::runtime_security::RuntimeSecurityAdvisory::review_overdue());
+    advisories.insert(basunanda_core::runtime_security::RuntimeSecurityAdvisory::review_overdue());
     *engine.runtime_security_advisories.lock().unwrap() = advisories;
     let statuses = Arc::new(Mutex::new(Vec::new()));
     let sink = statuses.clone();
@@ -216,7 +216,7 @@ fn bootstrap_projects_every_sanitized_runtime_security_advisory() {
             security_advisories: vec![
                 RuntimeSecurityAdvisory {
                     kind: RuntimeSecurityAdvisoryKind::ReviewOverdue,
-                    update_target: RuntimeSecurityUpdateTarget::Zephium,
+                    update_target: RuntimeSecurityUpdateTarget::Basunanda,
                 },
                 RuntimeSecurityAdvisory {
                     kind: RuntimeSecurityAdvisoryKind::UpdateRecommended,
@@ -256,7 +256,7 @@ fn maintenance_reconciles_a_runtime_event_lost_before_shell_admission() {
 
 #[test]
 fn page_permission_completion_is_explicitly_denied_before_and_after_bootstrap() {
-    use zephium_core::permissions::{
+    use basunanda_core::permissions::{
         PageOrigin, PagePermissionKind, PagePermissionRequest, PagePermissionRequestId,
         PagePermissionRequestKind, PagePermissionRequestSettlement,
     };
@@ -267,7 +267,7 @@ fn page_permission_completion_is_explicitly_denied_before_and_after_bootstrap() 
     let event = |request| EngineEvent::PermissionRequested {
         id,
         profile,
-        navigation: zephium_core::ports::engine::NavigationPresentationId::from_raw(1),
+        navigation: basunanda_core::ports::engine::NavigationPresentationId::from_raw(1),
         request: PagePermissionRequest {
             id: PagePermissionRequestId::new(request).unwrap(),
             origin: PageOrigin::parse_exact("https://permissions.example").unwrap(),
@@ -320,7 +320,7 @@ fn a_profile_only_a_restart_can_trust_says_so_on_its_tabs() {
     let failure = tab.failure.expect("the restart is explained");
     assert_eq!(
         failure.reason,
-        zephium_ipc::TabFailureReason::RestartRequired
+        basunanda_ipc::TabFailureReason::RestartRequired
     );
     assert!(failure.covers_page);
     assert_eq!(failure.url, "https://news.example/");
@@ -348,7 +348,7 @@ fn a_restart_says_whether_it_finishes_an_update_or_recovers_a_profile() {
     shell.handle(Command::Engine(EngineEvent::ProfileRestartRequired {
         profile,
     }));
-    use zephium_ipc::RuntimeRestartReason::{Profile, RuntimeUpdate};
+    use basunanda_ipc::RuntimeRestartReason::{Profile, RuntimeUpdate};
     assert_eq!(
         *reasons.lock().unwrap(),
         vec![None, Some(RuntimeUpdate), Some(Profile)]
@@ -422,7 +422,7 @@ fn browsing_keeps_a_warm_spare_and_memory_pressure_hands_it_to_the_engine() {
     // The engine closes its spare under pressure and builds none until it
     // ends, so the shell has nothing left to release.
     shell.handle(Command::SetMemoryPressure(
-        zephium_core::ports::engine::MemoryPressure::Warning,
+        basunanda_core::ports::engine::MemoryPressure::Warning,
     ));
     assert!(shell.residency.spare_activity.is_none());
     shell.handle(Command::Tick);

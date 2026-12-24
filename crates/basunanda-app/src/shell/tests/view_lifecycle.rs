@@ -224,7 +224,7 @@ fn disabling_sleep_cancels_a_pending_close_without_reloading_hidden_tabs() {
 
 #[test]
 fn leaving_a_visible_split_starts_idle_grace_and_minimization_keeps_discard_protection() {
-    use zephium_core::ports::engine::MemoryPressure;
+    use basunanda_core::ports::engine::MemoryPressure;
     let (mut shell, _, screen) = setup();
     shell.handle(Command::Bootstrap);
     let first = active_id(&screen);
@@ -275,7 +275,7 @@ fn leaving_a_visible_split_starts_idle_grace_and_minimization_keeps_discard_prot
 
 #[test]
 fn never_focused_fresh_background_view_respects_idle_grace_until_real_pressure() {
-    use zephium_core::ports::engine::MemoryPressure;
+    use basunanda_core::ports::engine::MemoryPressure;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let active = active_id(&screen);
@@ -439,7 +439,7 @@ fn crashed_page_recreates_once_then_reports() {
         .unwrap();
     assert_eq!(
         tab.failure.map(|failure| failure.reason),
-        Some(zephium_ipc::TabFailureReason::Crashed)
+        Some(basunanda_ipc::TabFailureReason::Crashed)
     );
     assert!(!tab.loading);
 }
@@ -469,7 +469,7 @@ fn crash_presentation_never_overwrites_the_durable_document_title() {
     assert_eq!(projected.title, "Last real title");
     assert_eq!(
         projected.failure.map(|failure| failure.reason),
-        Some(zephium_ipc::TabFailureReason::Crashed)
+        Some(basunanda_ipc::TabFailureReason::Crashed)
     );
 
     let saved = store.saved.lock().unwrap().clone().unwrap();
@@ -763,7 +763,7 @@ fn hidden_idle_views_go_dormant_and_wake_on_show() {
 
 #[test]
 fn hidden_pages_with_sound_capture_or_picture_in_picture_stay_awake() {
-    use zephium_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
+    use basunanda_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let first = active_id(&screen);
@@ -811,7 +811,7 @@ fn hidden_pages_with_sound_capture_or_picture_in_picture_stay_awake() {
 
     shell.handle(Command::Engine(EngineEvent::MediaChanged {
         id: first,
-        media: Some(Box::new(zephium_core::media::MediaSnapshot {
+        media: Some(Box::new(basunanda_core::media::MediaSnapshot {
             title: String::new(),
             artist: String::new(),
             duration: Some(60.0),
@@ -1039,7 +1039,7 @@ fn resident_ceiling_defers_foreground_create_and_expires_without_changing_saved_
     assert_eq!(shell.items.tab(excess).unwrap().title, original_title);
     assert!(matches!(
         shell.capacity_presentation(excess),
-        Some(zephium_ipc::TabAvailability::WaitingForCapacity { .. })
+        Some(basunanda_ipc::TabAvailability::WaitingForCapacity { .. })
     ));
     shell
         .residency
@@ -1051,7 +1051,7 @@ fn resident_ceiling_defers_foreground_create_and_expires_without_changing_saved_
     assert!(shell.residency.capacity_requests.is_empty());
     assert!(matches!(
         shell.capacity_presentation(excess),
-        Some(zephium_ipc::TabAvailability::BlockedByCapacity { .. })
+        Some(basunanda_ipc::TabAvailability::BlockedByCapacity { .. })
     ));
     assert_eq!(shell.items.tab(excess).unwrap().title, original_title);
 }
@@ -1105,7 +1105,7 @@ fn foreground_capacity_waits_for_physical_close_and_replays_only_latest_intent()
 
 #[test]
 fn disabled_sleep_is_honored_until_critical_memory_pressure() {
-    use zephium_core::ports::engine::MemoryPressure;
+    use basunanda_core::ports::engine::MemoryPressure;
     let (mut shell, _engine, screen) = setup();
     shell.handle(Command::SetAppSetting {
         key: "performance.sleep".into(),
@@ -1207,7 +1207,7 @@ fn a_very_heavy_last_hidden_page_sleeps_despite_being_most_recent() {
 
 #[test]
 fn memory_warning_uses_a_short_grace_instead_of_discarding_at_once() {
-    use zephium_core::ports::engine::MemoryPressure;
+    use basunanda_core::ports::engine::MemoryPressure;
     let (mut shell, _engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let first = active_id(&screen);
@@ -1243,7 +1243,7 @@ fn memory_warning_uses_a_short_grace_instead_of_discarding_at_once() {
 
 #[test]
 fn performance_preferences_load_durably_and_pressure_restores_preferred_targets() {
-    use zephium_core::ports::engine::MemoryPressure;
+    use basunanda_core::ports::engine::MemoryPressure;
     let store = Arc::new(FakeStore::default());
     assert!(store.set_app_setting("performance.memory".into(), "keep-ready".into()));
     assert!(store.set_app_setting("performance.after".into(), "30".into()));
@@ -1802,7 +1802,7 @@ fn default_hidden_tab_suspension_waits_thirty_seconds() {
 
 #[test]
 fn unknown_notification_observation_and_allowed_origin_stay_awake_until_refreshed() {
-    use zephium_core::permissions::{
+    use basunanda_core::permissions::{
         PageOrigin, RememberedPagePermission, SitePermission, SitePermissionKind,
     };
     let (mut shell, engine, screen) = setup();
@@ -1822,11 +1822,11 @@ fn unknown_notification_observation_and_allowed_origin_stay_awake_until_refreshe
         "unknown is not an empty grant observation"
     );
     shell.handle(Command::SetMemoryPressure(
-        zephium_core::ports::engine::MemoryPressure::Critical,
+        basunanda_core::ports::engine::MemoryPressure::Critical,
     ));
     assert!(shell.residency.discard_probes.is_empty());
     shell.handle(Command::SetMemoryPressure(
-        zephium_core::ports::engine::MemoryPressure::Normal,
+        basunanda_core::ports::engine::MemoryPressure::Normal,
     ));
     *engine.site_permission_reply.lock().unwrap() = Some(Some(vec![SitePermission {
         origin: PageOrigin::parse_exact("https://mail.example").unwrap(),
@@ -1855,7 +1855,7 @@ fn unknown_notification_observation_and_allowed_origin_stay_awake_until_refreshe
     *engine.site_permission_reply.lock().unwrap() = Some(None);
     shell.invalidate_notification_sleep(Some(profile));
     shell.handle(Command::SetMemoryPressure(
-        zephium_core::ports::engine::MemoryPressure::Critical,
+        basunanda_core::ports::engine::MemoryPressure::Critical,
     ));
     assert!(!shell.residency.dormant_sent.contains(&first));
     assert!(shell.residency.discard_probes.is_empty());
@@ -1907,7 +1907,7 @@ fn private_tabs_sleep_and_discard_when_notification_snapshot_is_unavailable() {
     shell.handle(Command::Tick);
     assert!(shell.residency.dormant_sent.contains(&first));
     shell.handle(Command::SetMemoryPressure(
-        zephium_core::ports::engine::MemoryPressure::Critical,
+        basunanda_core::ports::engine::MemoryPressure::Critical,
     ));
     let (candidate, probe) = first_probing_discard(&shell);
     assert_eq!(candidate, first);
@@ -1918,7 +1918,7 @@ fn private_tabs_sleep_and_discard_when_notification_snapshot_is_unavailable() {
 
 #[test]
 fn private_notification_grants_survive_unavailable_refresh_and_protect_only_their_origin() {
-    use zephium_core::permissions::{
+    use basunanda_core::permissions::{
         PageOrigin, RememberedPagePermission, SitePermission, SitePermissionKind,
     };
     let (mut shell, engine, screen) = setup();
@@ -1950,7 +1950,7 @@ fn private_notification_grants_survive_unavailable_refresh_and_protect_only_thei
     assert!(!shell.residency.dormant_sent.contains(&allowed));
     assert!(shell.residency.dormant_sent.contains(&reclaimable));
     shell.handle(Command::SetMemoryPressure(
-        zephium_core::ports::engine::MemoryPressure::Critical,
+        basunanda_core::ports::engine::MemoryPressure::Critical,
     ));
     assert!(!shell.residency.discard_probes.contains_key(&allowed));
     let (candidate, probe) = first_probing_discard(&shell);

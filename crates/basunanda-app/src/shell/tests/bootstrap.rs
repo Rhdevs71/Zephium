@@ -135,7 +135,7 @@ fn new_tab_startup_at_the_item_limit_keeps_the_restored_active_tab() {
     let previous = active_id(&screen);
     navigate_and_commit(&mut shell, previous, "example.com");
     let space = shell.windows.focused().unwrap().space;
-    for _ in 1..zephium_core::session::MAX_SESSION_ITEMS {
+    for _ in 1..basunanda_core::session::MAX_SESSION_ITEMS {
         assert!(shell.items.insert_unloaded_tab(
             ItemId::generate(),
             Placement::Space {
@@ -153,7 +153,7 @@ fn new_tab_startup_at_the_item_limit_keeps_the_restored_active_tab() {
     assert_eq!(active_id(&screen), previous);
     assert_eq!(
         last(&screen).tabs.len(),
-        zephium_core::session::MAX_SESSION_ITEMS
+        basunanda_core::session::MAX_SESSION_ITEMS
     );
     assert!(restarted.items.tab(previous).unwrap().has_view());
 }
@@ -243,14 +243,14 @@ fn anonymous_readers_learn_the_proxy_when_attached_and_whenever_it_changes() {
     ]);
     let (mut shell, _engine, _screen) = setup_with(store);
     let reported = Arc::new(Mutex::new(Vec::new()));
-    let attach = |reported: &Arc<Mutex<Vec<Option<zephium_core::proxy::ProxyServer>>>>| {
+    let attach = |reported: &Arc<Mutex<Vec<Option<basunanda_core::proxy::ProxyServer>>>>| {
         let sink = reported.clone();
         Command::AttachAppProxy(crate::AppProxyAttachment(Arc::new(move |server| {
             sink.lock().unwrap().push(server)
         })))
     };
     shell.handle(attach(&reported));
-    let http = zephium_core::proxy::from_settings("http", "proxy.example.com:3128");
+    let http = basunanda_core::proxy::from_settings("http", "proxy.example.com:3128");
     assert_eq!(
         reported.lock().unwrap().as_slice(),
         std::slice::from_ref(&http)
@@ -282,7 +282,7 @@ fn anonymous_readers_learn_the_proxy_when_attached_and_whenever_it_changes() {
         [
             http.clone(),
             http,
-            zephium_core::proxy::from_settings("socks5", "proxy.example.com:3128"),
+            basunanda_core::proxy::from_settings("socks5", "proxy.example.com:3128"),
             None,
             None,
         ]
@@ -413,7 +413,7 @@ fn qa_settings_tab_is_dropped_and_first_bootstrap_opens_a_usable_new_tab() {
                     section: SpaceSection::Today,
                 },
                 kind: PersistedKind::BrowserTab {
-                    page: zephium_core::item::BrowserOwnedTab::Settings,
+                    page: basunanda_core::item::BrowserOwnedTab::Settings,
                 },
             }],
             active_space: Some(space),
@@ -652,7 +652,7 @@ fn exhausted_space_aggregate_refuses_first_run_without_panicking() {
         name: "Personal".into(),
         kind: ProfileKind::Default,
     }));
-    for index in 0..zephium_core::session::MAX_SESSION_SPACES {
+    for index in 0..basunanda_core::session::MAX_SESSION_SPACES {
         assert!(shell.spaces.insert(Space {
             id: SpaceId::from(27_000 + index as u128),
             profile,

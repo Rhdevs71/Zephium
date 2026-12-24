@@ -1,7 +1,7 @@
 //! Pages the browser opens over plain http are tried over https first where
 //! the engine does not do it itself, as Chrome's HTTPS upgrades do. One that
 //! fails over https loads over http, and its host is not tried again until
-//! Zephium quits.
+//! Basunanda quits.
 
 use super::*;
 
@@ -34,7 +34,7 @@ impl Shell {
             return None;
         }
         let asked = url::Url::parse(url).ok()?;
-        let upgraded = zephium_core::navigation::https_upgrade(&asked)?;
+        let upgraded = basunanda_core::navigation::https_upgrade(&asked)?;
         let profile = self.profile_of_item(id)?;
         let host = asked.host_str()?.to_owned();
         if self.https_first.fallback.contains(&(profile, host)) {

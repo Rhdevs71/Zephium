@@ -5,12 +5,12 @@
 //! service detector: a trusted actor must supply both the service's stable account
 //! identity and a collector that can independently establish the current account.
 
-use std::cell::Cell;
-use zephium_agent_controller::{AgentWorkAccountSource, AgentWorkFailure};
-use zephium_agentic::{
+use basunanda_agent_controller::{AgentWorkAccountSource, AgentWorkFailure};
+use basunanda_agentic::{
     AgentAccountId, AgentAccountScope, AgentContextAccountBinding, ContextIdentity, ContextJoin,
     ContextKind, FrameId, SemanticOrigin,
 };
+use std::cell::Cell;
 
 use crate::AgentWorkProfileBinding;
 
@@ -94,7 +94,7 @@ pub enum AgentWorkAccountFailure {
 /// independently establish identity in the exact native document/session, and
 /// return the original sample, including its original ID and collection time.
 /// Collection time must use the run's monotonic Work clock domain (on macOS,
-/// `zephium_engine::work_browser_monotonic_now`), never wall-clock time.
+/// `basunanda_engine::work_browser_monotonic_now`), never wall-clock time.
 /// `context` is a lookup key, never permission to attach cached account facts to
 /// that document. Return Missing/Unavailable if no such evidence exists.
 ///

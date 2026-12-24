@@ -1,6 +1,6 @@
 use super::*;
 
-use zephium_core::permissions::{
+use basunanda_core::permissions::{
     PageOrigin, PagePermissionCatalog, PagePermissionCatalogRevision, PagePermissionGrant,
     PagePermissionGrantRevision, PagePermissionKind, PagePermissionRequest,
     PagePermissionRequestId, PagePermissionRequestKind, PagePermissionRequestSettlement,
@@ -47,7 +47,7 @@ fn empty_catalog() -> PagePermissionCatalog {
 
 #[test]
 fn capture_observation_and_stop_are_bound_to_the_native_document() {
-    use zephium_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
+    use basunanda_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
     let (mut shell, engine, _screen, _queue, _profile, item) =
         ready_shell(Arc::new(FakeStore::default()));
     let navigation = shell.presentation.presented_navigations[&item].0;
@@ -83,7 +83,7 @@ fn capture_observation_and_stop_are_bound_to_the_native_document() {
 
 #[test]
 fn old_document_capture_cannot_reappear_or_stop_the_replacement() {
-    use zephium_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
+    use basunanda_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
     let (mut shell, engine, _screen, _queue, _profile, item) =
         ready_shell(Arc::new(FakeStore::default()));
     let old = shell.presentation.presented_navigations[&item].0;
@@ -119,7 +119,7 @@ fn old_document_capture_cannot_reappear_or_stop_the_replacement() {
 
 #[test]
 fn capture_does_not_disappear_while_navigation_is_provisional_or_failed() {
-    use zephium_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
+    use basunanda_core::ports::engine::{CaptureDeviceState, MediaCaptureState};
     let (mut shell, engine, _screen, _queue, _profile, item) =
         ready_shell(Arc::new(FakeStore::default()));
     let navigation = shell.presentation.presented_navigations[&item].0;
@@ -257,9 +257,9 @@ fn visible_unfocused_window_denies_requests_until_os_focus_returns() {
 pub(super) fn applied_mutation_outcome() -> PagePermissionCatalogMutationOutcome {
     let application = empty_catalog()
         .apply_patch(
-            &zephium_core::permissions::PagePermissionPatch::new(vec![
-                zephium_core::permissions::PagePermissionChange::Create {
-                    id: zephium_core::ids::PagePermissionGrantId::from(999),
+            &basunanda_core::permissions::PagePermissionPatch::new(vec![
+                basunanda_core::permissions::PagePermissionChange::Create {
+                    id: basunanda_core::ids::PagePermissionGrantId::from(999),
                     origin: PageOrigin::parse_exact("https://irrelevant.example").unwrap(),
                     kind: PagePermissionKind::Camera,
                     decision: RememberedPagePermission::Allow,
@@ -270,7 +270,7 @@ pub(super) fn applied_mutation_outcome() -> PagePermissionCatalogMutationOutcome
         .unwrap();
     let (catalog, results, _) = application.into_parts();
     PagePermissionCatalogMutationOutcome::Applied(
-        zephium_core::ports::store::PagePermissionCatalogMutationApplied {
+        basunanda_core::ports::store::PagePermissionCatalogMutationApplied {
             catalog_revision: catalog.revision(),
             results,
         },
@@ -400,7 +400,7 @@ fn remembered_allow_settles_without_a_prompt() {
         .into_iter()
         .zip(30..)
         .map(|(kind, id)| PagePermissionGrant {
-            id: zephium_core::ids::PagePermissionGrantId::from(id),
+            id: basunanda_core::ids::PagePermissionGrantId::from(id),
             revision: PagePermissionGrantRevision::INITIAL,
             origin: origin.clone(),
             kind,
@@ -454,7 +454,7 @@ fn a_remembered_allow_for_one_capability_still_asks_for_the_pair() {
             PagePermissionCatalog::new(
                 PagePermissionCatalogRevision::new(2).unwrap(),
                 vec![PagePermissionGrant {
-                    id: zephium_core::ids::PagePermissionGrantId::from(40),
+                    id: basunanda_core::ids::PagePermissionGrantId::from(40),
                     revision: PagePermissionGrantRevision::INITIAL,
                     origin: PageOrigin::parse_exact("https://media.example").unwrap(),
                     kind: PagePermissionKind::Camera,
@@ -520,7 +520,7 @@ fn remembered_allow_is_reobserved_before_native_allow() {
         .changes()
         .iter()
         .map(|change| match change {
-            zephium_core::permissions::PagePermissionChange::Create {
+            basunanda_core::permissions::PagePermissionChange::Create {
                 id,
                 origin,
                 kind,
@@ -568,7 +568,7 @@ fn conflict_allows_only_when_exact_reload_observes_the_requested_policy() {
             PagePermissionCatalog::new(
                 PagePermissionCatalogRevision::new(2).unwrap(),
                 vec![PagePermissionGrant {
-                    id: zephium_core::ids::PagePermissionGrantId::from(20),
+                    id: basunanda_core::ids::PagePermissionGrantId::from(20),
                     revision: PagePermissionGrantRevision::INITIAL,
                     origin,
                     kind: PagePermissionKind::Camera,
@@ -677,7 +677,7 @@ fn combined_request_denies_when_either_durable_capability_is_denied() {
     let catalog = PagePermissionCatalog::new(
         PagePermissionCatalogRevision::new(3).unwrap(),
         vec![PagePermissionGrant {
-            id: zephium_core::ids::PagePermissionGrantId::from(1),
+            id: basunanda_core::ids::PagePermissionGrantId::from(1),
             revision: PagePermissionGrantRevision::INITIAL,
             origin,
             kind: PagePermissionKind::Camera,
@@ -814,7 +814,7 @@ fn location_asks_through_the_same_prompt_and_honours_a_remembered_block() {
             PagePermissionCatalog::new(
                 PagePermissionCatalogRevision::new(2).unwrap(),
                 vec![PagePermissionGrant {
-                    id: zephium_core::ids::PagePermissionGrantId::from(50),
+                    id: basunanda_core::ids::PagePermissionGrantId::from(50),
                     revision: PagePermissionGrantRevision::INITIAL,
                     origin: PageOrigin::parse_exact("https://media.example").unwrap(),
                     kind: PagePermissionKind::Geolocation,
@@ -1126,7 +1126,7 @@ fn a_saved_decision_outranks_a_one_time_answer() {
             PagePermissionCatalog::new(
                 PagePermissionCatalogRevision::new(2).unwrap(),
                 vec![PagePermissionGrant {
-                    id: zephium_core::ids::PagePermissionGrantId::from(60),
+                    id: basunanda_core::ids::PagePermissionGrantId::from(60),
                     revision: PagePermissionGrantRevision::INITIAL,
                     origin: PageOrigin::parse_exact("https://media.example").unwrap(),
                     kind: PagePermissionKind::Camera,
@@ -1180,7 +1180,7 @@ fn changing_the_site_setting_forgets_a_one_time_answer() {
         operation_id: "reset-camera".into(),
         command: Box::new(Command::SetSitePermission {
             origin: PageOrigin::parse_exact("https://media.example").unwrap(),
-            kind: zephium_core::permissions::SitePermissionKind::Camera,
+            kind: basunanda_core::permissions::SitePermissionKind::Camera,
             decision: None,
             scheme: None,
         }),

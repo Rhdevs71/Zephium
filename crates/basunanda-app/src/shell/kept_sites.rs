@@ -10,7 +10,7 @@ pub(super) struct KeptSite {
     pub(super) id: &'static str,
     pub(super) title: &'static str,
     pub(super) url: &'static str,
-    pub(super) mark: &'static [u8; zephium_core::icon::RGBA32_BYTES],
+    pub(super) mark: &'static [u8; basunanda_core::icon::RGBA32_BYTES],
 }
 
 macro_rules! site {
@@ -140,13 +140,13 @@ impl Shell {
             .collect();
         let mut added = 0;
         for site in sites.into_iter().take(MAX_IMPORTED_ESSENTIALS) {
-            let Some(url) = zephium_core::navigation::external_target(&site.url) else {
+            let Some(url) = basunanda_core::navigation::external_target(&site.url) else {
                 continue;
             };
             if !kept.insert(url.clone()) {
                 continue;
             }
-            let title = zephium_core::item::sanitize_page_title(&site.title);
+            let title = basunanda_core::item::sanitize_page_title(&site.title);
             if (0..8).any(|_| {
                 self.items
                     .insert_unloaded_tab(ItemId::generate(), placement, url.clone(), &title)
@@ -175,7 +175,7 @@ impl Shell {
             self.store.save_favicon(
                 profile,
                 origin,
-                Some(zephium_core::icon::RGBA32_MIME.to_owned()),
+                Some(basunanda_core::icon::RGBA32_MIME.to_owned()),
                 mark.to_vec(),
             );
         }

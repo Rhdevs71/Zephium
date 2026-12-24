@@ -4,7 +4,7 @@
 use super::*;
 
 use crate::api::HistoryListCompletion;
-use zephium_core::ports::engine::{HistoryEntries, HistoryRequestId};
+use basunanda_core::ports::engine::{HistoryEntries, HistoryRequestId};
 
 /// Menus waiting on the engine; an older one is answered empty to make room.
 const MAX_PENDING_LISTS: usize = 4;
@@ -19,7 +19,7 @@ impl Shell {
     pub(super) fn history_list(&mut self, id: ItemId, done: HistoryListCompletion) {
         let listable = self.item_in_focused_scope(id)
             && self.items.tab(id).is_some_and(|tab| {
-                tab.content == zephium_core::item::TabContent::Web
+                tab.content == basunanda_core::item::TabContent::Web
                     && tab.has_view()
                     && (tab.can_go_back || tab.can_go_forward)
             });
@@ -77,7 +77,7 @@ impl Shell {
                 }
         });
         let bounded = offset != 0
-            && offset.unsigned_abs() as usize <= zephium_core::ports::engine::MAX_HISTORY_SIDE;
+            && offset.unsigned_abs() as usize <= basunanda_core::ports::engine::MAX_HISTORY_SIDE;
         if !reachable || !bounded || !navigation::is_allowed_str(&url) {
             return operation_result(OperationOutcome::NoOp, OperationReason::HistoryUnavailable);
         }

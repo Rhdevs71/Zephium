@@ -4,8 +4,8 @@ use super::*;
 
 use crate::store_reads::{PageFavicon, StoredIcon};
 use crate::FaviconPageSource;
-use zephium_core::icon::IconCandidate;
-use zephium_ipc::IconSurface;
+use basunanda_core::icon::IconCandidate;
+use basunanda_ipc::IconSurface;
 
 pub(super) const TRACKED_ICON_ORIGIN_CAPACITY: usize = 2048;
 pub(super) const ICON_CACHE_CAPACITY: usize = 512;
@@ -239,7 +239,7 @@ impl Shell {
         Some(IconTarget {
             profile,
             origin: origin_of(url)?,
-            page: zephium_core::icon::page_key(url),
+            page: basunanda_core::icon::page_key(url),
         })
     }
 
@@ -462,7 +462,7 @@ impl Shell {
             })
             .collect();
         self.want_icons(
-            zephium_ipc::IconSurface::Chrome,
+            basunanda_ipc::IconSurface::Chrome,
             profile,
             unmarked.iter().map(String::as_str),
         );
@@ -708,7 +708,7 @@ impl Shell {
         };
         if let Some(attempt) = self.favicons.icon_attempts.get_mut(&id) {
             attempt.declared = !candidates.is_empty();
-            attempt.ranked = zephium_core::icon::rank(&page, &candidates);
+            attempt.ranked = basunanda_core::icon::rank(&page, &candidates);
             attempt.complete |= complete;
         }
         self.drive_icon_attempt(id);
@@ -722,7 +722,7 @@ impl Shell {
         let attempt = self.favicons.icon_attempts.get(&id)?;
         (attempt.target == target
             && origin_of(&page).as_deref() == Some(target.origin.as_str())
-            && zephium_core::icon::page_key(&page) == target.page)
+            && basunanda_core::icon::page_key(&page) == target.page)
             .then_some(page)
     }
 
@@ -765,7 +765,7 @@ impl Shell {
             .ranked
             .iter()
             .filter(|candidate| {
-                candidate.kind != zephium_core::icon::IconKind::Mask
+                candidate.kind != basunanda_core::icon::IconKind::Mask
                     && !self
                         .favicons
                         .failed
@@ -962,7 +962,7 @@ impl Shell {
             return;
         };
         if origin_of(&source).as_deref() != Some(target.origin.as_str())
-            || zephium_core::icon::page_key(&source) != target.page
+            || basunanda_core::icon::page_key(&source) != target.page
         {
             return;
         }
@@ -1014,7 +1014,7 @@ impl Shell {
         if png.is_empty()
             || png.len() > MAX_NATIVE_ICON_BYTES
             || origin_of(&page).as_deref() != Some(target.origin.as_str())
-            || zephium_core::icon::page_key(&page) != target.page
+            || basunanda_core::icon::page_key(&page) != target.page
             || !self.page_prober_attached()
         {
             return;
@@ -1036,7 +1036,7 @@ impl Shell {
         rgba: &[u8],
         source: Option<String>,
     ) -> bool {
-        if zephium_core::icon::validated_rgba32(rgba).is_none()
+        if basunanda_core::icon::validated_rgba32(rgba).is_none()
             || self.item_target(id).as_ref() != Some(target)
             || !self.file_page_icon(target, rgba)
         {
@@ -1057,7 +1057,7 @@ impl Shell {
 
     /// Remembers the address whichever key now holds this raster came from.
     fn note_icon_source(&mut self, target: &IconTarget, rgba: &[u8], source: &str) {
-        let Some(revision) = zephium_core::icon::revision(rgba) else {
+        let Some(revision) = basunanda_core::icon::revision(rgba) else {
             return;
         };
         for key in target.page.iter().chain(std::iter::once(&target.origin)) {
@@ -1079,7 +1079,7 @@ impl Shell {
     fn file_page_icon(&mut self, target: &IconTarget, rgba: &[u8]) -> bool {
         let profile = target.profile;
         let origin_key = (profile, target.origin.clone());
-        let Some(revision) = zephium_core::icon::revision(rgba) else {
+        let Some(revision) = basunanda_core::icon::revision(rgba) else {
             return false;
         };
         let origin_icon = self.favicons.icon_values.get(&origin_key);
@@ -1115,7 +1115,7 @@ impl Shell {
     /// the icon it replaces keep that one as their own.
     fn set_origin_icon(&mut self, profile: ProfileId, origin: &str, rgba: &[u8]) -> bool {
         let key = (profile, origin.to_owned());
-        let Some(revision) = zephium_core::icon::revision(rgba) else {
+        let Some(revision) = basunanda_core::icon::revision(rgba) else {
             return false;
         };
         if let Some(previous) = self
@@ -1136,7 +1136,7 @@ impl Shell {
     }
 
     fn keep_replaced_icon(&mut self, profile: ProfileId, origin: &str, previous: &IconRecord) {
-        let Some(bytes) = zephium_core::icon::decode_rgba32(&previous.encoded) else {
+        let Some(bytes) = basunanda_core::icon::decode_rgba32(&previous.encoded) else {
             return;
         };
         let pages: std::collections::HashSet<String> = self
@@ -1180,7 +1180,7 @@ impl Shell {
             self.store.save_favicon(
                 profile,
                 key.to_owned(),
-                Some(zephium_core::icon::RGBA32_MIME.to_owned()),
+                Some(basunanda_core::icon::RGBA32_MIME.to_owned()),
                 rgba.to_vec(),
             );
         }
@@ -1209,7 +1209,7 @@ impl Shell {
         origin: &str,
         rgba: &[u8],
     ) -> bool {
-        if zephium_core::icon::validated_rgba32(rgba).is_none()
+        if basunanda_core::icon::validated_rgba32(rgba).is_none()
             || !self.set_origin_icon(profile, origin, rgba)
         {
             return false;
@@ -1221,8 +1221,8 @@ impl Shell {
 
     pub(super) fn cache_icon(&mut self, key: (ProfileId, String), rgba: &[u8]) -> bool {
         let (Some(revision), Some(encoded)) = (
-            zephium_core::icon::revision(rgba),
-            zephium_core::icon::encode_rgba32(rgba),
+            basunanda_core::icon::revision(rgba),
+            basunanda_core::icon::encode_rgba32(rgba),
         ) else {
             return false;
         };
@@ -1259,7 +1259,7 @@ impl Shell {
         // the same way.
         self.favicons.icons_checked.remove(evicted);
         self.favicons.icon_sources.remove(evicted);
-        if zephium_core::icon::names_page(&evicted.1) {
+        if basunanda_core::icon::names_page(&evicted.1) {
             self.favicons.settled.retain(|_, target| {
                 target.profile != evicted.0 || target.page.as_deref() != Some(evicted.1.as_str())
             });
@@ -1277,7 +1277,7 @@ impl Shell {
         let mut delivered = self.favicons.delivered.borrow_mut();
         let mut grouped: std::collections::HashMap<
             (IconSurface, ProfileId),
-            Vec<zephium_ipc::FaviconEntry>,
+            Vec<basunanda_ipc::FaviconEntry>,
         > = std::collections::HashMap::new();
         for key in pending {
             if self
@@ -1297,7 +1297,7 @@ impl Shell {
             grouped
                 .entry((key.0, key.1))
                 .or_default()
-                .push(zephium_ipc::FaviconEntry {
+                .push(basunanda_ipc::FaviconEntry {
                     origin: key.2,
                     revision: record.revision.clone(),
                     rgba: record.encoded.clone(),
@@ -1309,7 +1309,7 @@ impl Shell {
                 .announced
                 .borrow_mut()
                 .insert(surface, profile);
-            (self.emit)(Projection::Favicons(zephium_ipc::FaviconsView {
+            (self.emit)(Projection::Favicons(basunanda_ipc::FaviconsView {
                 surface,
                 profile_id: profile.to_string(),
                 entries,
@@ -1330,7 +1330,7 @@ impl Shell {
         }
         announced.insert(IconSurface::Chrome, profile);
         drop(announced);
-        (self.emit)(Projection::Favicons(zephium_ipc::FaviconsView {
+        (self.emit)(Projection::Favicons(basunanda_ipc::FaviconsView {
             surface: IconSurface::Chrome,
             profile_id: profile.to_string(),
             entries: Vec::new(),
@@ -1344,7 +1344,7 @@ impl Shell {
         surface: IconSurface,
         profile: ProfileId,
         origin: &str,
-    ) -> Option<zephium_ipc::IconRef> {
+    ) -> Option<basunanda_ipc::IconRef> {
         if self
             .windows
             .focused()
@@ -1364,7 +1364,7 @@ impl Shell {
                 undelivered.push(key);
             }
         }
-        Some(zephium_ipc::IconRef {
+        Some(basunanda_ipc::IconRef {
             origin: origin.to_owned(),
             revision: record.revision.clone(),
         })
@@ -1387,7 +1387,7 @@ impl Shell {
             .undelivered
             .borrow_mut()
             .retain(|(owner, candidate, _)| *owner != surface || *candidate == profile);
-        (self.emit)(Projection::Favicons(zephium_ipc::FaviconsView {
+        (self.emit)(Projection::Favicons(basunanda_ipc::FaviconsView {
             surface,
             profile_id: profile.to_string(),
             entries: Vec::new(),
@@ -1412,8 +1412,8 @@ impl Shell {
         id: ItemId,
         tab: &TabState,
         profile: ProfileId,
-        icon: Option<zephium_ipc::IconRef>,
-    ) -> Option<zephium_ipc::IconRef> {
+        icon: Option<basunanda_ipc::IconRef>,
+    ) -> Option<basunanda_ipc::IconRef> {
         let site = tab
             .url
             .as_ref()
@@ -1469,7 +1469,7 @@ fn note_sites(
     if seen.insert(origin.clone()) {
         origins.push(origin);
     }
-    if let Some(page) = zephium_core::icon::page_key(url) {
+    if let Some(page) = basunanda_core::icon::page_key(url) {
         if seen.insert(page.clone()) {
             pages.push(page);
         }

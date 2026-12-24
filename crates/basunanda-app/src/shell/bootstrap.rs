@@ -24,7 +24,7 @@ impl Shell {
         if self.windows.focused().is_some() {
             self.peek_sidebar(false, false);
             let _ = self.relayout();
-            self.forget_delivered_icons(zephium_ipc::IconSurface::Chrome);
+            self.forget_delivered_icons(basunanda_ipc::IconSurface::Chrome);
             self.forget_offered_items();
             self.project_items();
             self.project_browser_page();
@@ -42,7 +42,7 @@ impl Shell {
             }
         };
         let mut journal_profiles = std::collections::HashSet::new();
-        if pending_deletions.len() > zephium_core::session::MAX_SESSION_PROFILES
+        if pending_deletions.len() > basunanda_core::session::MAX_SESSION_PROFILES
             || pending_deletions
                 .iter()
                 .any(|deletion| !journal_profiles.insert(deletion.profile))
@@ -111,7 +111,7 @@ impl Shell {
                     state.profiles.iter().map(|profile| profile.id).collect();
                 let mut degraded = std::collections::HashSet::new();
                 if profiles.is_empty()
-                    || profiles.len() > zephium_core::session::MAX_SESSION_PROFILES
+                    || profiles.len() > basunanda_core::session::MAX_SESSION_PROFILES
                     || profiles.iter().any(|profile| {
                         !session_profiles.contains(profile) || !degraded.insert(*profile)
                     })
@@ -149,7 +149,7 @@ impl Shell {
                 // read-only mode rather than being overwritten.
                 crate::diagnostic!("bootstrap: explicit session recovery required: {reason}");
                 self.report_terminal_failure(
-                    if reason == zephium_core::ports::store::NEWER_SESSION_REASON {
+                    if reason == basunanda_core::ports::store::NEWER_SESSION_REASON {
                         ShellTerminalFailure::SessionFromNewerVersion
                     } else {
                         ShellTerminalFailure::SessionUnavailable

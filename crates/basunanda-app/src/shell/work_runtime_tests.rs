@@ -1,22 +1,22 @@
 use super::work_planning_tests::{drive, fixture};
 use crate::{work_runtime::*, WorkIntent, WorkUserEdit};
+use basunanda_core::work::{artifact::*, port::*, proposal::*, runtime::*, *};
+use basunanda_ipc::work::WorkCommandV1;
 use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
-use zephium_core::work::{artifact::*, port::*, proposal::*, runtime::*, *};
-use zephium_ipc::work::WorkCommandV1;
 
 pub(super) struct SynthesisFixture(
     pub(super) u8,
-    pub(super) Option<(crate::Handle, zephium_core::ids::ProfileId, WorkCommandV1)>,
+    pub(super) Option<(crate::Handle, basunanda_core::ids::ProfileId, WorkCommandV1)>,
 );
-impl zephium_core::work::synthesis::WorkSynthesisProvider for SynthesisFixture {
+impl basunanda_core::work::synthesis::WorkSynthesisProvider for SynthesisFixture {
     fn produce<'a>(
         &'a self,
-        input: &'a zephium_core::work::synthesis::WorkSynthesisDisclosure,
-    ) -> zephium_core::work::synthesis::WorkSynthesisFuture<'a> {
-        use zephium_core::work::synthesis::*;
+        input: &'a basunanda_core::work::synthesis::WorkSynthesisDisclosure,
+    ) -> basunanda_core::work::synthesis::WorkSynthesisFuture<'a> {
+        use basunanda_core::work::synthesis::*;
         Box::pin(async move {
             assert!(input.context().sources.is_empty());
             assert_eq!(input.context().outputs[0].name, "checklist");
@@ -61,7 +61,7 @@ impl zephium_core::work::synthesis::WorkSynthesisProvider for SynthesisFixture {
 
 #[tokio::test]
 async fn owned_evidence_reads_reach_store_without_bypassing_profile_or_link_checks() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -91,7 +91,7 @@ async fn owned_evidence_reads_reach_store_without_bypassing_profile_or_link_chec
     // Pinned reads remain subject to current profile eligibility. Their owner
     // selection cannot turn a private profile into a model disclosure source.
     let mut private = shell.profiles.remove(profile).unwrap();
-    private.kind = zephium_core::profiles::ProfileKind::Incognito;
+    private.kind = basunanda_core::profiles::ProfileKind::Incognito;
     assert!(shell.profiles.insert(private));
     let request = handle.submit_owned_work_runtime(evidence, profile).unwrap();
     assert!(matches!(
@@ -118,7 +118,7 @@ async fn owned_evidence_reads_reach_store_without_bypassing_profile_or_link_chec
     );
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }
 
@@ -131,10 +131,10 @@ async fn synthesis_adapter_persists_review_artifacts_and_honest_failed_or_unknow
 
 async fn synthesis_case(
     mode: u8,
-    external: Option<&dyn zephium_core::work::synthesis::WorkSynthesisProvider>,
+    external: Option<&dyn basunanda_core::work::synthesis::WorkSynthesisProvider>,
 ) -> WorkRuntimeProjection {
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -325,10 +325,10 @@ async fn synthesis_case(
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
     drop(store);
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, _) = fixture(store.clone());
     let WorkReply::Runtime(reopened) = drive(
         &mut shell,
@@ -346,7 +346,7 @@ async fn synthesis_case(
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
     state
 }
@@ -355,20 +355,20 @@ async fn synthesis_case(
 #[tokio::test]
 #[ignore = "explicit development OpenAI credential and at most $0.01 generation"]
 async fn live_public_synthesis_publishes_review_artifact_and_reopens_store() {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentProviderTransport, AgentProviderTransportConfig, OpenAiWorkSynthesizer,
         WorkPlanningConfig,
     };
     // Load the development key and networking libraries before the approved
     // attempt deadline starts. Nothing secret enters the Work or report.
-    let credential = zephium_agentic::load_macos_development_openai_credential().unwrap();
+    let credential = basunanda_agentic::load_macos_development_openai_credential().unwrap();
     let transport =
         AgentProviderTransport::try_new(AgentProviderTransportConfig::STANDARD).unwrap();
     let model = OpenAiWorkSynthesizer::try_new(
         transport,
         credential,
         WorkPlanningConfig::try_new(
-            zephium_agent_model_catalog::try_luna_provider_exact_call_config(2048).unwrap(),
+            basunanda_agent_model_catalog::try_luna_provider_exact_call_config(2048).unwrap(),
             8192,
             10_000,
         )
@@ -387,7 +387,7 @@ async fn live_public_synthesis_publishes_review_artifact_and_reopens_store() {
 #[tokio::test]
 async fn runtime_application_approves_exact_plan_settles_artifact_and_recovers_dropped_attempt() {
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let create = handle
         .work_document(WorkIntent::Create {
@@ -502,17 +502,17 @@ async fn runtime_application_approves_exact_plan_settles_artifact_and_recovers_d
     assert!(attempt.dependency_artifacts().is_empty());
     let observer = attempt.observer();
     assert!(observer.latest().is_none());
-    attempt.record_activity(zephium_ipc::work::WorkActivityV1::ProducingArtifact);
+    attempt.record_activity(basunanda_ipc::work::WorkActivityV1::ProducingArtifact);
     let signal = observer.latest().unwrap();
     assert_eq!(signal.work, work);
     assert_eq!(signal.attempt, attempt.attempt());
     // A focused private surface cannot read the regular Work, but cannot
     // redirect or prevent settlement of that Work's already-owned attempt.
-    let private = zephium_core::ids::ProfileId::generate();
-    assert!(shell.profiles.insert(zephium_core::profiles::Profile {
+    let private = basunanda_core::ids::ProfileId::generate();
+    assert!(shell.profiles.insert(basunanda_core::profiles::Profile {
         id: private,
         name: "Private fixture".into(),
-        kind: zephium_core::profiles::ProfileKind::Incognito
+        kind: basunanda_core::profiles::ProfileKind::Incognito
     }));
     shell.windows.focused_mut().unwrap().profile = private;
     assert!(matches!(
@@ -663,10 +663,10 @@ async fn runtime_application_approves_exact_plan_settles_artifact_and_recovers_d
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
     drop(store);
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, _) = fixture(store.clone());
     let WorkReply::Runtime(reopened) = drive(
         &mut shell,
@@ -684,7 +684,7 @@ async fn runtime_application_approves_exact_plan_settles_artifact_and_recovers_d
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
 }
 
@@ -697,7 +697,7 @@ mod parallel_read_tests;
 #[tokio::test]
 async fn rejected_final_output_cannot_finish_on_earlier_partial_artifacts() {
     use crate::work_agent::*;
-    use zephium_core::work::{agent::*, search::*, synthesis::*};
+    use basunanda_core::work::{agent::*, search::*, synthesis::*};
     struct Turns(std::sync::atomic::AtomicUsize);
     impl WorkAgentTurnProvider for Turns {
         fn turn<'a>(
@@ -754,13 +754,13 @@ async fn rejected_final_output_cannot_finish_on_earlier_partial_artifacts() {
         fn search<'a>(
             &'a self,
             _: &'a WorkPublicSearchScope,
-            _: &'a [zephium_core::work::context::WorkContextBody],
+            _: &'a [basunanda_core::work::context::WorkContextBody],
             _: WorkExecutionLimits,
         ) -> WorkPublicSearchFuture<'a> {
             panic!("repair must not dispatch a search");
         }
     }
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -861,7 +861,7 @@ async fn rejected_final_output_cannot_finish_on_earlier_partial_artifacts() {
 #[tokio::test]
 async fn a_run_that_runs_out_of_time_says_so() {
     use crate::work_agent::*;
-    use zephium_core::work::{agent::*, search::*, synthesis::*};
+    use basunanda_core::work::{agent::*, search::*, synthesis::*};
     struct Reads;
     impl WorkAgentTurnProvider for Reads {
         fn turn<'a>(
@@ -893,13 +893,13 @@ async fn a_run_that_runs_out_of_time_says_so() {
         fn search<'a>(
             &'a self,
             _: &'a WorkPublicSearchScope,
-            _: &'a [zephium_core::work::context::WorkContextBody],
+            _: &'a [basunanda_core::work::context::WorkContextBody],
             _: WorkExecutionLimits,
         ) -> WorkPublicSearchFuture<'a> {
             panic!("no search");
         }
     }
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {

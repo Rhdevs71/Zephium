@@ -92,7 +92,7 @@ impl Shell {
         };
         let loaded = self.item_in_focused_scope(id)
             && self.items.tab(id).is_some_and(|tab| {
-                tab.content == zephium_core::item::TabContent::Web
+                tab.content == basunanda_core::item::TabContent::Web
                     && tab.has_view()
                     && tab.url.as_ref().is_some_and(navigation::is_allowed)
             });
@@ -119,7 +119,7 @@ impl Shell {
 
     /// Opens the system's saved passwords at the field in focus on the page
     /// in front. Private windows too: the passwords are the system's, and
-    /// nothing is kept by Zephium.
+    /// nothing is kept by Basunanda.
     pub(super) fn operation_autofill_password(&mut self) -> OperationDisposition {
         let id = match self.loaded_page_in_front() {
             Ok(id) => id,
@@ -138,7 +138,7 @@ impl Shell {
         let Some(url) = self
             .items
             .tab(id)
-            .filter(|tab| tab.content == zephium_core::item::TabContent::Web)
+            .filter(|tab| tab.content == basunanda_core::item::TabContent::Web)
             .and_then(|tab| tab.url.clone())
             .filter(navigation::is_allowed)
         else {
@@ -216,8 +216,8 @@ impl Shell {
         let is_source = self.item_in_focused_scope(id)
             && self.items.tab(id).is_some_and(|tab| {
                 tab.content
-                    == zephium_core::item::TabContent::BrowserOwned(
-                        zephium_core::item::BrowserOwnedTab::Source,
+                    == basunanda_core::item::TabContent::BrowserOwned(
+                        basunanda_core::item::BrowserOwnedTab::Source,
                     )
             });
         done.finish(if is_source {

@@ -1,10 +1,10 @@
 use super::*;
 
-use zephium_core::extension_data::{
+use basunanda_core::extension_data::{
     ExtensionDataCall, ExtensionDataChange, ExtensionDataInterest, ExtensionDataReply,
     HistoryReply, HistoryRequest,
 };
-use zephium_core::ports::engine::WebExtensionDataRequest;
+use basunanda_core::ports::engine::WebExtensionDataRequest;
 
 use super::history::visit;
 

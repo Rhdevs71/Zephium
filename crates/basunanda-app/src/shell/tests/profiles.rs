@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::profiles::{ProfileAvatar, ProfileAvatarStyle};
+use basunanda_core::profiles::{ProfileAvatar, ProfileAvatarStyle};
 
 fn browsed() -> (Shell, Arc<FakeEngine>, Screen, Arc<FakeStore>) {
     let store = Arc::new(FakeStore::default());
@@ -199,7 +199,7 @@ fn switching_from_a_private_window_leaves_private_first() {
         .unwrap()
         .profiles
         .iter()
-        .all(|entry| entry.kind != zephium_ipc::ProfileKindView::Incognito));
+        .all(|entry| entry.kind != basunanda_ipc::ProfileKindView::Incognito));
 }
 
 #[test]

@@ -45,14 +45,17 @@ impl Shell {
         }
     }
 
-    pub(super) fn work_pane_layout(&self, presented: bool) -> Option<zephium_ipc::WorkPaneLayout> {
+    pub(super) fn work_pane_layout(
+        &self,
+        presented: bool,
+    ) -> Option<basunanda_ipc::WorkPaneLayout> {
         let pane = self.work_pane.as_ref()?;
         let win = self.windows.focused()?;
         if pane.window != win.id || self.active_browser_page() != Some(crate::BrowserPage::Work) {
             return None;
         }
         let rect = layout::clamp_work_pane_rect(win.size, pane.rect).unwrap_or(pane.rect);
-        Some(zephium_ipc::WorkPaneLayout {
+        Some(basunanda_ipc::WorkPaneLayout {
             tab: pane.tab.to_string(),
             x: rect.x,
             y: rect.y,

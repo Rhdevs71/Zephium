@@ -72,7 +72,7 @@ enum MiniSeed {
     /// The engine already built the view for a page another page opened.
     Adopt {
         child: ItemId,
-        adoption: zephium_core::ports::engine::NativeTabAdoption,
+        adoption: basunanda_core::ports::engine::NativeTabAdoption,
     },
 }
 
@@ -152,7 +152,7 @@ impl Shell {
         source: ItemId,
         child: ItemId,
         foreground: bool,
-        adoption: zephium_core::ports::engine::NativeTabAdoption,
+        adoption: basunanda_core::ports::engine::NativeTabAdoption,
     ) {
         let Some((profile, space)) = self.mini_origin(source) else {
             adoption.finish(false);
@@ -191,7 +191,7 @@ impl Shell {
         source: ItemId,
         child: ItemId,
         space: SpaceId,
-        adoption: zephium_core::ports::engine::NativeTabAdoption,
+        adoption: basunanda_core::ports::engine::NativeTabAdoption,
     ) {
         let placement = Placement::Space {
             space,
@@ -259,7 +259,7 @@ impl Shell {
         }
         let size = self.mini.size.unwrap_or(MINI_WINDOW_SIZE);
         let window = self.windows.create_unfocused(
-            zephium_core::windows::WindowKind::Mini,
+            basunanda_core::windows::WindowKind::Mini,
             profile,
             space,
             size,
@@ -277,7 +277,7 @@ impl Shell {
                 focus_pending: std::cell::Cell::new(true),
             },
         );
-        (self.emit)(Projection::MiniOpened(zephium_ipc::MiniOpenedView {
+        (self.emit)(Projection::MiniOpened(basunanda_ipc::MiniOpenedView {
             window,
             width: size.width,
             height: size.height,
@@ -405,8 +405,8 @@ impl Shell {
     pub(super) fn mini_view(
         &self,
         window: WindowId,
-        tab: Option<zephium_ipc::TabView>,
-    ) -> zephium_ipc::MiniView {
+        tab: Option<basunanda_ipc::TabView>,
+    ) -> basunanda_ipc::MiniView {
         let profile = self.windows.get(window).map(|win| win.profile);
         let spaces = profile
             .map(|profile| {
@@ -414,14 +414,14 @@ impl Shell {
                     .of(profile)
                     .into_iter()
                     .filter_map(|id| self.spaces.get(id))
-                    .map(|space| zephium_ipc::MiniSpaceView {
+                    .map(|space| basunanda_ipc::MiniSpaceView {
                         id: space.id.to_string(),
                         name: space.name.clone(),
                     })
                     .collect()
             })
             .unwrap_or_default();
-        zephium_ipc::MiniView {
+        basunanda_ipc::MiniView {
             window,
             tab,
             spaces,
@@ -434,7 +434,7 @@ impl Shell {
         }
     }
 
-    /// The space "Open in Zephium" uses by default: the one the main window
+    /// The space "Open in Basunanda" uses by default: the one the main window
     /// shows when it is the page's profile, else the one the window opened
     /// from.
     fn mini_target(&self, window: WindowId) -> Option<SpaceId> {
@@ -563,7 +563,7 @@ impl Shell {
             native = self.commit(effects);
         }
         let _ = self.engine.release_window(window);
-        (self.emit)(Projection::MiniClosed(zephium_ipc::MiniClosedView {
+        (self.emit)(Projection::MiniClosed(basunanda_ipc::MiniClosedView {
             window,
             reveal_main: false,
         }));
@@ -689,7 +689,7 @@ impl Shell {
         let _ = self.engine.release_window(window);
         let effects = self.focus_tab(id);
         let native = self.commit(effects);
-        (self.emit)(Projection::MiniClosed(zephium_ipc::MiniClosedView {
+        (self.emit)(Projection::MiniClosed(basunanda_ipc::MiniClosedView {
             window,
             reveal_main: true,
         }));

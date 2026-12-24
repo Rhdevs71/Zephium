@@ -4,10 +4,10 @@
 //! screen. Runtime only, private tabs alike; agent pages have no tab.
 
 use super::*;
-use zephium_core::item::TabContent;
-use zephium_core::media::MediaSnapshot;
-use zephium_core::ports::engine::MediaAction;
-use zephium_ipc::{MediaPlayerAction, MediaPlayerView, TabPipView};
+use basunanda_core::item::TabContent;
+use basunanda_core::media::MediaSnapshot;
+use basunanda_core::ports::engine::MediaAction;
+use basunanda_ipc::{MediaPlayerAction, MediaPlayerView, TabPipView};
 
 /// WebKit reports the picture-in-picture return button itself, so macOS
 /// hears `MediaReturnRequested` and needs no guess. WebView2 exposes no such

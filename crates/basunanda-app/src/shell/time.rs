@@ -5,11 +5,11 @@
 use super::*;
 
 use crate::api::TimeCompletion;
-use zephium_core::time::{
+use basunanda_core::time::{
     site_covers, Attention, FocusEvent, FocusGate, FocusPhase, FocusPlan, FocusRecord,
     FocusSession, Ledger, Place, TimeQuery, TimeReport, Tracker, HOUR_MS, MAX_BLOCKED_SITES,
 };
-use zephium_ipc::{
+use basunanda_ipc::{
     FocusControl, FocusDayView, FocusPhaseView, FocusStatus, FocusView, IconSurface, ShutSiteView,
     SiteTimeView, TimeBucketView, TimeCall, TimeError, TimeResponse,
 };
@@ -138,7 +138,7 @@ pub(super) fn site_of(url: &url::Url) -> Option<String> {
         .filter(|domain| domain.suffix().is_known())
         .and_then(|domain| std::str::from_utf8(domain.as_bytes()).ok())
         .map_or_else(|| host.clone(), str::to_owned);
-    (!site.is_empty() && site.len() <= zephium_core::time::MAX_SITE_BYTES).then_some(site)
+    (!site.is_empty() && site.len() <= basunanda_core::time::MAX_SITE_BYTES).then_some(site)
 }
 
 fn seconds(ms: i64) -> u32 {
@@ -175,7 +175,7 @@ impl Shell {
             Some(_) => return None,
             None => {
                 let tab = self.items.tab(window.active?)?;
-                if tab.content != zephium_core::item::TabContent::Web {
+                if tab.content != basunanda_core::item::TabContent::Web {
                     return None;
                 }
                 Place::Site(site_of(tab.url.as_ref()?)?)
@@ -384,7 +384,7 @@ impl Shell {
             });
             return;
         };
-        let bucket = |bucket: zephium_core::time::BucketTime| TimeBucketView {
+        let bucket = |bucket: basunanda_core::time::BucketTime| TimeBucketView {
             browse: seconds(bucket.browse_ms),
             work: seconds(bucket.work_ms),
         };
@@ -477,7 +477,7 @@ impl Shell {
                 }
             }
             FocusControl::Allow { site } => {
-                let Some(site) = zephium_core::time::normalize_site(&site) else {
+                let Some(site) = basunanda_core::time::normalize_site(&site) else {
                     return operation_result(
                         OperationOutcome::Rejected,
                         OperationReason::InvalidInput,
@@ -645,7 +645,7 @@ impl Shell {
         let id = self.windows.focused()?.active?;
         let tab = self.items.tab(id)?;
         let host = match tab.url.as_ref() {
-            Some(url) if tab.content == zephium_core::item::TabContent::Web => {
+            Some(url) if tab.content == basunanda_core::item::TabContent::Web => {
                 url.host_str()?.to_owned()
             }
             Some(_) => return None,

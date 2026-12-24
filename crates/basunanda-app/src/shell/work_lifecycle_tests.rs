@@ -1,6 +1,8 @@
 use super::*;
 use crate::work_agent::*;
 use crate::{actor::CommandQueue, Shell};
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::{agent::*, search::*, synthesis::*};
 use std::{
     collections::VecDeque,
     sync::{
@@ -8,8 +10,6 @@ use std::{
         Mutex,
     },
 };
-use zephium_core::ids::ProfileId;
-use zephium_core::work::{agent::*, search::*, synthesis::*};
 
 const GRANT: WorkAgentGrantV1 = WorkAgentGrantV1 {
     no_usage_charge: false,
@@ -178,7 +178,7 @@ impl WorkPublicSearchProvider for Sources {
     fn search<'a>(
         &'a self,
         scope: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {
@@ -283,7 +283,7 @@ async fn page(
 
 #[tokio::test]
 async fn lifecycle_projection_waits_for_a_bounded_admission_slot() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let work = new_work(&mut shell, &queue, &handle, "Read a public page").await;
     let mut pending = Vec::new();
@@ -449,7 +449,7 @@ fn settled_with_notes(execution: &WorkExecutionFact) {
 
 #[tokio::test]
 async fn work_waiting_on_a_question_does_not_spend_the_run() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let work = new_work(&mut shell, &queue, &handle, "Check the visa rules").await;
     let script = Script::default();
@@ -531,7 +531,7 @@ async fn work_stop_anywhere_settles_every_step_and_the_next_request_runs() {
         StopAt::Ask,
         StopAt::Takeover,
     ] {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let work = new_work(
             &mut shell,
@@ -674,7 +674,7 @@ async fn work_stop_anywhere_settles_every_step_and_the_next_request_runs() {
 #[tokio::test]
 async fn work_a_question_stopped_on_is_answered_by_the_next_request() {
     const PROMPT: &str = "Airbnb shows no monthly totals without dates. What should I do next?";
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let work = new_work(
         &mut shell,
@@ -764,7 +764,7 @@ async fn work_a_question_stopped_on_is_answered_by_the_next_request() {
 #[tokio::test]
 async fn work_a_run_the_app_quit_during_reads_as_interrupted_and_the_next_request_runs() {
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let work = new_work(&mut shell, &queue, &handle, "Read https://example.test/a").await;
     let script = Script::default();
@@ -792,11 +792,11 @@ async fn work_a_run_the_app_quit_during_reads_as_interrupted_and_the_next_reques
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
     drop(store);
 
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, _) = fixture(store.clone());
     let state = drive(&mut shell, &queue, projection(&handle, profile, work)).await;
     let execution = state.executions[0].id;
@@ -850,7 +850,7 @@ async fn work_a_run_the_app_quit_during_reads_as_interrupted_and_the_next_reques
 
 #[tokio::test]
 async fn work_sixteen_runs_keep_working_within_their_limits() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let first = "Plan a month in Lisbon: flights, an Airbnb shortlist and the visa rules";
     let work = new_work(&mut shell, &queue, &handle, first).await;
@@ -984,7 +984,7 @@ async fn work_sixteen_runs_keep_working_within_their_limits() {
 #[tokio::test]
 async fn work_a_human_check_is_read_again_only_after_a_person_continued_it() {
     for helped in [false, true] {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let work = new_work(&mut shell, &queue, &handle, "Read https://example.test/a").await;
         let script = Script::default();
@@ -1049,7 +1049,7 @@ async fn work_a_human_check_is_read_again_only_after_a_person_continued_it() {
 
 #[tokio::test]
 async fn work_a_person_on_a_page_does_not_spend_the_run() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let work = new_work(&mut shell, &queue, &handle, "Read https://example.test/a").await;
     let script = Script::default();

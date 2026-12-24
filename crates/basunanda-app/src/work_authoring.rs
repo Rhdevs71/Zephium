@@ -1,12 +1,12 @@
 //! Rust product intent entry point. Work content uses bounded, on-demand Store
 //! requests; no browser-execution admission or model transport is initialized.
+use basunanda_core::{
+    ids::ProfileId,
+    work::{port::*, WorkError},
+};
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
     mpsc::{Receiver, SyncSender, TryRecvError},
-};
-use zephium_core::{
-    ids::ProfileId,
-    work::{port::*, WorkError},
 };
 
 /// Work documents in flight for one actor, bounded at `LIMIT` across its handles.
@@ -32,19 +32,19 @@ type ResultMessage = Result<WorkDocumentProjection, WorkError>;
 #[must_use]
 pub struct WorkDocumentRequest {
     owner: std::sync::Arc<std::sync::OnceLock<ProfileId>>,
-    work_id: Option<zephium_core::work::WorkId>,
+    work_id: Option<basunanda_core::work::WorkId>,
     receiver: Receiver<ResultMessage>,
     delivered: std::cell::Cell<bool>,
     wake: Wake,
 }
 impl WorkDocumentRequest {
-    pub async fn response(self, profile: ProfileId) -> zephium_ipc::work::WorkResponseV1 {
+    pub async fn response(self, profile: ProfileId) -> basunanda_ipc::work::WorkResponseV1 {
         let result = match self.await {
             Ok(value) if value.profile == profile => Ok(value.reply),
             Ok(_) => Err(WorkError::ProfileUnavailable),
             Err(error) => Err(error),
         };
-        zephium_ipc::work::WorkResponseV1::from_result(profile, result)
+        basunanda_ipc::work::WorkResponseV1::from_result(profile, result)
     }
     /// Selected by Shell before Store dispatch, including when the final
     /// callback is lost. Reconcile under this owner, not the newly focused tab.
@@ -53,7 +53,7 @@ impl WorkDocumentRequest {
     }
     /// Retained even if the callback is lost, so a newly minted Work can be
     /// reconciled by identity without replaying creation.
-    pub fn work_id(&self) -> Option<zephium_core::work::WorkId> {
+    pub fn work_id(&self) -> Option<basunanda_core::work::WorkId> {
         self.work_id
     }
     /// No polling worker is owned by this request. A disconnected accepted

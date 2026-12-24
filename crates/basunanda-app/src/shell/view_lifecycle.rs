@@ -1,7 +1,7 @@
 //! Bounded native-view residency, discard, crash, and process recovery.
 
 use super::*;
-use zephium_core::ports::engine::MemoryPressure;
+use basunanda_core::ports::engine::MemoryPressure;
 
 // The few most recently used hidden pages stay warm for instant switching;
 // older hidden pages sleep after the chosen idle grace, whatever the tab
@@ -61,7 +61,7 @@ pub(super) enum PendingDiscardProbe {
 }
 
 const NOTIFICATION_REFRESH: std::time::Duration = std::time::Duration::from_secs(60);
-type NotificationOrigins = std::collections::HashSet<zephium_core::permissions::PageOrigin>;
+type NotificationOrigins = std::collections::HashSet<basunanda_core::permissions::PageOrigin>;
 type NotificationReplies = std::sync::Arc<
     std::sync::Mutex<std::collections::HashMap<ProfileId, (u64, Option<NotificationOrigins>)>>,
 >;
@@ -152,7 +152,7 @@ impl NotificationSleepState {
             {
                 return None;
             }
-        } else if self.profiles.len() >= zephium_core::session::MAX_SESSION_PROFILES {
+        } else if self.profiles.len() >= basunanda_core::session::MAX_SESSION_PROFILES {
             return None;
         }
         let Some(request) = self.next.checked_add(1) else {
@@ -193,7 +193,7 @@ impl NotificationSleepState {
     fn keeps_awake(
         &self,
         profile: ProfileId,
-        origin: Option<&zephium_core::permissions::PageOrigin>,
+        origin: Option<&basunanda_core::permissions::PageOrigin>,
         established: bool,
     ) -> bool {
         self.native
@@ -297,7 +297,7 @@ impl Default for ResidencyState {
 }
 
 impl ResidencyState {
-    pub(super) fn load(store: &dyn zephium_core::ports::store::Store) -> Self {
+    pub(super) fn load(store: &dyn basunanda_core::ports::store::Store) -> Self {
         let mut state = Self::default();
         for key in [
             "performance.sleep",
@@ -313,7 +313,7 @@ impl ResidencyState {
     }
 
     fn apply_setting(&mut self, key: &str, value: &str) {
-        if !zephium_core::preferences::value_allowed(key, value) {
+        if !basunanda_core::preferences::value_allowed(key, value) {
             return;
         }
         match key {
@@ -506,10 +506,10 @@ impl Shell {
             self.engine.site_permission_snapshot(
                 profile,
                 Box::new(move |permissions| {
-                    use zephium_core::permissions::{SitePermissionDecision, SitePermissionKind};
+                    use basunanda_core::permissions::{SitePermissionDecision, SitePermissionKind};
                     let allowed = permissions
                         .filter(|permissions| {
-                            permissions.len() <= zephium_core::permissions::MAX_SITE_PERMISSIONS
+                            permissions.len() <= basunanda_core::permissions::MAX_SITE_PERMISSIONS
                         })
                         .map(|permissions| {
                             permissions
@@ -528,7 +528,7 @@ impl Shell {
                         .get(&profile)
                         .is_none_or(|(prior, _)| request >= *prior)
                         && (held.contains_key(&profile)
-                            || held.len() < zephium_core::session::MAX_SESSION_PROFILES)
+                            || held.len() < basunanda_core::session::MAX_SESSION_PROFILES)
                     {
                         held.insert(profile, (request, allowed));
                     }
@@ -551,7 +551,7 @@ impl Shell {
             .items
             .tab(id)
             .and_then(|tab| tab.url.as_ref())
-            .and_then(|url| zephium_core::permissions::PageOrigin::from_url(url).ok());
+            .and_then(|url| basunanda_core::permissions::PageOrigin::from_url(url).ok());
         self.residency
             .notifications
             .keeps_awake(profile, origin.as_ref(), established)
@@ -566,7 +566,7 @@ impl Shell {
                 .and_then(|url| url.host_str())
                 .is_some_and(|host| {
                     self.residency.exceptions.iter().any(|site| {
-                        zephium_core::time::site_covers(site, host.trim_end_matches('.'))
+                        basunanda_core::time::site_covers(site, host.trim_end_matches('.'))
                     })
                 })
     }
@@ -650,21 +650,24 @@ impl Shell {
         self.residency.capacity_blocked.insert(id, url);
     }
 
-    pub(super) fn capacity_presentation(&self, id: ItemId) -> Option<zephium_ipc::TabAvailability> {
+    pub(super) fn capacity_presentation(
+        &self,
+        id: ItemId,
+    ) -> Option<basunanda_ipc::TabAvailability> {
         if let Some(request) = self
             .residency
             .capacity_requests
             .iter()
             .find(|request| request.id == id)
         {
-            Some(zephium_ipc::TabAvailability::WaitingForCapacity {
+            Some(basunanda_ipc::TabAvailability::WaitingForCapacity {
                 url: request.url.clone(),
             })
         } else {
             self.residency
                 .capacity_blocked
                 .get(&id)
-                .map(|url| zephium_ipc::TabAvailability::BlockedByCapacity { url: url.clone() })
+                .map(|url| basunanda_ipc::TabAvailability::BlockedByCapacity { url: url.clone() })
         }
     }
 
@@ -1049,8 +1052,11 @@ impl Shell {
     /// same probe-and-discard the automatic policy uses. Policy (idle grace,
     /// warm keeping, kept-awake, sleeping off) does not veto an explicit ask;
     /// a protected leaf, the safety probe and the native refusal still do.
-    pub(super) fn operation_unload_tab(&mut self, id: ItemId) -> zephium_ipc::OperationDisposition {
-        use zephium_ipc::{OperationOutcome, OperationReason};
+    pub(super) fn operation_unload_tab(
+        &mut self,
+        id: ItemId,
+    ) -> basunanda_ipc::OperationDisposition {
+        use basunanda_ipc::{OperationOutcome, OperationReason};
         let no_op = operation_result(OperationOutcome::NoOp, OperationReason::StateUnchanged);
         let unloadable = self
             .items
@@ -1640,7 +1646,7 @@ mod notification_sleep_tests {
         let profile = ProfileId::from(1);
         let live = std::collections::HashSet::from([profile]);
         let origin =
-            zephium_core::permissions::PageOrigin::parse_exact("https://mail.example").unwrap();
+            basunanda_core::permissions::PageOrigin::parse_exact("https://mail.example").unwrap();
         let mut state = NotificationSleepState {
             native: true,
             ..Default::default()
@@ -1735,7 +1741,7 @@ mod notification_sleep_tests {
             .insert(profile, (second, Some(Default::default())));
         state.reconcile(&live, now);
         let origin =
-            zephium_core::permissions::PageOrigin::parse_exact("https://mail.example").unwrap();
+            basunanda_core::permissions::PageOrigin::parse_exact("https://mail.example").unwrap();
         assert!(!state.keeps_awake(profile, Some(&origin), false));
         let third = state
             .begin(profile, false, now + NOTIFICATION_REFRESH)
@@ -1759,7 +1765,7 @@ mod notification_sleep_tests {
             native: true,
             ..Default::default()
         };
-        for id in 1..=zephium_core::session::MAX_SESSION_PROFILES {
+        for id in 1..=basunanda_core::session::MAX_SESSION_PROFILES {
             assert!(state
                 .begin(ProfileId::from(id as u128), false, now)
                 .is_some());
@@ -1771,7 +1777,7 @@ mod notification_sleep_tests {
         }
         assert_eq!(
             state.profiles.len(),
-            zephium_core::session::MAX_SESSION_PROFILES
+            basunanda_core::session::MAX_SESSION_PROFILES
         );
         state.next = u64::MAX;
         assert!(state.begin(ProfileId::from(999), false, now).is_none());

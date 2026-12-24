@@ -6,10 +6,10 @@ use crate::work_agent::{WorkAgentBrowseRequest, WorkBrowserOutcome};
 use crate::work_lead::{LeadModel, WorkLeadModels, WorkLeadService};
 use crate::work_runtime::WorkArtifactDraft;
 use crate::WorkIntent;
+use basunanda_core::work::{artifact::*, model::*, parts::*, runtime::*, search::*, *};
+use basunanda_ipc::work::WorkCommandV1;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
-use zephium_core::work::{artifact::*, model::*, parts::*, runtime::*, search::*, *};
-use zephium_ipc::work::WorkCommandV1;
 
 struct Script {
     calls: Mutex<Vec<String>>,
@@ -327,7 +327,7 @@ struct SlowSearch(std::sync::atomic::AtomicUsize);
 
 #[tokio::test]
 async fn a_finished_reply_keeps_an_unsettled_approved_write_unknown() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -422,7 +422,7 @@ impl WorkPublicSearchProvider for SlowSearch {
     fn search<'a>(
         &'a self,
         scope: &'a WorkPublicSearchScope,
-        context: &'a [zephium_core::work::context::WorkContextBody],
+        context: &'a [basunanda_core::work::context::WorkContextBody],
         limits: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {
@@ -435,7 +435,7 @@ impl WorkPublicSearchProvider for SlowSearch {
 
 #[tokio::test]
 async fn concurrent_parts_drain_partial_search_batches_before_retrying_worker_capacity() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -513,7 +513,7 @@ impl WorkPublicSearchProvider for Search {
     fn search<'a>(
         &'a self,
         scope: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {
@@ -677,7 +677,7 @@ async fn page(request: WorkAgentBrowseRequest) -> Result<WorkBrowserOutcome, Wor
 
 #[tokio::test]
 async fn a_lead_run_splits_into_parts_builds_the_result_and_revises_on_follow_up() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -910,7 +910,7 @@ impl WorkModelClient for Honest {
 
 #[tokio::test]
 async fn a_part_that_cannot_do_its_job_carries_its_fix_and_nothing_stands_for_it() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -1037,13 +1037,13 @@ impl WorkModelClient for Connected {
 }
 
 #[tokio::test]
-#[ignore = "needs the zephium-mcp-fixture binary in ZEPHIUM_MCP_FIXTURE"]
+#[ignore = "needs the basunanda-mcp-fixture binary in BASUNANDA_MCP_FIXTURE"]
 async fn a_service_the_person_connected_is_offered_once_before_its_website() {
-    use zephium_ipc::work::{WorkServerTransportV1, WorkServerV1};
-    let program = std::env::var("ZEPHIUM_MCP_FIXTURE").expect("set ZEPHIUM_MCP_FIXTURE");
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    use basunanda_ipc::work::{WorkServerTransportV1, WorkServerV1};
+    let program = std::env::var("BASUNANDA_MCP_FIXTURE").expect("set BASUNANDA_MCP_FIXTURE");
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
-    let data = std::env::temp_dir().join(format!("zephium-connected-{}", std::process::id()));
+    let data = std::env::temp_dir().join(format!("basunanda-connected-{}", std::process::id()));
     crate::work_connections::store::install(&data);
     let server = WorkServerV1 {
         id: "slack".into(),
@@ -1087,7 +1087,7 @@ async fn a_service_the_person_connected_is_offered_once_before_its_website() {
                 let Ok(request) = handle.work_projection(profile, work) else {
                     continue;
                 };
-                let zephium_ipc::work::WorkReplyV1::Projection { projection } =
+                let basunanda_ipc::work::WorkReplyV1::Projection { projection } =
                     request.response(profile).await.reply
                 else {
                     continue;
@@ -1320,7 +1320,7 @@ impl WorkModelClient for Drafting {
 
 #[tokio::test]
 async fn a_draft_reaches_the_page_exactly_with_its_line_breaks_and_not_through_the_goal() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -1458,7 +1458,7 @@ impl WorkModelClient for Routing {
 /// Answers every question the run asks with `answer`, until aborted.
 fn answer_asks(
     handle: &crate::Handle,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     work: WorkId,
     answer: &'static str,
 ) -> tokio::task::JoinHandle<()> {
@@ -1469,7 +1469,7 @@ fn answer_asks(
             let Ok(request) = handle.work_projection(profile, work) else {
                 continue;
             };
-            let zephium_ipc::work::WorkReplyV1::Projection { projection } =
+            let basunanda_ipc::work::WorkReplyV1::Projection { projection } =
                 request.response(profile).await.reply
             else {
                 continue;
@@ -1512,7 +1512,7 @@ fn answer_asks(
 /// Runs the Routing lead on `service`, answering every question with
 /// `answer`; returns the run and the pages that opened.
 async fn routed(service: &'static str, answer: &'static str) -> (WorkExecutionFact, usize) {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -1692,7 +1692,7 @@ async fn scripted(
     objective: &str,
     turns: fn(usize, &str) -> Vec<WorkModelPart>,
 ) -> WorkExecutionFact {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -1827,7 +1827,7 @@ async fn scripted_on(
     search: &dyn WorkPublicSearchProvider,
     browse: fn(WorkAgentBrowseRequest) -> WorkBrowserOutcome,
 ) -> WorkExecutionFact {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -1896,7 +1896,7 @@ impl WorkPublicSearchProvider for Fallback {
     fn search<'a>(
         &'a self,
         scope: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         limits: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async move {
@@ -1911,8 +1911,8 @@ impl WorkPublicSearchProvider for Fallback {
     }
 }
 
-fn browser_search(asked: &Arc<std::sync::atomic::AtomicUsize>) -> zephium_agentic::BrowserSearch {
-    zephium_agentic::BrowserSearch::try_new(zephium_core::search::SearchEngine::DuckDuckGo, "")
+fn browser_search(asked: &Arc<std::sync::atomic::AtomicUsize>) -> basunanda_agentic::BrowserSearch {
+    basunanda_agentic::BrowserSearch::try_new(basunanda_core::search::SearchEngine::DuckDuckGo, "")
         .unwrap()
         .with_fallback(
             Box::new(Fallback(asked.clone())),
@@ -2418,7 +2418,7 @@ async fn a_helpers_sheet_waits_for_the_reads_begun_before_it() {
 }
 
 async fn helper_sheet_beside_a_failed_read(own: bool) {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -2494,7 +2494,7 @@ async fn an_object_beside_a_read_that_ends_the_run_is_never_placed() {
             ),
         ]
     }
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -2875,7 +2875,7 @@ async fn zero_folder_computer_parts_body() {
         .to_string_lossy()
         .into_owned();
     for mode in ["picked", "cancelled", "bare-label", "stopped"] {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let create = handle
             .work_document(WorkIntent::Create {
@@ -2907,7 +2907,7 @@ async fn zero_folder_computer_parts_body() {
                     let Ok(read) = handle.work_projection(profile, work) else {
                         continue;
                     };
-                    let zephium_ipc::work::WorkReplyV1::Projection { projection } =
+                    let basunanda_ipc::work::WorkReplyV1::Projection { projection } =
                         read.response(profile).await.reply
                     else {
                         continue;
@@ -3151,7 +3151,7 @@ async fn list_record_source_survives_real_propose_and_read_canvas_without_privat
             _ => panic!("unexpected extra turn {turn}"),
         }
     }
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -3174,7 +3174,7 @@ async fn list_record_source_survives_real_propose_and_read_canvas_without_privat
     let done=drive(&mut shell,&queue,WorkLeadService::new(handle).run(profile,command(work,WorkRevision::INITIAL),None,models,&Search,|owner,request|async move{
         assert!(request.results.is_none(),"private query must never reach a results page");
         let source=WorkEvidenceLink{extraction_id:WorkArtifactId::from(910),source_id: 1};
-        let media=zephium_core::work::media::WorkRecordMediaRefV1{profile:owner.profile(),work:owner.work(),execution:owner.execution(),attempt:owner.attempt(),step:request.id,extraction:source.extraction_id,record:0,source:"a".repeat(64),digest:"b".repeat(64),width:128,height:96,origin:zephium_core::work::media::WorkRecordMediaOriginV1::NativeCrop};
+        let media=basunanda_core::work::media::WorkRecordMediaRefV1{profile:owner.profile(),work:owner.work(),execution:owner.execution(),attempt:owner.attempt(),step:request.id,extraction:source.extraction_id,record:0,source:"a".repeat(64),digest:"b".repeat(64),width:128,height:96,origin:basunanda_core::work::media::WorkRecordMediaOriginV1::NativeCrop};
         let mut result=outcome(None,vec![WorkArtifactDraft{output:request.output,title:"Native records".into(),evidence:vec![source],data:serde_json::from_value(json!({"kind":"comparison_matrix","subjects":[{"name":PRIVATE,"record_media":media,"media_attempted":true}],"criteria":[{"name":"Title","kind":{"kind":"text"}}],"cells":[[{"value":{"kind":"text","text":PRIVATE},"evidence":[0]}]]})).unwrap()}]);
         // Metadata-only fixture: no PNG or Store image asset is created.
         let draft=&result.artifacts[0];
@@ -3278,7 +3278,7 @@ impl WorkModelClient for FailedSiteAdvice {
 #[tokio::test]
 async fn failed_account_parts_never_suggest_public_source_substitution() {
     for account in [true, false] {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let create = handle
             .work_document(WorkIntent::Create {
@@ -3393,7 +3393,7 @@ impl WorkModelClient for TruncatedLeadCall {
 #[tokio::test]
 async fn an_output_limited_lead_call_is_measured_without_replaying_its_partial_tools() {
     MODEL_TIMING_EVENTS.lock().unwrap().clear();
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -3453,7 +3453,7 @@ async fn an_output_limited_lead_call_is_measured_without_replaying_its_partial_t
 
 struct EarlyReplyModel {
     handle: crate::Handle,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     work: WorkId,
     truncations: usize,
     combined: bool,
@@ -3618,7 +3618,7 @@ async fn a_completed_reply_is_visible_before_generation_finishes_and_survives_co
         .into_iter()
         .flat_map(|combined| (0..=8).map(move |n| (combined, n)))
     {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let create = handle
             .work_document(WorkIntent::Create {
@@ -3736,7 +3736,7 @@ impl WorkModelClient for StalledAfterReply {
 }
 #[tokio::test]
 async fn stop_during_early_reply_publication_drops_generation_and_refuses_late_commit() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -4014,7 +4014,7 @@ async fn overlong_final_reply_point_is_clipped_without_a_repair_call() {
     native_record_finish_fixture(5).await;
 }
 async fn native_record_finish_fixture(mode: u8) {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create = handle
         .work_document(WorkIntent::Create {
@@ -4197,7 +4197,7 @@ impl WorkModelClient for FailedCatalogThenDetail {
 
 #[tokio::test]
 async fn a_failed_browser_catalog_keeps_stock_in_the_leads_fallback_detail_read() {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let create=handle.work_document(WorkIntent::Create{objective:"Find an available book at https://shop.example.com/catalog with its price and availability".into()}).unwrap();
     let work = create.work_id().unwrap();

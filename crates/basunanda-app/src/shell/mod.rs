@@ -107,42 +107,42 @@ use std::sync::mpsc::{sync_channel, SyncSender};
 use std::sync::{Arc, Mutex};
 
 #[cfg(feature = "agentic-browser")]
-use zephium_agentic::AgentBrowserShutdownOutcome;
+use basunanda_agentic::AgentBrowserShutdownOutcome;
 #[cfg(test)]
-use zephium_core::extensions::ExtensionBrowserRequestId;
-use zephium_core::extensions::{
+use basunanda_core::extensions::ExtensionBrowserRequestId;
+use basunanda_core::extensions::{
     ExtensionBrowserRequest, ExtensionBrowserRequestAction, ExtensionBrowserRequestRejection,
     ExtensionBrowserRequestResult, ExtensionBrowserRequestSettlement, ExtensionBrowserSurface,
     ExtensionBrowserSurfaceGeneration, ExtensionBrowserTab, ExtensionBrowserWindow,
 };
-use zephium_core::geometry::{Rect, Size};
-use zephium_core::ids::{ItemId, ProfileId, SpaceId, WindowId};
-use zephium_core::item::{ItemKind, Lifecycle, Placement, SpaceSection, TabState};
-use zephium_core::items::{Effect, Items};
-use zephium_core::layout;
-use zephium_core::ports::blocker::BlockerShutdownOutcome;
+use basunanda_core::geometry::{Rect, Size};
+use basunanda_core::ids::{ItemId, ProfileId, SpaceId, WindowId};
+use basunanda_core::item::{ItemKind, Lifecycle, Placement, SpaceSection, TabState};
+use basunanda_core::items::{Effect, Items};
+use basunanda_core::layout;
+use basunanda_core::ports::blocker::BlockerShutdownOutcome;
 #[cfg(test)]
-use zephium_core::ports::chrome::Chrome as GeometryChrome;
-use zephium_core::ports::chrome::ChromeFrame;
+use basunanda_core::ports::chrome::Chrome as GeometryChrome;
+use basunanda_core::ports::chrome::ChromeFrame;
 #[cfg(test)]
-use zephium_core::ports::engine::Engine;
-use zephium_core::ports::engine::{
+use basunanda_core::ports::engine::Engine;
+use basunanda_core::ports::engine::{
     ContentScope, DiscardProbeId, EngineEvent, NativeAction, NativeDispatch,
     NavigationPresentationId, Partition, ProfileDataErasureOutcome, StageMotion, ZoomRequestId,
 };
 #[cfg(test)]
-use zephium_core::ports::store::Store;
-use zephium_core::ports::store::{
+use basunanda_core::ports::store::Store;
+use basunanda_core::ports::store::{
     PendingProfileDeletion, ProfileDeletionAuthorizeOutcome, ProfileDeletionFinalizeOutcome,
     ProfileDeletionLoad, SessionLoad, StoreShutdownOutcome, MAX_FAVICON_BATCH_ORIGINS,
 };
-use zephium_core::profiles::{Profile, ProfileKind, Profiles};
-use zephium_core::session;
-use zephium_core::spaces::{Space, Spaces};
-use zephium_core::split::{self, Axis, Edge, Pane};
-use zephium_core::windows::{WindowKind, Windows};
-use zephium_core::{commands, navigation};
-use zephium_ipc::{
+use basunanda_core::profiles::{Profile, ProfileKind, Profiles};
+use basunanda_core::session;
+use basunanda_core::spaces::{Space, Spaces};
+use basunanda_core::split::{self, Axis, Edge, Pane};
+use basunanda_core::windows::{WindowKind, Windows};
+use basunanda_core::{commands, navigation};
+use basunanda_ipc::{
     BlockerFailure, BlockerPhase, BlockerPreferenceState, BlockerProtection, BlockerRuleCoverage,
     BlockerRuntimeDiagnostics, BlockerSourceFailure, BlockerSourceIdentities, BlockerSourcePhase,
     BlockerSourceProvenance, BlockerStatusView, DividerView, ExtensionActionFailedView,
@@ -254,7 +254,7 @@ pub struct Shell {
     profiles: Profiles,
     spaces: Spaces,
     items: Items,
-    recently_closed: Vec<zephium_core::session::PersistedClosedTab>,
+    recently_closed: Vec<basunanda_core::session::PersistedClosedTab>,
     windows: Windows,
     recent_tabs: recent_tabs::RecentTabs,
     tab_previews: tab_previews::TabPreviews,
@@ -277,7 +277,7 @@ pub struct Shell {
     /// Tabs gone quiet whose speaker is still held.
     audio_quiet: std::collections::HashSet<ItemId>,
     /// What each watched tab's media is doing, for the sidebar's player.
-    media: zephium_core::media::MediaPlayers,
+    media: basunanda_core::media::MediaPlayers,
     /// Tabs whose picture in picture the person asked the sidebar player to
     /// end, and when. That exit is not a return to the tab.
     media_pip_exits: std::collections::HashMap<ItemId, std::time::Instant>,
@@ -285,7 +285,7 @@ pub struct Shell {
     private: Option<private::PrivateSession>,
     private_projected: (bool, Option<u32>),
     /// The Recently Closed entries the menus were last told of.
-    closed_projected: Vec<(ProfileId, zephium_core::ids::ClosedSessionId)>,
+    closed_projected: Vec<(ProfileId, basunanda_core::ids::ClosedSessionId)>,
     roster: profile_roster::RosterState,
     space_memory: spaces::SpaceMemory,
     /// Kinds of application link each profile's sites may open without
@@ -293,13 +293,13 @@ pub struct Shell {
     /// a private profile keeps them only until the session ends.
     app_link_sites: std::collections::HashMap<
         ProfileId,
-        std::collections::BTreeSet<(zephium_core::permissions::PageOrigin, String)>,
+        std::collections::BTreeSet<(basunanda_core::permissions::PageOrigin, String)>,
     >,
     /// Sites each saved profile lets open new tabs without a click, as read
     /// from the store; a profile is absent until its list has been read.
     popup_sites: std::collections::HashMap<
         ProfileId,
-        std::collections::BTreeSet<zephium_core::permissions::PageOrigin>,
+        std::collections::BTreeSet<basunanda_core::permissions::PageOrigin>,
     >,
     /// What each site may save, per profile. Saved profiles read theirs
     /// from the store; a private profile keeps nothing, so every download
@@ -307,14 +307,14 @@ pub struct Shell {
     download_sites: std::collections::HashMap<
         ProfileId,
         std::collections::BTreeMap<
-            zephium_core::permissions::PageOrigin,
-            zephium_core::permissions::DownloadSiteDecision,
+            basunanda_core::permissions::PageOrigin,
+            basunanda_core::permissions::DownloadSiteDecision,
         >,
     >,
     /// Local https origins whose refused certificate the person continued
     /// past, for this run only; their pages never look secure.
     continued_certificates:
-        std::collections::HashSet<(ProfileId, zephium_core::http_auth::AuthOrigin)>,
+        std::collections::HashSet<(ProfileId, basunanda_core::http_auth::AuthOrigin)>,
     https_first: https_first::HttpsFirst,
     residency: ResidencyState,
     last_visits: std::collections::HashMap<ItemId, (String, std::time::Instant)>,
@@ -373,7 +373,7 @@ pub struct Shell {
     engine: SharedEngine,
     store: SharedStore,
     store_reads: Option<StoreReadQueue>,
-    notes: Option<zephium_core::ports::notes::SharedNotes>,
+    notes: Option<basunanda_core::ports::notes::SharedNotes>,
     profile_cleanup: Option<Arc<dyn crate::profile_cleanup::ProfileCleanup>>,
     chrome: SharedChrome,
     emit: EmitFn,
@@ -559,7 +559,7 @@ impl Shell {
             presentation: PresentationState::default(),
             zoom: ZoomState::default(),
             audio_quiet: std::collections::HashSet::new(),
-            media: zephium_core::media::MediaPlayers::default(),
+            media: basunanda_core::media::MediaPlayers::default(),
             media_pip_exits: std::collections::HashMap::new(),
             divider: None,
             private: None,
@@ -652,7 +652,7 @@ impl Shell {
         // the chrome document alone left the pointer over a page unchanged.
         if let Some(cursor) = self.store.app_setting("ui.cursor") {
             self.engine.set_cursor_style(std::sync::Arc::from(
-                zephium_core::preferences::cursor_css(&cursor),
+                basunanda_core::preferences::cursor_css(&cursor),
             ));
         }
         self.blocker.initialize_catalog();
@@ -1167,7 +1167,7 @@ impl Shell {
                         if win.metrics.sidebar_hidden {
                             let mut metrics = win.metrics;
                             metrics.sidebar_width =
-                                zephium_core::layout::clamp_sidebar_width(width);
+                                basunanda_core::layout::clamp_sidebar_width(width);
                             let card = layout::hidden_card(win.size, win.mode, metrics);
                             // The guide stands on the card's page-side edge.
                             let x = if win.metrics.sidebar_right {
@@ -1179,7 +1179,7 @@ impl Shell {
                         }
                         let padding = win.metrics.padding;
                         let inset = layout::clamp_window_inset(win.metrics.inset);
-                        let column = zephium_core::layout::clamp_sidebar_width(width);
+                        let column = basunanda_core::layout::clamp_sidebar_width(width);
                         let x = if win.metrics.sidebar_right {
                             (win.size.width - inset - padding - column).max(inset + padding)
                         } else {
@@ -1201,7 +1201,7 @@ impl Shell {
                 call,
                 done,
             } => {
-                use zephium_core::downloads::{DownloadError, DownloadResponse};
+                use basunanda_core::downloads::{DownloadError, DownloadResponse};
                 let authorized = self
                     .windows
                     .focused()
@@ -1218,11 +1218,11 @@ impl Shell {
                         .get(expected_profile)
                         .map(|profile| profile.kind)
                     {
-                        Some(zephium_core::profiles::ProfileKind::Incognito) => {
-                            zephium_core::ports::engine::Partition::Ephemeral(expected_profile)
+                        Some(basunanda_core::profiles::ProfileKind::Incognito) => {
+                            basunanda_core::ports::engine::Partition::Ephemeral(expected_profile)
                         }
                         Some(_) => {
-                            zephium_core::ports::engine::Partition::Persistent(expected_profile)
+                            basunanda_core::ports::engine::Partition::Persistent(expected_profile)
                         }
                         None => {
                             done.finish(DownloadResponse::Error {
@@ -1278,7 +1278,7 @@ impl Shell {
                 call,
                 done,
             } => {
-                use zephium_core::notes::{NoteError, NoteReply, NoteResponse};
+                use basunanda_core::notes::{NoteError, NoteReply, NoteResponse};
                 // Private profiles keep nothing on disk, notes included.
                 let profile = self
                     .windows
@@ -1287,7 +1287,7 @@ impl Shell {
                     .filter(|profile| *profile == expected_profile)
                     .filter(|profile| {
                         self.profiles.get(*profile).is_some_and(|p| {
-                            p.kind != zephium_core::profiles::ProfileKind::Incognito
+                            p.kind != basunanda_core::profiles::ProfileKind::Incognito
                         })
                     });
                 match (profile, &self.notes) {
@@ -1323,7 +1323,7 @@ impl Shell {
                 call,
                 done,
             } => {
-                use zephium_core::resources::{ResourceError, ResourceReply, ResourceResponse};
+                use basunanda_core::resources::{ResourceError, ResourceReply, ResourceResponse};
                 if let Some(profile) = self
                     .windows
                     .focused()
@@ -1355,7 +1355,7 @@ impl Shell {
                 import,
                 done,
             } => {
-                use zephium_core::resources::{ResourceError, ResourceReply, ResourceResponse};
+                use basunanda_core::resources::{ResourceError, ResourceReply, ResourceResponse};
                 if let Some(profile) = self
                     .windows
                     .focused()
@@ -1386,7 +1386,7 @@ impl Shell {
                 if let Some(win) = self.windows.focused().map(|w| w.id) {
                     let preview = point
                         .and_then(|(x, y)| self.resolve_drop(x, y))
-                        .map(|drop| zephium_core::ports::engine::DropPreview {
+                        .map(|drop| basunanda_core::ports::engine::DropPreview {
                             tab: drop.tab,
                             zone: drop.zone,
                             shift: drop.shift,
@@ -1471,7 +1471,7 @@ impl Shell {
             } => self.search_scoped(&query, *context, mini),
             Command::CancelSearch { session_id } => self.cancel_scoped_search(&session_id),
             Command::PanelLoaded => {
-                self.forget_delivered_icons(zephium_ipc::IconSurface::Panel);
+                self.forget_delivered_icons(basunanda_ipc::IconSurface::Panel);
                 self.project_tab_switcher();
             }
             Command::RunSearchAction {

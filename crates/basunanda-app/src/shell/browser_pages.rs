@@ -12,26 +12,26 @@ fn restored_tab_matches_snapshot(old: &TabView, tab: &TabState) -> bool {
     let same_owner = matches!(
         (old.content, tab.content),
         (
-            zephium_ipc::TabContentView::Web,
-            zephium_core::item::TabContent::Web
+            basunanda_ipc::TabContentView::Web,
+            basunanda_core::item::TabContent::Web
         ) | (
-            zephium_ipc::TabContentView::Settings,
-            zephium_core::item::TabContent::BrowserOwned(
-                zephium_core::item::BrowserOwnedTab::Settings
+            basunanda_ipc::TabContentView::Settings,
+            basunanda_core::item::TabContent::BrowserOwned(
+                basunanda_core::item::BrowserOwnedTab::Settings
             )
         ) | (
-            zephium_ipc::TabContentView::Extensions,
-            zephium_core::item::TabContent::BrowserOwned(
-                zephium_core::item::BrowserOwnedTab::Extensions
+            basunanda_ipc::TabContentView::Extensions,
+            basunanda_core::item::TabContent::BrowserOwned(
+                basunanda_core::item::BrowserOwnedTab::Extensions
             )
         ) | (
-            zephium_ipc::TabContentView::Source,
-            zephium_core::item::TabContent::BrowserOwned(
-                zephium_core::item::BrowserOwnedTab::Source
+            basunanda_ipc::TabContentView::Source,
+            basunanda_core::item::TabContent::BrowserOwned(
+                basunanda_core::item::BrowserOwnedTab::Source
             )
         ) | (
-            zephium_ipc::TabContentView::ExtensionOwned,
-            zephium_core::item::TabContent::ExtensionOwned
+            basunanda_ipc::TabContentView::ExtensionOwned,
+            basunanda_core::item::TabContent::ExtensionOwned
         )
     );
     // A title is presentation: a page may retitle itself (an unread count)
@@ -51,17 +51,17 @@ impl Shell {
                     .and_then(|focused| focused.active)
                     .and_then(|id| self.items.tab(id))
                     .and_then(|tab| match tab.content {
-                        zephium_core::item::TabContent::BrowserOwned(
-                            zephium_core::item::BrowserOwnedTab::Settings,
+                        basunanda_core::item::TabContent::BrowserOwned(
+                            basunanda_core::item::BrowserOwnedTab::Settings,
                         ) => Some(crate::BrowserPage::Settings),
-                        zephium_core::item::TabContent::BrowserOwned(
-                            zephium_core::item::BrowserOwnedTab::Extensions,
+                        basunanda_core::item::TabContent::BrowserOwned(
+                            basunanda_core::item::BrowserOwnedTab::Extensions,
                         ) => Some(crate::BrowserPage::Extensions),
-                        zephium_core::item::TabContent::BrowserOwned(
-                            zephium_core::item::BrowserOwnedTab::Source,
+                        basunanda_core::item::TabContent::BrowserOwned(
+                            basunanda_core::item::BrowserOwnedTab::Source,
                         ) => Some(crate::BrowserPage::Source),
-                        zephium_core::item::TabContent::Web
-                        | zephium_core::item::TabContent::ExtensionOwned => None,
+                        basunanda_core::item::TabContent::Web
+                        | basunanda_core::item::TabContent::ExtensionOwned => None,
                     })
             })
     }
@@ -88,7 +88,7 @@ impl Shell {
     }
 
     fn open_extensions_tab(&mut self) -> OperationDisposition {
-        let page = zephium_core::item::BrowserOwnedTab::Extensions;
+        let page = basunanda_core::item::BrowserOwnedTab::Extensions;
         let Some((profile, space)) = self
             .windows
             .focused()
@@ -109,7 +109,7 @@ impl Shell {
             })
             .find(|id| {
                 self.items.tab(*id).is_some_and(|tab| {
-                    tab.content == zephium_core::item::TabContent::BrowserOwned(page)
+                    tab.content == basunanda_core::item::TabContent::BrowserOwned(page)
                 })
             });
         let previous_active = self.windows.focused().and_then(|window| window.active);
@@ -168,7 +168,7 @@ impl Shell {
         if page
             .and_then(crate::BrowserPage::feature)
             .is_some_and(|feature| {
-                !zephium_core::preferences::feature_enabled(
+                !basunanda_core::preferences::feature_enabled(
                     |key| self.store.app_setting(key),
                     feature,
                 )
@@ -197,7 +197,10 @@ impl Shell {
                     .and_then(|window| window.active)
                     .and_then(|id| self.items.tab(id))
                     .is_some_and(|tab| {
-                        matches!(tab.content, zephium_core::item::TabContent::BrowserOwned(_))
+                        matches!(
+                            tab.content,
+                            basunanda_core::item::TabContent::BrowserOwned(_)
+                        )
                     })
             {
                 let fallback = self
@@ -211,7 +214,7 @@ impl Shell {
                             && self.items.tab(*id).is_some_and(|tab| {
                                 !matches!(
                                     tab.content,
-                                    zephium_core::item::TabContent::BrowserOwned(_)
+                                    basunanda_core::item::TabContent::BrowserOwned(_)
                                 )
                             })
                     })
@@ -230,7 +233,7 @@ impl Shell {
                                 })
                                 .find(|id| {
                                     self.items.tab(*id).is_some_and(|tab| {
-                                        tab.content == zephium_core::item::TabContent::Web
+                                        tab.content == basunanda_core::item::TabContent::Web
                                     })
                                 })
                         })

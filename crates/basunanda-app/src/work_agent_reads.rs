@@ -1,6 +1,6 @@
 use super::*;
-use zephium_core::work::collection::*;
-use zephium_core::work::parts::{
+use basunanda_core::work::collection::*;
+use basunanda_core::work::parts::{
     WorkPartFactV1, WorkPartNeedV1, WorkPartReasonV1, WorkPartStateV1,
 };
 
@@ -238,7 +238,7 @@ impl Driver {
                     // A board's listings render late: its page gets the longer
                     // loading window from the start, inside the read's budget.
                     construction_attempt: if board {
-                        zephium_agentic::WorkBrowserConstructionAttempt::SlowPageRetry
+                        basunanda_agentic::WorkBrowserConstructionAttempt::SlowPageRetry
                     } else {
                         Default::default()
                     },
@@ -432,10 +432,10 @@ impl Driver {
             return Ok(None);
         };
         let kind = redirected_kind(&request.step, destination);
-        let same_site = zephium_agentic::ContextNavigationTarget::parse(url)
+        let same_site = basunanda_agentic::ContextNavigationTarget::parse(url)
             .ok()
-            .zip(zephium_agentic::ContextNavigationTarget::parse(destination).ok())
-            .is_some_and(|(from, to)| zephium_agentic::same_work_site(&from, &to));
+            .zip(basunanda_agentic::ContextNavigationTarget::parse(destination).ok())
+            .is_some_and(|(from, to)| basunanda_agentic::same_work_site(&from, &to));
         let followed = read.len().saturating_sub(1);
         let follows = kind.is_some()
             && request.results.is_none()
@@ -496,13 +496,13 @@ fn redirected_kind(step: &WorkStepKindV1, destination: &str) -> Option<WorkStepK
     else {
         return None;
     };
-    let from = zephium_agentic::ContextNavigationTarget::parse(url).ok()?;
-    let to = zephium_agentic::ContextNavigationTarget::parse(destination).ok()?;
+    let from = basunanda_agentic::ContextNavigationTarget::parse(url).ok()?;
+    let to = basunanda_agentic::ContextNavigationTarget::parse(destination).ok()?;
     let public_destination =
-        zephium_agentic::AgentNavigationDiscovery::try_new_public_page(to.clone()).is_ok();
+        basunanda_agentic::AgentNavigationDiscovery::try_new_public_page(to.clone()).is_ok();
     let public_read = goal.is_none()
-        && zephium_agentic::AgentNavigationDiscovery::try_new_public_page(from.clone()).is_ok();
-    (public_destination && (zephium_agentic::same_work_site(&from, &to) || public_read)).then(
+        && basunanda_agentic::AgentNavigationDiscovery::try_new_public_page(from.clone()).is_ok();
+    (public_destination && (basunanda_agentic::same_work_site(&from, &to) || public_read)).then(
         || WorkStepKindV1::Read {
             verbatim: verbatim.clone(),
             url: destination.to_owned(),
@@ -1298,18 +1298,18 @@ impl Driver {
             .and_then(|execution| execution.parts.iter().find(|fact| fact.id == part))
             .cloned()
             .filter(|fact| match site {
-                Some(_) => fact.state == zephium_core::work::parts::WorkPartStateV1::Running,
-                None => fact.state == zephium_core::work::parts::WorkPartStateV1::Waiting,
+                Some(_) => fact.state == basunanda_core::work::parts::WorkPartStateV1::Running,
+                None => fact.state == basunanda_core::work::parts::WorkPartStateV1::Waiting,
             })
         else {
             return;
         };
         match site {
             Some((site, wait)) => {
-                fact.state = zephium_core::work::parts::WorkPartStateV1::Waiting;
+                fact.state = basunanda_core::work::parts::WorkPartStateV1::Waiting;
                 fact.summary = Some(format!("Needs you on {site}"));
                 // A sign-in says so on the row, with its fix.
-                use zephium_core::work::parts::WorkPartNeedV1;
+                use basunanda_core::work::parts::WorkPartNeedV1;
                 fact.need = Some(match wait {
                     crate::work_agent::WorkPageWait::SignIn => WorkPartNeedV1::SignIn {
                         host: site.to_owned(),
@@ -1321,7 +1321,7 @@ impl Driver {
                 .filter(|need| need.validate().is_ok());
             }
             None => {
-                fact.state = zephium_core::work::parts::WorkPartStateV1::Running;
+                fact.state = basunanda_core::work::parts::WorkPartStateV1::Running;
                 fact.summary = None;
                 fact.need = None;
             }
@@ -1531,7 +1531,7 @@ fn retry_request(
     let construction_attempt = if request.session == crate::work_sites::SiteSession::Private
         && matches!(outcome, Ok(WorkBrowserOutcome { note: Some(note), .. }) if note == read_note::CONSTRUCTION_TIMEOUT)
     {
-        zephium_agentic::WorkBrowserConstructionAttempt::SlowPageRetry
+        basunanda_agentic::WorkBrowserConstructionAttempt::SlowPageRetry
     } else {
         request.construction_attempt
     };
@@ -2080,10 +2080,10 @@ mod tests {
 
     #[test]
     fn stopped_native_wait_persists_across_followup_and_later_resolution_wins() {
-        use zephium_core::work::parts::WorkHelperV1;
+        use basunanda_core::work::parts::WorkHelperV1;
         for kind in [WorkPageHandoffKindV1::SignIn, WorkPageHandoffKindV1::Check] {
             let mut part = WorkPartFactV1 {
-                id: zephium_core::work::WorkPartId::generate(),
+                id: basunanda_core::work::WorkPartId::generate(),
                 title: "Inbox".into(),
                 helper: WorkHelperV1::Browser,
                 service: None,
@@ -2295,9 +2295,9 @@ mod tests {
     #[test]
     fn coarse_part_need_never_relocates_native_wall_or_guesses_between_pages() {
         let part = WorkPartFactV1 {
-            id: zephium_core::work::WorkPartId::generate(),
+            id: basunanda_core::work::WorkPartId::generate(),
             title: "Inbox".into(),
-            helper: zephium_core::work::parts::WorkHelperV1::Browser,
+            helper: basunanda_core::work::parts::WorkHelperV1::Browser,
             service: None,
             goal: "Read my inbox".into(),
             state: WorkPartStateV1::Stopped,

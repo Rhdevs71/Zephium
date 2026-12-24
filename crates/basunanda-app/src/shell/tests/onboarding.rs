@@ -114,7 +114,7 @@ fn a_catalog_site_is_kept_unloaded_with_its_mark_and_only_once() {
     let icons = store.icons.lock().unwrap().clone();
     assert_eq!(icons.len(), 1);
     assert_eq!(icons[0].0, "https://app.slack.com");
-    assert_eq!(icons[0].1.len(), zephium_core::icon::RGBA32_BYTES);
+    assert_eq!(icons[0].1.len(), basunanda_core::icon::RGBA32_BYTES);
 
     let again = shell.handle_operation(Command::KeepSite("slack".into()));
     assert_eq!(again.outcome, OperationOutcome::NoOp);
@@ -220,7 +220,7 @@ fn releasing_a_destination_tab_clears_its_stand_in_entry() {
 fn every_catalog_site_is_a_valid_page_with_a_full_mark() {
     for site in crate::shell::kept_sites::KEPT_SITES {
         let url = url::Url::parse(site.url).unwrap();
-        assert!(zephium_core::navigation::is_allowed(&url), "{}", site.id);
+        assert!(basunanda_core::navigation::is_allowed(&url), "{}", site.id);
         assert_eq!(url.scheme(), "https", "{}", site.id);
         assert!(
             site.mark.chunks_exact(4).any(|pixel| pixel[3] > 0),
@@ -405,10 +405,10 @@ fn import_rejects_private_and_removed_destinations_without_retargeting() {
 
 #[test]
 fn all_queued_import_kinds_and_icons_keep_one_destination_after_focus_moves() {
-    use zephium_core::bookmarks::{BookmarkReply, BookmarkRequest};
-    use zephium_core::ports::store::ImportedVisit;
+    use basunanda_core::bookmarks::{BookmarkReply, BookmarkRequest};
+    use basunanda_core::ports::store::ImportedVisit;
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let mut shell = Shell::new(
         Arc::new(FakeEngine::default()),
         store.clone(),
@@ -426,7 +426,7 @@ fn all_queued_import_kinds_and_icons_keep_one_destination_after_focus_moves() {
     let work = [
         crate::ImportWork::Bookmarks {
             folder: "Imported".into(),
-            nodes: vec![zephium_core::bookmarks::ImportNode::Link {
+            nodes: vec![basunanda_core::bookmarks::ImportNode::Link {
                 title: "Imported".into(),
                 url: "https://bookmark.example/".into(),
             }],
@@ -438,7 +438,7 @@ fn all_queued_import_kinds_and_icons_keep_one_destination_after_focus_moves() {
         }]),
         crate::ImportWork::Icons(vec![(
             "https://import.example".into(),
-            vec![0x7f; zephium_core::icon::RGBA32_BYTES],
+            vec![0x7f; basunanda_core::icon::RGBA32_BYTES],
         )]),
     ];
     // Source reads may finish after focus changes between any pair of kinds.

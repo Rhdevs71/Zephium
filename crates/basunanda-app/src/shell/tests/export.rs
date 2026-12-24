@@ -1,6 +1,6 @@
 use super::*;
-use zephium_core::bookmarks::{BookmarkReply, BookmarkRequest};
-use zephium_core::export::{ExportKind, ExportRefusal};
+use basunanda_core::bookmarks::{BookmarkReply, BookmarkRequest};
+use basunanda_core::export::{ExportKind, ExportRefusal};
 
 fn exporting(
     shell: &mut Shell,
@@ -20,7 +20,7 @@ fn exporting(
 /// would, and hands its answer back to the shell.
 fn drive(
     shell: &mut Shell,
-    store: &Arc<zephium_store::SqliteStore>,
+    store: &Arc<basunanda_store::SqliteStore>,
     queue: &crate::store_reads::StoreReadQueue,
 ) {
     let reader_store: SharedStore = store.clone();
@@ -39,12 +39,12 @@ fn drive(
 
 fn shell_over_real_store() -> (
     Shell,
-    Arc<zephium_store::SqliteStore>,
+    Arc<basunanda_store::SqliteStore>,
     crate::store_reads::StoreReadQueue,
     tempfile::TempDir,
 ) {
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let mut shell = Shell::new(
         Arc::new(FakeEngine::default()),
         store.clone(),
@@ -174,7 +174,7 @@ fn a_history_read_failure_refuses_export_instead_of_claiming_an_empty_backup() {
     assert!(store.flush_until(std::time::Instant::now() + std::time::Duration::from_secs(30)));
     // A missing profile becomes an unavailable read, never successful EOF.
     let removed = ProfileId::from(999_999);
-    shell.profiles.insert(zephium_core::profiles::Profile {
+    shell.profiles.insert(basunanda_core::profiles::Profile {
         id: removed,
         name: "Unavailable".into(),
         kind: ProfileKind::Named,

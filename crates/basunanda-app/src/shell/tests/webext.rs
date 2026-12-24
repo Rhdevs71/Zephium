@@ -1,6 +1,6 @@
 use super::*;
-use zephium_core::ids::ExtensionInstallId;
-use zephium_core::ports::engine::WebExtensionLoad;
+use basunanda_core::ids::ExtensionInstallId;
+use basunanda_core::ports::engine::WebExtensionLoad;
 
 fn load() -> WebExtensionLoad {
     WebExtensionLoad {
@@ -136,10 +136,10 @@ fn final_install_target_validation_rejects_a_deleted_profile() {
 
 #[test]
 fn the_store_button_answers_only_for_the_listing_in_front() {
-    use zephium_core::ports::engine::{StoreButton, StoreButtonState};
+    use basunanda_core::ports::engine::{StoreButton, StoreButtonState};
     const LISTED: &str = "dbepggeogbaibhgnhhndojpepiihcmeb";
     let engine = Arc::new(FakeEngine::default());
-    let clicks: Arc<Mutex<Vec<zephium_ipc::WebExtensionStoreClickView>>> = Arc::default();
+    let clicks: Arc<Mutex<Vec<basunanda_ipc::WebExtensionStoreClickView>>> = Arc::default();
     let screen: Screen = Arc::new(Mutex::new(ItemsState {
         projection_revision: String::new(),
         profile: None,
@@ -175,7 +175,7 @@ fn the_store_button_answers_only_for_the_listing_in_front() {
         button: StoreButton {
             extension: extension.into(),
             state: StoreButtonState::Add,
-            label: "Add to Zephium".into(),
+            label: "Add to Basunanda".into(),
         },
     };
     let click = |id, extension: &str| {
@@ -202,7 +202,7 @@ fn the_store_button_answers_only_for_the_listing_in_front() {
     assert_eq!(shown, [format!("store-button {listing} {LISTED} Add")]);
     assert_eq!(
         *clicks.lock().unwrap(),
-        [zephium_ipc::WebExtensionStoreClickView {
+        [basunanda_ipc::WebExtensionStoreClickView {
             tab_id: listing.to_string(),
             extension_id: LISTED.into(),
         }]

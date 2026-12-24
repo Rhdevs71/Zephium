@@ -1,13 +1,13 @@
 //! Which works changed durably, for runs that wait on the person or on a
 //! stop: they wake when their work changes instead of re-reading its whole
 //! projection on a timer.
+use basunanda_core::work::WorkId;
 use std::{
     collections::HashMap,
     sync::{Mutex, OnceLock},
     time::Duration,
 };
 use tokio::sync::watch;
-use zephium_core::work::WorkId;
 
 /// The most a waiting run goes without reading its work, changed or not.
 pub(crate) const FALLBACK: Duration = Duration::from_secs(5);

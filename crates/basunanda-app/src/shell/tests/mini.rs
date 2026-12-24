@@ -95,7 +95,7 @@ fn mini(hosts: bool) -> Mini {
 }
 
 impl Mini {
-    fn opened(&self) -> Vec<zephium_ipc::MiniOpenedView> {
+    fn opened(&self) -> Vec<basunanda_ipc::MiniOpenedView> {
         self.log
             .lock()
             .unwrap()
@@ -107,7 +107,7 @@ impl Mini {
             .collect()
     }
 
-    fn closed(&self) -> Vec<zephium_ipc::MiniClosedView> {
+    fn closed(&self) -> Vec<basunanda_ipc::MiniClosedView> {
         self.log
             .lock()
             .unwrap()
@@ -119,7 +119,7 @@ impl Mini {
             .collect()
     }
 
-    fn last_view(&self, window: WindowId) -> Option<zephium_ipc::MiniView> {
+    fn last_view(&self, window: WindowId) -> Option<basunanda_ipc::MiniView> {
         self.log
             .lock()
             .unwrap()
@@ -144,7 +144,7 @@ impl Mini {
         new_mini: bool,
     ) -> OperationDisposition {
         let window = self.shell.windows.focused().unwrap();
-        let context = zephium_ipc::SearchContext {
+        let context = basunanda_ipc::SearchContext {
             window_id: window.id.to_string(),
             session_id: "0000000000000001".into(),
             request_id: "one".into(),
@@ -175,7 +175,7 @@ impl Mini {
 
     fn search_mini(&mut self, query: &str, mini: bool) {
         let window = self.shell.windows.focused().unwrap();
-        let context = zephium_ipc::SearchContext {
+        let context = basunanda_ipc::SearchContext {
             window_id: window.id.to_string(),
             session_id: "0000000000000001".into(),
             request_id: "one".into(),
@@ -310,7 +310,7 @@ fn opening_in_the_main_window_keeps_the_live_page_and_puts_it_in_front() {
         .any(|tab| tab.id == page.to_string()));
     assert_eq!(
         mini.closed(),
-        vec![zephium_ipc::MiniClosedView {
+        vec![basunanda_ipc::MiniClosedView {
             window,
             reveal_main: true,
         }]
@@ -342,7 +342,7 @@ fn closing_a_mini_window_ends_its_page() {
     assert!(mini.shell.items.tab(page).is_none());
     assert_eq!(
         mini.closed(),
-        vec![zephium_ipc::MiniClosedView {
+        vec![basunanda_ipc::MiniClosedView {
             window,
             reveal_main: false,
         }]
@@ -435,14 +435,14 @@ fn links_past_the_window_limit_open_as_tabs() {
 }
 
 #[test]
-fn open_in_zephium_puts_the_page_in_the_space_the_person_picks() {
+fn open_in_basunanda_puts_the_page_in_the_space_the_person_picks() {
     let mut mini = mini(true);
     let home = mini.shell.windows.focused().unwrap().space;
     let created =
         mini.shell
             .handle_operation(Command::Space(Box::new(crate::SpaceCommand::Create {
                 name: "Work".into(),
-                look: zephium_core::spaces::SpaceLook::default(),
+                look: basunanda_core::spaces::SpaceLook::default(),
             })));
     assert_ne!(created.outcome, OperationOutcome::Rejected);
     let work = mini.shell.windows.focused().unwrap().space;
@@ -518,7 +518,7 @@ fn the_mini_launcher_chooses_an_open_site_without_moving_its_tab() {
 
     let opened = mini.launcher("example.com", None, true);
 
-    assert_eq!(opened.reason, zephium_ipc::OperationReason::OpenedInMini);
+    assert_eq!(opened.reason, basunanda_ipc::OperationReason::OpenedInMini);
     assert_eq!(mini.opened().len(), 1);
     assert_eq!(last(&mini.screen).tabs.len(), tabs_before);
     assert_eq!(active_id(&mini.screen), site);
@@ -761,7 +761,7 @@ fn a_window_that_could_not_be_built_hands_its_page_to_the_main_window() {
         .any(|tab| tab.id == page.to_string()));
     assert_eq!(
         mini.closed(),
-        vec![zephium_ipc::MiniClosedView {
+        vec![basunanda_ipc::MiniClosedView {
             window,
             reveal_main: true,
         }]
@@ -908,7 +908,7 @@ fn past_the_window_limit_a_popup_a_mini_page_opened_is_kept_as_a_background_tab(
             id: page,
             child,
             foreground: true,
-            adoption: zephium_core::ports::engine::NativeTabAdoption::new(move |ok| {
+            adoption: basunanda_core::ports::engine::NativeTabAdoption::new(move |ok| {
                 send.send(ok).unwrap()
             }),
         }));
@@ -924,7 +924,7 @@ fn past_the_window_limit_a_popup_a_mini_page_opened_is_kept_as_a_background_tab(
 }
 
 #[test]
-fn open_in_zephium_waits_for_a_browser_page_to_return_first() {
+fn open_in_basunanda_waits_for_a_browser_page_to_return_first() {
     let (mut shell, engine, chrome, screen) = setup_with_async_chrome();
     engine
         .hosts_mini_windows

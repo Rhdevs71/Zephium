@@ -6,9 +6,9 @@
 
 use super::*;
 use crate::PageRequestDecision;
-use zephium_core::http_auth::{HttpAuthPrompt, HttpCredentials};
-use zephium_core::item::PageRequest;
-use zephium_core::permissions::{DownloadPermissionPrompt, DownloadSiteDecision, PageOrigin};
+use basunanda_core::http_auth::{HttpAuthPrompt, HttpCredentials};
+use basunanda_core::item::PageRequest;
+use basunanda_core::permissions::{DownloadPermissionPrompt, DownloadSiteDecision, PageOrigin};
 
 /// After the person chooses to wait, a page still hung this long later is
 /// asked about again.
@@ -396,7 +396,7 @@ impl Shell {
         });
         // Blocked from Site settings while the card waited: the block stands.
         let refused =
-            allow && !zephium_core::permissions::download_answer_allows(allow, remembered, false);
+            allow && !basunanda_core::permissions::download_answer_allows(allow, remembered, false);
         if refused {
             allow = false;
         }

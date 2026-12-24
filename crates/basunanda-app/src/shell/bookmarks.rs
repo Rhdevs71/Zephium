@@ -6,8 +6,8 @@ use super::*;
 
 use crate::api::{BookmarkCompletion, ExportCompletion, ImportCompletion};
 use crate::store_reads::{BookmarkSurfaceReply, BookmarkWork, ImportWork};
-use zephium_core::bookmarks::{BookmarkFailure, BookmarkNode};
-use zephium_ipc::{
+use basunanda_core::bookmarks::{BookmarkFailure, BookmarkNode};
+use basunanda_ipc::{
     BookmarkCall, BookmarkCrumb, BookmarkError, BookmarkResponse, BookmarkView, IconSurface,
 };
 
@@ -47,7 +47,7 @@ impl Shell {
     fn bookmarks_writable(&self, profile: ProfileId) -> bool {
         self.profiles
             .get(profile)
-            .is_some_and(|p| p.kind != zephium_core::profiles::ProfileKind::Incognito)
+            .is_some_and(|p| p.kind != basunanda_core::profiles::ProfileKind::Incognito)
             && !self.degraded_storage_profiles.contains(&profile)
             && !self.profile_deletion_quarantines(profile)
     }
@@ -145,7 +145,7 @@ impl Shell {
         };
         let target = page.and_then(|id| self.items.tab(id)).and_then(|tab| {
             let url = tab.url.as_ref()?;
-            (tab.content == zephium_core::item::TabContent::Web && navigation::is_allowed(url))
+            (tab.content == basunanda_core::item::TabContent::Web && navigation::is_allowed(url))
                 .then(|| (url.to_string(), tab.title.clone()))
         });
         let Some((url, title)) = target else {
@@ -179,10 +179,11 @@ impl Shell {
             .filter_map(|id| self.items.tab(id))
             .filter_map(|tab| {
                 let url = tab.url.as_ref()?;
-                (tab.content == zephium_core::item::TabContent::Web && navigation::is_allowed(url))
-                    .then(|| (tab.title.clone(), url.to_string()))
+                (tab.content == basunanda_core::item::TabContent::Web
+                    && navigation::is_allowed(url))
+                .then(|| (tab.title.clone(), url.to_string()))
             })
-            .take(zephium_core::bookmarks::MAX_FOLDER_LINKS)
+            .take(basunanda_core::bookmarks::MAX_FOLDER_LINKS)
             .collect()
     }
 
@@ -341,10 +342,10 @@ impl Shell {
     /// file. A private profile keeps neither, so it has nothing to give.
     pub(super) fn export_from_focused(
         &mut self,
-        kind: zephium_core::export::ExportKind,
+        kind: basunanda_core::export::ExportKind,
         done: ExportCompletion,
     ) {
-        use zephium_core::export::ExportRefusal;
+        use basunanda_core::export::ExportRefusal;
         let Some(profile) = self.windows.focused().map(|window| window.profile) else {
             done.finish(Err(ExportRefusal::Unavailable));
             return;
@@ -352,7 +353,7 @@ impl Shell {
         if self
             .profiles
             .get(profile)
-            .is_some_and(|p| p.kind == zephium_core::profiles::ProfileKind::Incognito)
+            .is_some_and(|p| p.kind == basunanda_core::profiles::ProfileKind::Incognito)
         {
             done.finish(Err(ExportRefusal::Private));
             return;
@@ -377,7 +378,7 @@ impl Shell {
 
     pub(super) fn on_export_read(&mut self, token: u64, text: Option<String>) {
         if let Some(done) = self.bookmarks.exports.remove(&token) {
-            done.finish(text.ok_or(zephium_core::export::ExportRefusal::Unavailable));
+            done.finish(text.ok_or(basunanda_core::export::ExportRefusal::Unavailable));
         }
     }
 
@@ -408,7 +409,7 @@ impl Shell {
             done.finish(None);
         }
         for (_, done) in std::mem::take(&mut self.bookmarks.exports) {
-            done.finish(Err(zephium_core::export::ExportRefusal::Unavailable));
+            done.finish(Err(basunanda_core::export::ExportRefusal::Unavailable));
         }
         for (_, pending) in std::mem::take(&mut self.bookmarks.pending) {
             if let Pending::Surface(done) = pending {

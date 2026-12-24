@@ -718,14 +718,14 @@ fn profile_deletion_policy_rejects_default_active_private_and_last_profile() {
 struct DelayedDeletionNotes {
     release: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
-impl zephium_core::ports::notes::Notes for DelayedDeletionNotes {
+impl basunanda_core::ports::notes::Notes for DelayedDeletionNotes {
     fn call(
         &self,
         _: ProfileId,
-        _: zephium_core::notes::NoteCall,
-        done: zephium_core::notes::NoteDone,
+        _: basunanda_core::notes::NoteCall,
+        done: basunanda_core::notes::NoteDone,
     ) {
-        done(zephium_core::notes::NoteResponse::Done);
+        done(basunanda_core::notes::NoteResponse::Done);
     }
     fn release(&self, _: ProfileId, done: Box<dyn FnOnce() + Send>) -> bool {
         *self.release.lock().unwrap() = Some(done);

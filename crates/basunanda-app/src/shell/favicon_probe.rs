@@ -8,8 +8,8 @@ use super::*;
 
 use crate::store_reads::FAVICON_CACHE_MAX_AGE_SECONDS;
 use crate::{FaviconPageSource, FaviconProbe, FaviconProberAttachment};
+use basunanda_ipc::IconSurface;
 use favicons::{FailedIcons, IconTarget, TRACKED_ICON_ORIGIN_CAPACITY};
-use zephium_ipc::IconSurface;
 
 pub(super) const FAVICON_PROBE_CONCURRENCY: usize = 4;
 pub(super) const FAVICON_PROBE_FAILURE_TTL: std::time::Duration =

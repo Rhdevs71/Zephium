@@ -4,9 +4,9 @@
 
 use super::*;
 use crate::SpaceCommand;
+use basunanda_core::spaces::{SpaceIcon, SpaceLook, SpaceTheme};
+use basunanda_ipc::{SpaceIconView, SpaceThemeView};
 use std::collections::HashMap;
-use zephium_core::spaces::{SpaceIcon, SpaceLook, SpaceTheme};
-use zephium_ipc::{SpaceIconView, SpaceThemeView};
 
 /// How many tabs of a space the switcher stacks icons for.
 pub(super) const SPACE_PREVIEWS: usize = 3;
@@ -58,12 +58,12 @@ impl Shell {
 
     /// The first tabs of a space in sidebar order, pinned then open, with the
     /// icon cached for each.
-    pub(super) fn space_previews(&self, space: &Space) -> Vec<Option<zephium_ipc::IconRef>> {
+    pub(super) fn space_previews(&self, space: &Space) -> Vec<Option<basunanda_ipc::IconRef>> {
         self.space_first_tabs(space.id)
             .into_iter()
             .map(|id| {
                 self.items.tab(id).and_then(|tab| {
-                    self.icon_ref(zephium_ipc::IconSurface::Chrome, tab, Some(space.profile))
+                    self.icon_ref(basunanda_ipc::IconSurface::Chrome, tab, Some(space.profile))
                 })
             })
             .collect()
@@ -177,7 +177,7 @@ impl Shell {
                 if !self.owned_space(profile, id) {
                     return rejected(OperationReason::InvalidScope);
                 }
-                if !look.valid() || zephium_core::spaces::space_name(&name).is_none() {
+                if !look.valid() || basunanda_core::spaces::space_name(&name).is_none() {
                     return rejected(OperationReason::InvalidInput);
                 }
                 if !self.spaces.update(id, &name, look) {
@@ -252,10 +252,10 @@ impl Shell {
             return rejected(OperationReason::InvalidInput);
         }
         let count = self.spaces.of(profile).len();
-        if count >= zephium_core::spaces::MAX_PROFILE_SPACES {
+        if count >= basunanda_core::spaces::MAX_PROFILE_SPACES {
             return rejected(OperationReason::ItemLimitReached);
         }
-        let name = zephium_core::spaces::space_name(name)
+        let name = basunanda_core::spaces::space_name(name)
             .unwrap_or_else(|| format!("Space {}", count + 1));
         let Some(space) = (0..8)
             .map(|_| SpaceId::generate())

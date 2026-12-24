@@ -3,8 +3,8 @@
 
 use std::collections::HashMap;
 
-use zephium_core::ids::ExtensionInstallId;
-use zephium_core::ports::engine::{WebExtensionLoad, WebExtensionLoaded};
+use basunanda_core::ids::ExtensionInstallId;
+use basunanda_core::ports::engine::{WebExtensionLoad, WebExtensionLoaded};
 
 use super::*;
 
@@ -130,7 +130,7 @@ impl Shell {
                     self.web_extensions.status.insert(
                         install,
                         WebExtensionStatus::Failed(
-                            zephium_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE.into(),
+                            basunanda_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE.into(),
                         ),
                     );
                 }
@@ -152,7 +152,7 @@ impl Shell {
         #[cfg(target_os = "windows")]
         self.pump_waiting_windows_extensions();
 
-        let mut active = zephium_core::extensions::ExtensionActiveProfiles::EMPTY;
+        let mut active = basunanda_core::extensions::ExtensionActiveProfiles::EMPTY;
         for (profile, installs) in &self.web_extensions.loaded {
             if !installs.is_empty() && !active.try_insert(*profile) {
                 crate::diagnostic!("extensions: too many profiles run extensions");
@@ -184,7 +184,7 @@ impl Shell {
             .flat_map(|(profile, installs)| {
                 installs.iter().filter_map(|(id, load)| {
                 matches!(self.web_extensions.status.get(id), Some(WebExtensionStatus::Failed(error))
-                    if error == zephium_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE)
+                    if error == basunanda_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE)
                     .then_some((*profile, *id, load.clone()))
             })
             })
@@ -202,7 +202,7 @@ impl Shell {
                     )
                 })
                 .count();
-            if active >= zephium_core::extensions::WINDOWS_RUNNING_EXTENSIONS {
+            if active >= basunanda_core::extensions::WINDOWS_RUNNING_EXTENSIONS {
                 break;
             }
             self.web_extensions
@@ -269,7 +269,7 @@ impl Shell {
         }
         #[cfg(target_os = "windows")]
         let capacity_failure = result.as_ref().is_err_and(|error| {
-            error == zephium_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE
+            error == basunanda_core::extensions::WINDOWS_EXTENSION_CAPACITY_MESSAGE
         });
         let status = match result {
             Ok(loaded) => WebExtensionStatus::Running(loaded),
@@ -347,7 +347,7 @@ impl Shell {
             .items
             .tab(id)
             .and_then(|tab| tab.url.as_ref())
-            .and_then(zephium_core::navigation::extension_document_id)
+            .and_then(basunanda_core::navigation::extension_document_id)
         else {
             return false;
         };
@@ -432,7 +432,7 @@ impl Shell {
     pub(super) fn show_store_button(
         &mut self,
         tab: ItemId,
-        button: zephium_core::ports::engine::StoreButton,
+        button: basunanda_core::ports::engine::StoreButton,
     ) {
         if self.store_listing_in_front(tab, &button.extension) {
             self.engine.show_store_button(tab, button);
@@ -442,7 +442,7 @@ impl Shell {
     pub(super) fn store_button_clicked(&mut self, tab: ItemId, extension: String) {
         if self.store_listing_in_front(tab, &extension) {
             (self.emit)(Projection::WebExtensionStoreClick(
-                zephium_ipc::WebExtensionStoreClickView {
+                basunanda_ipc::WebExtensionStoreClickView {
                     tab_id: tab.to_string(),
                     extension_id: extension,
                 },

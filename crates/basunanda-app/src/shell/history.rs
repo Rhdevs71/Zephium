@@ -3,7 +3,7 @@
 use super::*;
 
 use crate::api::HistoryCompletion;
-use zephium_ipc::{
+use basunanda_ipc::{
     ClosedTabView, HistoryCall, HistoryError, HistoryResponse, HistoryVisitView, IconSurface,
 };
 
@@ -44,7 +44,7 @@ impl Shell {
                 return;
             }
             HistoryCall::ReopenClosed { id } => {
-                let reopened = zephium_core::ids::ClosedSessionId::parse(id).is_some_and(|id| {
+                let reopened = basunanda_core::ids::ClosedSessionId::parse(id).is_some_and(|id| {
                     matches!(
                         self.operation_reopen_closed_tab(Some(id)).outcome,
                         OperationOutcome::Applied | OperationOutcome::Deferred
@@ -147,8 +147,8 @@ impl Shell {
         profile: ProfileId,
     ) -> impl Iterator<
         Item = (
-            zephium_core::ids::ClosedSessionId,
-            &zephium_core::session::PersistedClosedTab,
+            basunanda_core::ids::ClosedSessionId,
+            &basunanda_core::session::PersistedClosedTab,
         ),
     > {
         self.recently_closed
@@ -218,7 +218,7 @@ impl Shell {
         &mut self,
         token: u64,
         profile: ProfileId,
-        visits: Vec<zephium_core::ports::store::HistoryVisit>,
+        visits: Vec<basunanda_core::ports::store::HistoryVisit>,
         next: Option<i64>,
         removed: Option<u32>,
     ) {

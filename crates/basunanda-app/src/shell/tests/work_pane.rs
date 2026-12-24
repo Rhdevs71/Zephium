@@ -1,6 +1,6 @@
 use super::*;
 use crate::api::WorkPaneTarget;
-use zephium_ipc::WorkPaneLayout;
+use basunanda_ipc::WorkPaneLayout;
 
 type LayoutSink = Arc<Mutex<Option<LayoutState>>>;
 

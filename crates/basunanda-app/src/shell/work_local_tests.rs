@@ -81,7 +81,7 @@ async fn work_local_file_and_command_approval_journal_inner() {
     let file = root.join("version.txt").to_string_lossy().into_owned();
     let moved = root.join("renamed.txt").to_string_lossy().into_owned();
     std::fs::write(&file, "version=1\nname=demo\n").unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let work = new_work(
         &mut shell,
@@ -257,7 +257,7 @@ async fn work_local_command_timeout_and_stop_settle_with_output_inner() {
     let home = Home::new();
     let root = home.project();
     for stop in [false, true] {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let (mut shell, queue, handle, profile) = fixture(store);
         let work = new_work(&mut shell, &queue, &handle, "Run the fixture command").await;
         let script = Script::default();
@@ -393,7 +393,7 @@ async fn work_local_quit_recovers_command_as_failed_without_replay_inner() {
     let home = Home::new();
     let root = home.project();
     let dir = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     let work = new_work(&mut shell, &queue, &handle, "Run a local command").await;
     let script = Script::default();
@@ -416,10 +416,10 @@ async fn work_local_quit_recovers_command_as_failed_without_replay_inner() {
     drop(shell);
     assert_eq!(
         store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-        zephium_core::ports::store::StoreShutdownOutcome::Clean
+        basunanda_core::ports::store::StoreShutdownOutcome::Clean
     );
     drop(store);
-    let store = Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, _) = fixture(store);
     let state = drive(&mut shell, &queue, projection(&handle, profile, work)).await;
     let execution = state.executions[0].id;
@@ -461,7 +461,7 @@ fn work_local_inspection_survives_while_unsafe_capabilities_fail_without_approva
             let moved = root.join("moved.txt").to_string_lossy().into_owned();
             std::fs::write(&file, "version=1\n").unwrap();
             std::fs::write(root.join(".env"), "fixture-secret-value\n").unwrap();
-            let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+            let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
             let (mut shell, queue, handle, profile) = fixture(store);
             let work = new_work(&mut shell, &queue, &handle, "Inspect the local fixture").await;
             let script = Script::default();

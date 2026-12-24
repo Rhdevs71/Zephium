@@ -11,12 +11,12 @@ use std::sync::{Arc, Mutex};
 use super::*;
 
 use crate::api::BrowsingDataCompletion;
-use zephium_core::browsing_data::{
+use basunanda_core::browsing_data::{
     site_origin, EngineDataCall, EngineDataCompletion, EngineDataFailure, EngineDataKinds,
     EngineDataReply, EngineSite, MAX_SITE_ORIGINS,
 };
-use zephium_core::downloads::{DownloadCall, DownloadCompletion, DownloadResponse};
-use zephium_ipc::{
+use basunanda_core::downloads::{DownloadCall, DownloadCompletion, DownloadResponse};
+use basunanda_ipc::{
     BrowsingDataCall, BrowsingDataError, BrowsingDataRange, BrowsingDataResponse, HistoryCall,
     HistoryRange, HistoryResponse, SiteDataView,
 };
@@ -197,7 +197,7 @@ impl Shell {
             }
             BrowsingDataCall::ForgetSite { site } => self.forget_site(partition, site, None, done),
             BrowsingDataCall::ForgetPage { origin } => {
-                let Some(host) = zephium_core::browsing_data::page_origin_host(&origin) else {
+                let Some(host) = basunanda_core::browsing_data::page_origin_host(&origin) else {
                     done.finish(error(BrowsingDataError::Invalid));
                     return;
                 };

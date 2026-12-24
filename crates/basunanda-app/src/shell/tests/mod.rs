@@ -1,30 +1,30 @@
 use super::*;
 use crate::reply::block_on;
-use std::sync::Mutex;
-use zephium_core::blocker::{
+use basunanda_core::blocker::{
     BlockerConfig, BlockerConfigRevision, ContentPolicyFailure, ContentPolicyGeneration,
     ContentRuleCoverage, ContentRuleDigest, ContentRules, NetworkDecision, NetworkRequest,
     NetworkRequestPolicy, ProfileBlockerConfig,
 };
-use zephium_core::extensions::ExtensionActionRequest;
-use zephium_core::ids::WindowId;
-use zephium_core::ports::blocker::{
+use basunanda_core::extensions::ExtensionActionRequest;
+use basunanda_core::ids::WindowId;
+use basunanda_core::ports::blocker::{
     BlockerCatalog, BlockerCatalogPhase, BlockerCatalogRefreshDispatch, BlockerCatalogSnapshot,
     BlockerCompileOutcome, BlockerCompiler, BlockerDispatch, BlockerRetirementDispatch,
     BlockerShutdownOutcome,
 };
-use zephium_core::ports::engine::{
+use basunanda_core::ports::engine::{
     ContentScope, HistoryRequestId, NavigationRequestId, UserContent, UserContentGeneration,
     ZoomRequestId,
 };
-use zephium_core::ports::store::{BlockerConfigLoadOutcome, BlockerConfigUpdateOutcome};
-use zephium_core::ports::store::{
+use basunanda_core::ports::store::{BlockerConfigLoadOutcome, BlockerConfigUpdateOutcome};
+use basunanda_core::ports::store::{
     PagePermissionCatalogLoadOutcome, PagePermissionCatalogMutationOutcome,
 };
-use zephium_core::session::{
+use basunanda_core::session::{
     PersistedItem, PersistedKind, PersistedProfile, PersistedSpace, SessionState,
 };
-use zephium_core::zoom::SavedLevel;
+use basunanda_core::zoom::SavedLevel;
+use std::sync::Mutex;
 
 type HeldTabPreview = Box<dyn FnOnce(Option<Vec<u8>>) + Send>;
 
@@ -46,7 +46,7 @@ pub(super) fn test_catalog_snapshot() -> BlockerCatalogSnapshot {
         package_revision: Some(1),
         package_manifest_sha256: Some([1; 32]),
         package_provenance: Some(
-            zephium_core::ports::blocker::BlockerCatalogProvenance::TufRepository,
+            basunanda_core::ports::blocker::BlockerCatalogProvenance::TufRepository,
         ),
         package_created_unix: Some(1),
         package_expires_unix: Some(u64::MAX),
@@ -64,7 +64,7 @@ pub(super) fn test_catalog_snapshot() -> BlockerCatalogSnapshot {
         installed_revision: Some(1),
         installed_manifest_sha256: Some([1; 32]),
         installed_provenance: Some(
-            zephium_core::ports::blocker::BlockerCatalogProvenance::TufRepository,
+            basunanda_core::ports::blocker::BlockerCatalogProvenance::TufRepository,
         ),
         refresh_supported: true,
         source_material_epoch: 0,
@@ -91,8 +91,8 @@ impl BlockerCompiler for ImmediateAllowAllCompiler {
     }
     fn prepare_site_preferences(
         &self,
-        preferences: &zephium_core::blocker::BlockerSitePreferences,
-    ) -> Option<Arc<zephium_core::blocker::PreparedBlockerSites>> {
+        preferences: &basunanda_core::blocker::BlockerSitePreferences,
+    ) -> Option<Arc<basunanda_core::blocker::PreparedBlockerSites>> {
         if preferences
             .hides()
             .iter()
@@ -100,7 +100,7 @@ impl BlockerCompiler for ImmediateAllowAllCompiler {
         {
             return None;
         }
-        zephium_core::blocker::PreparedBlockerSites::new(
+        basunanda_core::blocker::PreparedBlockerSites::new(
             preferences.revision(),
             preferences
                 .paused_sites()
@@ -191,11 +191,11 @@ impl Drop for FakeAgentLifecycle {
 }
 
 #[cfg(feature = "agentic-browser")]
-impl zephium_agentic::AgentBrowserLifecycle for FakeAgentLifecycle {
+impl basunanda_agentic::AgentBrowserLifecycle for FakeAgentLifecycle {
     fn shutdown_until(
         self: Box<Self>,
         deadline: std::time::Instant,
-    ) -> zephium_agentic::AgentBrowserShutdownOutcome {
+    ) -> basunanda_agentic::AgentBrowserShutdownOutcome {
         self.state
             .shutdown_calls
             .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
@@ -211,16 +211,16 @@ impl zephium_agentic::AgentBrowserLifecycle for FakeAgentLifecycle {
             "injected agent shutdown panic"
         );
         if self.state.clean.load(std::sync::atomic::Ordering::Acquire) {
-            zephium_agentic::AgentBrowserShutdownOutcome::Clean(test_agent_native_shutdown_proof())
+            basunanda_agentic::AgentBrowserShutdownOutcome::Clean(test_agent_native_shutdown_proof())
         } else {
-            zephium_agentic::AgentBrowserShutdownOutcome::Unclean
+            basunanda_agentic::AgentBrowserShutdownOutcome::Unclean
         }
     }
 }
 
 #[cfg(feature = "agentic-browser")]
-fn test_agent_native_shutdown_proof() -> zephium_agentic::AgentNativeShutdownProof {
-    use zephium_agentic::{
+fn test_agent_native_shutdown_proof() -> basunanda_agentic::AgentNativeShutdownProof {
+    use basunanda_agentic::{
         AgentNativeShutdownCoordinator, AgentNativeShutdownResources,
         ContextCookieTransferRegistry, ContextNativeResourceCounts, ContextNativeResourceSnapshot,
         ContextProfileLeaseRegistry, ContextRegistry, ContextResourceAuditId,
@@ -314,13 +314,13 @@ pub(crate) struct FakeEngine {
     suspends_hidden: std::sync::atomic::AtomicBool,
     suspended: Mutex<std::collections::HashSet<ItemId>>,
     automatic_pip: Mutex<Vec<(Option<ItemId>, bool)>>,
-    picker_result: Mutex<Option<zephium_core::blocker::ElementPickerResult>>,
+    picker_result: Mutex<Option<basunanda_core::blocker::ElementPickerResult>>,
     hold_picker: std::sync::atomic::AtomicBool,
-    held_picker: Mutex<Option<zephium_core::blocker::ElementPickerCompletion>>,
+    held_picker: Mutex<Option<basunanda_core::blocker::ElementPickerCompletion>>,
     calls: Mutex<Vec<String>>,
     chrome_raises: Mutex<Vec<ChromeRaise>>,
     proxies: Mutex<Vec<Option<String>>>,
-    previews: Mutex<Vec<Option<zephium_core::ports::engine::DropPreview>>>,
+    previews: Mutex<Vec<Option<basunanda_core::ports::engine::DropPreview>>>,
     extension_browser_surfaces: Mutex<Vec<ExtensionBrowserSurface>>,
     extension_action_requests: Mutex<Vec<(ProfileId, ItemId, ExtensionBrowserSurfaceGeneration)>>,
     extension_action_invocations: Mutex<Vec<ExtensionActionRequest>>,
@@ -336,8 +336,8 @@ pub(crate) struct FakeEngine {
         Vec<(
             ProfileId,
             ItemId,
-            zephium_core::permissions::PagePermissionRequestId,
-            zephium_core::permissions::PagePermissionRequestSettlement,
+            basunanda_core::permissions::PagePermissionRequestId,
+            basunanda_core::permissions::PagePermissionRequestSettlement,
         )>,
     >,
     pub(crate) popup_sites: Mutex<Vec<(ProfileId, Vec<String>)>>,
@@ -361,7 +361,7 @@ pub(crate) struct FakeEngine {
     cannot_mute: std::sync::atomic::AtomicBool,
     unsupported_presentation: std::sync::atomic::AtomicBool,
     runtime_restart_required: std::sync::atomic::AtomicBool,
-    runtime_security_advisories: Mutex<zephium_core::runtime_security::RuntimeSecurityAdvisories>,
+    runtime_security_advisories: Mutex<basunanda_core::runtime_security::RuntimeSecurityAdvisories>,
     erasure_outcomes: Mutex<VecDeque<ProfileDataErasureOutcome>>,
     erasure_requests: Mutex<Vec<ProfileId>>,
     held_erasures: Mutex<Vec<HeldErasure>>,
@@ -371,19 +371,23 @@ pub(crate) struct FakeEngine {
     layout_regions: Mutex<Vec<Option<Rect>>>,
     layout_actives: Mutex<Vec<Option<ItemId>>>,
     tab_preview_completions: Mutex<Vec<HeldTabPreview>>,
-    site_permission_reply: Mutex<Option<Option<Vec<zephium_core::permissions::SitePermission>>>>,
-    data_calls: Mutex<Vec<(Partition, zephium_core::browsing_data::EngineDataCall)>>,
-    data_reply: Mutex<Option<zephium_core::browsing_data::EngineDataReply>>,
-    download_calls: Mutex<Vec<(Partition, zephium_core::downloads::DownloadCall)>>,
+    site_permission_reply: Mutex<Option<Option<Vec<basunanda_core::permissions::SitePermission>>>>,
+    data_calls: Mutex<Vec<(Partition, basunanda_core::browsing_data::EngineDataCall)>>,
+    data_reply: Mutex<Option<basunanda_core::browsing_data::EngineDataReply>>,
+    download_calls: Mutex<Vec<(Partition, basunanda_core::downloads::DownloadCall)>>,
     pub(crate) extension_data_answers: Mutex<
         Vec<(
             ProfileId,
             u64,
-            zephium_core::extension_data::ExtensionDataReply,
+            basunanda_core::extension_data::ExtensionDataReply,
         )>,
     >,
-    pub(crate) extension_data_changes:
-        Mutex<Vec<(ProfileId, zephium_core::extension_data::ExtensionDataChange)>>,
+    pub(crate) extension_data_changes: Mutex<
+        Vec<(
+            ProfileId,
+            basunanda_core::extension_data::ExtensionDataChange,
+        )>,
+    >,
     hosts_mini_windows: std::sync::atomic::AtomicBool,
 }
 
@@ -403,7 +407,7 @@ impl FakeEngine {
     fn proxies(&self) -> Vec<Option<String>> {
         self.proxies.lock().unwrap().clone()
     }
-    fn previews(&self) -> Vec<Option<zephium_core::ports::engine::DropPreview>> {
+    fn previews(&self) -> Vec<Option<basunanda_core::ports::engine::DropPreview>> {
         self.previews.lock().unwrap().clone()
     }
     fn log(&self, s: String) {
@@ -499,8 +503,8 @@ impl FakeEngine {
     ) -> Vec<(
         ProfileId,
         ItemId,
-        zephium_core::permissions::PagePermissionRequestId,
-        zephium_core::permissions::PagePermissionRequestSettlement,
+        basunanda_core::permissions::PagePermissionRequestId,
+        basunanda_core::permissions::PagePermissionRequestSettlement,
     )> {
         self.page_permission_settlements.lock().unwrap().clone()
     }
@@ -523,7 +527,7 @@ impl Engine for FakeEngine {
     fn site_permissions(
         &self,
         _profile: ProfileId,
-        done: zephium_core::permissions::SitePermissionsDone,
+        done: basunanda_core::permissions::SitePermissionsDone,
     ) {
         done(
             self.site_permission_reply
@@ -536,7 +540,7 @@ impl Engine for FakeEngine {
     fn site_permission_snapshot(
         &self,
         profile: ProfileId,
-        done: zephium_core::permissions::SitePermissionsDone,
+        done: basunanda_core::permissions::SitePermissionsDone,
     ) {
         self.site_permissions(profile, done);
     }
@@ -548,8 +552,8 @@ impl Engine for FakeEngine {
     fn browsing_data_call(
         &self,
         partition: Partition,
-        call: zephium_core::browsing_data::EngineDataCall,
-        completion: zephium_core::browsing_data::EngineDataCompletion,
+        call: basunanda_core::browsing_data::EngineDataCall,
+        completion: basunanda_core::browsing_data::EngineDataCompletion,
     ) {
         self.data_calls.lock().unwrap().push((partition, call));
         let reply = self
@@ -557,23 +561,23 @@ impl Engine for FakeEngine {
             .lock()
             .unwrap()
             .clone()
-            .unwrap_or(zephium_core::browsing_data::EngineDataReply::Cleared);
+            .unwrap_or(basunanda_core::browsing_data::EngineDataReply::Cleared);
         completion.finish(reply);
     }
     fn download_call(
         &self,
         partition: Partition,
-        call: zephium_core::downloads::DownloadCall,
-        done: zephium_core::downloads::DownloadCompletion,
+        call: basunanda_core::downloads::DownloadCall,
+        done: basunanda_core::downloads::DownloadCompletion,
     ) -> bool {
         self.download_calls.lock().unwrap().push((partition, call));
-        done.finish(zephium_core::downloads::DownloadResponse::Applied);
+        done.finish(basunanda_core::downloads::DownloadResponse::Applied);
         true
     }
     fn set_popup_sites(
         &self,
         profile: ProfileId,
-        origins: Vec<zephium_core::permissions::PageOrigin>,
+        origins: Vec<basunanda_core::permissions::PageOrigin>,
     ) {
         self.popup_sites
             .lock()
@@ -584,8 +588,8 @@ impl Engine for FakeEngine {
         &self,
         profile: ProfileId,
         sites: Vec<(
-            zephium_core::permissions::PageOrigin,
-            zephium_core::permissions::DownloadSiteDecision,
+            basunanda_core::permissions::PageOrigin,
+            basunanda_core::permissions::DownloadSiteDecision,
         )>,
     ) {
         self.download_sites.lock().unwrap().push((
@@ -606,7 +610,7 @@ impl Engine for FakeEngine {
     fn cancel_automatic_pip(&self) {
         self.automatic_pip.lock().unwrap().push((None, false));
     }
-    fn set_focus_gate(&self, gate: Option<zephium_core::time::FocusGate>) {
+    fn set_focus_gate(&self, gate: Option<basunanda_core::time::FocusGate>) {
         self.log(match gate {
             Some(gate) => format!("focus-gate {}", gate.shut.join(",")),
             None => "focus-gate open".to_owned(),
@@ -621,7 +625,7 @@ impl Engine for FakeEngine {
     fn load_web_extension(
         &self,
         profile: ProfileId,
-        load: zephium_core::ports::engine::WebExtensionLoad,
+        load: basunanda_core::ports::engine::WebExtensionLoad,
     ) -> NativeDispatch {
         self.log(format!("extension-load {profile} {}", load.install));
         NativeDispatch::Scheduled
@@ -629,7 +633,7 @@ impl Engine for FakeEngine {
     fn unload_web_extension(
         &self,
         profile: ProfileId,
-        install: zephium_core::ids::ExtensionInstallId,
+        install: basunanda_core::ids::ExtensionInstallId,
     ) -> NativeDispatch {
         self.log(format!("extension-unload {profile} {install}"));
         NativeDispatch::Scheduled
@@ -637,7 +641,7 @@ impl Engine for FakeEngine {
     fn remove_web_extension(
         &self,
         profile: ProfileId,
-        load: zephium_core::ports::engine::WebExtensionLoad,
+        load: basunanda_core::ports::engine::WebExtensionLoad,
     ) -> NativeDispatch {
         self.log(format!("extension-remove {profile} {}", load.install));
         NativeDispatch::Scheduled
@@ -647,9 +651,9 @@ impl Engine for FakeEngine {
         &self,
         _profile: ProfileId,
         _id: ItemId,
-        _site: zephium_core::blocker::BlockerSite,
-        _request: zephium_core::blocker::ElementPickerRequest,
-        completion: zephium_core::blocker::ElementPickerCompletion,
+        _site: basunanda_core::blocker::BlockerSite,
+        _request: basunanda_core::blocker::ElementPickerRequest,
+        completion: basunanda_core::blocker::ElementPickerCompletion,
     ) {
         if self.hold_picker.load(std::sync::atomic::Ordering::Relaxed) {
             *self.held_picker.lock().unwrap() = Some(completion);
@@ -661,8 +665,8 @@ impl Engine for FakeEngine {
     fn set_blocker_site_preferences(
         &self,
         _profile: ProfileId,
-        _preferences: Arc<zephium_core::blocker::PreparedBlockerSites>,
-        completion: zephium_core::ports::engine::BlockerSiteCompletion,
+        _preferences: Arc<basunanda_core::blocker::PreparedBlockerSites>,
+        completion: basunanda_core::ports::engine::BlockerSiteCompletion,
     ) {
         completion.finish(true);
     }
@@ -673,7 +677,7 @@ impl Engine for FakeEngine {
 
     fn runtime_security_advisories(
         &self,
-    ) -> zephium_core::runtime_security::RuntimeSecurityAdvisories {
+    ) -> basunanda_core::runtime_security::RuntimeSecurityAdvisories {
         *self.runtime_security_advisories.lock().unwrap()
     }
 
@@ -737,7 +741,7 @@ impl Engine for FakeEngine {
         &self,
         profile: ProfileId,
         request: u64,
-        reply: zephium_core::extension_data::ExtensionDataReply,
+        reply: basunanda_core::extension_data::ExtensionDataReply,
     ) -> NativeDispatch {
         self.extension_data_answers
             .lock()
@@ -748,7 +752,7 @@ impl Engine for FakeEngine {
     fn web_extension_data_changed(
         &self,
         profile: ProfileId,
-        change: zephium_core::extension_data::ExtensionDataChange,
+        change: basunanda_core::extension_data::ExtensionDataChange,
     ) -> NativeDispatch {
         self.extension_data_changes
             .lock()
@@ -763,7 +767,7 @@ impl Engine for FakeEngine {
         settlement: ExtensionBrowserRequestSettlement,
         first_url_after_reply: Option<(
             std::sync::Arc<str>,
-            zephium_core::ports::engine::NavigationRequestId,
+            basunanda_core::ports::engine::NavigationRequestId,
         )>,
     ) -> NativeDispatch {
         self.extension_browser_settlements
@@ -780,8 +784,8 @@ impl Engine for FakeEngine {
         &self,
         profile: ProfileId,
         item: ItemId,
-        request: zephium_core::permissions::PagePermissionRequestId,
-        settlement: zephium_core::permissions::PagePermissionRequestSettlement,
+        request: basunanda_core::permissions::PagePermissionRequestId,
+        settlement: basunanda_core::permissions::PagePermissionRequestSettlement,
     ) -> NativeDispatch {
         self.page_permission_settlements
             .lock()
@@ -789,14 +793,14 @@ impl Engine for FakeEngine {
             .push((profile, item, request, settlement));
         self.native_admission()
     }
-    fn fullscreen_presentation(&self) -> zephium_core::ports::engine::FullscreenPresentation {
+    fn fullscreen_presentation(&self) -> basunanda_core::ports::engine::FullscreenPresentation {
         if self
             .fills_window_for_fullscreen
             .load(std::sync::atomic::Ordering::Acquire)
         {
-            zephium_core::ports::engine::FullscreenPresentation::FillHostWindow
+            basunanda_core::ports::engine::FullscreenPresentation::FillHostWindow
         } else {
-            zephium_core::ports::engine::FullscreenPresentation::OwnWindow
+            basunanda_core::ports::engine::FullscreenPresentation::OwnWindow
         }
     }
     fn exit_fullscreen(&self, id: ItemId) -> NativeDispatch {
@@ -844,7 +848,7 @@ impl Engine for FakeEngine {
         self.log(format!("reload {id}"));
         self.native_admission()
     }
-    fn set_proxy(&self, proxy: Option<zephium_core::proxy::ProxyServer>) {
+    fn set_proxy(&self, proxy: Option<basunanda_core::proxy::ProxyServer>) {
         self.proxies
             .lock()
             .unwrap()
@@ -896,7 +900,7 @@ impl Engine for FakeEngine {
     fn set_drop_indicator(
         &self,
         _window: WindowId,
-        preview: Option<zephium_core::ports::engine::DropPreview>,
+        preview: Option<basunanda_core::ports::engine::DropPreview>,
     ) -> NativeDispatch {
         self.previews.lock().unwrap().push(preview);
         self.native_admission()
@@ -941,7 +945,7 @@ impl Engine for FakeEngine {
     fn hint_stage_motion(
         &self,
         window: WindowId,
-        motion: zephium_core::ports::engine::StageMotion,
+        motion: basunanda_core::ports::engine::StageMotion,
     ) -> NativeDispatch {
         self.log(format!("motion@{window} {motion:?}"));
         self.native_admission()
@@ -979,7 +983,7 @@ impl Engine for FakeEngine {
     fn media_action(
         &self,
         id: ItemId,
-        action: zephium_core::ports::engine::MediaAction,
+        action: basunanda_core::ports::engine::MediaAction,
     ) -> NativeDispatch {
         self.log(format!("media {id} {action:?}"));
         self.native_admission()
@@ -987,7 +991,7 @@ impl Engine for FakeEngine {
     fn find(
         &self,
         id: ItemId,
-        request: Option<zephium_core::ports::engine::FindRequest>,
+        request: Option<basunanda_core::ports::engine::FindRequest>,
     ) -> NativeDispatch {
         match request {
             Some(request) => self.log(format!(
@@ -999,7 +1003,7 @@ impl Engine for FakeEngine {
         }
         self.native_admission()
     }
-    fn show_store_button(&self, id: ItemId, button: zephium_core::ports::engine::StoreButton) {
+    fn show_store_button(&self, id: ItemId, button: basunanda_core::ports::engine::StoreButton) {
         self.log(format!(
             "store-button {id} {} {:?}",
             button.extension, button.state
@@ -1098,7 +1102,7 @@ impl Engine for FakeEngine {
         &self,
         item: ItemId,
         request: u32,
-        credentials: Option<zephium_core::http_auth::HttpCredentials>,
+        credentials: Option<basunanda_core::http_auth::HttpCredentials>,
     ) -> NativeDispatch {
         let answer = credentials.map_or("cancel".to_owned(), |credentials| {
             format!("sign-in as {}", credentials.username())
@@ -1124,7 +1128,7 @@ impl Engine for FakeEngine {
     ) -> NativeDispatch {
         self.native_admission()
     }
-    fn set_shortcuts(&self, _shortcuts: Vec<zephium_core::ports::engine::Shortcut>) {}
+    fn set_shortcuts(&self, _shortcuts: Vec<basunanda_core::ports::engine::Shortcut>) {}
     fn warm_spare(&self, _partition: Partition) {
         self.warm_spare_calls
             .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
@@ -1156,7 +1160,7 @@ impl Engine for FakeEngine {
     fn erase_profile_data(
         &self,
         profile: ProfileId,
-        done: Box<dyn FnOnce(zephium_core::ports::engine::ProfileDataErasureOutcome) + Send>,
+        done: Box<dyn FnOnce(basunanda_core::ports::engine::ProfileDataErasureOutcome) + Send>,
     ) {
         self.log(format!("erase-profile {profile}"));
         self.erasure_requests.lock().unwrap().push(profile);
@@ -1199,7 +1203,7 @@ impl Engine for FakeEngine {
 type BackupClearCallback = Box<dyn FnOnce(bool) + Send>;
 
 type SiteUpdateCallback =
-    Box<dyn FnOnce(zephium_core::ports::store::BlockerSiteUpdateOutcome) + Send>;
+    Box<dyn FnOnce(basunanda_core::ports::store::BlockerSiteUpdateOutcome) + Send>;
 
 #[derive(Default)]
 pub(crate) struct FakeStore {
@@ -1214,9 +1218,9 @@ pub(crate) struct FakeStore {
     reject_backup_clears: std::sync::atomic::AtomicBool,
     reject_time_clears: std::sync::atomic::AtomicBool,
     reject_focus_records: std::sync::atomic::AtomicBool,
-    recorded_focus: Mutex<Vec<zephium_core::time::FocusRecord>>,
+    recorded_focus: Mutex<Vec<basunanda_core::time::FocusRecord>>,
     pub(crate) statistics:
-        Mutex<std::collections::HashMap<ProfileId, zephium_core::blocker::BlockerStatistics>>,
+        Mutex<std::collections::HashMap<ProfileId, basunanda_core::blocker::BlockerStatistics>>,
     pub(crate) statistics_writes: std::sync::atomic::AtomicUsize,
     saved: Mutex<Option<SessionState>>,
     events: Mutex<Vec<&'static str>>,
@@ -1235,7 +1239,7 @@ pub(crate) struct FakeStore {
     /// What `set_aside_session` restarts with; `None` cannot set aside.
     pub(crate) set_aside: Mutex<Option<SessionState>>,
     degraded_profiles: Mutex<Vec<ProfileId>>,
-    site_preferences: Mutex<Arc<zephium_core::blocker::BlockerSitePreferences>>,
+    site_preferences: Mutex<Arc<basunanda_core::blocker::BlockerSitePreferences>>,
     site_store_calls: std::sync::atomic::AtomicUsize,
     site_updates_held: std::sync::atomic::AtomicBool,
     site_update_callbacks: Mutex<VecDeque<SiteUpdateCallback>>,
@@ -1255,16 +1259,16 @@ pub(crate) struct FakeStore {
     panic_on_load: std::sync::atomic::AtomicBool,
     load_session_calls: std::sync::atomic::AtomicUsize,
     pending_deletion_load_calls: std::sync::atomic::AtomicUsize,
-    history: Vec<zephium_core::ports::store::HistoryHit>,
+    history: Vec<basunanda_core::ports::store::HistoryHit>,
     /// Saved pages `bookmarks` answers a search with, as (title, address).
     saved_pages: Vec<(&'static str, &'static str)>,
     history_delay_ms: std::sync::atomic::AtomicU64,
     history_started: std::sync::atomic::AtomicBool,
     visits: Mutex<Vec<String>>,
-    recorded_visits: Mutex<Vec<zephium_core::ports::store::HistoryVisit>>,
+    recorded_visits: Mutex<Vec<basunanda_core::ports::store::HistoryVisit>>,
     amended_titles: Mutex<Vec<(String, String)>>,
     amend_title_fails: std::sync::atomic::AtomicBool,
-    pub(super) recorded_time: Mutex<Vec<(ProfileId, Vec<zephium_core::time::HourTally>)>>,
+    pub(super) recorded_time: Mutex<Vec<(ProfileId, Vec<basunanda_core::time::HourTally>)>>,
     icon_ages: Mutex<std::collections::HashMap<String, i64>>,
     icons: Mutex<Vec<(String, Vec<u8>)>>,
     pub(super) reject_settings: std::sync::atomic::AtomicBool,
@@ -1278,18 +1282,21 @@ pub(crate) struct FakeStore {
     finalize_outcomes: Mutex<VecDeque<ProfileDeletionFinalizeOutcome>>,
     finalize_unknown_completes: std::sync::atomic::AtomicBool,
     pub(crate) popup_sites:
-        Mutex<std::collections::HashMap<ProfileId, Vec<zephium_core::permissions::PageOrigin>>>,
+        Mutex<std::collections::HashMap<ProfileId, Vec<basunanda_core::permissions::PageOrigin>>>,
     pub(crate) download_sites: Mutex<
         std::collections::HashMap<
             ProfileId,
             Vec<(
-                zephium_core::permissions::PageOrigin,
-                zephium_core::permissions::DownloadSiteDecision,
+                basunanda_core::permissions::PageOrigin,
+                basunanda_core::permissions::DownloadSiteDecision,
             )>,
         >,
     >,
     pub(crate) app_link_sites: Mutex<
-        std::collections::HashMap<ProfileId, Vec<(zephium_core::permissions::PageOrigin, String)>>,
+        std::collections::HashMap<
+            ProfileId,
+            Vec<(basunanda_core::permissions::PageOrigin, String)>,
+        >,
     >,
     /// Every durable read of a pop-up, download or app-link list, by list.
     pub(crate) site_list_reads: Mutex<Vec<(&'static str, ProfileId)>>,
@@ -1301,8 +1308,8 @@ pub(crate) struct FakeStore {
     page_permission_mutation_calls: Mutex<
         Vec<(
             ProfileId,
-            zephium_core::permissions::PagePermissionCatalogRevision,
-            zephium_core::permissions::PagePermissionPatch,
+            basunanda_core::permissions::PagePermissionCatalogRevision,
+            basunanda_core::permissions::PagePermissionPatch,
         )>,
     >,
     pub(super) avatars: Mutex<Vec<AvatarWrite>>,
@@ -1315,8 +1322,8 @@ pub(crate) struct FakeStore {
     /// Tasks `resource_call` lists, and the searches it was asked for.
     pub(super) task_rows: Mutex<
         Vec<(
-            zephium_core::resources::ResourceSummary,
-            zephium_core::resources::TaskMetadata,
+            basunanda_core::resources::ResourceSummary,
+            basunanda_core::resources::TaskMetadata,
         )>,
     >,
     pub(super) task_searches: Mutex<Vec<String>>,
@@ -1330,12 +1337,12 @@ pub(crate) fn shown_serial(shell: &Shell, id: ItemId) -> u32 {
 /// One list of download decisions the shell handed the engine.
 type DownloadSitesPushed = (
     ProfileId,
-    Vec<(String, zephium_core::permissions::DownloadSiteDecision)>,
+    Vec<(String, basunanda_core::permissions::DownloadSiteDecision)>,
 );
 
 type AvatarWrite = (
     ProfileId,
-    zephium_core::profiles::ProfileAvatar,
+    basunanda_core::profiles::ProfileAvatar,
     Option<Arc<Vec<u8>>>,
 );
 
@@ -1365,7 +1372,7 @@ impl Store for FakeStore {
     fn popup_sites(
         &self,
         profile: ProfileId,
-    ) -> Option<Vec<zephium_core::permissions::PageOrigin>> {
+    ) -> Option<Vec<basunanda_core::permissions::PageOrigin>> {
         self.site_list_reads
             .lock()
             .unwrap()
@@ -1382,7 +1389,7 @@ impl Store for FakeStore {
     fn set_popup_site(
         &self,
         profile: ProfileId,
-        origin: zephium_core::permissions::PageOrigin,
+        origin: basunanda_core::permissions::PageOrigin,
         allowed: bool,
     ) -> bool {
         let mut sites = self.popup_sites.lock().unwrap();
@@ -1396,7 +1403,7 @@ impl Store for FakeStore {
     fn app_link_sites(
         &self,
         profile: ProfileId,
-    ) -> Option<Vec<(zephium_core::permissions::PageOrigin, String)>> {
+    ) -> Option<Vec<(basunanda_core::permissions::PageOrigin, String)>> {
         self.site_list_reads
             .lock()
             .unwrap()
@@ -1413,7 +1420,7 @@ impl Store for FakeStore {
     fn set_app_link_site(
         &self,
         profile: ProfileId,
-        origin: zephium_core::permissions::PageOrigin,
+        origin: basunanda_core::permissions::PageOrigin,
         scheme: String,
         allowed: bool,
     ) -> bool {
@@ -1436,8 +1443,8 @@ impl Store for FakeStore {
         profile: ProfileId,
     ) -> Option<
         Vec<(
-            zephium_core::permissions::PageOrigin,
-            zephium_core::permissions::DownloadSiteDecision,
+            basunanda_core::permissions::PageOrigin,
+            basunanda_core::permissions::DownloadSiteDecision,
         )>,
     > {
         self.site_list_reads
@@ -1456,8 +1463,8 @@ impl Store for FakeStore {
     fn set_download_site(
         &self,
         profile: ProfileId,
-        origin: zephium_core::permissions::PageOrigin,
-        decision: Option<zephium_core::permissions::DownloadSiteDecision>,
+        origin: basunanda_core::permissions::PageOrigin,
+        decision: Option<basunanda_core::permissions::DownloadSiteDecision>,
     ) -> bool {
         let mut sites = self.download_sites.lock().unwrap();
         let list = sites.entry(profile).or_default();
@@ -1470,10 +1477,10 @@ impl Store for FakeStore {
     fn resource_call(
         &self,
         _profile: ProfileId,
-        call: zephium_core::resources::ResourceCall,
-        done: zephium_core::resources::ResourceDone,
+        call: basunanda_core::resources::ResourceCall,
+        done: basunanda_core::resources::ResourceDone,
     ) {
-        use zephium_core::resources::{ResourceCall, ResourceError, ResourceResponse};
+        use basunanda_core::resources::{ResourceCall, ResourceError, ResourceResponse};
         let ResourceCall::ListTasks { query } = call else {
             return done(ResourceResponse::Error {
                 error: ResourceError::Unavailable,
@@ -1504,7 +1511,7 @@ impl Store for FakeStore {
     fn save_profile_avatar(
         &self,
         profile: ProfileId,
-        avatar: zephium_core::profiles::ProfileAvatar,
+        avatar: basunanda_core::profiles::ProfileAvatar,
         photo: Option<Arc<Vec<u8>>>,
         done: Box<dyn FnOnce(bool) + Send>,
     ) {
@@ -1550,8 +1557,8 @@ impl Store for FakeStore {
     fn mutate_page_permission_catalog(
         &self,
         profile: ProfileId,
-        expected: zephium_core::permissions::PagePermissionCatalogRevision,
-        patch: zephium_core::permissions::PagePermissionPatch,
+        expected: basunanda_core::permissions::PagePermissionCatalogRevision,
+        patch: basunanda_core::permissions::PagePermissionPatch,
         done: Box<dyn FnOnce(PagePermissionCatalogMutationOutcome) + Send>,
     ) -> bool {
         self.page_permission_mutation_calls
@@ -1758,23 +1765,25 @@ impl Store for FakeStore {
     fn load_profile_blocker_sites(
         &self,
         _profile: ProfileId,
-        done: Box<dyn FnOnce(zephium_core::ports::store::BlockerSiteLoadOutcome) + Send>,
+        done: Box<dyn FnOnce(basunanda_core::ports::store::BlockerSiteLoadOutcome) + Send>,
     ) -> bool {
         self.site_store_calls
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        done(zephium_core::ports::store::BlockerSiteLoadOutcome::Loaded(
-            self.site_preferences.lock().unwrap().clone(),
-        ));
+        done(
+            basunanda_core::ports::store::BlockerSiteLoadOutcome::Loaded(
+                self.site_preferences.lock().unwrap().clone(),
+            ),
+        );
         true
     }
     fn update_profile_blocker_sites(
         &self,
         _profile: ProfileId,
         revision: u64,
-        next: Arc<zephium_core::blocker::BlockerSitePreferences>,
-        done: Box<dyn FnOnce(zephium_core::ports::store::BlockerSiteUpdateOutcome) + Send>,
+        next: Arc<basunanda_core::blocker::BlockerSitePreferences>,
+        done: Box<dyn FnOnce(basunanda_core::ports::store::BlockerSiteUpdateOutcome) + Send>,
     ) -> bool {
-        use zephium_core::ports::store::BlockerSiteUpdateOutcome;
+        use basunanda_core::ports::store::BlockerSiteUpdateOutcome;
         self.site_store_calls
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let mut stored = self.site_preferences.lock().unwrap();
@@ -1798,7 +1807,7 @@ impl Store for FakeStore {
     fn record_time(
         &self,
         profile: ProfileId,
-        tallies: Vec<zephium_core::time::HourTally>,
+        tallies: Vec<basunanda_core::time::HourTally>,
         _keep_from_hour: i64,
     ) -> bool {
         self.recorded_time.lock().unwrap().push((profile, tallies));
@@ -1811,7 +1820,7 @@ impl Store for FakeStore {
             .load(std::sync::atomic::Ordering::Acquire)
     }
 
-    fn record_focus(&self, record: zephium_core::time::FocusRecord, _day: i64) -> bool {
+    fn record_focus(&self, record: basunanda_core::time::FocusRecord, _day: i64) -> bool {
         if self
             .reject_focus_records
             .load(std::sync::atomic::Ordering::Acquire)
@@ -1825,7 +1834,7 @@ impl Store for FakeStore {
     fn record_visit(&self, _profile: ProfileId, url: String, title: String) {
         let mut visits = self.recorded_visits.lock().unwrap();
         let id = i64::try_from(visits.len()).unwrap_or(i64::MAX) + 1;
-        visits.push(zephium_core::ports::store::HistoryVisit {
+        visits.push(basunanda_core::ports::store::HistoryVisit {
             id,
             url: url.clone(),
             title,
@@ -1866,7 +1875,7 @@ impl Store for FakeStore {
         _profile: ProfileId,
         _query: &str,
         _limit: u32,
-    ) -> Vec<zephium_core::ports::store::HistoryHit> {
+    ) -> Vec<basunanda_core::ports::store::HistoryHit> {
         self.history_started
             .store(true, std::sync::atomic::Ordering::Release);
         let delay = self
@@ -1880,9 +1889,9 @@ impl Store for FakeStore {
     fn bookmarks(
         &self,
         _profile: ProfileId,
-        request: zephium_core::bookmarks::BookmarkRequest,
-    ) -> zephium_core::bookmarks::BookmarkReply {
-        use zephium_core::bookmarks::{BookmarkNode, BookmarkReply, BookmarkRequest};
+        request: basunanda_core::bookmarks::BookmarkRequest,
+    ) -> basunanda_core::bookmarks::BookmarkReply {
+        use basunanda_core::bookmarks::{BookmarkNode, BookmarkReply, BookmarkRequest};
         let BookmarkRequest::Search { query } = request else {
             return BookmarkReply::Done;
         };
@@ -1909,9 +1918,9 @@ impl Store for FakeStore {
     fn extension_history(
         &self,
         _profile: ProfileId,
-        request: zephium_core::extension_data::HistoryRequest,
-    ) -> zephium_core::extension_data::HistoryReply {
-        use zephium_core::extension_data::{HistoryEntry, HistoryReply, HistoryRequest};
+        request: basunanda_core::extension_data::HistoryRequest,
+    ) -> basunanda_core::extension_data::HistoryReply {
+        use basunanda_core::extension_data::{HistoryEntry, HistoryReply, HistoryRequest};
         let visits = self.recorded_visits.lock().unwrap();
         let entry = |url: &str| {
             let of: Vec<_> = visits.iter().filter(|visit| visit.url == url).collect();
@@ -1951,7 +1960,7 @@ impl Store for FakeStore {
         since: Option<i64>,
         before: Option<i64>,
         limit: u32,
-    ) -> Vec<zephium_core::ports::store::HistoryVisit> {
+    ) -> Vec<basunanda_core::ports::store::HistoryVisit> {
         let needle = query.trim().to_lowercase();
         self.recorded_visits
             .lock()
@@ -1980,7 +1989,7 @@ impl Store for FakeStore {
     fn load_blocker_statistics(
         &self,
         profile: ProfileId,
-        done: Box<dyn FnOnce(Option<zephium_core::blocker::BlockerStatistics>) + Send>,
+        done: Box<dyn FnOnce(Option<basunanda_core::blocker::BlockerStatistics>) + Send>,
     ) -> bool {
         done(Some(
             self.statistics
@@ -1995,7 +2004,7 @@ impl Store for FakeStore {
     fn save_blocker_statistics(
         &self,
         profile: ProfileId,
-        statistics: zephium_core::blocker::BlockerStatistics,
+        statistics: basunanda_core::blocker::BlockerStatistics,
         done: Box<dyn FnOnce(bool) + Send>,
     ) -> bool {
         self.statistics_writes
@@ -2141,7 +2150,7 @@ impl Store for FakeStore {
             .find(|(stored_origin, _)| stored_origin == origin)
             .map(|(_, bytes)| {
                 (
-                    Some(zephium_core::icon::RGBA32_MIME.to_owned()),
+                    Some(basunanda_core::icon::RGBA32_MIME.to_owned()),
                     bytes.clone(),
                 )
             })
@@ -2470,7 +2479,7 @@ pub(super) fn started(store: Arc<FakeStore>) -> (Handle, ProfileId, SpaceId, Ite
     )
 }
 
-type IconLog = Arc<Mutex<Vec<zephium_ipc::FaviconsView>>>;
+type IconLog = Arc<Mutex<Vec<basunanda_ipc::FaviconsView>>>;
 
 /// Records the raster deltas chrome would receive alongside the usual screen.
 fn setup_with_icon_log(store: Arc<FakeStore>) -> (Shell, Arc<FakeEngine>, Screen, IconLog) {

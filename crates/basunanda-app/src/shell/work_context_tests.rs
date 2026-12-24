@@ -1,17 +1,17 @@
 use super::work_planning_tests::{drive, fixture};
 use crate::work_context::WorkContextAdmission;
 use crate::Command;
+use basunanda_core::ids::ResourceId;
+use basunanda_core::ports::engine::EngineEvent;
+use basunanda_core::resources::*;
+use basunanda_core::work::{context::*, environment::*, port::*, *};
 use std::time::Duration;
-use zephium_core::ids::ResourceId;
-use zephium_core::ports::engine::EngineEvent;
-use zephium_core::resources::*;
-use zephium_core::work::{context::*, environment::*, port::*, *};
 
 async fn environment(
     shell: &mut crate::Shell,
     queue: &crate::actor::CommandQueue,
     handle: &crate::Handle,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     call: WorkEnvironmentCall,
 ) -> WorkEnvironmentSnapshot {
     let request = handle
@@ -38,14 +38,14 @@ struct OneNote {
     revision: String,
 }
 
-impl zephium_core::ports::notes::Notes for OneNote {
+impl basunanda_core::ports::notes::Notes for OneNote {
     fn call(
         &self,
-        _: zephium_core::ids::ProfileId,
-        call: zephium_core::notes::NoteCall,
-        done: zephium_core::notes::NoteDone,
+        _: basunanda_core::ids::ProfileId,
+        call: basunanda_core::notes::NoteCall,
+        done: basunanda_core::notes::NoteDone,
     ) {
-        use zephium_core::notes::*;
+        use basunanda_core::notes::*;
         done(match call {
             NoteCall::Get { id } if id == self.id => NoteResponse::Record {
                 record: NoteRecord {
@@ -70,7 +70,7 @@ impl zephium_core::ports::notes::Notes for OneNote {
         });
     }
 
-    fn release(&self, _: zephium_core::ids::ProfileId, done: Box<dyn FnOnce() + Send>) -> bool {
+    fn release(&self, _: basunanda_core::ids::ProfileId, done: Box<dyn FnOnce() + Send>) -> bool {
         done();
         true
     }
@@ -78,7 +78,7 @@ impl zephium_core::ports::notes::Notes for OneNote {
 
 #[tokio::test]
 async fn context_admission_binds_digests_and_refuses_stale_or_private_public_reads() {
-    let store = std::sync::Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = std::sync::Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let space = shell.windows.focused().unwrap().space;
     let tab = shell.windows.focused().unwrap().active.unwrap();
@@ -329,7 +329,7 @@ async fn context_admission_binds_digests_and_refuses_stale_or_private_public_rea
 #[tokio::test]
 async fn work_media_context_keeps_revision_privacy_and_existing_budget() {
     let dir = tempfile::tempdir().unwrap();
-    let store = std::sync::Arc::new(zephium_store::SqliteStore::open(dir.path()).unwrap());
+    let store = std::sync::Arc::new(basunanda_store::SqliteStore::open(dir.path()).unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let space = shell.windows.focused().unwrap().space;
     let receiver = handle.import_media(
@@ -429,7 +429,7 @@ async fn work_media_context_keeps_revision_privacy_and_existing_budget() {
 
 #[tokio::test]
 async fn open_tabs_join_context_only_with_consent_and_without_their_query() {
-    let store = std::sync::Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = std::sync::Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let space = shell.windows.focused().unwrap().space;
     let tab = shell.windows.focused().unwrap().active.unwrap();
@@ -504,7 +504,7 @@ async fn open_tabs_join_context_only_with_consent_and_without_their_query() {
 
 #[tokio::test]
 async fn a_tab_with_a_long_address_is_context_until_it_navigates() {
-    let store = std::sync::Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = std::sync::Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store);
     let space = shell.windows.focused().unwrap().space;
     let tab = shell.windows.focused().unwrap().active.unwrap();

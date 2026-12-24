@@ -4,12 +4,12 @@
 use super::work_planning_tests::{drive, fixture};
 use crate::work_lead::{LeadModel, WorkLeadModels, WorkLeadService};
 use crate::WorkIntent;
+use basunanda_core::ports::store::Store;
+use basunanda_core::work::{model::*, port::WorkReply, runtime::*, search::*, *};
+use basunanda_ipc::work::WorkCommandV1;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use zephium_core::ports::store::Store;
-use zephium_core::work::{model::*, port::WorkReply, runtime::*, search::*, *};
-use zephium_ipc::work::WorkCommandV1;
 
 const WRITTEN: &str = "https://warsaw-sfo-flights.collector.example/a/b";
 
@@ -101,7 +101,7 @@ impl WorkPublicSearchProvider for NoSearch {
     fn search<'a>(
         &'a self,
         _: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async { Err(WorkPublicSearchError::NotDispatched(WorkError::Unavailable)) })
@@ -170,7 +170,7 @@ fn begin(work: WorkId, expected: WorkRevision) -> WorkCommandV1 {
 
 async fn projection(
     handle: &crate::Handle,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     work: WorkId,
 ) -> WorkRuntimeProjection {
     let WorkReply::Runtime(state) = handle
@@ -188,7 +188,7 @@ async fn projection(
 /// Allows the history question and declines every address, until the run ends.
 async fn answer(
     handle: &crate::Handle,
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     work: WorkId,
     asked: &Mutex<Vec<String>>,
 ) {
@@ -253,7 +253,7 @@ async fn answer(
 /// Runs the script and returns the questions asked, the pages opened and
 /// what the model saw.
 async fn run(private: bool) -> (Vec<String>, Vec<String>, String) {
-    let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
     let (mut shell, queue, handle, profile) = fixture(store.clone());
     store.record_visit(
         profile,

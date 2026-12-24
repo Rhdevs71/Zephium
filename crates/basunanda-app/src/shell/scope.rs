@@ -62,7 +62,7 @@ impl Shell {
                     && self
                         .items
                         .tab(id)
-                        .is_some_and(|tab| tab.content == zephium_core::item::TabContent::Web)
+                        .is_some_and(|tab| tab.content == basunanda_core::item::TabContent::Web)
             })
     }
 

@@ -19,10 +19,10 @@ impl Shell {
                 .visible()
                 .and_then(|(profile, item, request, processing)| {
                     let kinds = match request.kind {
-                    zephium_core::permissions::PagePermissionRequestKind::Single(kind) => {
+                    basunanda_core::permissions::PagePermissionRequestKind::Single(kind) => {
                         page_permission_kind_view(kind).into_iter().collect()
                     }
-                    zephium_core::permissions::PagePermissionRequestKind::CameraAndMicrophone => {
+                    basunanda_core::permissions::PagePermissionRequestKind::CameraAndMicrophone => {
                         vec![
                             PagePermissionKindView::Camera,
                             PagePermissionKindView::Microphone,
@@ -70,14 +70,14 @@ impl Shell {
                 surface
                     .windows()
                     .first()
-                    .and_then(zephium_core::extensions::ExtensionBrowserWindow::active)
+                    .and_then(basunanda_core::extensions::ExtensionBrowserWindow::active)
                     == window.active
             });
         let tab = surface.and_then(|surface| {
             surface
                 .windows()
                 .first()
-                .and_then(zephium_core::extensions::ExtensionBrowserWindow::active)
+                .and_then(basunanda_core::extensions::ExtensionBrowserWindow::active)
                 .map(|tab| (tab, surface.generation()))
         });
         let actions = tab.map_or_else(Vec::new, |(tab, generation)| {
@@ -96,7 +96,7 @@ impl Shell {
         &self,
         profile: ProfileId,
         expected_tab: Option<ItemId>,
-        reason: zephium_core::extensions::ExtensionActionRejection,
+        reason: basunanda_core::extensions::ExtensionActionRejection,
     ) {
         let Some(tab) = self
             .windows
@@ -119,9 +119,9 @@ impl Shell {
 
     pub(super) fn project_extension_action_shortcut(
         &self,
-        runtime: zephium_core::extensions::ExtensionRuntimeInstance,
+        runtime: basunanda_core::extensions::ExtensionRuntimeInstance,
         tab: ItemId,
-        action_revision: zephium_core::extensions::ExtensionActionRevision,
+        action_revision: basunanda_core::extensions::ExtensionActionRevision,
     ) {
         let current = self
             .windows
@@ -152,9 +152,9 @@ impl Shell {
             // the person can act on, which then also adopts any new runtime.
             restart_reason: self.runtime_restart_required.then_some(
                 if self.restart_profiles.is_empty() {
-                    zephium_ipc::RuntimeRestartReason::RuntimeUpdate
+                    basunanda_ipc::RuntimeRestartReason::RuntimeUpdate
                 } else {
-                    zephium_ipc::RuntimeRestartReason::Profile
+                    basunanda_ipc::RuntimeRestartReason::Profile
                 },
             ),
             session_set_aside: self.session_set_aside,
@@ -180,8 +180,8 @@ impl Shell {
     pub(super) fn project_items(&self) {
         if let Some(window) = self.windows.focused() {
             if let Some(profile) = self.profiles.get(window.profile) {
-                (self.emit)(Projection::PanelOwner(zephium_ipc::PanelOwner {
-                    private: profile.kind == zephium_core::profiles::ProfileKind::Incognito,
+                (self.emit)(Projection::PanelOwner(basunanda_ipc::PanelOwner {
+                    private: profile.kind == basunanda_core::profiles::ProfileKind::Incognito,
                     window_id: window.id.to_string(),
                     profile_id: profile.id.to_string(),
                     profile_name: profile.name.clone(),
@@ -236,7 +236,7 @@ impl Shell {
 
     pub(super) fn items_snapshot(&self) -> Option<ItemsState> {
         let win = self.windows.focused()?;
-        self.select_icon_profile(zephium_ipc::IconSurface::Chrome, win.profile);
+        self.select_icon_profile(basunanda_ipc::IconSurface::Chrome, win.profile);
         self.items_snapshot_from(
             &self.profiles,
             &self.spaces,
@@ -505,12 +505,12 @@ impl Shell {
         &self,
         id: ItemId,
         tab: &TabState,
-        icon: Option<zephium_ipc::IconRef>,
+        icon: Option<basunanda_ipc::IconRef>,
     ) -> TabView {
         let mut view = tab_view(id, tab, icon, self.next_projection_revision());
         view.zoom = self.zoom_view(id, tab);
         view.audio = (tab.audio.muted || tab.audio.audio_only || tab.audio.shown()).then(|| {
-            zephium_ipc::TabAudioView {
+            basunanda_ipc::TabAudioView {
                 muted: tab.audio.muted,
                 audio_only: tab.audio.audio_only,
                 can_mute: self.engine.can_mute(),
@@ -518,9 +518,9 @@ impl Shell {
         });
         view.pip = self.pip_view(id);
         if self.crash.presentations.contains(&id) && view.failure.is_none() {
-            view.failure = view.url.clone().map(|url| zephium_ipc::TabFailure {
+            view.failure = view.url.clone().map(|url| basunanda_ipc::TabFailure {
                 url,
-                reason: zephium_ipc::TabFailureReason::Crashed,
+                reason: basunanda_ipc::TabFailureReason::Crashed,
                 certificate: None,
                 can_continue: false,
                 blocked: None,
@@ -533,14 +533,14 @@ impl Shell {
             .profile_of_item(id)
             .is_some_and(|profile| self.restart_profiles.contains(&profile))
         {
-            view.failure = Some(zephium_ipc::TabFailure {
+            view.failure = Some(basunanda_ipc::TabFailure {
                 url: view
                     .failure
                     .take()
                     .map(|failure| failure.url)
                     .or_else(|| view.url.clone())
                     .unwrap_or_default(),
-                reason: zephium_ipc::TabFailureReason::RestartRequired,
+                reason: basunanda_ipc::TabFailureReason::RestartRequired,
                 certificate: None,
                 can_continue: false,
                 blocked: None,
@@ -548,7 +548,8 @@ impl Shell {
             });
         }
         view.certificate_exception = self.under_certificate_exception(id, tab);
-        if let Some(zephium_ipc::PageRequestView::Popup { site, .. }) = view.page_request.as_mut() {
+        if let Some(basunanda_ipc::PageRequestView::Popup { site, .. }) = view.page_request.as_mut()
+        {
             *site = self.popup_site(id).and_then(|(_, origin)| {
                 Some(
                     url::Url::parse(origin.as_str())
@@ -558,7 +559,7 @@ impl Shell {
                 )
             });
         }
-        if let Some(zephium_ipc::PageRequestView::Download { always, .. }) =
+        if let Some(basunanda_ipc::PageRequestView::Download { always, .. }) =
             view.page_request.as_mut()
         {
             *always = self
@@ -568,8 +569,8 @@ impl Shell {
         view.availability = self.capacity_presentation(id).or_else(|| {
             (!tab.has_view()
                 && tab.url.is_some()
-                && tab.content == zephium_core::item::TabContent::Web)
-                .then_some(zephium_ipc::TabAvailability::Sleeping)
+                && tab.content == basunanda_core::item::TabContent::Web)
+                .then_some(basunanda_ipc::TabAvailability::Sleeping)
         });
         view
     }
@@ -588,10 +589,10 @@ impl Shell {
 
     pub(super) fn icon_ref(
         &self,
-        surface: zephium_ipc::IconSurface,
+        surface: basunanda_ipc::IconSurface,
         tab: &TabState,
         profile: Option<ProfileId>,
-    ) -> Option<zephium_ipc::IconRef> {
+    ) -> Option<basunanda_ipc::IconRef> {
         let url = tab.url.as_ref()?;
         let origin = origin_of(url)?;
         let profile = profile?;
@@ -611,34 +612,34 @@ impl Shell {
         id: ItemId,
         tab: &TabState,
         profile: Option<ProfileId>,
-    ) -> Option<zephium_ipc::IconRef> {
+    ) -> Option<basunanda_ipc::IconRef> {
         // A failure filling the pane is not the page whose icon the tab had;
         // that icon returns with the page when the person leaves.
         if tab.failure_covers_page() {
             return None;
         }
-        let icon = self.icon_ref(zephium_ipc::IconSurface::Chrome, tab, profile);
+        let icon = self.icon_ref(basunanda_ipc::IconSurface::Chrome, tab, profile);
         self.keep_or_hold_icon(id, tab, profile?, icon)
     }
 
     /// The icon a page wears: its own when it has one, else its origin's.
     fn icon_ref_for_page(
         &self,
-        surface: zephium_ipc::IconSurface,
+        surface: basunanda_ipc::IconSurface,
         profile: ProfileId,
         url: &url::Url,
-    ) -> Option<zephium_ipc::IconRef> {
-        zephium_core::icon::page_key(url)
+    ) -> Option<basunanda_ipc::IconRef> {
+        basunanda_core::icon::page_key(url)
             .and_then(|page| self.icon_ref_for(surface, profile, &page))
             .or_else(|| self.icon_ref_for(surface, profile, &origin_of(url)?))
     }
 
     pub(super) fn icon_ref_for_url(
         &self,
-        surface: zephium_ipc::IconSurface,
+        surface: basunanda_ipc::IconSurface,
         profile: ProfileId,
         url: &str,
-    ) -> Option<zephium_ipc::IconRef> {
+    ) -> Option<basunanda_ipc::IconRef> {
         let parsed = url::Url::parse(url).ok()?;
         self.icon_ref_for_page(surface, profile, &parsed)
     }
@@ -653,29 +654,29 @@ fn origin_label(origin: &str) -> String {
 }
 
 fn page_permission_kind_view(
-    kind: zephium_core::permissions::PagePermissionKind,
+    kind: basunanda_core::permissions::PagePermissionKind,
 ) -> Option<PagePermissionKindView> {
     match kind {
-        zephium_core::permissions::PagePermissionKind::Camera => {
+        basunanda_core::permissions::PagePermissionKind::Camera => {
             Some(PagePermissionKindView::Camera)
         }
-        zephium_core::permissions::PagePermissionKind::Microphone => {
+        basunanda_core::permissions::PagePermissionKind::Microphone => {
             Some(PagePermissionKindView::Microphone)
         }
-        zephium_core::permissions::PagePermissionKind::Geolocation => {
+        basunanda_core::permissions::PagePermissionKind::Geolocation => {
             Some(PagePermissionKindView::Geolocation)
         }
         // The native broker never admits these capabilities. Keep the
         // projection total while preserving a closed UI vocabulary.
-        zephium_core::permissions::PagePermissionKind::Notifications
-        | zephium_core::permissions::PagePermissionKind::ClipboardRead => None,
+        basunanda_core::permissions::PagePermissionKind::Notifications
+        | basunanda_core::permissions::PagePermissionKind::ClipboardRead => None,
     }
 }
 
 fn extension_action_failure_view(
-    reason: zephium_core::extensions::ExtensionActionRejection,
+    reason: basunanda_core::extensions::ExtensionActionRejection,
 ) -> ExtensionActionFailure {
-    use zephium_core::extensions::ExtensionActionRejection as Core;
+    use basunanda_core::extensions::ExtensionActionRejection as Core;
     match reason {
         Core::InvalidRequest => ExtensionActionFailure::InvalidRequest,
         Core::RuntimeUnavailable => ExtensionActionFailure::RuntimeUnavailable,
@@ -694,31 +695,31 @@ fn extension_action_failure_view(
 }
 
 fn runtime_security_advisory_view(
-    advisory: zephium_core::runtime_security::RuntimeSecurityAdvisory,
+    advisory: basunanda_core::runtime_security::RuntimeSecurityAdvisory,
 ) -> RuntimeSecurityAdvisory {
     RuntimeSecurityAdvisory {
         kind: match advisory.kind() {
-            zephium_core::runtime_security::RuntimeSecurityAdvisoryKind::ReviewOverdue => {
+            basunanda_core::runtime_security::RuntimeSecurityAdvisoryKind::ReviewOverdue => {
                 RuntimeSecurityAdvisoryKind::ReviewOverdue
             }
-            zephium_core::runtime_security::RuntimeSecurityAdvisoryKind::UpdateRecommended => {
+            basunanda_core::runtime_security::RuntimeSecurityAdvisoryKind::UpdateRecommended => {
                 RuntimeSecurityAdvisoryKind::UpdateRecommended
             }
-            zephium_core::runtime_security::RuntimeSecurityAdvisoryKind::UnreviewedRuntime => {
+            basunanda_core::runtime_security::RuntimeSecurityAdvisoryKind::UnreviewedRuntime => {
                 RuntimeSecurityAdvisoryKind::UnreviewedRuntime
             }
-            zephium_core::runtime_security::RuntimeSecurityAdvisoryKind::CleanupOverdue => {
+            basunanda_core::runtime_security::RuntimeSecurityAdvisoryKind::CleanupOverdue => {
                 RuntimeSecurityAdvisoryKind::CleanupOverdue
             }
         },
         update_target: match advisory.update_target() {
-            zephium_core::runtime_security::RuntimeSecurityUpdateTarget::Zephium => {
-                RuntimeSecurityUpdateTarget::Zephium
+            basunanda_core::runtime_security::RuntimeSecurityUpdateTarget::Basunanda => {
+                RuntimeSecurityUpdateTarget::Basunanda
             }
-            zephium_core::runtime_security::RuntimeSecurityUpdateTarget::OperatingSystem => {
+            basunanda_core::runtime_security::RuntimeSecurityUpdateTarget::OperatingSystem => {
                 RuntimeSecurityUpdateTarget::OperatingSystem
             }
-            zephium_core::runtime_security::RuntimeSecurityUpdateTarget::BrowserRuntime => {
+            basunanda_core::runtime_security::RuntimeSecurityUpdateTarget::BrowserRuntime => {
                 RuntimeSecurityUpdateTarget::BrowserRuntime
             }
         },
@@ -738,7 +739,7 @@ fn failed_pane_title(tab: &TabState) -> Option<String> {
 fn tab_view(
     id: ItemId,
     tab: &TabState,
-    icon: Option<zephium_ipc::IconRef>,
+    icon: Option<basunanda_ipc::IconRef>,
     revision: u128,
 ) -> TabView {
     TabView {
@@ -747,38 +748,40 @@ fn tab_view(
         title: failed_pane_title(tab).unwrap_or_else(|| tab.title.clone()),
         url: tab.url.as_ref().map(ToString::to_string),
         content: match tab.content {
-            zephium_core::item::TabContent::Web => zephium_ipc::TabContentView::Web,
-            zephium_core::item::TabContent::BrowserOwned(
-                zephium_core::item::BrowserOwnedTab::Settings,
-            ) => zephium_ipc::TabContentView::Settings,
-            zephium_core::item::TabContent::BrowserOwned(
-                zephium_core::item::BrowserOwnedTab::Extensions,
-            ) => zephium_ipc::TabContentView::Extensions,
-            zephium_core::item::TabContent::BrowserOwned(
-                zephium_core::item::BrowserOwnedTab::Source,
-            ) => zephium_ipc::TabContentView::Source,
-            zephium_core::item::TabContent::ExtensionOwned => {
-                zephium_ipc::TabContentView::ExtensionOwned
+            basunanda_core::item::TabContent::Web => basunanda_ipc::TabContentView::Web,
+            basunanda_core::item::TabContent::BrowserOwned(
+                basunanda_core::item::BrowserOwnedTab::Settings,
+            ) => basunanda_ipc::TabContentView::Settings,
+            basunanda_core::item::TabContent::BrowserOwned(
+                basunanda_core::item::BrowserOwnedTab::Extensions,
+            ) => basunanda_ipc::TabContentView::Extensions,
+            basunanda_core::item::TabContent::BrowserOwned(
+                basunanda_core::item::BrowserOwnedTab::Source,
+            ) => basunanda_ipc::TabContentView::Source,
+            basunanda_core::item::TabContent::ExtensionOwned => {
+                basunanda_ipc::TabContentView::ExtensionOwned
             }
         },
         loading: tab.loading,
         page_request: tab.page_request.as_deref().map(|request| match request {
-            zephium_core::item::PageRequest::ExternalApp { url, app, site } => {
-                zephium_ipc::PageRequestView::ExternalApp {
+            basunanda_core::item::PageRequest::ExternalApp { url, app, site } => {
+                basunanda_ipc::PageRequestView::ExternalApp {
                     site: site.as_ref().map(|site| origin_label(site.as_str())),
                     scheme: url.scheme().to_owned(),
                     app: app.clone(),
                 }
             }
-            zephium_core::item::PageRequest::Popup { url } => zephium_ipc::PageRequestView::Popup {
-                host: url
-                    .as_ref()
-                    .and_then(|url| url.host_str())
-                    .map(str::to_owned),
-                site: None,
-            },
-            zephium_core::item::PageRequest::HttpAuth(prompt) => {
-                zephium_ipc::PageRequestView::HttpAuth {
+            basunanda_core::item::PageRequest::Popup { url } => {
+                basunanda_ipc::PageRequestView::Popup {
+                    host: url
+                        .as_ref()
+                        .and_then(|url| url.host_str())
+                        .map(str::to_owned),
+                    site: None,
+                }
+            }
+            basunanda_core::item::PageRequest::HttpAuth(prompt) => {
+                basunanda_ipc::PageRequestView::HttpAuth {
                     request: prompt.request,
                     host: prompt.host.clone(),
                     insecure: prompt.insecure,
@@ -786,8 +789,8 @@ fn tab_view(
                     retry: prompt.retry,
                 }
             }
-            zephium_core::item::PageRequest::Download(prompt) => {
-                zephium_ipc::PageRequestView::Download {
+            basunanda_core::item::PageRequest::Download(prompt) => {
+                basunanda_ipc::PageRequestView::Download {
                     request: prompt.request,
                     site: origin_label(prompt.site.as_str()),
                     filename: prompt.filename.clone(),
@@ -796,8 +799,8 @@ fn tab_view(
                     always: false,
                 }
             }
-            zephium_core::item::PageRequest::InsecureAutofill => {
-                zephium_ipc::PageRequestView::InsecureAutofill {
+            basunanda_core::item::PageRequest::InsecureAutofill => {
+                basunanda_ipc::PageRequestView::InsecureAutofill {
                     host: tab
                         .url
                         .as_ref()
@@ -806,21 +809,21 @@ fn tab_view(
                         .to_owned(),
                 }
             }
-            zephium_core::item::PageRequest::NavigationRefused { embedded } => {
-                zephium_ipc::PageRequestView::NavigationRefused {
+            basunanda_core::item::PageRequest::NavigationRefused { embedded } => {
+                basunanda_ipc::PageRequestView::NavigationRefused {
                     embedded: *embedded,
                 }
             }
-            zephium_core::item::PageRequest::Unresponsive => {
-                zephium_ipc::PageRequestView::Unresponsive
+            basunanda_core::item::PageRequest::Unresponsive => {
+                basunanda_ipc::PageRequestView::Unresponsive
             }
         }),
         page_request_serial: tab.page_request.as_ref().map(|_| tab.page_request_serial),
         availability: None,
         failure: tab.failure.as_ref().map(|failure| {
-            use zephium_core::certificates::CertificateProblem as Problem;
-            use zephium_core::ports::engine::NavigationFailureReason as Reason;
-            use zephium_ipc::TabCertificateProblem as View;
+            use basunanda_core::certificates::CertificateProblem as Problem;
+            use basunanda_core::ports::engine::NavigationFailureReason as Reason;
+            use basunanda_ipc::TabCertificateProblem as View;
             let certificate = match failure.reason {
                 Reason::Certificate(problem) => Some(match problem {
                     Problem::Expired => View::Expired,
@@ -831,30 +834,30 @@ fn tab_view(
                 }),
                 _ => None,
             };
-            zephium_ipc::TabFailure {
+            basunanda_ipc::TabFailure {
                 url: failure.url.to_string(),
                 reason: match failure.reason {
-                    Reason::Offline => zephium_ipc::TabFailureReason::Offline,
-                    Reason::HostNotFound => zephium_ipc::TabFailureReason::HostNotFound,
-                    Reason::Unreachable => zephium_ipc::TabFailureReason::Unreachable,
-                    Reason::TimedOut => zephium_ipc::TabFailureReason::TimedOut,
+                    Reason::Offline => basunanda_ipc::TabFailureReason::Offline,
+                    Reason::HostNotFound => basunanda_ipc::TabFailureReason::HostNotFound,
+                    Reason::Unreachable => basunanda_ipc::TabFailureReason::Unreachable,
+                    Reason::TimedOut => basunanda_ipc::TabFailureReason::TimedOut,
                     Reason::Insecure | Reason::Certificate(_) => {
-                        zephium_ipc::TabFailureReason::Insecure
+                        basunanda_ipc::TabFailureReason::Insecure
                     }
-                    Reason::Blocked(_) => zephium_ipc::TabFailureReason::Blocked,
-                    Reason::Other => zephium_ipc::TabFailureReason::Other,
+                    Reason::Blocked(_) => basunanda_ipc::TabFailureReason::Blocked,
+                    Reason::Other => basunanda_ipc::TabFailureReason::Other,
                 },
                 can_continue: (certificate.is_some()
-                    && zephium_core::certificates::may_continue(&failure.url))
+                    && basunanda_core::certificates::may_continue(&failure.url))
                     || failure.can_continue,
                 certificate,
                 blocked: match failure.reason {
                     Reason::Blocked(
-                        zephium_core::ports::engine::NavigationBlockReason::Badware,
-                    ) => Some(zephium_ipc::TabBlockReason::Badware),
+                        basunanda_core::ports::engine::NavigationBlockReason::Badware,
+                    ) => Some(basunanda_ipc::TabBlockReason::Badware),
                     Reason::Blocked(
-                        zephium_core::ports::engine::NavigationBlockReason::FilterLists,
-                    ) => Some(zephium_ipc::TabBlockReason::FilterLists),
+                        basunanda_core::ports::engine::NavigationBlockReason::FilterLists,
+                    ) => Some(basunanda_ipc::TabBlockReason::FilterLists),
                     _ => None,
                 },
                 covers_page: failure.covers_page,
@@ -868,17 +871,17 @@ fn tab_view(
         capture: tab.capture.filter(|(_, state)| state.is_capturing()).map(
             |(navigation, state)| {
                 let device = |value| match value {
-                    zephium_core::ports::engine::CaptureDeviceState::None => {
-                        zephium_ipc::CaptureDeviceStateView::None
+                    basunanda_core::ports::engine::CaptureDeviceState::None => {
+                        basunanda_ipc::CaptureDeviceStateView::None
                     }
-                    zephium_core::ports::engine::CaptureDeviceState::Active => {
-                        zephium_ipc::CaptureDeviceStateView::Active
+                    basunanda_core::ports::engine::CaptureDeviceState::Active => {
+                        basunanda_ipc::CaptureDeviceStateView::Active
                     }
-                    zephium_core::ports::engine::CaptureDeviceState::Muted => {
-                        zephium_ipc::CaptureDeviceStateView::Muted
+                    basunanda_core::ports::engine::CaptureDeviceState::Muted => {
+                        basunanda_ipc::CaptureDeviceStateView::Muted
                     }
                 };
-                zephium_ipc::MediaCaptureView {
+                basunanda_ipc::MediaCaptureView {
                     navigation_id: format!("{:016x}", navigation.into_raw()),
                     camera: device(state.camera),
                     microphone: device(state.microphone),

@@ -1,7 +1,7 @@
 use super::*;
+use basunanda_core::blocker::{BlockedLoadCounter, BlockerStatistics};
+use basunanda_ipc::BlockerStatsView;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
-use zephium_core::blocker::{BlockedLoadCounter, BlockerStatistics};
-use zephium_ipc::BlockerStatsView;
 
 const FLUSH_INTERVAL: std::time::Duration = std::time::Duration::from_secs(60);
 type Reply = std::sync::mpsc::SyncSender<Option<BlockerStatsView>>;

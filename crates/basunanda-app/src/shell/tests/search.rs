@@ -15,7 +15,7 @@ fn search_sink() -> (Arc<Mutex<Vec<SearchResults>>>, EmitFn) {
 fn search_ranks_tabs_primary_action_commands_and_history() {
     let (seen, emit) = search_sink();
     let store = Arc::new(FakeStore {
-        history: vec![zephium_core::ports::store::HistoryHit {
+        history: vec![basunanda_core::ports::store::HistoryHit {
             url: "https://blog.example.com/".into(),
             title: "Example Blog".into(),
             last_visit: 1,
@@ -83,8 +83,8 @@ fn kinds_and_urls(results: &SearchResults) -> Vec<(String, String)> {
         .collect()
 }
 
-fn hit(url: &str, title: &str) -> zephium_core::ports::store::HistoryHit {
-    zephium_core::ports::store::HistoryHit {
+fn hit(url: &str, title: &str) -> basunanda_core::ports::store::HistoryHit {
+    basunanda_core::ports::store::HistoryHit {
         url: url.into(),
         title: title.into(),
         last_visit: 1,
@@ -92,7 +92,7 @@ fn hit(url: &str, title: &str) -> zephium_core::ports::store::HistoryHit {
 }
 
 fn shell_with_pages(
-    history: Vec<zephium_core::ports::store::HistoryHit>,
+    history: Vec<basunanda_core::ports::store::HistoryHit>,
     saved_pages: Vec<(&'static str, &'static str)>,
     emit: EmitFn,
 ) -> Shell {
@@ -186,7 +186,7 @@ fn bookmarks_share_the_visit_allowance_and_do_not_lengthen_the_list() {
     let kinds = kinds_and_urls(&last);
     assert_eq!(kinds.len(), 4);
     assert!(kinds.iter().all(|(kind, _)| kind == "bookmark"));
-    assert!(last.results.len() <= zephium_core::search::MAX_RESULTS);
+    assert!(last.results.len() <= basunanda_core::search::MAX_RESULTS);
 }
 
 #[test]
@@ -257,7 +257,7 @@ fn stale_history_reply_cannot_replace_a_newer_launcher_query() {
         generation: old_generation,
         profile,
         query: "old".into(),
-        hits: vec![zephium_core::ports::store::HistoryHit {
+        hits: vec![basunanda_core::ports::store::HistoryHit {
             url: "https://old.example/".into(),
             title: "Old".into(),
             last_visit: 1,
@@ -278,7 +278,7 @@ fn stale_history_reply_cannot_replace_a_newer_launcher_query() {
         generation: new_generation,
         profile,
         query: "new".into(),
-        hits: vec![zephium_core::ports::store::HistoryHit {
+        hits: vec![basunanda_core::ports::store::HistoryHit {
             url: "https://new.example/".into(),
             title: "New".into(),
             last_visit: 2,
@@ -308,7 +308,7 @@ fn newtab_search_cannot_execute_after_its_tab_has_navigated() {
     shell.handle(Command::Bootstrap);
     let window = shell.windows.focused().unwrap();
     let id = window.active.unwrap();
-    let context = zephium_ipc::SearchContext {
+    let context = basunanda_ipc::SearchContext {
         window_id: window.id.to_string(),
         profile_id: window.profile.to_string(),
         space_id: window.space.to_string(),
@@ -370,7 +370,7 @@ fn empty_local_scope_stays_pending_until_its_providers_finish() {
     );
     shell.handle(Command::Bootstrap);
     let window = shell.windows.focused().unwrap();
-    let context = zephium_ipc::SearchContext {
+    let context = basunanda_ipc::SearchContext {
         window_id: window.id.to_string(),
         profile_id: window.profile.to_string(),
         space_id: window.space.to_string(),
@@ -383,7 +383,7 @@ fn empty_local_scope_stays_pending_until_its_providers_finish() {
         context: Box::new(context.clone()),
     });
     assert!(seen.lock().unwrap().last().unwrap().pending);
-    let next = zephium_ipc::SearchContext {
+    let next = basunanda_ipc::SearchContext {
         request_id: "second".into(),
         ..context.clone()
     };
@@ -406,7 +406,7 @@ fn empty_local_scope_stays_pending_until_its_providers_finish() {
 fn late_providers_extend_their_own_section_without_reordering_the_list() {
     let (seen, emit) = search_sink();
     let store = Arc::new(FakeStore {
-        history: vec![zephium_core::ports::store::HistoryHit {
+        history: vec![basunanda_core::ports::store::HistoryHit {
             url: "https://blog.example.com/".into(),
             title: "Example Blog".into(),
             last_visit: 1,
@@ -431,7 +431,7 @@ fn late_providers_extend_their_own_section_without_reordering_the_list() {
         title: "Example Site".into(),
     }));
     let window = shell.windows.focused().unwrap();
-    let context = zephium_ipc::SearchContext {
+    let context = basunanda_ipc::SearchContext {
         window_id: window.id.to_string(),
         profile_id: window.profile.to_string(),
         space_id: window.space.to_string(),
@@ -513,7 +513,7 @@ fn one_talkative_provider_cannot_starve_the_other_sections() {
     shell.handle(Command::SetWindowSize(Size::new(1200.0, 800.0)));
     shell.handle(Command::Bootstrap);
     let window = shell.windows.focused().unwrap();
-    let context = zephium_ipc::SearchContext {
+    let context = basunanda_ipc::SearchContext {
         window_id: window.id.to_string(),
         profile_id: window.profile.to_string(),
         space_id: window.space.to_string(),
@@ -545,11 +545,11 @@ fn one_talkative_provider_cannot_starve_the_other_sections() {
     let last = seen.last().unwrap();
     assert_eq!(
         last.results.iter().filter(|r| r.kind == "note").count(),
-        zephium_core::search::kind_capacity("note")
+        basunanda_core::search::kind_capacity("note")
     );
     // The typed action survives a flood of late results.
     assert_eq!(last.results[0].kind, "search");
-    assert!(last.results.len() <= zephium_core::search::MAX_RESULTS);
+    assert!(last.results.len() <= basunanda_core::search::MAX_RESULTS);
 }
 
 #[test]
@@ -565,7 +565,7 @@ fn new_tab_offers_places_to_go_and_leaves_commands_to_the_launcher() {
     shell.handle(Command::Bootstrap);
     let window = shell.windows.focused().unwrap();
     let id = window.active.unwrap();
-    let newtab = zephium_ipc::SearchContext {
+    let newtab = basunanda_ipc::SearchContext {
         window_id: window.id.to_string(),
         profile_id: window.profile.to_string(),
         space_id: window.space.to_string(),
@@ -590,7 +590,7 @@ fn new_tab_offers_places_to_go_and_leaves_commands_to_the_launcher() {
     );
 
     // The launcher is the surface built for commands and keeps them.
-    let panel = zephium_ipc::SearchContext {
+    let panel = basunanda_ipc::SearchContext {
         session_id: "panel-session".into(),
         ..newtab
     };
@@ -611,7 +611,7 @@ fn new_tab_offers_places_to_go_and_leaves_commands_to_the_launcher() {
 #[test]
 fn history_reaches_the_field_through_the_real_store_and_read_queue() {
     let directory = tempfile::tempdir().unwrap();
-    let store = Arc::new(zephium_store::SqliteStore::open(directory.path()).unwrap());
+    let store = Arc::new(basunanda_store::SqliteStore::open(directory.path()).unwrap());
     let (seen, emit) = search_sink();
     let mut shell = Shell::new(
         Arc::new(FakeEngine::default()),
@@ -636,7 +636,7 @@ fn history_reaches_the_field_through_the_real_store_and_read_queue() {
     // older unscoped entry point.
     let window = shell.windows.focused().unwrap();
     let id = window.active.unwrap();
-    let context = zephium_ipc::SearchContext {
+    let context = basunanda_ipc::SearchContext {
         window_id: window.id.to_string(),
         profile_id: window.profile.to_string(),
         space_id: window.space.to_string(),
@@ -686,12 +686,12 @@ fn recorded_searches_cannot_crowd_visited_pages_out_of_the_list() {
     let (seen, emit) = search_sink();
     let store = Arc::new(FakeStore {
         history: (0..3)
-            .map(|n| zephium_core::ports::store::HistoryHit {
+            .map(|n| basunanda_core::ports::store::HistoryHit {
                 url: format!("https://duckduckgo.com/?q=note+taking+{n}"),
                 title: format!("note taking {n}"),
                 last_visit: 10 - n,
             })
-            .chain((0..3).map(|n| zephium_core::ports::store::HistoryHit {
+            .chain((0..3).map(|n| basunanda_core::ports::store::HistoryHit {
                 url: format!("https://notes{n}.example.com/"),
                 title: format!("Notes {n}"),
                 last_visit: 5 - n,
@@ -727,7 +727,7 @@ fn recorded_searches_cannot_crowd_visited_pages_out_of_the_list() {
 
 #[test]
 fn shortcut_writes_and_projections_omit_retired_entries() {
-    use zephium_core::search::ShortcutRegistry;
+    use basunanda_core::search::ShortcutRegistry;
     let store = Arc::new(FakeStore::default());
     let (mut shell, _, _) = setup_with(store.clone());
     let seen = Arc::new(Mutex::new(Vec::new()));
@@ -762,7 +762,7 @@ fn shortcut_writes_and_projections_omit_retired_entries() {
 
 #[test]
 fn near_limit_shortcut_write_remains_readable() {
-    use zephium_core::search::{ShortcutRegistry, MAX_SHORTCUT_SETTINGS_BYTES};
+    use basunanda_core::search::{ShortcutRegistry, MAX_SHORTCUT_SETTINGS_BYTES};
     let mut entries: Vec<_> = (0..8)
         .map(|index| {
             serde_json::json!({
@@ -799,7 +799,7 @@ fn near_limit_shortcut_write_remains_readable() {
 
 #[test]
 fn shortcuts_drive_typed_navigation_and_search_answers_after_settings_reload() {
-    use zephium_core::search::ShortcutRegistry;
+    use basunanda_core::search::ShortcutRegistry;
     let store = Arc::new(FakeStore::default());
     let mut entries = ShortcutRegistry::default().entries().to_vec();
     entries

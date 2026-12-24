@@ -1,6 +1,6 @@
 //! Which proxy the person's pages go through.
 
-use zephium_core::proxy::{self, ProxyServer};
+use basunanda_core::proxy::{self, ProxyServer};
 
 use crate::AppProxyReport;
 
@@ -12,7 +12,7 @@ pub(super) struct ProxyPreference {
 }
 
 impl ProxyPreference {
-    pub(super) fn load(store: &dyn zephium_core::ports::store::Store) -> Self {
+    pub(super) fn load(store: &dyn basunanda_core::ports::store::Store) -> Self {
         let mut preference = Self::default();
         for key in ["network.proxy", "network.proxy-address"] {
             if let Some(value) = store.app_setting(key) {

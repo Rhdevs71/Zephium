@@ -147,8 +147,8 @@ fn invalid_committed_url_events_have_no_state_or_history_side_effects() {
 
 #[test]
 fn a_failed_address_is_explained_until_the_next_attempt() {
-    use zephium_core::ports::engine::NavigationFailureReason;
-    use zephium_ipc::TabFailureReason;
+    use basunanda_core::ports::engine::NavigationFailureReason;
+    use basunanda_ipc::TabFailureReason;
     let (mut shell, _engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -195,7 +195,7 @@ fn a_failed_address_is_explained_until_the_next_attempt() {
 
 #[test]
 fn a_page_replaced_by_an_error_document_is_covered_until_a_page_commits() {
-    use zephium_core::ports::engine::NavigationFailureReason;
+    use basunanda_core::ports::engine::NavigationFailureReason;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -249,7 +249,7 @@ fn a_page_replaced_by_an_error_document_is_covered_until_a_page_commits() {
 
 #[test]
 fn a_page_kept_in_place_after_a_failure_is_never_covered() {
-    use zephium_core::ports::engine::NavigationFailureReason;
+    use basunanda_core::ports::engine::NavigationFailureReason;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -281,7 +281,7 @@ fn a_page_kept_in_place_after_a_failure_is_never_covered() {
 
 #[test]
 fn a_page_that_stops_responding_in_front_asks_to_wait_or_reload() {
-    use zephium_ipc::PageRequestView;
+    use basunanda_ipc::PageRequestView;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let behind = active_id(&screen);
@@ -348,7 +348,7 @@ fn a_page_that_stops_responding_in_front_asks_to_wait_or_reload() {
 
 #[test]
 fn a_link_for_another_app_waits_for_the_person() {
-    use zephium_ipc::PageRequestView;
+    use basunanda_ipc::PageRequestView;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -382,7 +382,7 @@ fn a_link_for_another_app_waits_for_the_person() {
             url: url.into(),
             app: Some("Anything".into()),
             user_gesture: true,
-            initiator: zephium_core::navigation::AppLinkSource::Page,
+            initiator: basunanda_core::navigation::AppLinkSource::Page,
         }));
     }
     assert_eq!(
@@ -396,7 +396,7 @@ fn a_link_for_another_app_waits_for_the_person() {
         url: "zoommtg://zoom.us/join?confno=1".into(),
         app: Some("zoom.us".into()),
         user_gesture: true,
-        initiator: zephium_core::navigation::AppLinkSource::Page,
+        initiator: basunanda_core::navigation::AppLinkSource::Page,
     }));
     assert_eq!(
         request(&screen),
@@ -425,7 +425,7 @@ fn a_link_for_another_app_waits_for_the_person() {
         url: "zoommtg://zoom.us/join?confno=2".into(),
         app: Some("zoom.us".into()),
         user_gesture: true,
-        initiator: zephium_core::navigation::AppLinkSource::Page,
+        initiator: basunanda_core::navigation::AppLinkSource::Page,
     }));
     assert_eq!(
         request(&screen),
@@ -440,7 +440,7 @@ fn a_link_for_another_app_waits_for_the_person() {
             url: "slack://open".into(),
             app,
             user_gesture,
-            initiator: zephium_core::navigation::AppLinkSource::Page,
+            initiator: basunanda_core::navigation::AppLinkSource::Page,
         }));
         assert_eq!(request(&screen).is_some(), shown);
         shell.handle(Command::AnswerPageRequest {
@@ -455,7 +455,7 @@ fn a_link_for_another_app_waits_for_the_person() {
         url: "slack://open".into(),
         app: Some("Slack".into()),
         user_gesture: true,
-        initiator: zephium_core::navigation::AppLinkSource::Page,
+        initiator: basunanda_core::navigation::AppLinkSource::Page,
     }));
     shell.handle(Command::AnswerPageRequest {
         id,
@@ -468,7 +468,7 @@ fn a_link_for_another_app_waits_for_the_person() {
 
 #[test]
 fn a_blocked_new_tab_can_be_opened_from_its_notice() {
-    use zephium_ipc::PageRequestView;
+    use basunanda_ipc::PageRequestView;
     let (mut shell, _engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -545,8 +545,8 @@ fn an_unchanged_tab_keeps_its_revision_across_snapshots() {
 
 #[test]
 fn a_sign_in_prompt_waits_on_its_tab_and_answers_once() {
-    use zephium_core::http_auth::{HttpAuthPrompt, HttpCredentials};
-    use zephium_ipc::PageRequestView;
+    use basunanda_core::http_auth::{HttpAuthPrompt, HttpCredentials};
+    use basunanda_ipc::PageRequestView;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -659,9 +659,9 @@ fn a_sign_in_prompt_waits_on_its_tab_and_answers_once() {
 
 #[test]
 fn only_a_local_hosts_refused_certificate_has_a_way_past() {
-    use zephium_core::certificates::CertificateProblem;
-    use zephium_core::ports::engine::NavigationFailureReason;
-    use zephium_ipc::{TabCertificateProblem, TabFailureReason};
+    use basunanda_core::certificates::CertificateProblem;
+    use basunanda_core::ports::engine::NavigationFailureReason;
+    use basunanda_ipc::{TabCertificateProblem, TabFailureReason};
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -726,8 +726,8 @@ fn only_a_local_hosts_refused_certificate_has_a_way_past() {
 
 #[test]
 fn a_tab_opened_at_a_refused_address_shows_why_over_its_blank_page() {
-    use zephium_core::ports::engine::NavigationBlockReason;
-    use zephium_ipc::TabBlockReason;
+    use basunanda_core::ports::engine::NavigationBlockReason;
+    use basunanda_ipc::TabBlockReason;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     shell.handle(Command::OpenUrl {
@@ -766,7 +766,7 @@ fn a_tab_opened_at_a_refused_address_shows_why_over_its_blank_page() {
 
 #[test]
 fn an_address_opened_in_a_new_tab_that_redirects_into_a_refused_host_shows_why() {
-    use zephium_core::ports::engine::NavigationBlockReason;
+    use basunanda_core::ports::engine::NavigationBlockReason;
     let blocked = |id| {
         Command::Engine(EngineEvent::NavigationBlocked {
             id,
@@ -814,8 +814,8 @@ fn an_address_opened_in_a_new_tab_that_redirects_into_a_refused_host_shows_why()
 
 #[test]
 fn a_refused_page_covers_the_tab_until_the_person_leaves_or_continues() {
-    use zephium_core::ports::engine::NavigationBlockReason;
-    use zephium_ipc::{TabBlockReason, TabFailureReason};
+    use basunanda_core::ports::engine::NavigationBlockReason;
+    use basunanda_ipc::{TabBlockReason, TabFailureReason};
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -835,7 +835,7 @@ fn a_refused_page_covers_the_tab_until_the_person_leaves_or_continues() {
     shell.handle(Command::Engine(EngineEvent::FaviconPixels {
         id,
         page_url: "https://news.example/".into(),
-        rgba: vec![9; zephium_core::icon::RGBA32_BYTES],
+        rgba: vec![9; basunanda_core::icon::RGBA32_BYTES],
     }));
     assert!(tab(&screen).icon.is_some());
     let page_title = tab(&screen).title;
@@ -920,7 +920,7 @@ fn a_refused_page_covers_the_tab_until_the_person_leaves_or_continues() {
 
 #[test]
 fn going_back_from_a_restored_tab_s_refused_page_leaves_no_address_behind() {
-    use zephium_core::ports::engine::NavigationBlockReason;
+    use basunanda_core::ports::engine::NavigationBlockReason;
     let (mut shell, _engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -946,7 +946,7 @@ fn going_back_from_a_restored_tab_s_refused_page_leaves_no_address_behind() {
 
 #[test]
 fn a_refusal_the_engine_itself_enforces_offers_no_way_past() {
-    use zephium_core::ports::engine::NavigationBlockReason;
+    use basunanda_core::ports::engine::NavigationBlockReason;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -979,7 +979,7 @@ fn a_refusal_the_engine_itself_enforces_offers_no_way_past() {
 
 #[test]
 fn a_refusal_of_what_the_person_no_longer_asks_for_is_dropped() {
-    use zephium_core::ports::engine::NavigationBlockReason;
+    use basunanda_core::ports::engine::NavigationBlockReason;
     let (mut shell, _engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -1028,7 +1028,7 @@ fn a_refusal_of_what_the_person_no_longer_asks_for_is_dropped() {
 
 #[test]
 fn a_typed_address_that_redirects_into_a_refused_host_shows_why() {
-    use zephium_core::ports::engine::NavigationBlockReason;
+    use basunanda_core::ports::engine::NavigationBlockReason;
     let (mut shell, _engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -1057,7 +1057,7 @@ fn a_typed_address_that_redirects_into_a_refused_host_shows_why() {
 
 #[test]
 fn a_first_view_closed_with_its_https_try_loads_over_http_in_a_new_view() {
-    use zephium_core::ports::engine::NavigationFailureReason;
+    use basunanda_core::ports::engine::NavigationFailureReason;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -1108,7 +1108,7 @@ fn a_first_view_closed_with_its_https_try_loads_over_http_in_a_new_view() {
 
 #[test]
 fn an_http_page_is_tried_over_https_first_and_falls_back_once() {
-    use zephium_core::ports::engine::NavigationFailureReason;
+    use basunanda_core::ports::engine::NavigationFailureReason;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -1174,7 +1174,7 @@ fn an_http_page_is_tried_over_https_first_and_falls_back_once() {
 
 #[test]
 fn an_https_try_that_redirected_to_another_host_is_over_when_it_commits() {
-    use zephium_core::ports::engine::NavigationFailureReason;
+    use basunanda_core::ports::engine::NavigationFailureReason;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -1212,7 +1212,7 @@ fn an_https_try_that_redirected_to_another_host_is_over_when_it_commits() {
 
 #[test]
 fn an_https_try_whose_http_load_cannot_be_sent_shows_its_failure() {
-    use zephium_core::ports::engine::NavigationFailureReason;
+    use basunanda_core::ports::engine::NavigationFailureReason;
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
@@ -1256,7 +1256,7 @@ fn native_url_refusal_without_a_browser_intent_projects_a_dismiss_only_notice() 
         .unwrap();
     assert_eq!(
         tab.page_request,
-        Some(zephium_ipc::PageRequestView::NavigationRefused { embedded: false })
+        Some(basunanda_ipc::PageRequestView::NavigationRefused { embedded: false })
     );
     assert_eq!(tab.url.as_deref(), Some("https://shown.example/"));
     assert!(tab.failure.is_none(), "the current document did not fail");
@@ -1305,7 +1305,7 @@ fn native_url_policy_refusal_never_triggers_an_https_to_http_fallback() {
         .unwrap();
     assert_eq!(
         tab.page_request,
-        Some(zephium_ipc::PageRequestView::NavigationRefused { embedded: false })
+        Some(basunanda_ipc::PageRequestView::NavigationRefused { embedded: false })
     );
     assert!(tab.failure.is_none());
     let request = engine.last_navigation_request();
@@ -1314,7 +1314,7 @@ fn native_url_policy_refusal_never_triggers_an_https_to_http_fallback() {
     // native request completion may settle the browser's pending intent.
     shell.handle(Command::Engine(EngineEvent::NavigationFailureReported {
         id,
-        reason: zephium_core::ports::engine::NavigationFailureReason::Other,
+        reason: basunanda_core::ports::engine::NavigationFailureReason::Other,
         url: None,
         replaced_page: false,
     }));
@@ -1377,7 +1377,7 @@ fn embedded_url_refusal_is_dismiss_only_and_preserves_top_level_https_authority(
         .unwrap();
     assert_eq!(
         tab.page_request,
-        Some(zephium_ipc::PageRequestView::NavigationRefused { embedded: true })
+        Some(basunanda_ipc::PageRequestView::NavigationRefused { embedded: true })
     );
     shell.operation_answer_page_request(
         id,
@@ -1393,7 +1393,7 @@ fn embedded_url_refusal_is_dismiss_only_and_preserves_top_level_https_authority(
     // A later real transport failure still owns the original HTTPS attempt.
     shell.handle(Command::Engine(EngineEvent::NavigationFailureReported {
         id,
-        reason: zephium_core::ports::engine::NavigationFailureReason::Unreachable,
+        reason: basunanda_core::ports::engine::NavigationFailureReason::Unreachable,
         url: Some("https://plain.example/news".into()),
         replaced_page: false,
     }));

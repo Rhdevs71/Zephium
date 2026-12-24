@@ -4,12 +4,12 @@ use crate::shell::blocker::{
     blocker_runtime_diagnostics_view, catalog_snapshot_valid, settled_runtime_policy_observer,
     BlockerProfileState, RuntimePolicyObserver, INTERNAL_CATALOG_POLL_OPERATION,
 };
-use zephium_core::blocker::{
+use basunanda_core::blocker::{
     ContentRuleApplyFailure, NetworkDecision, NetworkPolicyDiagnostics, NetworkRequest,
     NetworkRequestPolicy,
 };
-use zephium_core::ports::blocker::BlockerCompileFailure;
-use zephium_core::ports::engine::ContentRuleSettlement;
+use basunanda_core::ports::blocker::BlockerCompileFailure;
+use basunanda_core::ports::engine::ContentRuleSettlement;
 
 type CompileCallback = Box<dyn FnOnce(BlockerCompileOutcome) + Send>;
 
@@ -27,7 +27,7 @@ fn work_profile_binding_waits_for_native_policy_and_refuses_deletion_or_missing_
     assert_eq!(binding.profile(), profile);
     assert_eq!(
         binding.storage_class(),
-        zephium_agentic::ContextProfileStorageClass::Durable
+        basunanda_agentic::ContextProfileStorageClass::Durable
     );
     let generation = initial_installation(&shell, profile);
     shell.handle(Command::BlockerReady(profile));
@@ -307,11 +307,11 @@ fn enabled_rules() -> BlockerCompileOutcome {
     BlockerCompileOutcome::Compiled(
         ContentRules::runtime(
             ContentRuleDigest::from_bytes([8; 32]),
-            zephium_core::blocker::ContentRuleCoverage {
+            basunanda_core::blocker::ContentRuleCoverage {
                 source_rules: 1,
                 accepted_rules: 1,
                 blocking_rule_entries: 1,
-                ..zephium_core::blocker::ContentRuleCoverage::default()
+                ..basunanda_core::blocker::ContentRuleCoverage::default()
             },
             Arc::new(TestNetworkPolicy),
         )
@@ -452,7 +452,7 @@ fn catalog_revision(status_revision: u64, package_revision: u64) -> BlockerCatal
         package_revision: Some(package_revision),
         package_manifest_sha256: Some([package_revision as u8; 32]),
         package_provenance: Some(
-            zephium_core::ports::blocker::BlockerCatalogProvenance::TufRepository,
+            basunanda_core::ports::blocker::BlockerCatalogProvenance::TufRepository,
         ),
         package_created_unix: Some(package_revision),
         package_expires_unix: Some(u64::MAX),
@@ -470,7 +470,7 @@ fn catalog_revision(status_revision: u64, package_revision: u64) -> BlockerCatal
         installed_revision: Some(package_revision),
         installed_manifest_sha256: Some([package_revision as u8; 32]),
         installed_provenance: Some(
-            zephium_core::ports::blocker::BlockerCatalogProvenance::TufRepository,
+            basunanda_core::ports::blocker::BlockerCatalogProvenance::TufRepository,
         ),
         refresh_supported: true,
         source_material_epoch: 0,
@@ -487,7 +487,7 @@ fn set_catalog_candidate(catalog: &mut BlockerCatalogSnapshot, candidate_revisio
     catalog.candidate_revision = Some(candidate_revision);
     catalog.candidate_manifest_sha256 = Some([candidate_revision as u8; 32]);
     catalog.candidate_provenance =
-        Some(zephium_core::ports::blocker::BlockerCatalogProvenance::TufRepository);
+        Some(basunanda_core::ports::blocker::BlockerCatalogProvenance::TufRepository);
     catalog.candidate_created_unix = Some(candidate_revision);
     catalog.candidate_expires_unix = Some(u64::MAX);
     catalog.candidate_source_count = Some(1);
@@ -546,8 +546,9 @@ fn terminal_activation_failure_rejects_refresh_before_waiting_on_candidate() {
     assert!(operations.lock().unwrap().is_empty());
 
     let mut failed = catalog_revision(3, 2);
-    failed.phase =
-        BlockerCatalogPhase::Failed(zephium_core::ports::blocker::BlockerCatalogFailure::Internal);
+    failed.phase = BlockerCatalogPhase::Failed(
+        basunanda_core::ports::blocker::BlockerCatalogFailure::Internal,
+    );
     failed.installed_revision = Some(1);
     failed.installed_manifest_sha256 = Some([1; 32]);
     set_catalog_candidate(&mut failed, 2);
@@ -752,8 +753,9 @@ fn exhausted_current_material_repair_blocks_enable_without_background_polling() 
 fn failed_candidate_stops_internal_poll_until_explicit_retry_is_accepted() {
     let mut failed = catalog_revision(1, 1);
     set_catalog_candidate(&mut failed, 2);
-    failed.phase =
-        BlockerCatalogPhase::Failed(zephium_core::ports::blocker::BlockerCatalogFailure::Transport);
+    failed.phase = BlockerCatalogPhase::Failed(
+        basunanda_core::ports::blocker::BlockerCatalogFailure::Transport,
+    );
     failed.refresh_operation = Some(7);
     failed.repair_retry_pending = true;
     let (mut shell, compiler) = shell_with_initial_catalog(failed);
@@ -793,8 +795,9 @@ fn duplicate_and_failed_source_refreshes_have_exact_terminal_dispositions() {
     );
 
     let mut failed = catalog_revision(3, 1);
-    failed.phase =
-        BlockerCatalogPhase::Failed(zephium_core::ports::blocker::BlockerCatalogFailure::Transport);
+    failed.phase = BlockerCatalogPhase::Failed(
+        basunanda_core::ports::blocker::BlockerCatalogFailure::Transport,
+    );
     failed.refresh_operation = Some(9);
     compiler.set_catalog(failed);
     shell.handle(Command::Tick);
@@ -846,8 +849,9 @@ fn catalog_identity_regression_terminalizes_without_erasing_last_known_metadata(
 fn enabled_policy_terminal_is_monotonic_catalog_authority() {
     let (mut shell, _engine, compiler, _store, _operations) = controlled_shell_with_operation_log();
     let mut terminal = catalog_revision(2, 1);
-    terminal.phase =
-        BlockerCatalogPhase::Failed(zephium_core::ports::blocker::BlockerCatalogFailure::Internal);
+    terminal.phase = BlockerCatalogPhase::Failed(
+        basunanda_core::ports::blocker::BlockerCatalogFailure::Internal,
+    );
     terminal.enabled_policy_terminal = true;
     compiler.set_catalog(terminal);
     shell.handle(Command::Tick);
@@ -1134,9 +1138,9 @@ fn catalog_replacements_coalesce_without_displacing_an_inflight_native_generatio
 fn bundled_refresh_advice_does_not_degrade_an_exact_active_policy() {
     let mut bundled = catalog_revision(2, 2);
     bundled.package_provenance =
-        Some(zephium_core::ports::blocker::BlockerCatalogProvenance::ReleaseBundle);
+        Some(basunanda_core::ports::blocker::BlockerCatalogProvenance::ReleaseBundle);
     bundled.installed_provenance =
-        Some(zephium_core::ports::blocker::BlockerCatalogProvenance::ReleaseBundle);
+        Some(basunanda_core::ports::blocker::BlockerCatalogProvenance::ReleaseBundle);
     bundled.refresh_supported = false;
     bundled.last_refresh_attempt_unix = None;
     bundled.source_refresh_due = true;
@@ -1173,7 +1177,7 @@ fn bundled_refresh_advice_does_not_degrade_an_exact_active_policy() {
     assert_eq!(status.source_package_stale, Some(false));
     assert_eq!(
         status.source_package_provenance,
-        Some(zephium_ipc::BlockerSourceProvenance::ReleaseBundle)
+        Some(basunanda_ipc::BlockerSourceProvenance::ReleaseBundle)
     );
     assert!(!status.can_refresh_sources);
 }
@@ -1187,8 +1191,9 @@ fn transient_catalog_failure_with_exact_installed_policy_still_admits_enable_cas
     shell.handle(Command::Bootstrap);
 
     let mut failed = catalog_revision(2, 1);
-    failed.phase =
-        BlockerCatalogPhase::Failed(zephium_core::ports::blocker::BlockerCatalogFailure::Transport);
+    failed.phase = BlockerCatalogPhase::Failed(
+        basunanda_core::ports::blocker::BlockerCatalogFailure::Transport,
+    );
     compiler.set_catalog(failed);
     shell.handle(blocker_operation("enable-transient", true));
 
@@ -1205,8 +1210,9 @@ fn enabled_policy_terminal_rejects_enable_before_durable_cas() {
     shell.handle(Command::Bootstrap);
 
     let mut terminal = catalog_revision(2, 1);
-    terminal.phase =
-        BlockerCatalogPhase::Failed(zephium_core::ports::blocker::BlockerCatalogFailure::Internal);
+    terminal.phase = BlockerCatalogPhase::Failed(
+        basunanda_core::ports::blocker::BlockerCatalogFailure::Internal,
+    );
     terminal.enabled_policy_terminal = true;
     compiler.set_catalog(terminal);
     shell.handle(blocker_operation("enable-terminal", true));
@@ -1238,8 +1244,9 @@ fn enabled_policy_terminal_short_circuits_only_enabled_compilation() {
     }));
 
     let mut terminal = catalog_revision(2, 1);
-    terminal.phase =
-        BlockerCatalogPhase::Failed(zephium_core::ports::blocker::BlockerCatalogFailure::Internal);
+    terminal.phase = BlockerCatalogPhase::Failed(
+        basunanda_core::ports::blocker::BlockerCatalogFailure::Internal,
+    );
     terminal.enabled_policy_terminal = true;
     compiler.set_catalog(terminal);
     shell.handle(Command::Tick);
@@ -1668,8 +1675,9 @@ fn enabled_source_terminal_does_not_seal_the_allow_all_disable_path() {
     }));
 
     let mut terminal = catalog_revision(2, 1);
-    terminal.phase =
-        BlockerCatalogPhase::Failed(zephium_core::ports::blocker::BlockerCatalogFailure::Internal);
+    terminal.phase = BlockerCatalogPhase::Failed(
+        basunanda_core::ports::blocker::BlockerCatalogFailure::Internal,
+    );
     terminal.enabled_policy_terminal = true;
     compiler.set_catalog(terminal);
     shell.handle(Command::Tick);
@@ -2147,7 +2155,7 @@ fn an_inflight_policy_generation_cannot_be_displaced_before_exact_settlement() {
     );
     assert_eq!(
         shell.blocker.status(profile).unwrap().applied_coverage,
-        Some(zephium_core::blocker::ContentRuleCoverage::default())
+        Some(basunanda_core::blocker::ContentRuleCoverage::default())
     );
 }
 
@@ -2290,7 +2298,7 @@ fn exact_explicit_retry_recovers_initial_native_failure_without_releasing_the_ga
         profile,
         requested: failed,
         settlement: ContentRuleSettlement::Unavailable {
-            failure: zephium_core::blocker::ContentRuleApplyFailure::NativeInstallation,
+            failure: basunanda_core::blocker::ContentRuleApplyFailure::NativeInstallation,
         },
     }));
 
@@ -2298,21 +2306,23 @@ fn exact_explicit_retry_recovers_initial_native_failure_without_releasing_the_ga
     shell.handle(Command::ContentPolicyStatus { profile, reply });
     assert_eq!(
         status.recv().unwrap(),
-        ContentPolicyStatusQueryOutcome::Found(zephium_core::blocker::ProfileContentPolicyStatus {
-            profile,
-            config_revision: BlockerConfigRevision::INITIAL,
-            desired_config: BlockerConfig { enabled: false },
-            applied_config: None,
-            applied_coverage: None,
-            state: BlockerProfileState::Failed {
-                desired: failed,
-                retained: None,
-                failure: ContentPolicyFailure::Native(
-                    zephium_core::blocker::ContentRuleApplyFailure::NativeInstallation,
-                ),
-                retries_remaining: 3,
-            },
-        })
+        ContentPolicyStatusQueryOutcome::Found(
+            basunanda_core::blocker::ProfileContentPolicyStatus {
+                profile,
+                config_revision: BlockerConfigRevision::INITIAL,
+                desired_config: BlockerConfig { enabled: false },
+                applied_config: None,
+                applied_coverage: None,
+                state: BlockerProfileState::Failed {
+                    desired: failed,
+                    retained: None,
+                    failure: ContentPolicyFailure::Native(
+                        basunanda_core::blocker::ContentRuleApplyFailure::NativeInstallation,
+                    ),
+                    retries_remaining: 3,
+                },
+            }
+        )
     );
     assert_eq!(
         shell.blocker.profiles[&profile].state,
@@ -2320,7 +2330,7 @@ fn exact_explicit_retry_recovers_initial_native_failure_without_releasing_the_ga
             desired: failed,
             retained: None,
             failure: ContentPolicyFailure::Native(
-                zephium_core::blocker::ContentRuleApplyFailure::NativeInstallation,
+                basunanda_core::blocker::ContentRuleApplyFailure::NativeInstallation,
             ),
             retries_remaining: 3,
         }
@@ -2408,7 +2418,7 @@ fn explicit_retry_budget_is_exact_and_never_loops_automatically() {
         profile,
         requested: failed,
         settlement: ContentRuleSettlement::Unavailable {
-            failure: zephium_core::blocker::ContentRuleApplyFailure::NativeCompilation,
+            failure: basunanda_core::blocker::ContentRuleApplyFailure::NativeCompilation,
         },
     }));
 
@@ -2421,7 +2431,7 @@ fn explicit_retry_budget_is_exact_and_never_loops_automatically() {
             profile,
             requested: failed,
             settlement: ContentRuleSettlement::Unavailable {
-                failure: zephium_core::blocker::ContentRuleApplyFailure::NativeCompilation,
+                failure: basunanda_core::blocker::ContentRuleApplyFailure::NativeCompilation,
             },
         }));
         assert!(matches!(
@@ -2646,7 +2656,7 @@ fn arbitrary_profile_retirement_churn_does_not_terminalize_the_compiler() {
         .start_compile(profile, BlockerConfig { enabled: false }, None));
     let compiling = compiler.request(0).1;
 
-    for offset in 0..=(zephium_core::session::MAX_SESSION_PROFILES * 2) {
+    for offset in 0..=(basunanda_core::session::MAX_SESSION_PROFILES * 2) {
         shell
             .blocker
             .retire_profile(ProfileId::from(50_000 + offset as u128));
@@ -2721,7 +2731,7 @@ fn a_stale_native_settlement_cannot_replace_the_desired_generation() {
         profile,
         requested: retired,
         settlement: ContentRuleSettlement::Unavailable {
-            failure: zephium_core::blocker::ContentRuleApplyFailure::NativeCompilation,
+            failure: basunanda_core::blocker::ContentRuleApplyFailure::NativeCompilation,
         },
     }));
     assert_eq!(
@@ -2774,7 +2784,7 @@ fn failed_replacement_retains_last_known_good_policy_and_view_admission() {
         requested: replacement,
         settlement: ContentRuleSettlement::Retained {
             generation: first,
-            failure: zephium_core::blocker::ContentRuleApplyFailure::NativeCompilation,
+            failure: basunanda_core::blocker::ContentRuleApplyFailure::NativeCompilation,
         },
     }));
     assert_eq!(
@@ -2783,7 +2793,7 @@ fn failed_replacement_retains_last_known_good_policy_and_view_admission() {
             desired: replacement,
             retained: Some(first),
             failure: ContentPolicyFailure::Native(
-                zephium_core::blocker::ContentRuleApplyFailure::NativeCompilation,
+                basunanda_core::blocker::ContentRuleApplyFailure::NativeCompilation,
             ),
             retries_remaining: 3,
         }
@@ -2840,7 +2850,7 @@ fn native_cleanup_failure_never_treats_a_claimed_prior_generation_as_safe() {
         requested: replacement,
         settlement: ContentRuleSettlement::Retained {
             generation: first,
-            failure: zephium_core::blocker::ContentRuleApplyFailure::NativeCleanup,
+            failure: basunanda_core::blocker::ContentRuleApplyFailure::NativeCleanup,
         },
     }));
 
@@ -2850,7 +2860,7 @@ fn native_cleanup_failure_never_treats_a_claimed_prior_generation_as_safe() {
             desired: replacement,
             retained: None,
             failure: ContentPolicyFailure::Native(
-                zephium_core::blocker::ContentRuleApplyFailure::NativeCleanup,
+                basunanda_core::blocker::ContentRuleApplyFailure::NativeCleanup,
             ),
             retries_remaining: 0,
         }
@@ -3105,10 +3115,12 @@ fn profile_deletion_wins_over_a_stale_explicit_policy_retry() {
     shell.handle(Command::ContentPolicyStatus { profile, reply });
     assert!(matches!(
         status.recv().unwrap(),
-        ContentPolicyStatusQueryOutcome::Found(zephium_core::blocker::ProfileContentPolicyStatus {
-            state: BlockerProfileState::Retired,
-            ..
-        })
+        ContentPolicyStatusQueryOutcome::Found(
+            basunanda_core::blocker::ProfileContentPolicyStatus {
+                state: BlockerProfileState::Retired,
+                ..
+            }
+        )
     ));
 
     let requests_before = compiler.requests.lock().unwrap().len();
@@ -3212,7 +3224,7 @@ fn compiler_shutdown_failure_is_terminal_and_does_not_skip_native_teardown() {
 
 #[test]
 fn official_https_freshness_needs_exact_verified_material_and_preserves_signed_expiry_rules() {
-    use zephium_core::ports::blocker::BlockerCatalogProvenance;
+    use basunanda_core::ports::blocker::BlockerCatalogProvenance;
     let mut stale = catalog_revision(10, 10);
     stale.package_provenance = Some(BlockerCatalogProvenance::OfficialHttps);
     stale.installed_provenance = Some(BlockerCatalogProvenance::OfficialHttps);
@@ -3271,9 +3283,9 @@ fn pending_source_candidate_does_not_withhold_the_working_compiler_catalog() {
 fn a_view_its_filters_left_unprotected_shows_degraded_until_they_are_back() {
     let mut bundled = catalog_revision(2, 2);
     bundled.package_provenance =
-        Some(zephium_core::ports::blocker::BlockerCatalogProvenance::ReleaseBundle);
+        Some(basunanda_core::ports::blocker::BlockerCatalogProvenance::ReleaseBundle);
     bundled.installed_provenance =
-        Some(zephium_core::ports::blocker::BlockerCatalogProvenance::ReleaseBundle);
+        Some(basunanda_core::ports::blocker::BlockerCatalogProvenance::ReleaseBundle);
     bundled.refresh_supported = false;
     bundled.last_refresh_attempt_unix = None;
     let (mut shell, compiler) = shell_with_initial_catalog(bundled);

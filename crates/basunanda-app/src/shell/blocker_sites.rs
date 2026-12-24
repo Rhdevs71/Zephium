@@ -2,13 +2,13 @@
 
 use super::*;
 mod picker;
+use basunanda_core::blocker::{BlockerSite, SitePreferenceChange};
+use basunanda_core::blocker::{BlockerSitePreferences, ProfileContentPolicyState};
+use basunanda_core::ports::engine::BlockerSiteCompletion;
+use basunanda_core::ports::store::{BlockerSiteLoadOutcome, BlockerSiteUpdateOutcome};
+use basunanda_ipc::{BlockerSiteAction, BlockerSiteContext, BlockerSiteView, PersonalHideView};
 use picker::PendingSelectionSave;
 use std::sync::atomic::{AtomicBool, Ordering};
-use zephium_core::blocker::{BlockerSite, SitePreferenceChange};
-use zephium_core::blocker::{BlockerSitePreferences, ProfileContentPolicyState};
-use zephium_core::ports::engine::BlockerSiteCompletion;
-use zephium_core::ports::store::{BlockerSiteLoadOutcome, BlockerSiteUpdateOutcome};
-use zephium_ipc::{BlockerSiteAction, BlockerSiteContext, BlockerSiteView, PersonalHideView};
 
 #[derive(Default)]
 pub(super) struct SitePreferencesState {
@@ -45,7 +45,7 @@ enum SiteReply {
     Load(BlockerSiteLoadOutcome),
     Update(BlockerSiteUpdateOutcome),
     Native(bool),
-    Selection(Option<zephium_core::blocker::ElementPickerResult>),
+    Selection(Option<basunanda_core::blocker::ElementPickerResult>),
 }
 
 fn publish(
@@ -97,7 +97,7 @@ impl Shell {
         };
         {
             let mut inbox = self.blocker.inbox.lock().unwrap_or_else(|p| p.into_inner());
-            if inbox.site_results.len() >= zephium_core::session::MAX_SESSION_PROFILES
+            if inbox.site_results.len() >= basunanda_core::session::MAX_SESSION_PROFILES
                 && !inbox.site_results.contains_key(&profile)
             {
                 return;

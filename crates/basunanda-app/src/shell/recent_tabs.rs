@@ -1,6 +1,6 @@
 use super::*;
+use basunanda_ipc::{TabSwitcherAction, TabSwitcherEntry, TabSwitcherState};
 use std::collections::HashMap;
-use zephium_ipc::{TabSwitcherAction, TabSwitcherEntry, TabSwitcherState};
 
 #[derive(Default)]
 pub(super) struct RecentTabs {
@@ -135,7 +135,7 @@ impl Shell {
             && self.items.tab(id).is_some_and(|tab| {
                 tab.has_view()
                     || tab.url.is_some()
-                    || tab.content != zephium_core::item::TabContent::Web
+                    || tab.content != basunanda_core::item::TabContent::Web
             })
     }
 
@@ -316,7 +316,7 @@ impl Shell {
             return;
         };
         let active = self.windows.get(session.window).and_then(|w| w.active);
-        self.select_icon_profile(zephium_ipc::IconSurface::Panel, session.profile);
+        self.select_icon_profile(basunanda_ipc::IconSurface::Panel, session.profile);
         let entries = session
             .tabs
             .iter()
@@ -332,7 +332,7 @@ impl Shell {
                         .unwrap_or_default()
                         .into(),
                     favicon: self.icon_ref(
-                        zephium_ipc::IconSurface::Panel,
+                        basunanda_ipc::IconSurface::Panel,
                         tab,
                         Some(session.profile),
                     ),

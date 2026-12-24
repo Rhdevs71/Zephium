@@ -1,7 +1,7 @@
 use super::*;
 
-use zephium_core::zoom::SavedLevel;
-use zephium_ipc::{HistoryCall, HistoryRange, ZoomCall, ZoomError, ZoomLevelView, ZoomResponse};
+use basunanda_core::zoom::SavedLevel;
+use basunanda_ipc::{HistoryCall, HistoryRange, ZoomCall, ZoomError, ZoomLevelView, ZoomResponse};
 
 fn requests_for(engine: &FakeEngine, id: ItemId) -> Vec<f64> {
     engine
@@ -706,12 +706,12 @@ fn failed_site_zoom_save_reconciles_gestures_and_commands_to_the_retained_level(
         assert_eq!(shell.items.tab(id).unwrap().zoom, scale);
         assert_eq!(
             engine.last_zoom_request().1,
-            zephium_core::zoom::scale(retained)
+            basunanda_core::zoom::scale(retained)
         );
         settle_last(&mut shell, &engine, id);
         assert_eq!(
             shell.items.tab(id).unwrap().zoom,
-            zephium_core::zoom::scale(retained)
+            basunanda_core::zoom::scale(retained)
         );
         store
             .zoom_save_fails
@@ -725,7 +725,10 @@ fn failed_site_zoom_save_reconciles_gestures_and_commands_to_the_retained_level(
         let expected = if scale == 1.0 {
             vec![]
         } else {
-            vec![("github.com".to_owned(), zephium_core::zoom::percent(scale))]
+            vec![(
+                "github.com".to_owned(),
+                basunanda_core::zoom::percent(scale),
+            )]
         };
         assert_eq!(saved(&store, profile), expected);
     }

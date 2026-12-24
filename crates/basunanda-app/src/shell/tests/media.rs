@@ -1,7 +1,7 @@
 use super::*;
 
-use zephium_core::media::MediaSnapshot;
-use zephium_ipc::{MediaPlayerAction, MediaPlayerView};
+use basunanda_core::media::MediaSnapshot;
+use basunanda_ipc::{MediaPlayerAction, MediaPlayerView};
 
 fn ready() -> (Shell, Arc<FakeEngine>, Screen, ItemId) {
     let (mut shell, engine, screen) = setup();
@@ -166,7 +166,7 @@ fn picture_in_picture_is_offered_by_hand_on_the_tab_in_front() {
     assert_eq!(player(&shell), None);
     assert_eq!(
         shell.pip_view(item),
-        Some(zephium_ipc::TabPipView { in_pip: false })
+        Some(basunanda_ipc::TabPipView { in_pip: false })
     );
     let done = shell.operation_media_player(item, MediaPlayerAction::PictureInPicture);
     assert_eq!(done.outcome, OperationOutcome::Applied);
@@ -182,7 +182,7 @@ fn picture_in_picture_is_offered_by_hand_on_the_tab_in_front() {
     report(&mut shell, item, Some(in_pip));
     assert_eq!(
         shell.pip_view(item),
-        Some(zephium_ipc::TabPipView { in_pip: true })
+        Some(basunanda_ipc::TabPipView { in_pip: true })
     );
     // Media that cannot take picture in picture offers nothing.
     let mut plain = media("1", true);

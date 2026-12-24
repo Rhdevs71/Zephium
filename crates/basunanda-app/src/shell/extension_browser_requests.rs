@@ -246,14 +246,14 @@ impl Shell {
         profile: ProfileId,
         tab: ItemId,
         url: Arc<str>,
-        intent: zephium_core::ports::engine::NavigationRequestId,
+        intent: basunanda_core::ports::engine::NavigationRequestId,
     ) {
         if !self.bootstrapped
             || self.profile_deletion_quarantines(profile)
             || !self.extension_tab_in_scope(tab, profile)
             || self.items.pending_navigation_request(tab) != Some(intent)
             || !self.items.tab(tab).is_some_and(|state| {
-                state.content == zephium_core::item::TabContent::Web
+                state.content == basunanda_core::item::TabContent::Web
                     && !state.has_view()
                     && state.url.is_none()
             })
@@ -384,13 +384,13 @@ impl Shell {
         percent: Option<u16>,
     ) -> ExtensionBrowserRequestSettlement {
         let percent = percent.unwrap_or(self.zoom.default_percent);
-        if !zephium_core::zoom::valid_percent(percent) {
+        if !basunanda_core::zoom::valid_percent(percent) {
             return rejected(ExtensionBrowserRequestRejection::InvalidRequest);
         }
         let Some(state) = self.extension_resident_tab(profile, tab) else {
             return self.extension_tab_mutation_refusal(profile, tab);
         };
-        if state.content != zephium_core::item::TabContent::Web {
+        if state.content != basunanda_core::item::TabContent::Web {
             return rejected(ExtensionBrowserRequestRejection::InvalidRequest);
         }
         let current = self
@@ -398,8 +398,8 @@ impl Shell {
             .pending
             .get(&tab)
             .map_or(state.zoom, |pending| pending.desired_scale);
-        let target = zephium_core::zoom::scale(percent);
-        if zephium_core::zoom::percent(current) == percent {
+        let target = basunanda_core::zoom::scale(percent);
+        if basunanda_core::zoom::percent(current) == percent {
             return applied();
         }
         settle_native_dispatch(self.request_zoom(tab, target, super::zoom::ZoomOrigin::Person))

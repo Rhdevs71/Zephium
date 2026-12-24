@@ -126,7 +126,7 @@ impl TabPreferences {
         self.start_with_pages && !self.startup_pages.is_empty()
     }
 
-    pub(super) fn load(store: &dyn zephium_core::ports::store::Store) -> Self {
+    pub(super) fn load(store: &dyn basunanda_core::ports::store::Store) -> Self {
         let mut preferences = Self::default();
         for key in [
             "tabs.new-position",
@@ -166,11 +166,11 @@ impl TabPreferences {
             }
             ("tabs.restore-session", value) => self.restore_session = value != "false",
             ("tabs.startup-pages", value) => {
-                self.startup_pages = zephium_core::preferences::startup_pages(value)
+                self.startup_pages = basunanda_core::preferences::startup_pages(value)
             }
-            ("tabs.home", value) => self.home = zephium_core::preferences::home_page(value),
+            ("tabs.home", value) => self.home = basunanda_core::preferences::home_page(value),
             ("tabs.new-page", value) => {
-                self.new_page = zephium_core::preferences::new_tab_page(value)
+                self.new_page = basunanda_core::preferences::new_tab_page(value)
                     .and_then(|page| url::Url::parse(&page).ok());
             }
             ("tabs.external-position", "new-tab") => {
@@ -426,7 +426,7 @@ impl Shell {
         let tab = item.tab()?;
         if item.parent.is_some()
             || !matches!(item.placement, Placement::Favorites { .. })
-            || tab.content != zephium_core::item::TabContent::Web
+            || tab.content != basunanda_core::item::TabContent::Web
         {
             return None;
         }
@@ -520,7 +520,7 @@ impl Shell {
             tab.url.is_none()
                 && tab.failure.is_none()
                 && !tab.loading
-                && tab.content == zephium_core::item::TabContent::Web
+                && tab.content == basunanda_core::item::TabContent::Web
         }) && self.items.pending_navigation_request(id).is_none()
     }
 
@@ -577,7 +577,7 @@ impl Shell {
         let window = self.windows.focused()?;
         self.keyboard_tabs(window.space).into_iter().find(|id| {
             self.items.tab(*id).is_some_and(|tab| {
-                tab.content == zephium_core::item::TabContent::Web
+                tab.content == basunanda_core::item::TabContent::Web
                     && tab.url.as_ref().is_some_and(|open| open.as_str() == url)
             })
         })
@@ -591,7 +591,7 @@ impl Shell {
             || !self
                 .items
                 .tab(id)
-                .is_some_and(|tab| tab.content == zephium_core::item::TabContent::ExtensionOwned)
+                .is_some_and(|tab| tab.content == basunanda_core::item::TabContent::ExtensionOwned)
         {
             return;
         }
@@ -656,7 +656,7 @@ impl Shell {
 
     fn forget_removed_tab_state(&mut self, id: ItemId) {
         let mut pending = vec![id];
-        for _ in 0..zephium_core::session::MAX_SESSION_ITEMS {
+        for _ in 0..basunanda_core::session::MAX_SESSION_ITEMS {
             let Some(item) = pending.pop() else {
                 break;
             };
@@ -678,7 +678,7 @@ impl Shell {
         &self,
         id: ItemId,
         now: Option<u64>,
-    ) -> Option<zephium_core::session::PersistedClosedTab> {
+    ) -> Option<basunanda_core::session::PersistedClosedTab> {
         let item = self.items.get(id)?;
         let Placement::Space { space, section } = item.placement else {
             return None;
@@ -693,7 +693,7 @@ impl Shell {
         if tab
             .url
             .as_ref()
-            .is_some_and(zephium_core::navigation::local_document)
+            .is_some_and(basunanda_core::navigation::local_document)
         {
             return None;
         }
@@ -706,20 +706,20 @@ impl Shell {
             })
             .flatten()
             .and_then(|at| u32::try_from(at).ok());
-        Some(zephium_core::session::PersistedClosedTab {
+        Some(basunanda_core::session::PersistedClosedTab {
             profile,
             space,
             url: tab.url.as_ref()?.to_string(),
             title: tab.title.clone(),
             zoom: tab.zoom,
-            session_id: now.map(|_| zephium_core::ids::ClosedSessionId::generate()),
+            session_id: now.map(|_| basunanda_core::ids::ClosedSessionId::generate()),
             closed_at_ms: now,
             position,
         })
     }
 
-    pub(super) fn remember_closed(&mut self, record: zephium_core::session::PersistedClosedTab) {
-        if self.recently_closed.len() == zephium_core::session::MAX_RECENTLY_CLOSED_TABS {
+    pub(super) fn remember_closed(&mut self, record: basunanda_core::session::PersistedClosedTab) {
+        if self.recently_closed.len() == basunanda_core::session::MAX_RECENTLY_CLOSED_TABS {
             self.recently_closed.remove(0);
         }
         let profile = record.profile;
@@ -736,7 +736,7 @@ impl Shell {
     pub(super) fn restore_recently_closed_tab(
         &mut self,
         profile: ProfileId,
-        named: Option<zephium_core::ids::ClosedSessionId>,
+        named: Option<basunanda_core::ids::ClosedSessionId>,
     ) -> Option<(ItemId, NativeWork)> {
         let current = self
             .windows
@@ -862,7 +862,7 @@ impl Shell {
         if [target, dropped].into_iter().any(|id| {
             self.items
                 .tab(id)
-                .is_some_and(|tab| tab.content != zephium_core::item::TabContent::Web)
+                .is_some_and(|tab| tab.content != basunanda_core::item::TabContent::Web)
         }) {
             return operation_result(
                 OperationOutcome::Rejected,
@@ -910,7 +910,7 @@ impl Shell {
         source: ItemId,
         child: ItemId,
         foreground: bool,
-        adoption: zephium_core::ports::engine::NativeTabAdoption,
+        adoption: basunanda_core::ports::engine::NativeTabAdoption,
     ) {
         if self.mini_window_of(source).is_some() {
             self.adopt_linked_mini(source, child, foreground, adoption);
@@ -1158,7 +1158,7 @@ pub(super) fn unix_millis() -> Option<u64> {
         .duration_since(std::time::UNIX_EPOCH)
         .ok()
         .and_then(|elapsed| u64::try_from(elapsed.as_millis()).ok())
-        .filter(|ms| (1_000..=zephium_core::session::MAX_EXACT_MS).contains(ms))
+        .filter(|ms| (1_000..=basunanda_core::session::MAX_EXACT_MS).contains(ms))
 }
 
 #[cfg(test)]

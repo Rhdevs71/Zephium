@@ -8,10 +8,10 @@ pub(super) struct PendingSelectionSave {
     pub(super) session: u64,
     pub(super) selection: String,
     document: Option<(
-        zephium_core::ports::engine::NavigationPresentationId,
+        basunanda_core::ports::engine::NavigationPresentationId,
         String,
     )>,
-    pending_document: Option<zephium_core::ports::engine::NavigationPresentationId>,
+    pending_document: Option<basunanda_core::ports::engine::NavigationPresentationId>,
     url: String,
 }
 
@@ -30,11 +30,11 @@ impl Shell {
     pub(in crate::shell) fn element_picker(
         &self,
         context: &BlockerSiteContext,
-        action: zephium_ipc::BlockerPickerAction,
-        reply: std::sync::mpsc::SyncSender<Option<zephium_ipc::BlockerPickerView>>,
+        action: basunanda_ipc::BlockerPickerAction,
+        reply: std::sync::mpsc::SyncSender<Option<basunanda_ipc::BlockerPickerView>>,
     ) {
-        use zephium_core::blocker::{ElementPickerCompletion, ElementPickerRequest as Request};
-        use zephium_ipc::BlockerPickerAction as Action;
+        use basunanda_core::blocker::{ElementPickerCompletion, ElementPickerRequest as Request};
+        use basunanda_ipc::BlockerPickerAction as Action;
         let admitted = || -> Option<_> {
             let profile = ProfileId::parse(&context.profile)?;
             let id = ItemId::parse(&context.tab)?;
@@ -70,11 +70,11 @@ impl Shell {
             site,
             request,
             ElementPickerCompletion::new(move |result| {
-                let projected = result.map(|result| zephium_ipc::BlockerPickerView {
+                let projected = result.map(|result| basunanda_ipc::BlockerPickerView {
                     session: format!("{:016x}", result.session),
                     active: result.active,
                     selection: result.selection.map(|selection| {
-                        zephium_ipc::BlockerSelectionView {
+                        basunanda_ipc::BlockerSelectionView {
                             identity: selection_identity(&selection),
                             label: selection.label,
                             count: selection.count,
@@ -95,7 +95,7 @@ impl Shell {
         session: &str,
         selection: &str,
     ) -> Option<OperationDisposition> {
-        use zephium_core::blocker::{ElementPickerCompletion, ElementPickerRequest};
+        use basunanda_core::blocker::{ElementPickerCompletion, ElementPickerRequest};
         let Some(session) = parse_session(session) else {
             return Some(operation_result(
                 OperationOutcome::Rejected,
@@ -185,7 +185,7 @@ impl Shell {
         &mut self,
         profile: ProfileId,
         token: u64,
-        result: Option<zephium_core::blocker::ElementPickerResult>,
+        result: Option<basunanda_core::blocker::ElementPickerResult>,
     ) {
         let Some(state) = self
             .blocker
@@ -247,7 +247,7 @@ impl Shell {
             Some((
                 value,
                 view.private_session,
-                zephium_core::blocker::PersonalHide {
+                basunanda_core::blocker::PersonalHide {
                     id: 0,
                     site,
                     selector,
@@ -277,7 +277,7 @@ impl Shell {
     }
 }
 
-fn selection_identity(selection: &zephium_core::blocker::ElementSelection) -> String {
+fn selection_identity(selection: &basunanda_core::blocker::ElementSelection) -> String {
     use std::fmt::Write;
     let mut identity = String::with_capacity(64);
     for byte in selection.fingerprint().as_bytes() {

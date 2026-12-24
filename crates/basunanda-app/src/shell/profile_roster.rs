@@ -3,8 +3,8 @@
 //! shows its own: the profile left behind keeps its tabs but not its pages.
 
 use super::*;
-use zephium_core::profiles::{profile_name, ProfileAvatar, ProfileAvatarStyle};
-use zephium_ipc::{ProfileAvatarStyleView, ProfileAvatarView, ProfileEntryView, ProfilesView};
+use basunanda_core::profiles::{profile_name, ProfileAvatar, ProfileAvatarStyle};
+use basunanda_ipc::{ProfileAvatarStyleView, ProfileAvatarView, ProfileEntryView, ProfilesView};
 
 #[derive(Default)]
 pub(super) struct RosterState {
@@ -83,9 +83,9 @@ impl Shell {
                     id: profile.id.to_string(),
                     name: profile.name.clone(),
                     kind: match profile.kind {
-                        ProfileKind::Default => zephium_ipc::ProfileKindView::Default,
-                        ProfileKind::Named => zephium_ipc::ProfileKindView::Named,
-                        ProfileKind::Incognito => zephium_ipc::ProfileKindView::Incognito,
+                        ProfileKind::Default => basunanda_ipc::ProfileKindView::Default,
+                        ProfileKind::Named => basunanda_ipc::ProfileKindView::Named,
+                        ProfileKind::Incognito => basunanda_ipc::ProfileKindView::Incognito,
                     },
                     avatar: avatar_view(self.profile_avatar(profile.id)),
                 })
@@ -108,7 +108,7 @@ impl Shell {
             && photo_style == photo.is_some()
             && photo.is_none_or(|bytes| {
                 !bytes.is_empty()
-                    && bytes.len() <= zephium_core::profiles::MAX_PROFILE_AVATAR_PHOTO_BYTES
+                    && bytes.len() <= basunanda_core::profiles::MAX_PROFILE_AVATAR_PHOTO_BYTES
             }))
         .then_some(avatar)
     }

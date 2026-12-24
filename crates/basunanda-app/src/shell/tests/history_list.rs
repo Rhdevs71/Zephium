@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::ports::engine::{HistoryEntries, HistoryEntry};
+use basunanda_core::ports::engine::{HistoryEntries, HistoryEntry};
 
 fn listing(shell: &mut Shell, id: ItemId) -> std::sync::mpsc::Receiver<HistoryEntries> {
     let (send, receive) = std::sync::mpsc::channel();

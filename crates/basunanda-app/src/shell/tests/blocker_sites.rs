@@ -1,8 +1,8 @@
 use super::*;
+use basunanda_core::blocker::{BlockerSite, SitePreferenceChange};
+use basunanda_core::ports::store::BlockerSiteUpdateOutcome;
+use basunanda_ipc::{BlockerSiteAction, BlockerSiteContext};
 use std::sync::atomic::Ordering;
-use zephium_core::blocker::{BlockerSite, SitePreferenceChange};
-use zephium_core::ports::store::BlockerSiteUpdateOutcome;
-use zephium_ipc::{BlockerSiteAction, BlockerSiteContext};
 
 fn command(operation: &str, context: BlockerSiteContext, paused: bool) -> Command {
     Command::Operation {
@@ -138,7 +138,7 @@ fn private_site_pause_never_dispatches_to_store() {
     // The profile kind is Rust-owned; converting the test's active profile
     // exercises the exact mutation routing without persisting a private row.
     shell.profiles.remove(profile).unwrap();
-    assert!(shell.profiles.insert(zephium_core::profiles::Profile {
+    assert!(shell.profiles.insert(basunanda_core::profiles::Profile {
         id: profile,
         name: "Private".into(),
         kind: ProfileKind::Incognito,
@@ -171,8 +171,8 @@ fn private_site_pause_never_dispatches_to_store() {
 
 fn selection_command(
     context: BlockerSiteContext,
-) -> (Command, zephium_core::blocker::ElementPickerResult) {
-    let selected = zephium_core::blocker::ElementSelection {
+) -> (Command, basunanda_core::blocker::ElementPickerResult) {
+    let selected = basunanda_core::blocker::ElementSelection {
         selector: ".banner".into(),
         label: "Banner".into(),
         count: 1,
@@ -196,7 +196,7 @@ fn selection_command(
     };
     (
         command,
-        zephium_core::blocker::ElementPickerResult {
+        basunanda_core::blocker::ElementPickerResult {
             session: 1,
             active: true,
             selection: Some(selected),

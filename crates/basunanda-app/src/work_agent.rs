@@ -3,17 +3,17 @@
 #[path = "work_agent_local.rs"]
 mod local;
 use crate::work_runtime::*;
+use basunanda_core::{
+    ids::ProfileId,
+    work::{agent::*, artifact::*, port::*, runtime::*, search::*, synthesis::*, *},
+};
+use basunanda_ipc::work::WorkActivityV1;
 use std::{
     future::Future,
     pin::Pin,
     task::{Context, Poll},
     time::{Duration, Instant},
 };
-use zephium_core::{
-    ids::ProfileId,
-    work::{agent::*, artifact::*, port::*, runtime::*, search::*, synthesis::*, *},
-};
-use zephium_ipc::work::WorkActivityV1;
 
 #[path = "work_agent_reads.rs"]
 mod reads;
@@ -24,7 +24,7 @@ mod reads;
 pub struct WorkAgentBrowseRequest {
     /// Removal-only entry refusal. It never grants screenshot permission.
     pub image_entry_blocked: bool,
-    pub construction_attempt: zephium_agentic::WorkBrowserConstructionAttempt,
+    pub construction_attempt: basunanda_agentic::WorkBrowserConstructionAttempt,
     pub id: WorkStepId,
     pub step: WorkStepKindV1,
     pub hops: u8,
@@ -213,7 +213,7 @@ fn local_step_is_disclosable(kind: &WorkStepKindV1) -> bool {
     }
     serde_json::to_string(kind)
         .ok()
-        .is_some_and(|wire| !zephium_agentic::contains_recognized_secret(&wire))
+        .is_some_and(|wire| !basunanda_agentic::contains_recognized_secret(&wire))
 }
 
 /// Tokens a turn must still be able to spend before the loop stops itself.
@@ -266,7 +266,7 @@ pub enum WorkAgentDiagnostic {
     TurnRefused {
         turn: u8,
         /// None when the provider returned nothing to resolve.
-        reason: Option<zephium_core::work::agent::WorkAgentTurnRefusal>,
+        reason: Option<basunanda_core::work::agent::WorkAgentTurnRefusal>,
     },
     /// A search answered but nothing in it could be admitted.
     SearchRefused { note: &'static str },
@@ -276,7 +276,7 @@ pub enum WorkAgentDiagnostic {
     },
     ArtifactRefused {
         turn: u8,
-        reason: zephium_core::work::agent::WorkAgentArtifactRefusal,
+        reason: basunanda_core::work::agent::WorkAgentArtifactRefusal,
     },
     /// A page whose check may have passed in the background is loaded once more.
     ReadRetried,
@@ -343,7 +343,7 @@ impl WorkAgentService {
     pub async fn run<B, Fut, O>(
         &self,
         profile: ProfileId,
-        command: zephium_ipc::work::WorkCommandV1,
+        command: basunanda_ipc::work::WorkCommandV1,
         selection: Option<context::WorkContextSelectionV1>,
         providers: WorkAgentProviders<'_>,
         mut browser: B,
@@ -381,7 +381,7 @@ impl WorkAgentService {
                     .map(|(_, body)| body.text.clone())
                     .collect();
                 let tabs = admitted.disclosure.tabs.clone();
-                let zephium_ipc::work::WorkCommandV1 {
+                let basunanda_ipc::work::WorkCommandV1 {
                     work,
                     expected_revision,
                     command,
@@ -758,7 +758,7 @@ impl Driver {
     /// Notices reach the model next turn: at most eight, each within the
     /// disclosure's limit, never repeated.
     fn notice(&mut self, text: &str) {
-        let text = zephium_core::work::agent::clip_text(text, 512);
+        let text = basunanda_core::work::agent::clip_text(text, 512);
         if self.notices.contains(&text) {
             return;
         }
@@ -2250,7 +2250,7 @@ impl Driver {
                 &self.handle,
                 self.profile,
                 site.to_owned(),
-                Some(zephium_core::work::sites::WorkSiteAccessV1::Always),
+                Some(basunanda_core::work::sites::WorkSiteAccessV1::Always),
             )
             .await
             {
@@ -3078,7 +3078,7 @@ pub(crate) fn private_artifact_texts<'a>(
 }
 
 pub(crate) fn has_private_blocks(projection: &WorkRuntimeProjection) -> bool {
-    use zephium_core::work::context::{WorkContextItemKind, WorkContextVisibility};
+    use basunanda_core::work::context::{WorkContextItemKind, WorkContextVisibility};
     projection.executions.iter().any(|execution| {
         execution.spec.context.as_ref().is_some_and(|context| {
             context.blocks
@@ -3307,7 +3307,7 @@ fn execution_summary(execution: &WorkExecutionFact) -> Option<String> {
         "({searches} searches, {reads} pages read, {} objects placed)",
         execution.artifacts.len()
     ));
-    Some(zephium_core::work::agent::clip_text(
+    Some(basunanda_core::work::agent::clip_text(
         &summary,
         MAX_WORK_STEP_NOTE_BYTES,
     ))

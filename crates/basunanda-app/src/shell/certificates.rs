@@ -2,9 +2,9 @@
 //! person's own network, and the warning a page loaded that way keeps.
 
 use super::*;
-use zephium_core::certificates::may_continue;
-use zephium_core::http_auth::AuthOrigin;
-use zephium_core::ports::engine::NavigationFailureReason;
+use basunanda_core::certificates::may_continue;
+use basunanda_core::http_auth::AuthOrigin;
+use basunanda_core::ports::engine::NavigationFailureReason;
 
 impl Shell {
     pub(super) fn operation_continue_past_certificate(

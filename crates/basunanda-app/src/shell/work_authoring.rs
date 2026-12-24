@@ -1,5 +1,5 @@
 use crate::work_authoring::{WorkDocumentProjection, WorkDocumentSubmission};
-use zephium_core::work::WorkError;
+use basunanda_core::work::WorkError;
 impl crate::Shell {
     pub(crate) fn work_document(&self, submission: WorkDocumentSubmission) {
         let Some(crate::work_authoring::Payload {
@@ -22,7 +22,7 @@ impl crate::Shell {
         };
         let profile = selected
             .and_then(|profile| self.profiles.get(profile))
-            .filter(|p| p.kind != zephium_core::profiles::ProfileKind::Incognito)
+            .filter(|p| p.kind != basunanda_core::profiles::ProfileKind::Incognito)
             .filter(|p| !self.profile_deletion_quarantines(p.id))
             .map(|p| p.id);
         let Some(profile) = profile else {
@@ -37,10 +37,10 @@ impl crate::Shell {
         if let Some(delivery) = record_media_delivery {
             let result = if matches!(
                 request,
-                zephium_core::work::port::WorkRequest::ReadRecordMedia { .. }
+                basunanda_core::work::port::WorkRequest::ReadRecordMedia { .. }
             ) && matches!(
                 delivery,
-                zephium_core::work::port::WorkReply::RecordMedia(_)
+                basunanda_core::work::port::WorkReply::RecordMedia(_)
             ) && !pinned_owner
             {
                 Ok(WorkDocumentProjection {
@@ -57,22 +57,22 @@ impl crate::Shell {
         // A caller cannot submit the internal form and bypass live ownership.
         if matches!(
             request,
-            zephium_core::work::port::WorkRequest::AcknowledgeOrphan { .. }
+            basunanda_core::work::port::WorkRequest::AcknowledgeOrphan { .. }
         ) {
             reply.try_send(Err(WorkError::Invalid));
             return;
         }
         #[cfg(feature = "work-runtime")]
-        if let zephium_core::work::port::WorkRequest::RuntimeCommand {
+        if let basunanda_core::work::port::WorkRequest::RuntimeCommand {
             id,
             expected,
             command,
             intent:
-                zephium_core::work::runtime::WorkRuntimeIntent::AcknowledgeInterruption { execution },
+                basunanda_core::work::runtime::WorkRuntimeIntent::AcknowledgeInterruption { execution },
         } = &request
         {
             if !crate::work_runtime::has_execution_driver(profile, *id, *execution) {
-                request = zephium_core::work::port::WorkRequest::AcknowledgeOrphan {
+                request = basunanda_core::work::port::WorkRequest::AcknowledgeOrphan {
                     id: *id,
                     expected: *expected,
                     command: *command,
@@ -80,7 +80,7 @@ impl crate::Shell {
                 };
             }
         }
-        if let zephium_core::work::port::WorkRequest::Environment {
+        if let basunanda_core::work::port::WorkRequest::Environment {
             call,
             space_available,
             browser_available,
@@ -89,7 +89,7 @@ impl crate::Shell {
         {
             // Only this actor's own notes lookup may attest a note.
             *note_available &= notes_checked;
-            use zephium_core::work::environment::{
+            use basunanda_core::work::environment::{
                 WorkEnvironmentCall, WorkEnvironmentEdit, WorkEnvironmentIntent,
                 WorkEnvironmentReference,
             };
@@ -111,8 +111,8 @@ impl crate::Shell {
                         },
                     ..
                 } => self.items.get(*tab).is_some_and(|item| {
-                    let (zephium_core::item::Placement::Favorites { space }
-                    | zephium_core::item::Placement::Space { space, .. }) = item.placement
+                    let (basunanda_core::item::Placement::Favorites { space }
+                    | basunanda_core::item::Placement::Space { space, .. }) = item.placement
                     else {
                         return false;
                     };
@@ -140,14 +140,14 @@ impl crate::Shell {
                 };
                 notes.call(
                     profile,
-                    zephium_core::notes::NoteCall::Get { id: note },
+                    basunanda_core::notes::NoteCall::Get { id: note },
                     Box::new(move |response| {
                         let live = matches!(
                             &response,
-                            zephium_core::notes::NoteResponse::Record { record }
+                            basunanda_core::notes::NoteResponse::Record { record }
                                 if !record.summary.trashed
                         );
-                        if let zephium_core::work::port::WorkRequest::Environment {
+                        if let basunanda_core::work::port::WorkRequest::Environment {
                             note_available,
                             ..
                         } = &mut payload.request
@@ -175,12 +175,12 @@ impl crate::Shell {
             }
         }
         let refused = reply.clone();
-        use zephium_core::work::port::{WorkReply, WorkRequest};
+        use basunanda_core::work::port::{WorkReply, WorkRequest};
         if matches!(
             &request,
             WorkRequest::Environment {
-                call: zephium_core::work::environment::WorkEnvironmentCall::ComposerRead { .. }
-                    | zephium_core::work::environment::WorkEnvironmentCall::ComposerSave { .. },
+                call: basunanda_core::work::environment::WorkEnvironmentCall::ComposerRead { .. }
+                    | basunanda_core::work::environment::WorkEnvironmentCall::ComposerSave { .. },
                 ..
             }
         ) {
@@ -192,10 +192,10 @@ impl crate::Shell {
             &request,
             WorkRequest::Read { .. }
                 | WorkRequest::Environment {
-                    call: zephium_core::work::environment::WorkEnvironmentCall::Read { .. }
-                        | zephium_core::work::environment::WorkEnvironmentCall::List { .. }
-                        | zephium_core::work::environment::WorkEnvironmentCall::ComposerRead { .. }
-                        | zephium_core::work::environment::WorkEnvironmentCall::ComposerSave { .. },
+                    call: basunanda_core::work::environment::WorkEnvironmentCall::Read { .. }
+                        | basunanda_core::work::environment::WorkEnvironmentCall::List { .. }
+                        | basunanda_core::work::environment::WorkEnvironmentCall::ComposerRead { .. }
+                        | basunanda_core::work::environment::WorkEnvironmentCall::ComposerSave { .. },
                     ..
                 }
                 | WorkRequest::List { .. }
@@ -230,14 +230,14 @@ impl crate::Shell {
                 }
                 if changes {
                     if let Ok(WorkReply::Environment(
-                        zephium_core::work::environment::WorkEnvironmentReply::Snapshot {
+                        basunanda_core::work::environment::WorkEnvironmentReply::Snapshot {
                             snapshot,
                         }
-                        | zephium_core::work::environment::WorkEnvironmentReply::Applied {
+                        | basunanda_core::work::environment::WorkEnvironmentReply::Applied {
                             snapshot,
                             ..
                         }
-                        | zephium_core::work::environment::WorkEnvironmentReply::Checkpointed {
+                        | basunanda_core::work::environment::WorkEnvironmentReply::Checkpointed {
                             snapshot,
                             ..
                         },
@@ -245,7 +245,7 @@ impl crate::Shell {
                     {
                         if let Some(queue) = &queue {
                             let _ = queue.try_push(crate::Command::WorkEnvironmentChanged(
-                                zephium_ipc::work::WorkEnvironmentChangedV1 {
+                                basunanda_ipc::work::WorkEnvironmentChangedV1 {
                                     profile: profile.to_string(),
                                     environment: snapshot.id,
                                 },
@@ -284,7 +284,7 @@ impl crate::Shell {
                     }
                     if let (Some(queue), Some(work)) = (&queue, work) {
                         let _ = queue.try_push(crate::Command::WorkChanged(
-                            zephium_ipc::work::WorkChangedV1 {
+                            basunanda_ipc::work::WorkChangedV1 {
                                 profile: profile.to_string(),
                                 work,
                             },
@@ -328,12 +328,12 @@ impl crate::Shell {
 }
 
 /// The resource an environment edit adds, which may be a note file.
-fn attested_note(request: &zephium_core::work::port::WorkRequest) -> Option<String> {
-    use zephium_core::work::environment::{
+fn attested_note(request: &basunanda_core::work::port::WorkRequest) -> Option<String> {
+    use basunanda_core::work::environment::{
         WorkEnvironmentCall, WorkEnvironmentEdit, WorkEnvironmentIntent, WorkEnvironmentReference,
     };
     match request {
-        zephium_core::work::port::WorkRequest::Environment {
+        basunanda_core::work::port::WorkRequest::Environment {
             call:
                 WorkEnvironmentCall::Command {
                     intent:
@@ -358,16 +358,16 @@ fn attested_note(request: &zephium_core::work::port::WorkRequest) -> Option<Stri
 mod tests {
     use super::*;
     use crate::{Command, Shell, WorkIntent, WorkUserEdit};
+    use basunanda_core::work::{port::*, *};
     use std::{
         sync::Arc,
         time::{Duration, Instant},
     };
-    use zephium_core::work::{port::*, *};
 
     #[test]
     fn composer_scope_is_durable_and_private_selection_cannot_overwrite_it() {
-        use zephium_core::{ports::store::Store, work::environment::*};
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        use basunanda_core::{ports::store::Store, work::environment::*};
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let mut shell = Shell::new(
             Arc::new(crate::shell::tests::FakeEngine::default()),
             store.clone(),
@@ -404,7 +404,7 @@ mod tests {
             panic!("expected native draft");
         };
         let mut selected = shell.profiles.remove(profile).unwrap();
-        selected.kind = zephium_core::profiles::ProfileKind::Incognito;
+        selected.kind = basunanda_core::profiles::ProfileKind::Incognito;
         assert!(shell.profiles.insert(selected));
         assert!(matches!(
             submit(
@@ -440,8 +440,8 @@ mod tests {
 
     #[test]
     fn queued_record_media_revalidates_active_profile_before_bytes_leave_actor() {
-        use zephium_core::work::media::{WorkRecordMediaOriginV1, WorkRecordMediaRefV1};
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        use basunanda_core::work::media::{WorkRecordMediaOriginV1, WorkRecordMediaRefV1};
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let mut shell = Shell::new(
             Arc::new(crate::shell::tests::FakeEngine::default()),
             store.clone(),
@@ -451,11 +451,11 @@ mod tests {
         shell.handle(Command::Bootstrap);
         assert!(store.flush());
         let profile = shell.windows.focused().unwrap().profile;
-        let other = zephium_core::ids::ProfileId::generate();
-        assert!(shell.profiles.insert(zephium_core::profiles::Profile {
+        let other = basunanda_core::ids::ProfileId::generate();
+        assert!(shell.profiles.insert(basunanda_core::profiles::Profile {
             id: other,
             name: "Other regular profile".into(),
-            kind: zephium_core::profiles::ProfileKind::Named,
+            kind: basunanda_core::profiles::ProfileKind::Named,
         }));
         for switched in [false, true] {
             shell.windows.focused_mut().unwrap().profile = profile;
@@ -509,13 +509,13 @@ mod tests {
         }
         assert_eq!(
             store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-            zephium_core::ports::store::StoreShutdownOutcome::Clean
+            basunanda_core::ports::store::StoreShutdownOutcome::Clean
         );
     }
 
     #[test]
     fn work_document_product_intent_uses_selected_profile_and_real_store_without_execution() {
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let mut shell = Shell::new(
             Arc::new(crate::shell::tests::FakeEngine::default()),
             store.clone(),
@@ -569,20 +569,20 @@ mod tests {
         assert_eq!(questioned.status, WorkAuthoringStatus::NeedsInput);
         // Private selection is refused before the Store adapter sees content.
         let mut private = shell.profiles.remove(profile).unwrap();
-        private.kind = zephium_core::profiles::ProfileKind::Incognito;
+        private.kind = basunanda_core::profiles::ProfileKind::Incognito;
         assert!(shell.profiles.insert(private));
         let request = handle.work_document(WorkIntent::Read { id }).unwrap();
         shell.handle(queue.try_recv().unwrap());
         assert!(matches!(wait(&request), Err(WorkError::ProfileUnavailable)));
         assert_eq!(
             store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-            zephium_core::ports::store::StoreShutdownOutcome::Clean
+            basunanda_core::ports::store::StoreShutdownOutcome::Clean
         );
     }
     #[test]
     fn environment_attachment_uses_native_ownership_and_replays_after_tab_retirement() {
-        use zephium_core::work::environment::*;
-        let store = Arc::new(zephium_store::SqliteStore::in_memory().unwrap());
+        use basunanda_core::work::environment::*;
+        let store = Arc::new(basunanda_store::SqliteStore::in_memory().unwrap());
         let mut shell = Shell::new(
             Arc::new(crate::shell::tests::FakeEngine::default()),
             store.clone(),
@@ -638,10 +638,10 @@ mod tests {
         .unwrap() else {
             panic!("environment")
         };
-        let foreign = zephium_core::ids::ItemId::from(998_u128);
+        let foreign = basunanda_core::ids::ItemId::from(998_u128);
         assert!(shell.items.insert_tab(
             foreign,
-            zephium_core::item::Placement::Favorites { space: 999.into() }
+            basunanda_core::item::Placement::Favorites { space: 999.into() }
         ));
         let attach = |tab, command| WorkEnvironmentCall::Command {
             command,
@@ -676,7 +676,7 @@ mod tests {
         assert!(shell.items.get(tab).is_none());
         assert_eq!(
             store.shutdown_until(Instant::now() + Duration::from_secs(5)),
-            zephium_core::ports::store::StoreShutdownOutcome::Clean
+            basunanda_core::ports::store::StoreShutdownOutcome::Clean
         );
     }
     fn wait(request: &crate::WorkDocumentRequest) -> Result<WorkDocumentProjection, WorkError> {

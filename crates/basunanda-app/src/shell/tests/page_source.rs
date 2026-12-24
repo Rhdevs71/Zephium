@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::item::{BrowserOwnedTab, TabContent};
+use basunanda_core::item::{BrowserOwnedTab, TabContent};
 
 fn extracted(id: ItemId, html: &str) -> Command {
     Command::Engine(EngineEvent::HtmlExtracted {
@@ -254,7 +254,7 @@ fn autofill_on_a_page_that_is_not_encrypted_waits_for_the_person() {
     }));
     assert_eq!(
         request(&screen),
-        Some(zephium_ipc::PageRequestView::InsecureAutofill {
+        Some(basunanda_ipc::PageRequestView::InsecureAutofill {
             host: "shop.example".into()
         })
     );

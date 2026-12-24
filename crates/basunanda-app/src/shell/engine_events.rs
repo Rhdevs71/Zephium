@@ -74,7 +74,7 @@ impl Shell {
                     *profile,
                     *id,
                     request.id,
-                    zephium_core::permissions::PagePermissionRequestSettlement::Deny,
+                    basunanda_core::permissions::PagePermissionRequestSettlement::Deny,
                 );
             }
             crate::diagnostic!("engine: ignored native event for quarantined profile");
@@ -172,7 +172,7 @@ impl Shell {
                 }
                 if !matches!(
                     settlement,
-                    zephium_core::ports::engine::UserContentSettlement::Applied { generation }
+                    basunanda_core::ports::engine::UserContentSettlement::Applied { generation }
                         if generation == requested
                 ) {
                     crate::diagnostic!(
@@ -213,7 +213,7 @@ impl Shell {
             } => {
                 if self.profile_of_item(id) == Some(profile)
                     && self.items.tab(id).is_some_and(|tab| {
-                        tab.content == zephium_core::item::TabContent::ExtensionOwned
+                        tab.content == basunanda_core::item::TabContent::ExtensionOwned
                     })
                 {
                     self.items.set_title(id, title);
@@ -279,10 +279,10 @@ impl Shell {
                     self.project_extension_action_failure(profile, Some(tab), reason);
                     if matches!(
                         reason,
-                        zephium_core::extensions::ExtensionActionRejection::RuntimeSuperseded
-                            | zephium_core::extensions::ExtensionActionRejection::RuntimeUnavailable
-                            | zephium_core::extensions::ExtensionActionRejection::ActionUnavailable
-                            | zephium_core::extensions::ExtensionActionRejection::ActionDisabled
+                        basunanda_core::extensions::ExtensionActionRejection::RuntimeSuperseded
+                            | basunanda_core::extensions::ExtensionActionRejection::RuntimeUnavailable
+                            | basunanda_core::extensions::ExtensionActionRejection::ActionUnavailable
+                            | basunanda_core::extensions::ExtensionActionRejection::ActionDisabled
                     ) {
                         let _ = self.refresh_extension_actions(profile);
                     }
@@ -304,7 +304,7 @@ impl Shell {
             EngineEvent::WebExtensionAccessRemoved(removal) => {
                 let removal = *removal;
                 (self.emit)(Projection::WebExtensionAccessRemoved(
-                    zephium_ipc::WebExtensionAccessRemovalView {
+                    basunanda_ipc::WebExtensionAccessRemovalView {
                         profile_id: removal.profile.to_string(),
                         extension_id: removal.extension_id,
                         permissions: removal.permissions,
@@ -321,7 +321,7 @@ impl Shell {
             EngineEvent::WebExtensionAccessRequested(request) => {
                 let request = *request;
                 (self.emit)(Projection::WebExtensionAccessRequest(
-                    zephium_ipc::WebExtensionAccessRequestView {
+                    basunanda_ipc::WebExtensionAccessRequestView {
                         profile_id: request.profile.to_string(),
                         request: request.request.to_string(),
                         extension_id: request.extension_id,
@@ -360,10 +360,10 @@ impl Shell {
                     self.project_extension_action_failure(runtime.profile(), Some(tab), reason);
                     if matches!(
                         reason,
-                        zephium_core::extensions::ExtensionActionRejection::RuntimeSuperseded
-                            | zephium_core::extensions::ExtensionActionRejection::RuntimeUnavailable
-                            | zephium_core::extensions::ExtensionActionRejection::ActionUnavailable
-                            | zephium_core::extensions::ExtensionActionRejection::ActionDisabled
+                        basunanda_core::extensions::ExtensionActionRejection::RuntimeSuperseded
+                            | basunanda_core::extensions::ExtensionActionRejection::RuntimeUnavailable
+                            | basunanda_core::extensions::ExtensionActionRejection::ActionUnavailable
+                            | basunanda_core::extensions::ExtensionActionRejection::ActionDisabled
                     ) {
                         let _ = self.refresh_extension_actions(runtime.profile());
                     }
@@ -416,7 +416,7 @@ impl Shell {
                 let url = url
                     .and_then(|url| url::Url::parse(&url).ok())
                     .filter(|url| url.as_str() != "about:blank" && navigation::is_allowed(url));
-                if self.replace_page_request(id, zephium_core::item::PageRequest::Popup { url }) {
+                if self.replace_page_request(id, basunanda_core::item::PageRequest::Popup { url }) {
                     self.project_tab(id);
                 }
             }
@@ -426,7 +426,7 @@ impl Shell {
                 }
                 if self.replace_page_request(
                     id,
-                    zephium_core::item::PageRequest::NavigationRefused { embedded },
+                    basunanda_core::item::PageRequest::NavigationRefused { embedded },
                 ) {
                     self.project_tab(id);
                 }
@@ -589,7 +589,7 @@ impl Shell {
                 // error document replaced the page.
                 let certificate = matches!(
                     reason,
-                    zephium_core::ports::engine::NavigationFailureReason::Certificate(_)
+                    basunanda_core::ports::engine::NavigationFailureReason::Certificate(_)
                 );
                 let failed = url
                     .and_then(|url| url::Url::parse(&url).ok())
@@ -683,7 +683,7 @@ impl Shell {
                 // Only the page being searched may answer; a result from a
                 // page left behind would describe matches no one can see.
                 if self.find_target == Some(id) {
-                    (self.emit)(Projection::FindResult(zephium_ipc::FindResultView {
+                    (self.emit)(Projection::FindResult(basunanda_ipc::FindResultView {
                         query,
                         matches,
                         active,

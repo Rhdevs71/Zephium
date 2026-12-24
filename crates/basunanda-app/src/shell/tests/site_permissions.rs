@@ -1,6 +1,6 @@
 use super::*;
 
-use zephium_core::permissions::{
+use basunanda_core::permissions::{
     DownloadSiteDecision, PageOrigin, SitePermissionDecision, SitePermissionKind,
 };
 
@@ -25,7 +25,7 @@ fn make_private(shell: &mut Shell) -> ProfileId {
     profile
 }
 
-fn query(shell: &mut Shell, origin: Option<PageOrigin>) -> zephium_ipc::SitePermissionsView {
+fn query(shell: &mut Shell, origin: Option<PageOrigin>) -> basunanda_ipc::SitePermissionsView {
     let (reply, receiver) = std::sync::mpsc::sync_channel(1);
     shell.handle(Command::SitePermissions { origin, reply });
     receiver.try_recv().unwrap().unwrap()
@@ -158,7 +158,7 @@ fn a_private_tab_cannot_always_allow_pop_ups() {
         .and_then(|tab| tab.page_request);
     assert_eq!(
         shown,
-        Some(zephium_ipc::PageRequestView::Popup {
+        Some(basunanda_ipc::PageRequestView::Popup {
             host: None,
             site: None
         })
@@ -255,7 +255,7 @@ fn a_private_profile_never_reads_kept_download_or_app_link_decisions() {
         url: "zoommtg://zoom.us/join?confno=1".into(),
         app: Some("Meetings".into()),
         user_gesture: true,
-        initiator: zephium_core::navigation::AppLinkSource::Page,
+        initiator: basunanda_core::navigation::AppLinkSource::Page,
     }));
     assert!(
         engine
@@ -276,12 +276,12 @@ fn a_private_profile_never_reads_kept_download_or_app_link_decisions() {
 #[cfg(not(target_os = "windows"))]
 mod catalog {
     use super::*;
-    use zephium_core::permissions::{
+    use basunanda_core::permissions::{
         PagePermissionCatalog, PagePermissionCatalogRevision, PagePermissionChange,
         PagePermissionGrant, PagePermissionGrantRevision, PagePermissionKind,
         RememberedPagePermission,
     };
-    use zephium_ipc::{SitePermissionDecisionView, SitePermissionKindView};
+    use basunanda_ipc::{SitePermissionDecisionView, SitePermissionKindView};
 
     fn catalog(
         grants: Vec<(u128, &str, PagePermissionKind, RememberedPagePermission)>,
@@ -291,7 +291,7 @@ mod catalog {
             grants
                 .into_iter()
                 .map(|(id, site, kind, decision)| PagePermissionGrant {
-                    id: zephium_core::ids::PagePermissionGrantId::from(id),
+                    id: basunanda_core::ids::PagePermissionGrantId::from(id),
                     revision: PagePermissionGrantRevision::INITIAL,
                     origin: origin(site),
                     kind,
@@ -419,8 +419,8 @@ mod catalog {
 
 mod downloads {
     use super::*;
-    use zephium_core::permissions::DownloadPermissionPrompt;
-    use zephium_ipc::{PageRequestView, SitePermissionKindView};
+    use basunanda_core::permissions::DownloadPermissionPrompt;
+    use basunanda_ipc::{PageRequestView, SitePermissionKindView};
 
     fn prompt(
         request: u32,
@@ -669,7 +669,7 @@ mod downloads {
         }));
         shell.handle(Command::Engine(EngineEvent::HttpAuthRequested {
             id,
-            prompt: zephium_core::http_auth::HttpAuthPrompt {
+            prompt: basunanda_core::http_auth::HttpAuthPrompt {
                 request: 1,
                 host: "files.example".into(),
                 insecure: false,
@@ -714,7 +714,7 @@ mod downloads {
                     url: "zoommtg://zoom.us/join".into(),
                     app: Some("Meetings".into()),
                     user_gesture: true,
-                    initiator: zephium_core::navigation::AppLinkSource::Page,
+                    initiator: basunanda_core::navigation::AppLinkSource::Page,
                 },
             ),
             (11, EngineEvent::PageOpenBlocked { id, url: None }),
@@ -792,15 +792,15 @@ mod downloads {
             vec![
                 (
                     "https://ads.example".to_owned(),
-                    zephium_ipc::SitePermissionDecisionView::Block
+                    basunanda_ipc::SitePermissionDecisionView::Block
                 ),
                 (
                     "https://always.example".to_owned(),
-                    zephium_ipc::SitePermissionDecisionView::AlwaysAllow
+                    basunanda_ipc::SitePermissionDecisionView::AlwaysAllow
                 ),
                 (
                     "https://files.example".to_owned(),
-                    zephium_ipc::SitePermissionDecisionView::Allow
+                    basunanda_ipc::SitePermissionDecisionView::Allow
                 ),
             ]
         );
@@ -873,8 +873,8 @@ mod downloads {
 
 mod app_links {
     use super::*;
-    use zephium_core::navigation::AppLinkSource;
-    use zephium_ipc::{PageRequestView, SitePermissionKindView};
+    use basunanda_core::navigation::AppLinkSource;
+    use basunanda_ipc::{PageRequestView, SitePermissionKindView};
 
     fn shown(screen: &Screen, id: ItemId) -> Option<PageRequestView> {
         last(screen)

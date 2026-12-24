@@ -1,9 +1,9 @@
 //! Actual production controller/provider worker with a localhost-only fixture.
 //! No successful runtime, policy, native shutdown or publication owner is faked.
 use super::*;
+use basunanda_agent_controller::{AgentBrowserRetention, AgentWorkExtractionTask};
+use basunanda_agent_provider_transport::AgentProviderTransport;
 use std::sync::mpsc;
-use zephium_agent_controller::{AgentBrowserRetention, AgentWorkExtractionTask};
-use zephium_agent_provider_transport::AgentProviderTransport;
 
 fn fixture_provider() -> (AgentProviderTransport, std::thread::JoinHandle<usize>) {
     fixture_provider_responses(vec![response_stream(1), response_stream(2)])
@@ -174,7 +174,7 @@ fn publication_refusal_loss_conflict_cancel_and_takeover_preserve_exact_result_o
         );
         let (_, read) = lock(&journal.artifacts).pop_front().unwrap();
         read(Ok(AgentWorkArtifactReply::Read(Some(
-            zephium_agentic::AgentWorkArchivedExtraction::decode(
+            basunanda_agentic::AgentWorkArchivedExtraction::decode(
                 original.descriptor(),
                 original.body(),
             )
@@ -239,24 +239,27 @@ fn archived_read_failure_and_late_callback_do_not_consume_future_admission_or_ov
 fn actual_shell_sqlite_artifact_survives_process_exit_without_restoring_execution() {
     let directory = tempfile::tempdir().unwrap();
     #[cfg(windows)]
-    let session_label = format!("app-artifact-{}", zephium_core::ids::ProfileId::generate());
+    let session_label = format!(
+        "app-artifact-{}",
+        basunanda_core::ids::ProfileId::generate()
+    );
     #[cfg(windows)]
-    let session = zephium_private_fs::NativeWorkStorageTestSession::create(
-        &zephium_private_fs::NativeSession::new(&session_label).unwrap(),
+    let session = basunanda_private_fs::NativeWorkStorageTestSession::create(
+        &basunanda_private_fs::NativeSession::new(&session_label).unwrap(),
     )
     .unwrap();
     for phase in ["publish", "read"] {
         let mut command = std::process::Command::new(std::env::current_exe().unwrap());
         #[cfg(windows)]
-        command.env("ZEPHIUM_ARTIFACT_TEST_WORK_SESSION", &session_label);
+        command.env("BASUNANDA_ARTIFACT_TEST_WORK_SESSION", &session_label);
         let child = command
             .args([
                 "--exact",
                 "work::tests::artifact_tests::durable_result_process",
                 "--ignored",
             ])
-            .env("ZEPHIUM_ARTIFACT_TEST_DIRECTORY", directory.path())
-            .env("ZEPHIUM_ARTIFACT_TEST_PHASE", phase)
+            .env("BASUNANDA_ARTIFACT_TEST_DIRECTORY", directory.path())
+            .env("BASUNANDA_ARTIFACT_TEST_PHASE", phase)
             .output()
             .unwrap();
         assert!(
@@ -271,21 +274,21 @@ fn actual_shell_sqlite_artifact_survives_process_exit_without_restoring_executio
 #[test]
 #[ignore = "child process for the actual Shell/Store crash-restart fixture"]
 fn durable_result_process() {
-    use zephium_core::{
+    use basunanda_core::{
         ports::store::Store,
         profiles::ProfileKind,
         session::{PersistedProfile, PersistedSpace, SessionState},
     };
-    let directory = std::env::var_os("ZEPHIUM_ARTIFACT_TEST_DIRECTORY").unwrap();
-    let phase = std::env::var("ZEPHIUM_ARTIFACT_TEST_PHASE").unwrap();
+    let directory = std::env::var_os("BASUNANDA_ARTIFACT_TEST_DIRECTORY").unwrap();
+    let phase = std::env::var("BASUNANDA_ARTIFACT_TEST_PHASE").unwrap();
     assert!(matches!(phase.as_str(), "publish" | "read"));
     #[cfg(windows)]
     let store = Arc::new(
-        zephium_store::SqliteStore::open_with_windows_work_storage(
+        basunanda_store::SqliteStore::open_with_windows_work_storage(
             std::path::Path::new(&directory),
-            zephium_store::WindowsWorkStorage::for_application(
-                "app.zephium.webext-qa",
-                Some(&std::env::var("ZEPHIUM_ARTIFACT_TEST_WORK_SESSION").unwrap()),
+            basunanda_store::WindowsWorkStorage::for_application(
+                "app.basunanda.webext-qa",
+                Some(&std::env::var("BASUNANDA_ARTIFACT_TEST_WORK_SESSION").unwrap()),
             )
             .unwrap(),
         )
@@ -293,7 +296,7 @@ fn durable_result_process() {
     );
     #[cfg(not(windows))]
     let store =
-        Arc::new(zephium_store::SqliteStore::open(std::path::Path::new(&directory)).unwrap());
+        Arc::new(basunanda_store::SqliteStore::open(std::path::Path::new(&directory)).unwrap());
     if phase == "publish" {
         store.save_session(SessionState {
             profiles: vec![PersistedProfile {

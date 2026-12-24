@@ -3,7 +3,7 @@
 //! app quits.
 
 use super::*;
-use zephium_core::ports::engine::{
+use basunanda_core::ports::engine::{
     NavigationBlockReason, NavigationFailureReason, NavigationRequestId,
 };
 
@@ -42,7 +42,7 @@ impl Shell {
     }
 
     /// `shown` is the refused address the person was looking at; only that
-    /// refusal, and only one Zephium's own check made, may be lifted.
+    /// refusal, and only one Basunanda's own check made, may be lifted.
     pub(super) fn operation_continue_past_block(
         &mut self,
         id: ItemId,
