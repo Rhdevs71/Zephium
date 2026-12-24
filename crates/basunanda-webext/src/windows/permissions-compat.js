@@ -1,6 +1,6 @@
 // WebView2 has no browser UI for Chromium's optional-permission prompt: the
 // native request creates a hidden modal frame and disables the owner window.
-// Zephium therefore removes ungranted optional declarations from the prepared
+// Basunanda therefore removes ungranted optional declarations from the prepared
 // Windows manifest and grants them only from its extension manager. Chromium
 // then rejects a runtime request as undeclared; present that controlled
 // refusal as the ordinary `false` answer extensions already handle.

@@ -43,12 +43,12 @@ function fixture({defaultIcon} = {}) {
   const ImageData = class { constructor(data) { this.data = data; } };
   vm.runInNewContext(source, {chrome, window, document, fetch, createImageBitmap, URL, ImageData, Uint8ClampedArray});
   const refresh = async (id = 10) => {
-    window.__zephiumRefresh(id);
+    window.__basunandaRefresh(id);
     queries.at(-1).resolve([{id: id * 10}]);
     await settle();
     return messages.at(-1);
   };
-  const changed = () => state.listeners.forEach(listener => listener({__zephiumActionChanged: true}, {id: 'fixture'}));
+  const changed = () => state.listeners.forEach(listener => listener({__basunandaActionChanged: true}, {id: 'fixture'}));
   const readChange = async () => {
     changed();
     queries.at(-1).resolve([{id: 100}]);
@@ -61,9 +61,9 @@ function fixture({defaultIcon} = {}) {
 for (const fails of [false, true]) {
   test(`tab switching keeps ${fails ? 'failed' : 'successful'} snapshots bound to their original tab`, async () => {
     const {queries, messages, window} = fixture();
-    window.__zephiumRefresh(10);
-    window.__zephiumRefresh(20);
-    window.__zephiumRefresh(30);
+    window.__basunandaRefresh(10);
+    window.__basunandaRefresh(20);
+    window.__basunandaRefresh(30);
     assert.equal(queries.length, 1);
     assert.equal(queries[0].query.windowId, 10);
     if (fails) queries[0].reject(new Error('Retired controller'));
@@ -142,7 +142,7 @@ test('a change during the worker response cannot leave the next icon stale', asy
   const {window, queries, state, messages, changed} = fixture({defaultIcon: 'first.png'});
   let finish;
   state.report = () => new Promise(resolve => { finish = resolve; });
-  window.__zephiumRefresh(10);
+  window.__basunandaRefresh(10);
   queries[0].resolve([{id: 100}]);
   await settle();
   changed();
@@ -164,7 +164,7 @@ test('a failed worker snapshot retries and another extension cannot invalidate t
   await refresh();
   assert.equal(state.snapshots, 2);
   const count = queries.length;
-  state.listeners.forEach(listener => listener({__zephiumActionChanged: true}, {id: 'other'}));
+  state.listeners.forEach(listener => listener({__basunandaActionChanged: true}, {id: 'other'}));
   assert.equal(queries.length, count);
   await refresh();
   assert.equal(state.snapshots, 2);
@@ -188,9 +188,9 @@ test('missing and broken package icons stay quiet across tab switches after boun
 
 test('native relay forwards only same-extension worker ports and browser replies', async () => {
   const {messages, window, state} = fixture();
-  assert.equal(typeof window.__zephiumNativeReply, 'function');
+  assert.equal(typeof window.__basunandaNativeReply, 'function');
   const portFixture = sender => {
-    const port = {name: '__zephiumNative', sender, received: [], disconnected: false,
+    const port = {name: '__basunandaNative', sender, received: [], disconnected: false,
       listeners: [], disconnectListeners: [],
       onMessage: {addListener: listener => port.listeners.push(listener)},
       onDisconnect: {addListener: listener => port.disconnectListeners.push(listener)},
@@ -207,9 +207,9 @@ test('native relay forwards only same-extension worker ports and browser replies
   const foreign = portFixture({id: 'other', url: 'chrome-extension://other/worker.js'});
   assert.equal(foreign.disconnected, true);
   const own = portFixture({id: 'fixture',
-    url: 'chrome-extension://fixturezephium-windows-host/host.html'});
+    url: 'chrome-extension://fixturebasunanda-windows-host/host.html'});
   assert.equal(own.disconnected, true);
-  window.__zephiumNativeReply({id: 7, message: {accepted: true}, closed: true});
+  window.__basunandaNativeReply({id: 7, message: {accepted: true}, closed: true});
   assert.deepEqual(worker.received, [{id: 7, message: {accepted: true}, closed: true}]);
   assert.deepEqual(foreign.received, []);
 });

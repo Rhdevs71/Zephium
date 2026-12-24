@@ -1,6 +1,6 @@
 use super::*;
-use zephium_core::profiles::ProfileKind;
-use zephium_core::session::{PersistedProfile, SessionState};
+use basunanda_core::profiles::ProfileKind;
+use basunanda_core::session::{PersistedProfile, SessionState};
 pub(super) fn session() -> SessionState {
     SessionState {
         profiles: vec![
@@ -23,7 +23,7 @@ pub(super) fn create(hub: &mut Hub) -> WorkSnapshot {
         .work_document(
             1.into(),
             WorkRequest::Create {
-                author: zephium_core::work::WorkAuthor::User,
+                author: basunanda_core::work::WorkAuthor::User,
                 id: 10.into(),
                 objective: "Compare implementation choices".into(),
             },
@@ -163,7 +163,7 @@ fn work_document_cas_profile_isolation_and_private_refusal() {
         hub.work_document(
             999.into(),
             WorkRequest::Create {
-                author: zephium_core::work::WorkAuthor::User,
+                author: basunanda_core::work::WorkAuthor::User,
                 id: 44.into(),
                 objective: "Private".into()
             }
@@ -239,7 +239,7 @@ fn work_document_pagination_and_plan_capacity_are_bounded() {
     hub.work_document(
         1.into(),
         WorkRequest::Create {
-            author: zephium_core::work::WorkAuthor::User,
+            author: basunanda_core::work::WorkAuthor::User,
             id: 20.into(),
             objective: "Second".into(),
         },
@@ -386,7 +386,7 @@ fn work_document_profile_deletion_erases_work_and_blocks_late_edits() {
     survivor.profiles.remove(0);
     assert_eq!(
         hub.authorize_profile_deletion(1.into(), &survivor).unwrap(),
-        zephium_core::ports::store::ProfileDeletionAuthorizeOutcome::Authorized
+        basunanda_core::ports::store::ProfileDeletionAuthorizeOutcome::Authorized
     );
     assert!(matches!(
         hub.work_document(1.into(), WorkRequest::Read { id: planned.id }),
@@ -770,7 +770,7 @@ fn legacy_work_fixture() -> Connection {
 
 #[test]
 fn authoring_commands_survive_lost_replies_restart_and_deletion_without_reminting() {
-    use zephium_core::work::authoring::*;
+    use basunanda_core::work::authoring::*;
     let dir = tempfile::tempdir().unwrap();
     let mut hub = Hub::open(dir.path().into()).unwrap();
     hub.save(&session()).unwrap();
@@ -880,7 +880,7 @@ fn authoring_commands_survive_lost_replies_restart_and_deletion_without_remintin
 
 #[test]
 fn authoring_receipt_capacity_refusal_rolls_back_the_edit() {
-    use zephium_core::work::authoring::*;
+    use basunanda_core::work::authoring::*;
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&session()).unwrap();
     let work = create(&mut hub);

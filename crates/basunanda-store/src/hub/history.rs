@@ -2,12 +2,12 @@
 
 use super::*;
 
-use zephium_core::extension_data::{
+use basunanda_core::extension_data::{
     HistoryEntry, HistoryReply, HistoryRequest, TopSite, VisitEntry,
     MAX_HISTORY_RESULTS as MAX_EXTENSION_RESULTS, MAX_REMOVED_URLS, MAX_TOP_SITES, MAX_VISITS,
 };
-use zephium_core::item::sanitize_page_title;
-use zephium_core::ports::store::{
+use basunanda_core::item::sanitize_page_title;
+use basunanda_core::ports::store::{
     HistoryHit, HistoryPageError, HistoryVisit, ImportedVisit, MAX_IMPORTED_VISITS,
 };
 
@@ -440,7 +440,7 @@ impl Hub {
                     removed += delete.execute([url])?;
                     if let Some(page) = url::Url::parse(url)
                         .ok()
-                        .and_then(|parsed| zephium_core::icon::page_key(&parsed))
+                        .and_then(|parsed| basunanda_core::icon::page_key(&parsed))
                     {
                         forget_icon.execute([page])?;
                     }
@@ -674,7 +674,7 @@ fn collect_site_origins(
     deadline: std::time::Instant,
     origins: &mut Vec<String>,
 ) -> bool {
-    use zephium_core::browsing_data::{site_origin, MAX_SITE_ORIGINS};
+    use basunanda_core::browsing_data::{site_origin, MAX_SITE_ORIGINS};
     let Ok(mut stmt) = conn.prepare(query) else {
         return false;
     };
@@ -709,7 +709,7 @@ impl Hub {
         if !self.registry.contains(&profile)
             || self.degraded_profiles.contains(&profile)
             || self.recovery_required.is_some()
-            || !zephium_core::browsing_data::is_site_name(site)
+            || !basunanda_core::browsing_data::is_site_name(site)
         {
             return (Vec::new(), false);
         }
@@ -1130,7 +1130,7 @@ fn forget_page_icons(tx: &rusqlite::Transaction<'_>, urls: &[String]) -> rusqlit
     for url in urls {
         if let Some(page) = url::Url::parse(url)
             .ok()
-            .and_then(|parsed| zephium_core::icon::page_key(&parsed))
+            .and_then(|parsed| basunanda_core::icon::page_key(&parsed))
         {
             forget.execute([page])?;
         }

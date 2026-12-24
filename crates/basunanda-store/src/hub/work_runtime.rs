@@ -1,11 +1,11 @@
 //! Same actor, same profile transaction, same Work revision as authoring.
 use super::*;
-use sha2::{Digest, Sha256};
-use zephium_core::work::{
+use basunanda_core::work::{
     artifact::{WorkArtifactDataV1, WorkArtifactV1},
     parts::{MAX_WORK_INPUTS, MAX_WORK_PARTS},
     runtime::*,
 };
+use sha2::{Digest, Sha256};
 
 const MAX_EXECUTION_BYTES: usize = 524288;
 const MAX_RUNTIME_BYTES: usize = 2 * 1024 * 1024;
@@ -220,7 +220,7 @@ fn write(tx: &Transaction<'_>, id: WorkId, fact: &WorkExecutionFact) -> Result<(
 /// A runtime intent with the Rust-admitted context manifest it may carry.
 pub(super) struct RuntimeIntentInput {
     pub(super) intent: WorkRuntimeIntent,
-    pub(super) context: Option<zephium_core::work::context::WorkContextDisclosureV1>,
+    pub(super) context: Option<basunanda_core::work::context::WorkContextDisclosureV1>,
 }
 
 pub(super) fn command(
@@ -323,13 +323,13 @@ fn command_observed(
     }
     let mut expected = expected;
     let intent = if let WorkRuntimeIntent::ReadPublic { scope, limits } = intent {
-        zephium_core::work::search::validate_direct_public_read(&scope, limits)?;
+        basunanda_core::work::search::validate_direct_public_read(&scope, limits)?;
         if current.objective != scope.query || current.status == WorkAuthoringStatus::NeedsInput {
             return Err(WorkError::Invalid);
         }
         require_idle(tx, id, expected)?;
-        let draft = zephium_core::work::proposal::WorkPlanProposal {
-            nodes: vec![zephium_core::work::proposal::WorkNodeProposal {
+        let draft = basunanda_core::work::proposal::WorkPlanProposal {
+            nodes: vec![basunanda_core::work::proposal::WorkNodeProposal {
                 key: 0,
                 objective: scope.query.clone(),
                 dependencies: vec![],
@@ -379,8 +379,8 @@ fn command_observed(
             return Err(WorkError::Invalid);
         }
         require_idle(tx, id, expected)?;
-        let draft = zephium_core::work::proposal::WorkPlanProposal {
-            nodes: vec![zephium_core::work::proposal::WorkNodeProposal {
+        let draft = basunanda_core::work::proposal::WorkPlanProposal {
+            nodes: vec![basunanda_core::work::proposal::WorkNodeProposal {
                 key: 0,
                 objective: current.objective.clone(),
                 dependencies: vec![],
@@ -835,7 +835,7 @@ fn stop_parts(fact: &mut WorkExecutionFact) {
         .map_or(0, |time| time.as_millis());
     for part in &mut fact.parts {
         if !part.state.terminal() {
-            part.state = zephium_core::work::parts::WorkPartStateV1::Stopped;
+            part.state = basunanda_core::work::parts::WorkPartStateV1::Stopped;
             // A wall-clock correction cannot prevent terminal settlement.
             let start = part
                 .started_ms
@@ -900,7 +900,7 @@ pub(super) fn abandon(
         && row.fact.artifacts.iter().any(|artifact| {
             matches!(
                 artifact.data,
-                zephium_core::work::artifact::WorkArtifactDataV1::Reply { .. }
+                basunanda_core::work::artifact::WorkArtifactDataV1::Reply { .. }
             )
         });
     update(
@@ -1640,7 +1640,7 @@ fn attach_step_payload(
     }
     if fact.artifacts.len() + artifacts.len()
         > fact.agent_grant().map_or(
-            zephium_core::work::artifact::MAX_WORK_ARTIFACTS,
+            basunanda_core::work::artifact::MAX_WORK_ARTIFACTS,
             WorkAgentGrantV1::artifact_limit,
         )
     {

@@ -4,9 +4,9 @@ use sha2::{Digest, Sha256};
 mod task_lists;
 #[path = "resources/task_query.rs"]
 mod task_query;
-use zephium_core::ids::{ProfileId, ResourceId};
-use zephium_core::resources::*;
-use zephium_core::work::{
+use basunanda_core::ids::{ProfileId, ResourceId};
+use basunanda_core::resources::*;
+use basunanda_core::work::{
     artifact::WorkArtifactDataV1, WorkArtifactId, WorkError, WorkExecutionId, WorkId,
 };
 

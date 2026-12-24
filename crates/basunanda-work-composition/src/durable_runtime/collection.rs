@@ -1,5 +1,7 @@
 use super::*;
-use zephium_core::work::collection::{WorkBrowseCollection, WorkBrowseExtraction, WorkBrowseValue};
+use basunanda_core::work::collection::{
+    WorkBrowseCollection, WorkBrowseExtraction, WorkBrowseValue,
+};
 
 const IMPLICIT_IMAGE_FIELD: &str = "image";
 
@@ -255,7 +257,7 @@ impl WorkBrowseCollectionSchema {
                             .iter()
                             .any(|name| name == field.name())
                             && matches!(field.value(), ArchivedValue::ImageUrl { value, .. }
-                    if zephium_core::work::media::is_public_image_candidate(value))
+                    if basunanda_core::work::media::is_public_image_candidate(value))
                     })
                     .then_some(index as u16)
             })
@@ -264,10 +266,10 @@ impl WorkBrowseCollectionSchema {
 
     pub(super) fn artifact(
         &self,
-        profile: zephium_core::ids::ProfileId,
+        profile: basunanda_core::ids::ProfileId,
         output: &str,
         archive: &AgentWorkArchivedExtraction,
-        media: Option<&[zephium_core::work::media::WorkRecordMediaRefV1]>,
+        media: Option<&[basunanda_core::work::media::WorkRecordMediaRefV1]>,
         public_fallback: &[u16],
     ) -> Result<WorkArtifactDraft, WorkError> {
         if archive.descriptor().profile() != profile
@@ -286,7 +288,7 @@ impl WorkBrowseCollectionSchema {
         let items = &items[..items.len().min(self.max_items)];
         let mut cite = Citer {
             archive,
-            extraction_id: zephium_core::work::WorkArtifactId::from(u128::from_be_bytes(
+            extraction_id: basunanda_core::work::WorkArtifactId::from(u128::from_be_bytes(
                 archive.descriptor().id(),
             )),
             evidence: Vec::new(),
@@ -313,7 +315,7 @@ impl WorkBrowseCollectionSchema {
         &self,
         items: &[Vec<ArchivedField>],
         cite: &mut impl Cite,
-        media: Option<&[zephium_core::work::media::WorkRecordMediaRefV1]>,
+        media: Option<&[basunanda_core::work::media::WorkRecordMediaRefV1]>,
         public_fallback: &[u16],
     ) -> Result<WorkArtifactDataV1, WorkError> {
         let mut subjects = Vec::new();
@@ -389,7 +391,7 @@ impl WorkBrowseCollectionSchema {
         record: usize,
         row: &[ArchivedField],
         cite: &mut impl Cite,
-        media: Option<&[zephium_core::work::media::WorkRecordMediaRefV1]>,
+        media: Option<&[basunanda_core::work::media::WorkRecordMediaRefV1]>,
         public_fallback: &[u16],
     ) -> Result<(WorkSubject, Vec<WorkCell>), WorkError> {
         let withheld = media.is_some() && !public_fallback.contains(&(record as u16));
@@ -455,7 +457,7 @@ impl WorkBrowseCollectionSchema {
                 {
                     Some(ArchivedValue::ImageUrl { value, .. }) => {
                         let public = !withheld
-                            && zephium_core::work::media::is_public_image_candidate(value);
+                            && basunanda_core::work::media::is_public_image_candidate(value);
                         if public {
                             subject.image_candidates.push(value.clone());
                         }
@@ -495,7 +497,7 @@ impl WorkBrowseCollectionSchema {
                 {
                     cell_evidence.extend(cite.cite(sources)?);
                     if !withheld
-                        && zephium_core::work::media::is_public_image_candidate(value)
+                        && basunanda_core::work::media::is_public_image_candidate(value)
                         && self
                             .subject_image_fields
                             .iter()
@@ -630,7 +632,7 @@ impl<F: FnMut(&[u16]) -> Result<Vec<u16>, WorkError>> Cite for F {
 
 struct Citer<'a> {
     archive: &'a AgentWorkArchivedExtraction,
-    extraction_id: zephium_core::work::WorkArtifactId,
+    extraction_id: basunanda_core::work::WorkArtifactId,
     evidence: Vec<WorkEvidenceLink>,
 }
 

@@ -1,5 +1,5 @@
 [package]
-name = "zephium-webext-macos"
+name = "basunanda-webext-macos"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -65,5 +65,5 @@ dispatch2 = { version = "0.3.1", default-features = false, features = ["block2",
 objc2-user-notifications = "=0.3.2"
 serde_json.workspace = true
 url.workspace = true
-zephium-core.workspace = true
-zephium-webext = { path = "../zephium-webext", version = "=0.1.0" }
+basunanda-core.workspace = true
+basunanda-webext = { path = "../basunanda-webext", version = "=0.1.0" }

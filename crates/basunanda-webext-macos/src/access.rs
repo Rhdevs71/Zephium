@@ -71,7 +71,10 @@ fn ask(shared: &RcWeak<Shared>, extension: &str) {
     });
     let request = AccessRequest {
         extension: extension.to_string(),
-        warnings: zephium_webext::permissions::access_warnings(&batch.permissions, &batch.patterns),
+        warnings: basunanda_webext::permissions::access_warnings(
+            &batch.permissions,
+            &batch.patterns,
+        ),
         permissions: batch.permissions,
         patterns: batch.patterns,
     };

@@ -1,7 +1,7 @@
 //! Closed public catalog-to-product qualification, never a shipping site adapter.
+use basunanda_agent_controller::*;
+use basunanda_agentic::*;
 use std::{cell::Cell, io::Write as _};
-use zephium_agent_controller::*;
-use zephium_agentic::*;
 
 const ORIGIN: &str = "https://demo.vercel.store";
 const DEPARTURE: &str = "https://demo.vercel.store/";

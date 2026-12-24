@@ -1,6 +1,6 @@
-document.documentElement.dataset.zephiumExtension = chrome.runtime.id;
+document.documentElement.dataset.basunandaExtension = chrome.runtime.id;
 chrome.runtime.sendMessage({op: "ping"}).then(result => {
-  document.documentElement.dataset.zephiumWorker = JSON.stringify(result);
+  document.documentElement.dataset.basunandaWorker = JSON.stringify(result);
 }).catch(error => {
-  document.documentElement.dataset.zephiumWorkerError = String(error);
+  document.documentElement.dataset.basunandaWorkerError = String(error);
 });

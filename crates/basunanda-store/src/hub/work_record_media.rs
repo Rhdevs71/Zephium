@@ -1,11 +1,11 @@
 //! Optional pictures remain subordinate to their immutable successful extraction.
 use super::{agent_work, Hub};
-use rusqlite::{params, Connection, OptionalExtension};
-use sha2::{Digest, Sha256};
-use zephium_core::{
+use basunanda_core::{
     ids::ProfileId,
     work::{media::*, port::WorkMediaContext, WorkError},
 };
+use rusqlite::{params, Connection, OptionalExtension};
+use sha2::{Digest, Sha256};
 
 const MAX_PROFILE_RECORD_MEDIA: usize = 256;
 const MAX_TOTAL_RECORD_MEDIA_BYTES: usize = 64 * 1024 * 1024;
@@ -41,7 +41,7 @@ impl Hub {
     pub(super) fn remove_record_media(
         &mut self,
         profile: ProfileId,
-        work: zephium_core::work::WorkId,
+        work: basunanda_core::work::WorkId,
     ) {
         let _ = self.with_work_connection(|connection| {
             connection
@@ -49,7 +49,7 @@ impl Hub {
                     "DELETE FROM work_record_media WHERE profile_id=?1 AND work_id=?2",
                     params![profile.to_string(), work.to_string()],
                 )
-                .map_err(|_| zephium_agentic::AgentWorkJournalError::Uncertain)?;
+                .map_err(|_| basunanda_agentic::AgentWorkJournalError::Uncertain)?;
             Ok(())
         });
     }
@@ -59,8 +59,8 @@ fn verify_source(
     connection: &Connection,
     profile: ProfileId,
     media: &WorkRecordMediaRefV1,
-) -> Result<(), zephium_agentic::AgentWorkJournalError> {
-    use zephium_agentic::AgentWorkJournalError as Error;
+) -> Result<(), basunanda_agentic::AgentWorkJournalError> {
+    use basunanda_agentic::AgentWorkJournalError as Error;
     let key: Option<Vec<u8>> = connection.query_row(
         "SELECT CASE WHEN length(a.run_key)=32 THEN a.run_key END
          FROM agent_work_artifacts a JOIN agent_work_runs r ON r.run_key=a.run_key
@@ -192,7 +192,7 @@ fn put(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::work::*;
+    use basunanda_core::work::*;
 
     fn fixture() -> (Connection, ProfileId, WorkRecordMediaRefV1, Vec<u8>) {
         let mut conn = Connection::open_in_memory().unwrap();
@@ -202,12 +202,12 @@ mod tests {
         let extraction = WorkArtifactId::generate();
         let mut run = [0_u8; 96];
         run[0] = 1;
-        run[1] = zephium_agentic::AgentWorkDisposition::Succeeded as u8;
+        run[1] = basunanda_agentic::AgentWorkDisposition::Succeeded as u8;
         run[15] = 3;
-        run[16..32].copy_from_slice(&zephium_agentic::AgentWorkIncarnation::generate().bytes());
+        run[16..32].copy_from_slice(&basunanda_agentic::AgentWorkIncarnation::generate().bytes());
         run[47] = 1;
         run[63] = 1;
-        let record = zephium_agentic::AgentWorkRecord::decode(run).unwrap();
+        let record = basunanda_agentic::AgentWorkRecord::decode(run).unwrap();
         conn.execute("INSERT INTO agent_work_runs(run_key,record,terminal,result_profile,settled) VALUES (?1,?2,1,?3,1)",
             params![record.key().as_slice(),record.as_bytes().as_slice(),profile.to_string()]).unwrap();
         conn.execute("INSERT INTO agent_work_artifacts(run_key,profile_id,artifact_id,digest,body) VALUES (?1,?2,?3,?4,?5)",

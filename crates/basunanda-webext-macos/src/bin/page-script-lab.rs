@@ -14,6 +14,8 @@ use std::path::PathBuf;
 use std::ptr::NonNull;
 use std::rc::Rc;
 
+use basunanda_core::blocker::{scriptlet_program_with_pauses, BlockerSite};
+use basunanda_webext_macos::PageScript;
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -24,8 +26,6 @@ use objc2_web_kit::{
     WKContentWorld, WKWebExtensionController, WKWebExtensionControllerConfiguration, WKWebView,
     WKWebViewConfiguration,
 };
-use zephium_core::blocker::{scriptlet_program_with_pauses, BlockerSite};
-use zephium_webext_macos::PageScript;
 
 const PAUSED: &str = "127.0.0.1";
 const OTHER: &str = "localhost";
@@ -283,7 +283,7 @@ fn evaluate(
         if let Some(error) = unsafe { error.as_ref() } {
             return done(format!(
                 "error {}",
-                zephium_webext_macos::describe_error(error)
+                basunanda_webext_macos::describe_error(error)
             ));
         }
         let text = unsafe { value.as_ref() }

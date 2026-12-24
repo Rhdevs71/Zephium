@@ -3,12 +3,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use zephium_agentic::{
+use basunanda_agentic::{
     load_macos_development_openai_credential, load_macos_development_typesafe_credential,
     AgentProviderTransport, AgentProviderTransportConfig, DecisionCallOutput, JevDecisionClient,
     OpenAiDecisionClient, WorkPlanningConfig,
 };
-use zephium_decision::{
+use basunanda_decision::{
     evals::{fixtures, measure, measure_question, EvalFixture},
     AnswerValue, DecisionFallback, DecisionPurpose, FallbackReason, QuestionKind, ResolvedDecision,
 };
@@ -24,7 +24,7 @@ pub(super) fn run_terra() -> Result<(), ProbeFailure> {
 }
 
 pub(super) fn run_effort(effort: &std::ffi::OsStr) -> Result<(), ProbeFailure> {
-    use zephium_agent_model_catalog::Gpt6LunaDecisionEffort as Effort;
+    use basunanda_agent_model_catalog::Gpt6LunaDecisionEffort as Effort;
     let effort = match effort.to_str() {
         Some("none") => Effort::None,
         Some("low") => Effort::Low,
@@ -74,14 +74,14 @@ fn run_range(only: std::ops::Range<usize>, model: ProbeModel) -> Result<(), Prob
     run_with(
         only,
         model,
-        zephium_agent_model_catalog::Gpt6LunaDecisionEffort::Low,
+        basunanda_agent_model_catalog::Gpt6LunaDecisionEffort::Low,
     )
 }
 
 fn run_with(
     only: std::ops::Range<usize>,
     model: ProbeModel,
-    effort: zephium_agent_model_catalog::Gpt6LunaDecisionEffort,
+    effort: basunanda_agent_model_catalog::Gpt6LunaDecisionEffort,
 ) -> Result<(), ProbeFailure> {
     let _ = writeln!(
         std::io::stderr(),
@@ -113,14 +113,14 @@ fn run_with(
         .map_err(|_| ProbeFailure::Authority)?;
     let (config, model_revision) = match model {
         ProbeModel::Luna | ProbeModel::Gpt6Luna => (
-            zephium_agent_model_catalog::try_gpt6_luna_decision_call_config(4096, effort)
+            basunanda_agent_model_catalog::try_gpt6_luna_decision_call_config(4096, effort)
                 .map_err(|_| ProbeFailure::Authority)?,
-            zephium_agent_model_catalog::GPT6_LUNA_MODEL_REVISION,
+            basunanda_agent_model_catalog::GPT6_LUNA_MODEL_REVISION,
         ),
         ProbeModel::Terra => (
-            zephium_agent_model_catalog::try_terra_provider_exact_call_config(4096)
+            basunanda_agent_model_catalog::try_terra_provider_exact_call_config(4096)
                 .map_err(|_| ProbeFailure::Authority)?,
-            zephium_agent_model_catalog::TERRA_MODEL_REVISION,
+            basunanda_agent_model_catalog::TERRA_MODEL_REVISION,
         ),
     };
     let emulation = OpenAiDecisionClient::try_new(
@@ -176,8 +176,8 @@ fn report(
 ) -> Result<bool, ProbeFailure> {
     let d = output.diagnostic;
     let model = match d.backend {
-        zephium_agentic::DecisionBackendKind::Emulation => emulation_model,
-        _ => zephium_decision::JEV_MODEL,
+        basunanda_agentic::DecisionBackendKind::Emulation => emulation_model,
+        _ => basunanda_decision::JEV_MODEL,
     };
     writeln!(std::io::stderr(), "decision_eval phase=call fixture={index} repetition={repetition} backend={:?} model={model} questions={} state_bytes={} input_tokens={:?} output_tokens={} elapsed_ms={} status={:?} attempts={:?} reason={:?} envelope={:?} cost_micro_usd={}", d.backend,d.question_count,d.state_bytes,d.input_tokens,output.charged_usage.output_tokens,d.elapsed_millis,d.http_status,d.attempts,d.failure,d.envelope_failure,output.cost_micro_usd).map_err(|_| ProbeFailure::Output)?;
     if let Some(facts) = d.rejected_envelope {
@@ -186,7 +186,7 @@ fn report(
     let completed = output.response.is_ok();
     let response = output
         .response
-        .unwrap_or_else(|_| zephium_decision::DecisionResponse {
+        .unwrap_or_else(|_| basunanda_decision::DecisionResponse {
             answers: Default::default(),
             usage: Default::default(),
         });
@@ -238,7 +238,7 @@ fn report(
         .questions()
         .get("click_target")
         .is_some_and(|question| {
-            matches!(question, zephium_decision::Question::Choice { criteria, .. } if criteria.len() <= 4)
+            matches!(question, basunanda_decision::Question::Choice { criteria, .. } if criteria.len() <= 4)
         })
         && !fixture.request.questions().contains_key("type_target");
     let purposes: std::collections::BTreeMap<String, DecisionPurpose> = fixture
@@ -292,8 +292,10 @@ fn report(
         Ok(response)
     } else {
         Err(match d.failure {
-            Some(zephium_agentic::DecisionCallFailure::RateLimited) => FallbackReason::RateLimited,
-            Some(zephium_agentic::DecisionCallFailure::InvalidAnswer) => {
+            Some(basunanda_agentic::DecisionCallFailure::RateLimited) => {
+                FallbackReason::RateLimited
+            }
+            Some(basunanda_agentic::DecisionCallFailure::InvalidAnswer) => {
                 FallbackReason::InvalidAnswer
             }
             _ => FallbackReason::Unavailable,
@@ -302,7 +304,7 @@ fn report(
     let routing = DecisionFallback::assess(&fixture.request, purposes, primary)
         .map_err(|_| ProbeFailure::Verification)?;
     writeln!(std::io::stderr(), "decision_eval phase=routing fixture={index} repetition={repetition} backend={:?} policy={} fallback_questions={} low_confidence={}",
-        d.backend, zephium_decision::CONFIDENCE_POLICY_REVISION, routing.reasons().len(),
+        d.backend, basunanda_decision::CONFIDENCE_POLICY_REVISION, routing.reasons().len(),
         routing.reasons().values().filter(|reason| **reason == FallbackReason::LowConfidence).count())
         .map_err(|_| ProbeFailure::Output)?;
     let mut routed = routing.finish(None);
@@ -326,8 +328,8 @@ fn report(
 /// by one Jev call. Prints closed facts per pair: indices, overlap and the
 /// probabilities of both heads.
 pub(super) fn search_reuse_replay(paths: &[std::ffi::OsString]) -> Result<(), ProbeFailure> {
-    use zephium_agentic::{search_reuse_projection, SearchQueryTerms};
-    use zephium_core::work::search::{
+    use basunanda_agentic::{search_reuse_projection, SearchQueryTerms};
+    use basunanda_core::work::search::{
         WorkProviderSearchEvidenceV1, WorkPublicSearchScope, WorkSearchProvider,
     };
     let transport = AgentProviderTransport::try_new(AgentProviderTransportConfig::STANDARD)
@@ -337,7 +339,7 @@ pub(super) fn search_reuse_replay(paths: &[std::ffi::OsString]) -> Result<(), Pr
         load_macos_development_typesafe_credential().map_err(|_| ProbeFailure::Keychain)?,
     )
     .map_err(|_| ProbeFailure::Authority)?;
-    let noul = |response: &mut zephium_decision::DecisionResponse, key: &str| match response
+    let noul = |response: &mut basunanda_decision::DecisionResponse, key: &str| match response
         .answers
         .remove(key)
     {

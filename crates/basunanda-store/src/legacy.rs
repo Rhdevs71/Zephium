@@ -8,11 +8,11 @@ use std::path::Path;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use serde::Deserialize;
 
-use zephium_core::ids::{ItemId, ProfileId, SpaceId};
-use zephium_core::item::{sanitize_page_title, Placement, SpaceSection};
-use zephium_core::navigation;
-use zephium_core::profiles::ProfileKind;
-use zephium_core::session::{
+use basunanda_core::ids::{ItemId, ProfileId, SpaceId};
+use basunanda_core::item::{sanitize_page_title, Placement, SpaceSection};
+use basunanda_core::navigation;
+use basunanda_core::profiles::ProfileKind;
+use basunanda_core::session::{
     self, PersistedItem, PersistedKind, PersistedProfile, PersistedSpace, SessionState,
     MAX_SESSION_ITEMS, MAX_SESSION_PROFILES, MAX_SESSION_SPACES,
 };

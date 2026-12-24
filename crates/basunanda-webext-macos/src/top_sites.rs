@@ -1,10 +1,10 @@
 //! `chrome.topSites` from the addresses visited most over recent weeks of
 //! the profile's history, as the new tab page would list them.
 
-use serde_json::{json, Value};
-use zephium_core::extension_data::{
+use basunanda_core::extension_data::{
     ExtensionDataCall, ExtensionDataReply, HistoryReply, HistoryRequest, MAX_TOP_SITES,
 };
+use serde_json::{json, Value};
 
 use crate::data::{self, Call};
 

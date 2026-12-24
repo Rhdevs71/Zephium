@@ -1,5 +1,6 @@
 //! Frozen synthetic local qualification. No user-selected input trees, shell,
 //! account pages, or blanket approval. Unknown evidence never becomes a pass.
+use basunanda_core::work::{artifact::WorkArtifactDataV1, runtime::*};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
@@ -8,7 +9,6 @@ use std::{
     path::{Path, PathBuf},
     sync::{Mutex, OnceLock},
 };
-use zephium_core::work::{artifact::WorkArtifactDataV1, runtime::*};
 const MANIFEST: &str = include_str!("../../../eval/work-heldout-v1.json");
 const PY_BEFORE: &str = "def total(price, quantity):\n    return price + quantity\n";
 const PY_AFTER: &str = "def total(price, quantity):\n    return price * quantity\n";
@@ -40,7 +40,7 @@ fn cleanup_locator(root: &Path, home: &Path) -> Result<Value, &'static str> {
         .and_then(|name| name.to_str())
         .ok_or("local_cleanup_identity")?;
     if root.parent() != Some(parent.as_path())
-        || !basename.starts_with("zephium-work-fixture-")
+        || !basename.starts_with("basunanda-work-fixture-")
         || !basename
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
@@ -137,7 +137,7 @@ impl Fixture {
         use std::os::unix::fs::PermissionsExt;
         let directory = tempfile::Builder::new()
             .permissions(std::fs::Permissions::from_mode(0o700))
-            .prefix("zephium-work-fixture-")
+            .prefix("basunanda-work-fixture-")
             .tempdir_in(base)
             .map_err(|_| "local_directory")?;
         let root = directory
@@ -598,7 +598,7 @@ pub(super) fn configure(id: &str, export: &Path) -> Result<String, &'static str>
         || !export.is_absolute()
         || export.exists()
         || export.with_extension("freeze.json").exists()
-        || std::env::vars_os().any(|(key, _)| key.to_string_lossy().starts_with("ZEPHIUM_"))
+        || std::env::vars_os().any(|(key, _)| key.to_string_lossy().starts_with("BASUNANDA_"))
     {
         return Err("local_scope");
     }
@@ -613,7 +613,7 @@ pub(super) fn configure(id: &str, export: &Path) -> Result<String, &'static str>
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::work::{WorkExecutionId, WorkStepId};
+    use basunanda_core::work::{WorkExecutionId, WorkStepId};
     fn fixture(id: &str) -> (tempfile::TempDir, Fixture) {
         let base = tempfile::tempdir().unwrap();
         let fixture = Fixture::create(id, base.path(), base.path().join("result.json")).unwrap();
@@ -670,7 +670,11 @@ mod tests {
         let (base, f) = fixture("local-rust-review");
         let elsewhere = tempfile::tempdir().unwrap();
         assert!(cleanup_locator(&f.root, elsewhere.path()).is_err());
-        let alias = f.root.parent().unwrap().join("zephium-work-fixture-alias");
+        let alias = f
+            .root
+            .parent()
+            .unwrap()
+            .join("basunanda-work-fixture-alias");
         std::os::unix::fs::symlink(&f.root, &alias).unwrap();
         assert!(cleanup_locator(&alias, base.path()).is_err());
         let unrelated = base.path().join("unrelated");

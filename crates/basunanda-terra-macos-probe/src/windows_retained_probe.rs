@@ -1,18 +1,18 @@
 //! Provider-free qualification of the original retained Work native lifecycle.
 //! No model, credential, endpoint override or legacy context admission is used.
 
+use basunanda_agentic::*;
+use basunanda_core::{
+    ids::{ProfileId, SpaceId},
+    ports::store::Store,
+    profiles::ProfileKind,
+    session::{PersistedProfile, PersistedSpace, SessionState},
+};
 use std::{
     io::Write as _,
     sync::{mpsc, Arc, Mutex},
     task::{Wake, Waker},
     time::{Duration, Instant},
-};
-use zephium_agentic::*;
-use zephium_core::{
-    ids::{ProfileId, SpaceId},
-    ports::store::Store,
-    profiles::ProfileKind,
-    session::{PersistedProfile, PersistedSpace, SessionState},
 };
 
 const PHASE_WINDOW: Duration = Duration::from_secs(45);
@@ -27,7 +27,7 @@ fn wake() -> Waker {
     Waker::from(Arc::new(Notification))
 }
 fn clock() -> Result<AgentPolicyInstant, &'static str> {
-    zephium_engine::work_browser_monotonic_now().ok_or("retained_clock")
+    basunanda_engine::work_browser_monotonic_now().ok_or("retained_clock")
 }
 fn receive<T>(receiver: &mpsc::Receiver<T>) -> Result<T, &'static str> {
     receiver
@@ -62,7 +62,7 @@ fn lifecycle(
     terminal
 }
 fn construct(
-    engine: &zephium_engine::WebviewEngine,
+    engine: &basunanda_engine::WebviewEngine,
     rows: &mut WorkBrowserResources,
     port: &dyn AgentBrowserPort,
     document: &ContextNavigationTarget,
@@ -294,7 +294,7 @@ fn qualify_first_preview(
 }
 
 fn qualify_cancelled_preview(
-    engine: &zephium_engine::WebviewEngine,
+    engine: &basunanda_engine::WebviewEngine,
     rows: &mut WorkBrowserResources,
     port: &dyn AgentBrowserPort,
 ) -> Result<(), &'static str> {
@@ -579,8 +579,8 @@ impl AgentNativeShutdownEventSource for NativeEvents {
     }
 }
 fn workflow(
-    engine: &zephium_engine::WebviewEngine,
-    shell: &zephium_app::Handle,
+    engine: &basunanda_engine::WebviewEngine,
+    shell: &basunanda_app::Handle,
     profile: ProfileId,
     cookie_session: Option<bool>,
     wikipedia_read: bool,
@@ -599,14 +599,14 @@ fn workflow(
             std::thread::sleep(Duration::from_millis(10));
         };
         match binding {
-            zephium_app::AgentWorkProfileReadiness::Ready(binding)
+            basunanda_app::AgentWorkProfileReadiness::Ready(binding)
                 if binding.profile() == profile =>
             {
                 break
             }
-            zephium_app::AgentWorkProfileReadiness::PolicyPending(_)
-            | zephium_app::AgentWorkProfileReadiness::PolicyMissing
-            | zephium_app::AgentWorkProfileReadiness::ProfileMissing => {}
+            basunanda_app::AgentWorkProfileReadiness::PolicyPending(_)
+            | basunanda_app::AgentWorkProfileReadiness::PolicyMissing
+            | basunanda_app::AgentWorkProfileReadiness::ProfileMissing => {}
             _ => return Err("retained_profile_policy"),
         }
         if Instant::now() >= startup_deadline {
@@ -666,9 +666,10 @@ fn workflow(
         .map_err(|_| "retained_port")?;
     let mut rows = WorkBrowserResources::new(work, profile);
     let (resource, mut health) = construct(engine, &mut rows, port.as_ref(), &document)?;
-    let deadline =
-        zephium_engine::work_browser_monotonic_deadline(Instant::now() + Duration::from_secs(110))
-            .ok_or("retained_lease_deadline")?;
+    let deadline = basunanda_engine::work_browser_monotonic_deadline(
+        Instant::now() + Duration::from_secs(110),
+    )
+    .ok_or("retained_lease_deadline")?;
     let request = rows
         .acquire(&resource, ContextRunId::generate(), clock()?, deadline)
         .map_err(|_| "retained_acquire_admission")?;
@@ -790,11 +791,12 @@ fn run_inner(
     first_preview: bool,
 ) -> Result<(), super::ProbeFailure> {
     let data = tempfile::Builder::new()
-        .prefix("zephium-windows-retained-")
+        .prefix("basunanda-windows-retained-")
         .tempdir()
         .map_err(|_| super::ProbeFailure::Runtime)?;
     let store = Arc::new(
-        zephium_store::SqliteStore::open(data.path()).map_err(|_| super::ProbeFailure::Runtime)?,
+        basunanda_store::SqliteStore::open(data.path())
+            .map_err(|_| super::ProbeFailure::Runtime)?,
     );
     let profile = ProfileId::generate();
     let space = SpaceId::generate();
@@ -817,23 +819,23 @@ fn run_inner(
         return Err(super::ProbeFailure::Runtime);
     }
     let blocker = super::loopback_support::seeded_blocker(data.path())?;
-    let relay = Arc::new(Mutex::new(None::<zephium_app::CallbackHandle>));
+    let relay = Arc::new(Mutex::new(None::<basunanda_app::CallbackHandle>));
     let events = relay.clone();
     let (send, receive) = mpsc::sync_channel(1);
     let owner_store = store.clone();
-    zephium_engine::run_windows_work_application_with_input_probe(
+    basunanda_engine::run_windows_work_application_with_input_probe(
         profile,
-        zephium_engine::MacosWorkProbeInput::LifecycleOnly,
+        basunanda_engine::MacosWorkProbeInput::LifecycleOnly,
         TOTAL_BUDGET,
         move |event| {
             if let Ok(relay) = events.lock() {
                 if let Some(handle) = relay.as_ref() {
-                    handle.dispatch(zephium_app::Command::Engine(event));
+                    handle.dispatch(basunanda_app::Command::Engine(event));
                 }
             }
         },
         move |engine| {
-            let shell = zephium_app::spawn_suspended(
+            let shell = basunanda_app::spawn_suspended(
                 engine.clone(),
                 owner_store,
                 blocker,
@@ -843,7 +845,7 @@ fn run_inner(
             )
             .map_err(|_| "retained_shell")?;
             *relay.lock().map_err(|_| "retained_event_relay")? = Some(shell.callback_handle());
-            if !shell.admit_startup() || !shell.dispatch(zephium_app::Command::Bootstrap) {
+            if !shell.admit_startup() || !shell.dispatch(basunanda_app::Command::Bootstrap) {
                 return Err("retained_startup");
             }
             let worker_shell = shell.clone();
@@ -880,7 +882,7 @@ fn run_inner(
                 }
                 if shutdown.as_ref().is_some_and(|join| join.is_finished()) {
                     let clean = shutdown.take().is_some_and(|join| {
-                        matches!(join.join(), Ok(Ok(zephium_app::ShutdownOutcome::Clean)))
+                        matches!(join.join(), Ok(Ok(basunanda_app::ShutdownOutcome::Clean)))
                     });
                     return Some(if clean && !native_failed && !failed.load(std::sync::atomic::Ordering::Acquire) {
                         Ok(())
@@ -910,7 +912,7 @@ fn run_inner(
             super::ProbeFailure::Verification
         })?;
     if store.shutdown_until(Instant::now() + Duration::from_secs(5))
-        != zephium_core::ports::store::StoreShutdownOutcome::Clean
+        != basunanda_core::ports::store::StoreShutdownOutcome::Clean
     {
         return Err(super::ProbeFailure::Runtime);
     }
@@ -925,7 +927,7 @@ fn run_inner(
 /// Each page gets its own original resource; this does not qualify an in-place
 /// cross-origin navigation or manufacture any navigation/action authority.
 fn wikipedia_workflow(
-    engine: &zephium_engine::WebviewEngine,
+    engine: &basunanda_engine::WebviewEngine,
     profile: ProfileId,
 ) -> Result<(), &'static str> {
     let work = WorkId::generate();
@@ -958,7 +960,7 @@ fn wikipedia_workflow(
             "windows-wikipedia-read: stage={stage} phase=construct model_calls=0; content=redacted"
         );
         let (resource, mut health) = construct(engine, &mut rows, port.as_ref(), &document)?;
-        let deadline = zephium_engine::work_browser_monotonic_deadline(
+        let deadline = basunanda_engine::work_browser_monotonic_deadline(
             Instant::now() + Duration::from_secs(65),
         )
         .ok_or("wikipedia_deadline")?;
@@ -1033,7 +1035,7 @@ fn wikipedia_workflow(
 /// The full Engine/Shell host admits and retires both pages; HTTP ingress and
 /// later server-observed authentication use the same exact native origin.
 fn cookie_workflow(
-    engine: &zephium_engine::WebviewEngine,
+    engine: &basunanda_engine::WebviewEngine,
     profile: ProfileId,
     observation: bool,
 ) -> Result<(), &'static str> {
@@ -1055,7 +1057,7 @@ fn cookie_workflow(
                 .map_err(|_| "cookie_host_target")?;
         let (resource, mut health) = construct(engine, &mut rows, port.as_ref(), &document)?;
         let deadline =
-            zephium_engine::work_browser_monotonic_deadline(Instant::now() + OPERATION_BUDGET)
+            basunanda_engine::work_browser_monotonic_deadline(Instant::now() + OPERATION_BUDGET)
                 .ok_or("cookie_host_deadline")?;
         let request = rows
             .acquire(&resource, ContextRunId::generate(), clock()?, deadline)

@@ -1,5 +1,6 @@
 //! The parent owns a fresh QA journal; the replica child owns its process fence.
 use super::ProbeFailure;
+use basunanda_private_fs::{NativeSession, NativeWorkStorageTestSession};
 use std::{
     ffi::OsStr,
     io::{Read as _, Write as _},
@@ -8,9 +9,8 @@ use std::{
     process::{Child, ExitStatus, Stdio},
     time::{Duration, Instant},
 };
-use zephium_private_fs::{NativeSession, NativeWorkStorageTestSession};
 
-const SESSION_ENV: &str = "ZEPHIUM_WINDOWS_REPLICA_JOURNAL_SESSION";
+const SESSION_ENV: &str = "BASUNANDA_WINDOWS_REPLICA_JOURNAL_SESSION";
 const CHILD_BUDGET: Duration = Duration::from_secs(930);
 
 struct OwnedChild {
@@ -100,7 +100,7 @@ pub(super) fn run(scenario: &OsStr) -> Result<(), ProbeFailure> {
         watch_parent()?;
         return super::work_site::run(scenario);
     }
-    let label = format!("work-probe-{}", zephium_core::ids::ProfileId::generate());
+    let label = format!("work-probe-{}", basunanda_core::ids::ProfileId::generate());
     let session = NativeSession::new(&label).map_err(|_| ProbeFailure::Authority)?;
     let owner =
         NativeWorkStorageTestSession::create(&session).map_err(|_| ProbeFailure::Runtime)?;
@@ -120,11 +120,13 @@ pub(super) fn run(scenario: &OsStr) -> Result<(), ProbeFailure> {
     }
 }
 
-pub(super) fn open_store(directory: &Path) -> Result<zephium_store::SqliteStore, ProbeFailure> {
+pub(super) fn open_store(directory: &Path) -> Result<basunanda_store::SqliteStore, ProbeFailure> {
     let label = std::env::var(SESSION_ENV).map_err(|_| ProbeFailure::Authority)?;
-    let selector =
-        zephium_store::WindowsWorkStorage::for_application("app.zephium.webext-qa", Some(&label))
-            .map_err(|_| ProbeFailure::Authority)?;
-    zephium_store::SqliteStore::open_with_windows_work_storage(directory, selector)
+    let selector = basunanda_store::WindowsWorkStorage::for_application(
+        "app.basunanda.webext-qa",
+        Some(&label),
+    )
+    .map_err(|_| ProbeFailure::Authority)?;
+    basunanda_store::SqliteStore::open_with_windows_work_storage(directory, selector)
         .map_err(|_| ProbeFailure::Runtime)
 }

@@ -1,5 +1,5 @@
 use super::*;
-use zephium_core::ids::ProfileId;
+use basunanda_core::ids::ProfileId;
 fn task() -> ResourceDraft {
     ResourceDraft {
         title: "Research a topic".into(),
@@ -291,8 +291,8 @@ fn schema28_widens_resource_kinds_and_keeps_receipts_joined() {
         content: ResourceContent::Object {
             object: WorkObjectV1 {
                 version: 1,
-                data: zephium_core::work::artifact::WorkArtifactDataV1::Checklist {
-                    items: vec![zephium_core::work::artifact::WorkChecklistItem {
+                data: basunanda_core::work::artifact::WorkArtifactDataV1::Checklist {
+                    items: vec![basunanda_core::work::artifact::WorkChecklistItem {
                         text: "Compare pricing".into(),
                         completed: false,
                     }],
@@ -626,7 +626,7 @@ fn task_lists_preserve_tasks_and_replay_creation_exactly() {
     let create = command(
         "list-create",
         ResourceIntent::CreateTaskList {
-            title: "Zephium".into(),
+            title: "Basunanda".into(),
         },
     );
     let ResourceResponse::TaskListApplied { list, .. } =

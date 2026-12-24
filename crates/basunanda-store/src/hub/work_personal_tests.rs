@@ -1,6 +1,6 @@
 use super::super::tests::{create, session};
 use crate::hub::Hub;
-use zephium_core::work::{personal::*, port::*, WorkError};
+use basunanda_core::work::{personal::*, port::*, WorkError};
 
 fn call(hub: &mut Hub, request: WorkPersonalRequest) -> Result<WorkPersonalReply, WorkError> {
     match hub.work_document(1.into(), WorkRequest::Personal(request))? {
@@ -12,13 +12,13 @@ fn call(hub: &mut Hub, request: WorkPersonalRequest) -> Result<WorkPersonalReply
 fn remember(
     hub: &mut Hub,
     text: &str,
-    work: Option<zephium_core::work::WorkId>,
+    work: Option<basunanda_core::work::WorkId>,
     now: u64,
 ) -> WorkMemoryV1 {
     let WorkPersonalReply::Memory(Some(memory)) = call(
         hub,
         WorkPersonalRequest::Remember {
-            id: zephium_core::work::WorkId::generate().to_string(),
+            id: basunanda_core::work::WorkId::generate().to_string(),
             text: text.into(),
             kind: WorkMemoryKindV1::Preference,
             work,
@@ -35,7 +35,7 @@ fn remember(
 fn list(
     hub: &mut Hub,
     query: Option<&str>,
-    work: Option<zephium_core::work::WorkId>,
+    work: Option<basunanda_core::work::WorkId>,
 ) -> Vec<String> {
     let WorkPersonalReply::Memories(memories) = call(
         hub,
@@ -130,7 +130,7 @@ fn memories_are_kept_once_found_by_their_words_and_edited_or_forgotten() {
     assert!(call(
         &mut hub,
         WorkPersonalRequest::Remember {
-            id: zephium_core::work::WorkId::generate().to_string(),
+            id: basunanda_core::work::WorkId::generate().to_string(),
             text: "My password is hunter2".into(),
             kind: WorkMemoryKindV1::Fact,
             work: None,

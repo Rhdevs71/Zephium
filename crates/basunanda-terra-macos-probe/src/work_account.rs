@@ -1,6 +1,12 @@
 //! Explicit account qualification in a fresh probe profile. Account contents
 //! remain in the ephemeral Work store; only closed counters leave this adapter.
 mod approval;
+use basunanda_core::{
+    ids::ProfileId,
+    work::{runtime::*, search::*, *},
+};
+use basunanda_ipc::work::*;
+use basunanda_work_composition::MacosWorkComposition;
 use std::{
     io::{Read, Write},
     sync::{
@@ -9,12 +15,6 @@ use std::{
     },
     time::Duration,
 };
-use zephium_core::{
-    ids::ProfileId,
-    work::{runtime::*, search::*, *},
-};
-use zephium_ipc::work::*;
-use zephium_work_composition::MacosWorkComposition;
 
 fn stage_label(line: &str) -> Option<&str> {
     Some(match line {
@@ -71,14 +71,14 @@ pub(super) fn stage(line: &str) {
     );
 }
 
-fn model_event_label(event: zephium_agent_controller::AgentWorkEventKind) -> Option<String> {
-    use zephium_agent_controller::AgentWorkEventKind as Event;
+fn model_event_label(event: basunanda_agent_controller::AgentWorkEventKind) -> Option<String> {
+    use basunanda_agent_controller::AgentWorkEventKind as Event;
     Some(match event {
         Event::ToolProposed(kind) => format!("tool:{kind:?}"),
         Event::NavigationRefused(reason) => format!("navigation_refused:{reason:?}"),
         Event::ModelRequestedHuman(reason) => format!("human_requested:{reason:?}"),
         Event::ActionProposalRefused(error) => {
-            use zephium_agentic::SemanticActionBindingError as Error;
+            use basunanda_agentic::SemanticActionBindingError as Error;
             let kind = match error {
                 Error::CredentialBoundary => "credential_boundary",
                 Error::AssignmentDenied => "assignment_denied",
@@ -100,7 +100,7 @@ fn model_event_label(event: zephium_agent_controller::AgentWorkEventKind) -> Opt
     })
 }
 
-pub(super) fn model_event(event: zephium_agent_controller::AgentWorkEventKind) {
+pub(super) fn model_event(event: basunanda_agent_controller::AgentWorkEventKind) {
     if let Some(label) = model_event_label(event) {
         let _ = writeln!(
             std::io::stdout().lock(),
@@ -244,13 +244,15 @@ fn slack_channel(url: &str) -> bool {
 fn configure_mode(url: &str, send: bool) -> Result<String, &'static str> {
     let origin = origin(url).ok_or("account_site")?;
     // No inherited profile, seeded cookies, debug/export or model override.
-    if std::env::vars_os().any(|(key, _)| key.to_string_lossy().starts_with("ZEPHIUM_")) {
+    if std::env::vars_os().any(|(key, _)| key.to_string_lossy().starts_with("BASUNANDA_")) {
         return Err("account_environment");
     }
     let host = origin.trim_start_matches("https://").trim_end_matches('/');
     let entry =
-        zephium_app::work_sites::entry_question_for(&[zephium_app::work_sites::service_name(host)])
-            .0;
+        basunanda_app::work_sites::entry_question_for(&[basunanda_app::work_sites::service_name(
+            host,
+        )])
+        .0;
     let (tx, rx) = mpsc::sync_channel(4);
     let stopped = Arc::new(AtomicBool::new(false));
     let input_stop = stopped.clone();
@@ -328,7 +330,7 @@ impl Account {
                 .count()
         );
         for part in &execution.parts {
-            use zephium_core::work::parts::WorkPartNeedV1;
+            use basunanda_core::work::parts::WorkPartNeedV1;
             let need = match &part.need {
                 None => "none",
                 Some(WorkPartNeedV1::SignIn { .. }) => "sign_in",
@@ -376,10 +378,10 @@ impl Account {
     }
     pub(super) fn permits(
         &self,
-        request: &zephium_app::work_agent::WorkAgentBrowseRequest,
+        request: &basunanda_app::work_agent::WorkAgentBrowseRequest,
     ) -> bool {
         request.private_run
-            && request.session == zephium_app::work_sites::SiteSession::Private
+            && request.session == basunanda_app::work_sites::SiteSession::Private
             && matches!(&request.step, WorkStepKindV1::Read { url, .. } if origin(url) == Some(self.origin))
             && (!self.send
                 || matches!(&request.step, WorkStepKindV1::Read { url, .. } if url == &self.start))
@@ -415,7 +417,7 @@ impl Account {
     }
     pub(super) async fn person(
         &self,
-        handle: &zephium_app::Handle,
+        handle: &basunanda_app::Handle,
         composition: &MacosWorkComposition,
         profile: ProfileId,
         work: WorkId,
@@ -615,7 +617,7 @@ impl WorkPublicSearchProvider for NoSearch {
     fn search<'a>(
         &'a self,
         _: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async { Err(WorkPublicSearchError::NotDispatched(WorkError::Unavailable)) })
@@ -650,8 +652,8 @@ mod tests {
     }
     #[test]
     fn account_events_export_only_closed_operations_and_refusal_classes() {
-        use zephium_agent_controller::AgentWorkEventKind as Event;
-        use zephium_agentic::{AgentBrowserToolKind, SemanticActionBindingError};
+        use basunanda_agent_controller::AgentWorkEventKind as Event;
+        use basunanda_agentic::{AgentBrowserToolKind, SemanticActionBindingError};
         assert_eq!(
             model_event_label(Event::ToolProposed(AgentBrowserToolKind::ShowForHuman)).as_deref(),
             Some("tool:ShowForHuman")

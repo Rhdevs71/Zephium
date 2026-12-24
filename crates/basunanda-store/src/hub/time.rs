@@ -3,7 +3,7 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
-use zephium_core::time::{
+use basunanda_core::time::{
     BucketTime, FocusDay, FocusRecord, HourTally, Place, SiteTime, TimeQuery, TimeReport,
     HIGHLIGHTED_SITES, MAX_PENDING_TALLIES, MAX_REPORT_BUCKETS, MAX_REPORT_SITES, MAX_SITE_BYTES,
 };
@@ -36,7 +36,7 @@ fn time_batch_digest(
         return Err(invalid_data("time batch exceeds tally capacity"));
     }
     let mut hash = Sha256::new();
-    hash.update(b"zephium:time-batch:v1\0");
+    hash.update(b"basunanda:time-batch:v1\0");
     hash.update(profile.bytes());
     hash.update(keep_from_hour.to_be_bytes());
     hash.update((tallies.len() as u64).to_be_bytes());
@@ -339,7 +339,7 @@ impl Hub {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::time::Tally;
+    use basunanda_core::time::Tally;
 
     fn tally(hour: i64, place: Place, spent_ms: i64, opens: u32) -> HourTally {
         HourTally {

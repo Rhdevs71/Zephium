@@ -1,8 +1,8 @@
 //! One explicit approval of the fixed disposable-account fixture. The offer is
 //! process-local and never a model tool, durable grant, or run-wide permission.
-use zephium_core::work::{runtime::*, WorkExecutionId, WorkStepId};
+use basunanda_core::work::{runtime::*, WorkExecutionId, WorkStepId};
 
-pub(super) const MESSAGE: &str = "Zephium Work qualification: approved send and extraction test.";
+pub(super) const MESSAGE: &str = "Basunanda Work qualification: approved send and extraction test.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Decision {
@@ -23,7 +23,7 @@ const DIALOG: &str = r#"function run() {
     const body = JSON.parse(ObjC.unwrap($.NSString.alloc.initWithDataEncoding(raw, $.NSUTF8StringEncoding)));
     if (typeof body !== 'string') return 'declined';
     const app = Application.currentApplication(); app.includeStandardAdditions = true;
-    const answer = app.displayDialog(body, {withTitle: 'Zephium Work test approval', buttons: ['Decline', 'Approve once'], defaultButton: 'Decline', cancelButton: 'Decline', givingUpAfter: 90});
+    const answer = app.displayDialog(body, {withTitle: 'Basunanda Work test approval', buttons: ['Decline', 'Approve once'], defaultButton: 'Decline', cancelButton: 'Decline', givingUpAfter: 90});
     return !answer.gaveUp && answer.buttonReturned === 'Approve once' ? 'approved' : 'declined';
   } catch (_) { return 'declined'; }
 }"#;
@@ -244,7 +244,7 @@ mod tests {
     #[test]
     fn approvals_are_exact_single_use_and_never_cover_other_effects() {
         assert_eq!(
-            zephium_app::work_sites::site_of("https://app.slack.com/client/T0/C0").as_deref(),
+            basunanda_app::work_sites::site_of("https://app.slack.com/client/T0/C0").as_deref(),
             Some("slack.com")
         );
         let mut gate = Gate::default();

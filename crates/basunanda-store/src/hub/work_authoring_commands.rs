@@ -1,7 +1,7 @@
 //! User command and its minted identities commit in one profile transaction.
 use super::*;
+use basunanda_core::work::authoring::*;
 use sha2::{Digest, Sha256};
-use zephium_core::work::authoring::*;
 
 pub(super) fn command(
     tx: &Transaction<'_>,

@@ -56,7 +56,7 @@ fn main() {
 #[cfg(target_os = "macos")]
 fn main() {
     #[cfg(feature = "durable-runtime")]
-    zephium_app::work_commands::private_guard_main();
+    basunanda_app::work_commands::private_guard_main();
     use std::io::Write as _;
 
     let arguments = std::env::args_os().skip(1).collect::<Vec<_>>();
@@ -93,7 +93,7 @@ fn main() {
         }
         [argument] if argument == "--check-provider-keychain" => {
             let started = std::time::Instant::now();
-            let result = zephium_agentic::load_macos_probe_openai_credential()
+            let result = basunanda_agentic::load_macos_probe_openai_credential()
                 .map(|_| ())
                 .map_err(|_| ProbeFailure::Keychain);
             let _ = writeln!(
@@ -322,10 +322,10 @@ fn main() {
 }
 
 #[cfg(target_os = "macos")]
-type ProbeModel = zephium_agent_controller::AgenticProbeModel;
+type ProbeModel = basunanda_agent_controller::AgenticProbeModel;
 
 #[cfg(target_os = "macos")]
-type ProbeRetention = zephium_agent_controller::AgenticProbeRetention;
+type ProbeRetention = basunanda_agent_controller::AgenticProbeRetention;
 
 #[cfg(target_os = "macos")]
 #[derive(Clone, Copy)]
@@ -335,21 +335,21 @@ enum ProbeFailure {
     SuiteChild,
     Keychain,
     Authority,
-    Provider(zephium_agent_controller::TerraProbeProviderError),
+    Provider(basunanda_agent_controller::TerraProbeProviderError),
     Proposal {
         step: u8,
-        error: Option<zephium_agent_controller::TerraProbeActionBridgeError>,
+        error: Option<basunanda_agent_controller::TerraProbeActionBridgeError>,
     },
     Engine(&'static str),
     Verification,
     PostFirstActionVerification {
-        error: zephium_agent_controller::TerraProbeActionBridgeError,
-        wait: zephium_agentic::SemanticWaitCondition,
+        error: basunanda_agent_controller::TerraProbeActionBridgeError,
+        wait: basunanda_agentic::SemanticWaitCondition,
         settle_millis: u32,
     },
     PostSecondActionVerification {
-        error: zephium_agent_controller::TerraProbeActionBridgeError,
-        wait: zephium_agentic::SemanticWaitCondition,
+        error: basunanda_agent_controller::TerraProbeActionBridgeError,
+        wait: basunanda_agentic::SemanticWaitCondition,
         settle_millis: u32,
     },
     Metrics,
@@ -359,12 +359,12 @@ enum ProbeFailure {
 #[cfg(target_os = "macos")]
 impl ProbeFailure {
     const fn label(self) -> &'static str {
-        use zephium_agent_controller::TerraProbeProviderError;
-        use zephium_agentic::{AgentProviderFailureClass, AgentProviderProtocolError};
+        use basunanda_agent_controller::TerraProbeProviderError;
+        use basunanda_agentic::{AgentProviderFailureClass, AgentProviderProtocolError};
 
         match self {
             Self::Provider(TerraProbeProviderError::Read(_)) => "semantic_read_authority",
-            Self::Provider(zephium_agent_controller::TerraProbeProviderError::Extraction(_)) => {
+            Self::Provider(basunanda_agent_controller::TerraProbeProviderError::Extraction(_)) => {
                 "extraction_output"
             }
             Self::Runtime => "runtime",
@@ -564,7 +564,7 @@ impl ProbeFailure {
     }
 
     const fn verification_reason_label(self) -> &'static str {
-        use zephium_agent_controller::TerraProbeActionBridgeError;
+        use basunanda_agent_controller::TerraProbeActionBridgeError;
         let error = match self {
             Self::Proposal {
                 error: Some(error), ..
@@ -582,8 +582,8 @@ impl ProbeFailure {
     }
 
     const fn tool_kind_label(self) -> &'static str {
-        use zephium_agent_controller::TerraProbeActionBridgeError;
-        use zephium_agentic::AgentBrowserToolKind;
+        use basunanda_agent_controller::TerraProbeActionBridgeError;
+        use basunanda_agentic::AgentBrowserToolKind;
 
         let Self::Proposal {
             error: Some(TerraProbeActionBridgeError::UnexpectedTool(kind)),
@@ -611,7 +611,7 @@ impl ProbeFailure {
     }
 
     const fn wait_label(self) -> &'static str {
-        use zephium_agentic::SemanticWaitCondition;
+        use basunanda_agentic::SemanticWaitCondition;
 
         let wait = match self {
             Self::PostFirstActionVerification { wait, .. }
@@ -641,8 +641,8 @@ impl ProbeFailure {
     }
 
     const fn encoding_reason_label(self) -> &'static str {
-        use zephium_agent_controller::TerraProbeProviderError;
-        use zephium_agentic::SemanticModelEncodingError;
+        use basunanda_agent_controller::TerraProbeProviderError;
+        use basunanda_agentic::SemanticModelEncodingError;
 
         let error = match self {
             Self::Provider(TerraProbeProviderError::InitialEncoding(error))
@@ -663,8 +663,8 @@ impl ProbeFailure {
     }
 
     const fn protocol_event_label(self) -> &'static str {
-        use zephium_agent_controller::TerraProbeProviderError;
-        use zephium_agentic::AgentProviderProtocolEvent;
+        use basunanda_agent_controller::TerraProbeProviderError;
+        use basunanda_agentic::AgentProviderProtocolEvent;
 
         let Self::Provider(TerraProbeProviderError::ModelProtocol(_, event)) = self else {
             return "not_applicable";
@@ -693,17 +693,19 @@ impl ProbeFailure {
 
 #[cfg(target_os = "macos")]
 const fn action_backend_label(
-    backend: zephium_agentic::SemanticActionExecutionBackend,
+    backend: basunanda_agentic::SemanticActionExecutionBackend,
 ) -> &'static str {
     match backend {
-        zephium_agentic::SemanticActionExecutionBackend::FixedSemanticRecipe => {
+        basunanda_agentic::SemanticActionExecutionBackend::FixedSemanticRecipe => {
             "fixed_semantic_recipe"
         }
-        zephium_agentic::SemanticActionExecutionBackend::PageWorldCompatibilityFill => {
+        basunanda_agentic::SemanticActionExecutionBackend::PageWorldCompatibilityFill => {
             "page_world_compatibility_fill"
         }
-        zephium_agentic::SemanticActionExecutionBackend::EngineNativeInput => "engine_native_input",
-        zephium_agentic::SemanticActionExecutionBackend::InProcessAccessibility => {
+        basunanda_agentic::SemanticActionExecutionBackend::EngineNativeInput => {
+            "engine_native_input"
+        }
+        basunanda_agentic::SemanticActionExecutionBackend::InProcessAccessibility => {
             "in_process_accessibility"
         }
     }
@@ -711,22 +713,22 @@ const fn action_backend_label(
 
 #[cfg(target_os = "macos")]
 fn run_fixed_click() -> Result<(), ProbeFailure> {
-    use std::sync::Arc;
-    use std::time::{Duration, Instant};
-    use zephium_agent_controller::{
+    use basunanda_agent_controller::{
         run_initial_terra_probe, TerraControllerClock, TerraControllerRunInput,
         TerraControllerTurnInput, TerraProbeActionBridge,
     };
-    use zephium_agent_provider_transport::{
+    use basunanda_agent_provider_transport::{
         load_macos_probe_openai_credential, AgentProviderTransportConfig,
     };
-    use zephium_agentic::{AgentPolicyInstant, SemanticActionExecutionInstant};
+    use basunanda_agentic::{AgentPolicyInstant, SemanticActionExecutionInstant};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
 
     struct Clock(AgentPolicyInstant);
     impl TerraControllerClock for Clock {
         fn now(
             &self,
-        ) -> Result<AgentPolicyInstant, zephium_agent_controller::TerraControllerClockError>
+        ) -> Result<AgentPolicyInstant, basunanda_agent_controller::TerraControllerClockError>
         {
             Ok(self.0)
         }
@@ -742,7 +744,7 @@ fn run_fixed_click() -> Result<(), ProbeFailure> {
     let mut metrics = None;
     let mut callback_failure = None;
     let started = Instant::now();
-    let terminal_result = zephium_engine::run_macos_agentic_semantic_model_click_probe(
+    let terminal_result = basunanda_engine::run_macos_agentic_semantic_model_click_probe(
         |observation, authority| {
             let (manifest, lease, account, request, frame, invocation, generation, now) =
                 authority.into_parts();
@@ -849,9 +851,9 @@ fn run_fixed_click() -> Result<(), ProbeFailure> {
 }
 
 #[cfg(target_os = "macos")]
-fn probe_controller_ids() -> Result<zephium_agent_controller::TerraControllerIds, ProbeFailure> {
-    use zephium_agent_controller::TerraControllerIds;
-    use zephium_agentic::{
+fn probe_controller_ids() -> Result<basunanda_agent_controller::TerraControllerIds, ProbeFailure> {
+    use basunanda_agent_controller::TerraControllerIds;
+    use basunanda_agentic::{
         AgentAuditDeliveryId, AgentAuditEventId, AgentModelCallId, AgentSupervisorAttemptId,
         AgentSupervisorCancellationId, AgentSupervisorId,
     };
@@ -874,22 +876,22 @@ fn probe_controller_ids() -> Result<zephium_agent_controller::TerraControllerIds
 
 #[cfg(target_os = "macos")]
 fn run_public_wikipedia_fill() -> Result<(), ProbeFailure> {
-    use std::sync::Arc;
-    use std::time::{Duration, Instant};
-    use zephium_agent_controller::{
+    use basunanda_agent_controller::{
         run_initial_terra_probe, TerraControllerClock, TerraControllerRunInput,
         TerraControllerTurnInput, TerraProbeActionBridge,
     };
-    use zephium_agent_provider_transport::{
+    use basunanda_agent_provider_transport::{
         load_macos_probe_openai_credential, AgentProviderTransportConfig,
     };
-    use zephium_agentic::{AgentPolicyInstant, SemanticActionExecutionInstant};
+    use basunanda_agentic::{AgentPolicyInstant, SemanticActionExecutionInstant};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
 
     struct Clock(AgentPolicyInstant);
     impl TerraControllerClock for Clock {
         fn now(
             &self,
-        ) -> Result<AgentPolicyInstant, zephium_agent_controller::TerraControllerClockError>
+        ) -> Result<AgentPolicyInstant, basunanda_agent_controller::TerraControllerClockError>
         {
             Ok(self.0)
         }
@@ -906,7 +908,7 @@ fn run_public_wikipedia_fill() -> Result<(), ProbeFailure> {
     let mut metrics = None;
     let mut callback_failure = None;
     let started = Instant::now();
-    let terminal_result = zephium_engine::run_macos_agentic_semantic_model_public_fill_probe(
+    let terminal_result = basunanda_engine::run_macos_agentic_semantic_model_public_fill_probe(
         |observation, authority| {
             let (manifest, lease, account, request, frame, invocation, generation, now) =
                 authority.into_parts();
@@ -916,7 +918,7 @@ fn run_public_wikipedia_fill() -> Result<(), ProbeFailure> {
                 frame,
                 invocation,
                 generation,
-                "On the current Wikipedia public discovery page, fill its search input with exactly Zephium browser. Return exactly one act action and do not submit or navigate. Use effect=local_write, wait=mutation_quiet 100 ms, verification=target_value_matches_input, and settle_budget=1000 ms."
+                "On the current Wikipedia public discovery page, fill its search input with exactly Basunanda browser. Return exactly one act action and do not submit or navigate. Use effect=local_write, wait=mutation_quiet 100 ms, verification=target_value_matches_input, and settle_budget=1000 ms."
                     .to_owned(),
             )
             .map_err(|_| {
@@ -1031,27 +1033,27 @@ impl TwoActionScenario {
     const fn objective(self) -> &'static str {
         match self {
             Self::FixedClickFill => {
-                "Complete exactly two local actions in order. First click Primary semantic action with target_state expanded true verification. After the verified tool result, fill Semantic fill text with Zephium model continuation using target_value_matches_input verification. Return exactly one act action per turn and use bounded settle budgets."
+                "Complete exactly two local actions in order. First click Primary semantic action with target_state expanded true verification. After the verified tool result, fill Semantic fill text with Basunanda model continuation using target_value_matches_input verification. Return exactly one act action per turn and use bounded settle budgets."
             }
             Self::PublicFillSelect => {
-                "On the current Wikipedia public discovery page, complete exactly two local actions in order without submitting or navigating. First fill its search input with exactly Zephium browser using wait=mutation_quiet 100 ms, verification=target_value_matches_input, and settle_budget=1000 ms. After the verified tool result, select the Deutsch option in the language selector using wait=mutation_quiet 100 ms, verification=target_selection_matches_option, and settle_budget=1000 ms. Return exactly one act action per turn with effect=local_write."
+                "On the current Wikipedia public discovery page, complete exactly two local actions in order without submitting or navigating. First fill its search input with exactly Basunanda browser using wait=mutation_quiet 100 ms, verification=target_value_matches_input, and settle_budget=1000 ms. After the verified tool result, select the Deutsch option in the language selector using wait=mutation_quiet 100 ms, verification=target_selection_matches_option, and settle_budget=1000 ms. Return exactly one act action per turn with effect=local_write."
             }
             Self::PublicFillLocateSelect => {
-                "On the current Wikipedia public discovery page, complete exactly two local actions in order without submitting or navigating. First fill its search input with exactly Zephium browser using wait=mutation_quiet 100 ms, verification=target_value_matches_input, and settle_budget=1000 ms. After the verified tool result, call locate exactly once with query Deutsch and scope all before selecting the returned exact option ref in the language selector using wait=mutation_quiet 100 ms, verification=target_selection_matches_option, and settle_budget=1000 ms. Return exactly one act action per action turn with effect=local_write."
+                "On the current Wikipedia public discovery page, complete exactly two local actions in order without submitting or navigating. First fill its search input with exactly Basunanda browser using wait=mutation_quiet 100 ms, verification=target_value_matches_input, and settle_budget=1000 ms. After the verified tool result, call locate exactly once with query Deutsch and scope all before selecting the returned exact option ref in the language selector using wait=mutation_quiet 100 ms, verification=target_selection_matches_option, and settle_budget=1000 ms. Return exactly one act action per action turn with effect=local_write."
             }
         }
     }
 
-    const fn engine_scenario(self) -> zephium_engine::MacosAgenticSemanticTwoActionScenario {
+    const fn engine_scenario(self) -> basunanda_engine::MacosAgenticSemanticTwoActionScenario {
         match self {
             Self::FixedClickFill => {
-                zephium_engine::MacosAgenticSemanticTwoActionScenario::FixedClickFill
+                basunanda_engine::MacosAgenticSemanticTwoActionScenario::FixedClickFill
             }
             Self::PublicFillSelect => {
-                zephium_engine::MacosAgenticSemanticTwoActionScenario::PublicFillSelect
+                basunanda_engine::MacosAgenticSemanticTwoActionScenario::PublicFillSelect
             }
             Self::PublicFillLocateSelect => {
-                zephium_engine::MacosAgenticSemanticTwoActionScenario::PublicFillSelect
+                basunanda_engine::MacosAgenticSemanticTwoActionScenario::PublicFillSelect
             }
         }
     }
@@ -1156,14 +1158,14 @@ fn run_variable_workflow() -> Result<(), ProbeFailure> {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
-    use zephium_agent_controller::{
+    use basunanda_agent_controller::{
         AgentBrowserModel, AgentBrowserRetention, AgentBrowserSession, TerraControllerClock,
         TerraControllerRunInput, TerraControllerTurnInput,
     };
-    use zephium_agent_provider_transport::{
+    use basunanda_agent_provider_transport::{
         load_macos_probe_openai_credential, AgentProviderTransportConfig,
     };
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentEffectAssessment, AgentEffectSettlement, AgentPolicyInstant,
         SemanticActionExecutionInstant, SemanticActionKind, SemanticEffectClass,
         SemanticEffectProofKind, SemanticObservation, SemanticRole, SemanticState,
@@ -1177,15 +1179,15 @@ fn run_variable_workflow() -> Result<(), ProbeFailure> {
     impl TerraControllerClock for Clock {
         fn now(
             &self,
-        ) -> Result<AgentPolicyInstant, zephium_agent_controller::TerraControllerClockError>
+        ) -> Result<AgentPolicyInstant, basunanda_agent_controller::TerraControllerClockError>
         {
             let elapsed = u64::try_from(self.started.elapsed().as_millis())
-                .map_err(|_| zephium_agent_controller::TerraControllerClockError::Invalid)?;
+                .map_err(|_| basunanda_agent_controller::TerraControllerClockError::Invalid)?;
             let millis = self
                 .base
                 .millis()
                 .checked_add(elapsed)
-                .ok_or(zephium_agent_controller::TerraControllerClockError::Invalid)?;
+                .ok_or(basunanda_agent_controller::TerraControllerClockError::Invalid)?;
             Ok(AgentPolicyInstant::from_millis(millis))
         }
     }
@@ -1198,11 +1200,11 @@ fn run_variable_workflow() -> Result<(), ProbeFailure> {
                 if let Some(SemanticValueSummary::Text(value)) = node.value() {
                     let preview = value.preview();
                     initial |= !preview.truncated()
-                        && preview.source_bytes() == "Zephium browser".len()
-                        && preview.text() == "Zephium browser";
+                        && preview.source_bytes() == "Basunanda browser".len()
+                        && preview.text() == "Basunanda browser";
                     final_query |= !preview.truncated()
-                        && preview.source_bytes() == "Zephium open source browser".len()
-                        && preview.text() == "Zephium open source browser";
+                        && preview.source_bytes() == "Basunanda open source browser".len()
+                        && preview.text() == "Basunanda open source browser";
                 }
             }
             language |= node.role() == SemanticRole::Option
@@ -1212,8 +1214,8 @@ fn run_variable_workflow() -> Result<(), ProbeFailure> {
         (initial, final_query, language)
     }
     struct Metric {
-        model: zephium_agentic::AgentModelCallReceipt,
-        input: zephium_agentic::AgentProviderInputMetricReceipt,
+        model: basunanda_agentic::AgentModelCallReceipt,
+        input: basunanda_agentic::AgentProviderInputMetricReceipt,
         elapsed: Duration,
         wall_elapsed: Duration,
     }
@@ -1221,7 +1223,7 @@ fn run_variable_workflow() -> Result<(), ProbeFailure> {
         session: Option<AgentBrowserSession>,
         metrics: Vec<Metric>,
         verified: u8,
-        terminal: Option<zephium_agent_controller::AgentBrowserSessionTerminal>,
+        terminal: Option<basunanda_agent_controller::AgentBrowserSessionTerminal>,
         progress: PreparedSearchProgress,
         complete: bool,
     }
@@ -1240,7 +1242,7 @@ fn run_variable_workflow() -> Result<(), ProbeFailure> {
     });
     let failure = Cell::new(None);
     let started = Instant::now();
-    let result = zephium_engine::run_macos_agentic_semantic_model_workflow_probe(
+    let result = basunanda_engine::run_macos_agentic_semantic_model_workflow_probe(
         |observation, authority, automation| {
             let run = || -> Result<_, ProbeFailure> {
                 let (manifest, lease, account, request, frame, invocation, generation, now) =
@@ -1249,7 +1251,7 @@ fn run_variable_workflow() -> Result<(), ProbeFailure> {
                     started: Instant::now(),
                     base: now,
                 });
-                let objective = "Prepare a public Wikipedia search without submitting or navigating. Fill the search with exactly Zephium browser and choose Deutsch in the search language selector, in either order. Once both are verified, refine the search text to exactly Zephium open source browser. Use one local_write act action per turn. Locate option references when needed. For each action use mutation_quiet=100 ms, settle_budget=1000 ms, and exact value or exact selected-option verification. Do not click links or submit. The host checks the exact milestones and stops when the final prepared search is verified.";
+                let objective = "Prepare a public Wikipedia search without submitting or navigating. Fill the search with exactly Basunanda browser and choose Deutsch in the search language selector, in either order. Once both are verified, refine the search text to exactly Basunanda open source browser. Use one local_write act action per turn. Locate option references when needed. For each action use mutation_quiet=100 ms, settle_budget=1000 ms, and exact value or exact selected-option verification. Do not click links or submit. The host checks the exact milestones and stops when the final prepared search is verified.";
                 let turn = TerraControllerTurnInput::try_new(
                     account,
                     request,
@@ -1479,26 +1481,26 @@ fn run_two_action(
     model: ProbeModel,
     retention: ProbeRetention,
 ) -> Result<(), ProbeFailure> {
-    use std::cell::{Cell, RefCell};
-    use std::sync::Arc;
-    use std::time::{Duration, Instant};
-    use zephium_agent_controller::{
+    use basunanda_agent_controller::{
         TerraControllerClock, TerraControllerRunInput, TerraControllerTurnInput,
         TerraProbeActionBridge, TerraProbeSession,
     };
-    use zephium_agent_provider_transport::{
+    use basunanda_agent_provider_transport::{
         load_macos_probe_openai_credential, AgentProviderCredential, AgentProviderTransportConfig,
     };
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentModelCallReceipt, AgentPolicyInstant, AgentProviderInputMetricReceipt,
         SemanticActionExecutionInstant,
     };
+    use std::cell::{Cell, RefCell};
+    use std::sync::Arc;
+    use std::time::{Duration, Instant};
 
     struct Clock(AgentPolicyInstant);
     impl TerraControllerClock for Clock {
         fn now(
             &self,
-        ) -> Result<AgentPolicyInstant, zephium_agent_controller::TerraControllerClockError>
+        ) -> Result<AgentPolicyInstant, basunanda_agent_controller::TerraControllerClockError>
         {
             Ok(self.0)
         }
@@ -1515,7 +1517,7 @@ fn run_two_action(
         session: Option<TerraProbeSession>,
         bridge: Option<TerraProbeActionBridge>,
         metrics: Vec<TurnMetric>,
-        backends: Vec<zephium_agentic::SemanticActionExecutionBackend>,
+        backends: Vec<basunanda_agentic::SemanticActionExecutionBackend>,
     }
 
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -1532,7 +1534,7 @@ fn run_two_action(
     });
     let callback_failure = Cell::new(None);
     let started = Instant::now();
-    let result = zephium_engine::run_macos_agentic_semantic_model_two_action_probe(
+    let result = basunanda_engine::run_macos_agentic_semantic_model_two_action_probe(
         scenario.engine_scenario(),
         |observation, authority| {
             let mut state = state.try_borrow_mut().map_err(|_| {
@@ -1662,7 +1664,7 @@ fn run_two_action(
                 provider_elapsed,
             });
             let tool_turn = if scenario.permits_locate()
-                && tool_turn.proposal().kind() == zephium_agentic::AgentBrowserToolKind::Locate
+                && tool_turn.proposal().kind() == basunanda_agentic::AgentBrowserToolKind::Locate
             {
                 let provider_started = Instant::now();
                 let provider_turn = runtime

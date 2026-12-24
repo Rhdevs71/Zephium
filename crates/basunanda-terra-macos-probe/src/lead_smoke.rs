@@ -4,9 +4,9 @@
 use std::io::Write as _;
 use std::sync::{Arc, Mutex};
 
+use basunanda_agentic::lead::{keys, models, LeadClient, LeadTarget};
+use basunanda_core::work::model::*;
 use serde_json::json;
-use zephium_agentic::lead::{keys, models, LeadClient, LeadTarget};
-use zephium_core::work::model::*;
 
 const PROVIDERS: [WorkModelProvider; 9] = [
     WorkModelProvider::OpenAi,
@@ -37,7 +37,7 @@ async fn model_for(
         return Ok((model.to_owned(), models::builtin_price(provider, model)));
     }
     let secret = keys::load(provider).map_err(|_| WorkModelError::MissingKey)?;
-    let listed = zephium_agentic::lead::list_models(target, &secret).await?;
+    let listed = basunanda_agentic::lead::list_models(target, &secret).await?;
     listed
         .into_iter()
         .filter(|entry| entry.price.as_ref().is_some_and(|price| price.input > 0))
@@ -207,7 +207,7 @@ pub(super) fn replay_page(
         Arc::new(keys::KeychainCredential::new(provider)),
         entry.price.clone(),
     ));
-    let model = zephium_agentic::AgentProviderModelClient::try_new(&entry, client)
+    let model = basunanda_agentic::AgentProviderModelClient::try_new(&entry, client)
         .map_err(|_| Error::Authority)?;
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()

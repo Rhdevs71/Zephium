@@ -2,8 +2,8 @@
 
 use super::*;
 
-use zephium_core::time::MAX_SITE_BYTES;
-use zephium_core::zoom::{valid_percent, SavedLevel, MAX_SITE_LEVELS};
+use basunanda_core::time::MAX_SITE_BYTES;
+use basunanda_core::zoom::{valid_percent, SavedLevel, MAX_SITE_LEVELS};
 
 pub(crate) fn valid_zoom_site(site: &str) -> bool {
     !site.is_empty() && site.len() <= MAX_SITE_BYTES

@@ -58,7 +58,7 @@ impl Fixture {
                     let body = if request[..size].starts_with(b"GET /performance") {
                         include_str!("../fixtures/performance.html")
                     } else {
-                        "<!doctype html><title>Zephium lab fixture</title><body><h1>Extension probe</h1><textarea aria-label='Editor'>This are a sentence.</textarea><a href='/second'>Second page</a></body>"
+                        "<!doctype html><title>Basunanda lab fixture</title><body><h1>Extension probe</h1><textarea aria-label='Editor'>This are a sentence.</textarea><a href='/second'>Second page</a></body>"
                     };
                     let response = format!("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
                     let _ = stream.write_all(response.as_bytes());
@@ -101,14 +101,14 @@ impl Host {
             let class = WNDCLASSW {
                 lpfnWndProc: Some(window_proc),
                 hInstance: module.into(),
-                lpszClassName: w!("ZephiumWebextLab"),
+                lpszClassName: w!("BasunandaWebextLab"),
                 ..Default::default()
             };
             RegisterClassW(&class);
             Ok(Self(CreateWindowExW(
                 WS_EX_TOOLWINDOW,
                 class.lpszClassName,
-                w!("Zephium extension lab"),
+                w!("Basunanda extension lab"),
                 WS_OVERLAPPEDWINDOW,
                 0,
                 0,
@@ -447,10 +447,10 @@ fn prepare(source: &Path, root: &Path) -> Result<PathBuf> {
     let expected = source
         .file_stem()
         .and_then(|s| s.to_str())
-        .and_then(zephium_webext::ExtensionId::parse);
-    let verified = zephium_webext::crx::verify(&bytes, expected.as_ref())?;
+        .and_then(basunanda_webext::ExtensionId::parse);
+    let verified = basunanda_webext::crx::verify(&bytes, expected.as_ref())?;
     let destination = root.join(verified.id.as_str());
-    zephium_webext::archive::extract(verified.zip, &destination, &Default::default())?;
+    basunanda_webext::archive::extract(verified.zip, &destination, &Default::default())?;
     let manifest_path = destination.join("manifest.json");
     let mut manifest: Value = serde_json::from_slice(&std::fs::read(&manifest_path)?)?;
     // Preserve the signed developer identity for unpacked loading. Original CRX
@@ -467,7 +467,7 @@ fn prepare(source: &Path, root: &Path) -> Result<PathBuf> {
 pub fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     if args.len() == 3 && args[0] == "--prepare-windows" {
-        zephium_webext::windows::prepare(Path::new(&args[1]), Some(&[args[2].clone()]))?;
+        basunanda_webext::windows::prepare(Path::new(&args[1]), Some(&[args[2].clone()]))?;
         emit("prepared-windows", json!({"folder":args[1],"site":args[2]}));
         return Ok(());
     }
@@ -528,7 +528,7 @@ pub fn run() -> Result<()> {
             initialization: steps
                 .iter()
                 .any(|step| step["chrome_store_ui"] == true)
-                .then_some(zephium_webext::store::PAGE_SCRIPT),
+                .then_some(basunanda_webext::store::PAGE_SCRIPT),
         },
     )?;
     if visible {
@@ -577,7 +577,7 @@ pub fn run() -> Result<()> {
                         .get("sites")
                         .map(|sites| serde_json::from_value(sites.clone()))
                         .transpose()?;
-                    zephium_webext::windows::prepare(&folder, sites.as_deref())?;
+                    basunanda_webext::windows::prepare(&folder, sites.as_deref())?;
                 }
                 let manifest: Value =
                     serde_json::from_slice(&std::fs::read(folder.join("manifest.json"))?)?;
@@ -643,8 +643,8 @@ pub fn run() -> Result<()> {
                         .as_ref()
                         .ok_or("no authenticated human binding")?;
                     Some(
-                        zephium_webext::windows::POPUP_TARGET_SCRIPT
-                            .replace("__ZEPHIUM_BINDING__", &binding.to_string()),
+                        basunanda_webext::windows::POPUP_TARGET_SCRIPT
+                            .replace("__BASUNANDA_BINDING__", &binding.to_string()),
                     )
                 } else {
                     None

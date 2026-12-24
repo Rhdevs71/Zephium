@@ -3,8 +3,8 @@
 
 use super::*;
 
-use zephium_core::permissions::PageOrigin;
-use zephium_core::ports::store::MAX_POPUP_SITES;
+use basunanda_core::permissions::PageOrigin;
+use basunanda_core::ports::store::MAX_POPUP_SITES;
 
 impl Hub {
     fn popup_sites_available(&self, profile: ProfileId) -> bool {

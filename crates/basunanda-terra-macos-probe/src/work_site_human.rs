@@ -464,7 +464,7 @@ pub(super) async fn person(context: &Context<'_>, work: WorkId, pages: &[WorkHum
             }
         }
         Action::Check(id, clear) => {
-            use zephium_ipc::work::WorkHumanCheckOutcomeV1 as Check;
+            use basunanda_ipc::work::WorkHumanCheckOutcomeV1 as Check;
             let mut stale = id;
             stale.generation = stale.generation.saturating_add(1);
             let stale_refused = context
@@ -681,7 +681,7 @@ pub(super) async fn run(
             .composition
             .check_human_page(context.profile, run.state.work.id, id)
             .await
-            == zephium_ipc::work::WorkHumanCheckOutcomeV1::Unavailable
+            == basunanda_ipc::work::WorkHumanCheckOutcomeV1::Unavailable
     } else {
         false
     };

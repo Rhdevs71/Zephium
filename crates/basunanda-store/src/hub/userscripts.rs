@@ -4,17 +4,17 @@ use super::*;
 
 use std::sync::Arc;
 
-use rusqlite::Transaction;
-use zephium_core::ids::UserscriptId;
-use zephium_core::ports::store::{
+use basunanda_core::ids::UserscriptId;
+use basunanda_core::ports::store::{
     UserscriptCatalogLoadOutcome, UserscriptCatalogMutationApplied,
     UserscriptCatalogMutationOutcome,
 };
-use zephium_core::userscripts::{
+use basunanda_core::userscripts::{
     Userscript, UserscriptCatalog, UserscriptCatalogMutation, UserscriptCatalogRevision,
     UserscriptRevision, UserscriptSourceDigest, MAX_USERSCRIPTS_PER_PROFILE,
     MAX_USERSCRIPT_CATALOG_SOURCE_BYTES,
 };
+use rusqlite::Transaction;
 
 impl Hub {
     pub(crate) fn load_userscript_catalog(
@@ -353,7 +353,7 @@ fn load_catalog(conn: &Connection) -> rusqlite::Result<UserscriptCatalog> {
          FROM userscripts ORDER BY id",
     )?;
     let rows = statement.query_map(
-        [zephium_core::ports::engine::MAX_USER_SCRIPT_BYTES as i64],
+        [basunanda_core::ports::engine::MAX_USER_SCRIPT_BYTES as i64],
         |row| {
             Ok((
                 row.get::<_, Option<String>>(0)?,
@@ -551,10 +551,10 @@ mod tests {
         migrations::apply(&mut conn, migrations::PROFILE).unwrap();
         let prefix = source("Large");
         let mut large_source =
-            String::with_capacity(zephium_core::ports::engine::MAX_USER_SCRIPT_BYTES);
+            String::with_capacity(basunanda_core::ports::engine::MAX_USER_SCRIPT_BYTES);
         large_source.push_str(&prefix);
         large_source.push_str(
-            &"x".repeat(zephium_core::ports::engine::MAX_USER_SCRIPT_BYTES - prefix.len()),
+            &"x".repeat(basunanda_core::ports::engine::MAX_USER_SCRIPT_BYTES - prefix.len()),
         );
         let large_source: Arc<str> = large_source.into();
         let digest = UserscriptSourceDigest::for_source(&large_source);

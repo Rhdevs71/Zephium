@@ -3,6 +3,13 @@ use super::{
     loopback_support::{seeded_blocker, NoChrome},
     ProbeFailure,
 };
+use basunanda_core::{
+    ids::{ItemId, ProfileId, SpaceId},
+    ports::store::Store,
+    profiles::ProfileKind,
+    session::{PersistedProfile, PersistedSpace, SessionState},
+};
+use basunanda_work_composition::NativeWorkComposition;
 use std::{
     io::Write as _,
     sync::{
@@ -11,17 +18,10 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use zephium_core::{
-    ids::{ItemId, ProfileId, SpaceId},
-    ports::store::Store,
-    profiles::ProfileKind,
-    session::{PersistedProfile, PersistedSpace, SessionState},
-};
-use zephium_work_composition::NativeWorkComposition;
 
 pub(super) fn run_loopback_site() -> Result<(), ProbeFailure> {
     let data = tempfile::Builder::new()
-        .prefix("zephium-windows-work-")
+        .prefix("basunanda-windows-work-")
         .tempdir()
         .map_err(|_| ProbeFailure::Runtime)?;
     let store = Arc::new(super::windows_work_storage_fixture::open_store(
@@ -49,10 +49,10 @@ pub(super) fn run_loopback_site() -> Result<(), ProbeFailure> {
     }
     let blocker = seeded_blocker(data.path())?;
     let keys = (0..4)
-        .map(|_| zephium_agentic::load_probe_openai_credential())
+        .map(|_| basunanda_agentic::load_probe_openai_credential())
         .collect::<Result<Vec<_>, _>>()
         .map_err(|_| ProbeFailure::Keychain)?;
-    let relay = Arc::new(Mutex::new(None::<zephium_app::CallbackHandle>));
+    let relay = Arc::new(Mutex::new(None::<basunanda_app::CallbackHandle>));
     let events = relay.clone();
     let selected_tab = ItemId::generate();
     let selected_store_ready = Arc::new(AtomicU8::new(0));
@@ -61,28 +61,28 @@ pub(super) fn run_loopback_site() -> Result<(), ProbeFailure> {
     let fixture_failed = Arc::new(AtomicBool::new(false));
     let owner_store = store.clone();
     let timeout = Duration::from_secs(840);
-    zephium_engine::run_windows_work_application_with_input_probe(
-        profile, if super::work_site::needs_human_presentation() { zephium_engine::MacosWorkProbeInput::Human } else { zephium_engine::MacosWorkProbeInput::LifecycleOnly }, timeout + Duration::from_secs(30),
+    basunanda_engine::run_windows_work_application_with_input_probe(
+        profile, if super::work_site::needs_human_presentation() { basunanda_engine::MacosWorkProbeInput::Human } else { basunanda_engine::MacosWorkProbeInput::LifecycleOnly }, timeout + Duration::from_secs(30),
         move |event| {
             match &event {
-                zephium_core::ports::engine::EngineEvent::UrlChanged { id, url }
+                basunanda_core::ports::engine::EngineEvent::UrlChanged { id, url }
                     if *id == selected_tab && url == "about:blank" => {
                         let _ = selected_store_events.compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire);
                     }
-                zephium_core::ports::engine::EngineEvent::ViewCreationFailed { id }
+                basunanda_core::ports::engine::EngineEvent::ViewCreationFailed { id }
                     if *id == selected_tab => selected_store_events.store(2, Ordering::Release),
                 _ => {}
             }
-            if let Ok(relay) = events.lock() { if let Some(handle) = relay.as_ref() { handle.dispatch(zephium_app::Command::Engine(event)); } }
+            if let Ok(relay) = events.lock() { if let Some(handle) = relay.as_ref() { handle.dispatch(basunanda_app::Command::Engine(event)); } }
         },
         move |engine| {
-            let shell = zephium_app::spawn_suspended(engine.clone(), owner_store.clone(), blocker,
+            let shell = basunanda_app::spawn_suspended(engine.clone(), owner_store.clone(), blocker,
                 Box::new(|_| {}), Arc::new(NoChrome), Box::new(|_| {})).map_err(|_| "loopback_shell")?;
             *relay.lock().map_err(|_| "loopback_events")? = Some(shell.callback_handle());
             super::work_site::install_presence(engine.clone());
             let selected_engine = engine.clone();
             let composition = NativeWorkComposition::new(engine, owner_store);
-            if !shell.admit_startup() || !shell.dispatch(zephium_app::Command::Bootstrap) { return Err("loopback_startup"); }
+            if !shell.admit_startup() || !shell.dispatch(basunanda_app::Command::Bootstrap) { return Err("loopback_startup"); }
             let worker_handle = shell.clone();
             let worker_failed = fixture_failed.clone();
             let worker = std::thread::Builder::new().name("windows-work-qualification".into()).stack_size(16 * 1024 * 1024)
@@ -92,7 +92,7 @@ pub(super) fn run_loopback_site() -> Result<(), ProbeFailure> {
                             tokio::time::timeout(timeout, async {
                                 // The product root gives the composition its public route; the
                                 // fixture profile has no proxy of its own, so the system's is used.
-                                let routes = zephium_agentic::public_asset::RouteSource::new(&tokio::runtime::Handle::current());
+                                let routes = basunanda_agentic::public_asset::RouteSource::new(&tokio::runtime::Handle::current());
                                 routes.set_app_proxy(None);
                                 composition.set_public_routes(routes.clone());
                                 routes.settled().await;
@@ -103,22 +103,22 @@ pub(super) fn run_loopback_site() -> Result<(), ProbeFailure> {
                                         tokio::time::sleep(Duration::from_millis(10)).await;
                                     };
                                     match answer {
-                                        zephium_app::AgentWorkProfileReadiness::Ready(binding) if binding.profile() == profile => break binding,
-                                        zephium_app::AgentWorkProfileReadiness::PolicyPending(_) |
-                                        zephium_app::AgentWorkProfileReadiness::PolicyMissing |
-                                        zephium_app::AgentWorkProfileReadiness::ProfileMissing => tokio::time::sleep(Duration::from_millis(10)).await,
+                                        basunanda_app::AgentWorkProfileReadiness::Ready(binding) if binding.profile() == profile => break binding,
+                                        basunanda_app::AgentWorkProfileReadiness::PolicyPending(_) |
+                                        basunanda_app::AgentWorkProfileReadiness::PolicyMissing |
+                                        basunanda_app::AgentWorkProfileReadiness::ProfileMissing => tokio::time::sleep(Duration::from_millis(10)).await,
                                         _ => return Err("loopback_profile"),
                                     }
                                 };
                                 // Product startup constructs an ordinary Browse tab. Establish the
                                 // fresh selected native store through that same policy-gated path:
                                 // missing profile binding is unknown, never proof of no session.
-                                use zephium_core::ports::engine::Engine as _;
+                                use basunanda_core::ports::engine::Engine as _;
                                 if !selected_engine.create_view(
                                     selected_tab,
-                                    zephium_core::ports::engine::Partition::Persistent(profile),
+                                    basunanda_core::ports::engine::Partition::Persistent(profile),
                                     "about:blank",
-                                    zephium_core::geometry::Rect::new(0.0, 0.0, 1.0, 1.0),
+                                    basunanda_core::geometry::Rect::new(0.0, 0.0, 1.0, 1.0),
                                 ) {
                                     return Err("loopback_selected_store_admission");
                                 }
@@ -135,7 +135,7 @@ pub(super) fn run_loopback_site() -> Result<(), ProbeFailure> {
                                 // dispatch orders physical close ahead of that query; no permanent
                                 // Browse controller masks zero-owner generation rollover.
                                 if selected_engine.close(selected_tab)
-                                    != zephium_core::ports::engine::NativeDispatch::Scheduled
+                                    != basunanda_core::ports::engine::NativeDispatch::Scheduled
                                 {
                                     return Err("loopback_selected_store_close_admission");
                                 }
@@ -158,9 +158,9 @@ pub(super) fn run_loopback_site() -> Result<(), ProbeFailure> {
                 }
                 if shutdown.as_ref().is_some_and(|join| join.is_finished()) {
                     let (clean, shutdown_fact) = match shutdown.take().map(|join| join.join()) {
-                        Some(Ok(Ok(zephium_app::ShutdownOutcome::Clean))) => (true, "clean"),
-                        Some(Ok(Ok(zephium_app::ShutdownOutcome::Unclean))) => (false, "unclean"),
-                        Some(Ok(Ok(zephium_app::ShutdownOutcome::RetryableFailure))) => (false, "retryable_failure"),
+                        Some(Ok(Ok(basunanda_app::ShutdownOutcome::Clean))) => (true, "clean"),
+                        Some(Ok(Ok(basunanda_app::ShutdownOutcome::Unclean))) => (false, "unclean"),
+                        Some(Ok(Ok(basunanda_app::ShutdownOutcome::RetryableFailure))) => (false, "retryable_failure"),
                         Some(Ok(Err(std::sync::mpsc::RecvTimeoutError::Timeout))) => (false, "timeout"),
                         Some(Ok(Err(std::sync::mpsc::RecvTimeoutError::Disconnected))) => (false, "disconnected"),
                         Some(Err(_)) => (false, "join_panic"),
@@ -191,7 +191,7 @@ pub(super) fn run_loopback_site() -> Result<(), ProbeFailure> {
         return Err(ProbeFailure::Verification);
     }
     if store.shutdown_until(Instant::now() + Duration::from_secs(5))
-        != zephium_core::ports::store::StoreShutdownOutcome::Clean
+        != basunanda_core::ports::store::StoreShutdownOutcome::Clean
     {
         return Err(ProbeFailure::Runtime);
     }

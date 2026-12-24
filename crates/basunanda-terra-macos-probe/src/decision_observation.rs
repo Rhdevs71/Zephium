@@ -1,6 +1,6 @@
+use basunanda_agentic::*;
+use basunanda_engine::DecisionObservationSite;
 use std::io::Write as _;
-use zephium_agentic::*;
-use zephium_engine::DecisionObservationSite;
 
 use super::ProbeFailure;
 
@@ -22,7 +22,7 @@ pub(super) fn run(site: &std::ffi::OsStr) -> Result<(), ProbeFailure> {
         Some("airbnb-monthly") => (DecisionObservationSite::AirbnbMonthly, "airbnb-monthly"),
         _ => return Err(ProbeFailure::Authority),
     };
-    zephium_engine::run_macos_decision_observation_probe(site, move |observation| {
+    basunanda_engine::run_macos_decision_observation_probe(site, move |observation| {
         let budget = SemanticModelEncodingBudget::INITIAL_PROVIDER_EXACT_CONSERVATIVE;
         let _ = writeln!(std::io::stderr(), "decision_observation captured {}", PageFacts::of(&observation));
         let observation =
@@ -188,8 +188,8 @@ pub(super) fn run(site: &std::ffi::OsStr) -> Result<(), ProbeFailure> {
 
 /// The release seed with every list the app ships, admitted under limits
 /// that take them all.
-fn release_seed() -> Result<zephium_blocker_service::ReleaseCatalogSeed, ProbeFailure> {
-    use zephium_blocker_service::{
+fn release_seed() -> Result<basunanda_blocker_service::ReleaseCatalogSeed, ProbeFailure> {
+    use basunanda_blocker_service::{
         EmbeddedReleaseAsset, LicensePolicy, ReleaseCatalogSeed, UpdateLimits,
     };
     let assets = vec![
@@ -383,21 +383,21 @@ fn release_seed() -> Result<zephium_blocker_service::ReleaseCatalogSeed, ProbeFa
 /// Compiles the app's release lists, every one the app ships, exactly as a
 /// protected profile would, so one recording can be compared with none.
 pub(super) fn use_release_lists() -> Result<(), ProbeFailure> {
-    use zephium_blocker_service::ManagedBlocker;
-    use zephium_core::ports::blocker::{BlockerCompileOutcome, BlockerCompiler as _};
+    use basunanda_blocker_service::ManagedBlocker;
+    use basunanda_core::ports::blocker::{BlockerCompileOutcome, BlockerCompiler as _};
     let seed = release_seed()?;
     let cache = tempfile::tempdir().map_err(|_| ProbeFailure::Runtime)?;
     let blocker = ManagedBlocker::with_release_seed(
         seed,
-        zephium_blocker::CompiledArtifactCacheConfig::new(cache.path().join("compiled"))
+        basunanda_blocker::CompiledArtifactCacheConfig::new(cache.path().join("compiled"))
             .map_err(|_| ProbeFailure::Authority)?,
     )
     .map_err(|_| ProbeFailure::Runtime)?;
     let (tx, rx) = std::sync::mpsc::sync_channel(1);
     let _ = blocker.compile(
-        zephium_core::ids::ProfileId::generate(),
-        zephium_core::blocker::ContentPolicyGeneration::new(1).ok_or(ProbeFailure::Authority)?,
-        zephium_core::blocker::BlockerConfig { enabled: true },
+        basunanda_core::ids::ProfileId::generate(),
+        basunanda_core::blocker::ContentPolicyGeneration::new(1).ok_or(ProbeFailure::Authority)?,
+        basunanda_core::blocker::BlockerConfig { enabled: true },
         Box::new(move |outcome| {
             let _ = tx.send(outcome);
         }),
@@ -417,7 +417,7 @@ pub(super) fn use_release_lists() -> Result<(), ProbeFailure> {
         std::io::stderr(),
         "decision_observation release_lists=compiled"
     );
-    zephium_engine::use_macos_decision_observation_content_rules(rules)
+    basunanda_engine::use_macos_decision_observation_content_rules(rules)
         .then_some(())
         .ok_or(ProbeFailure::Runtime)
 }

@@ -1,4 +1,4 @@
-// Usage: node crates/zephium-webext-windows/summarize-resources.mjs <results-directory>
+// Usage: node crates/basunanda-webext-windows/summarize-resources.mjs <results-directory>
 // Process-family totals include the lab. Working-set sums count shared pages more than once.
 import fs from 'node:fs';
 import path from 'node:path';

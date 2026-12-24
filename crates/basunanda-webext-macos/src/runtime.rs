@@ -87,7 +87,8 @@ pub(crate) struct Shared {
     /// Tabs each extension opened as windows of their own, which it may close
     /// again as windows.
     pub(crate) popouts: RefCell<HashMap<String, Vec<u64>>>,
-    pub(crate) data_interest: std::cell::Cell<zephium_core::extension_data::ExtensionDataInterest>,
+    pub(crate) data_interest:
+        std::cell::Cell<basunanda_core::extension_data::ExtensionDataInterest>,
     pub(crate) store: Retained<WKWebsiteDataStore>,
     pub(crate) mtm: MainThreadMarker,
 }
@@ -364,7 +365,7 @@ impl Runtime {
 
     /// The profile's history, bookmarks or closed tabs changed; extensions
     /// listening with the permission hear it.
-    pub fn data_changed(&self, change: zephium_core::extension_data::ExtensionDataChange) {
+    pub fn data_changed(&self, change: basunanda_core::extension_data::ExtensionDataChange) {
         crate::data::changed(&self.shared, change);
     }
 

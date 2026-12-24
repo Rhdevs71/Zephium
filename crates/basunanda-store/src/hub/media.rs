@@ -2,9 +2,9 @@
 //! bounded sniffing and decoding before they are written; the resource row
 //! that describes them is minted in the same call.
 use super::*;
+use basunanda_core::resources::*;
 use sha2::{Digest, Sha256};
 use std::path::PathBuf;
-use zephium_core::resources::*;
 
 const MAX_DECODE_ALLOC_BYTES: u64 = 256 * 1024 * 1024;
 
@@ -708,7 +708,7 @@ mod tests {
             .read(profile, &asset.digest, 1 << 20)
             .is_some());
         assert_eq!(record.draft.title, "Keyboard.png");
-        use zephium_core::work::{
+        use basunanda_core::work::{
             port::{WorkReply, WorkRequest},
             WorkError,
         };

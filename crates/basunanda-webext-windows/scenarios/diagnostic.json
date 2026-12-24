@@ -1,5 +1,5 @@
 [
-  {"label":"load diagnostic", "load":"crates/zephium-webext-windows/fixtures/diagnostic"},
+  {"label":"load diagnostic", "load":"crates/basunanda-webext-windows/fixtures/diagnostic"},
   {"list":true},
   {"navigate":"$ORIGIN/first"},
   {"view":"tab2"},

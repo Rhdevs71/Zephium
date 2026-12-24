@@ -530,9 +530,9 @@ fn direct_read_request(work: &WorkSnapshot, command: u128) -> WorkRequest {
         expected: work.revision,
         command: command.into(),
         intent: WorkRuntimeIntent::ReadPublic {
-            scope: zephium_core::work::search::WorkPublicSearchScope {
-                provider: zephium_core::work::search::WorkSearchProvider::OpenAi,
-                model: zephium_core::work::search::PUBLIC_SEARCH_MODEL.into(),
+            scope: basunanda_core::work::search::WorkPublicSearchScope {
+                provider: basunanda_core::work::search::WorkSearchProvider::OpenAi,
+                model: basunanda_core::work::search::PUBLIC_SEARCH_MODEL.into(),
                 query: work.objective.clone(),
             },
             limits: WorkExecutionLimits {
@@ -781,7 +781,7 @@ fn takeover_persists_its_reason_and_success_cannot_carry_one() {
 
 #[test]
 fn agent_admission_mints_the_plan_and_steps_commit_while_the_attempt_runs() {
-    use zephium_core::work::search::*;
+    use basunanda_core::work::search::*;
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&session()).unwrap();
     let initial = create(&mut hub);
@@ -1449,7 +1449,7 @@ fn agent_admission_mints_the_plan_and_steps_commit_while_the_attempt_runs() {
 
 #[test]
 fn screenshot_records_never_inherit_or_modify_account_access_and_bind_exact_origins() {
-    use zephium_core::work::sites::WorkSiteAccessV1;
+    use basunanda_core::work::sites::WorkSiteAccessV1;
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&session()).unwrap();
     let initial = create(&mut hub);
@@ -1525,7 +1525,7 @@ fn screenshot_records_never_inherit_or_modify_account_access_and_bind_exact_orig
 
 #[test]
 fn site_access_is_a_bounded_sorted_profile_list() {
-    use zephium_core::work::sites::*;
+    use basunanda_core::work::sites::*;
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&session()).unwrap();
     let initial = create(&mut hub);
@@ -1570,7 +1570,7 @@ impl AgentSettlementFixture {
         Self::with_pricing(Hub::in_memory().unwrap(), false)
     }
     fn with_pricing(mut hub: Hub, no_usage_charge: bool) -> Self {
-        use zephium_core::work::search::*;
+        use basunanda_core::work::search::*;
         hub.save(&session()).unwrap();
         let work = create(&mut hub);
         let WorkReply::AgentAdmitted {
@@ -1589,10 +1589,11 @@ impl AgentSettlementFixture {
                             no_usage_charge,
                             draft: None,
                             lead: no_usage_charge.then(|| {
-                                zephium_core::work::model::WorkModelRef {
+                                basunanda_core::work::model::WorkModelRef {
                                     provider:
-                                        zephium_core::work::model::WorkModelProvider::Compatible,
-                                    wire: zephium_core::work::model::WorkModelWire::ChatCompletions,
+                                        basunanda_core::work::model::WorkModelProvider::Compatible,
+                                    wire:
+                                        basunanda_core::work::model::WorkModelWire::ChatCompletions,
                                     model: "local-fixture".into(),
                                 }
                             }),
@@ -1989,7 +1990,7 @@ fn a_published_reply_does_not_hide_an_unconfirmed_page_task() {
 
 #[test]
 fn lead_runs_keep_parts_inputs_and_linear_revisions_across_runs() {
-    use zephium_core::work::{model::*, objects::*, parts::*, search::*};
+    use basunanda_core::work::{model::*, objects::*, parts::*, search::*};
     let mut hub = Hub::in_memory().unwrap();
     hub.save(&session()).unwrap();
     let initial = create(&mut hub);
@@ -2330,10 +2331,10 @@ fn lead_runs_keep_parts_inputs_and_linear_revisions_across_runs() {
 
 #[test]
 fn live_draft_edit_preserves_running_agent_and_exact_user_copy() {
-    use zephium_core::resources::*;
+    use basunanda_core::resources::*;
     let mut f = AgentSettlementFixture::new();
     let draft_data = |body: &str| artifact::WorkArtifactDataV1::Draft {
-        destination: zephium_core::work::objects::WorkDraftDestinationV1::Email,
+        destination: basunanda_core::work::objects::WorkDraftDestinationV1::Email,
         to: Some("Example colleague".into()),
         subject: Some("Synthetic draft".into()),
         body: body.into(),

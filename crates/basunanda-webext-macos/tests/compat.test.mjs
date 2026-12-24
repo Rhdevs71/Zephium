@@ -246,7 +246,7 @@ test("pages and workers get every API fix", async () => {
     assert.equal(typeof chrome.webNavigation.onHistoryStateUpdated.addListener, "function", kind);
     assert.equal(typeof chrome.notifications.create, "function", kind);
     assert.equal(await chrome.notifications.create("n1", { title: "t", message: "m" }), "n1", kind);
-    assert.match(await chrome.notifications.create({ title: "t", message: "m" }), /^zephium-/, kind);
+    assert.match(await chrome.notifications.create({ title: "t", message: "m" }), /^basunanda-/, kind);
     assert.equal(await chrome.notifications.update("n1", { progress: 50 }), true, kind);
     assert.equal(await chrome.notifications.update("gone", { progress: 50 }), false, kind);
     assert.match(chrome.identity.getRedirectURL("cb"), /^https:\/\/abcdefghijklmnopabcdefghijklmnop\.chromiumapp\.org\/cb$/);
@@ -322,7 +322,7 @@ test("interactive authentication retains the complete native redirect result", a
   const redirect = chrome.identity.getRedirectURL("cb") + "?code=synthetic&state=fixture#fragment";
   let request;
   chrome.runtime.sendNativeMessage = async (application, message) => {
-    assert.equal(application, "app.zephium.webext");
+    assert.equal(application, "app.basunanda.webext");
     request = message;
     return { url: redirect };
   };
@@ -349,7 +349,7 @@ test("browser events subscribe, acknowledge and answer over one port", async () 
   const states = [];
   chrome.idle.onStateChanged.addListener((state) => states.push(state));
   await new Promise((resolve) => setTimeout(resolve, 5));
-  const port = chrome.runtime.ports.find((p) => p.application === "app.zephium.events");
+  const port = chrome.runtime.ports.find((p) => p.application === "app.basunanda.events");
   assert.ok(port, "a port opens for the first listener");
   assert.equal(port.posted[0].op, "hello");
   port.deliver({ op: "hello" });

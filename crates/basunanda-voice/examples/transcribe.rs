@@ -2,8 +2,8 @@
 //! the microphone for a few seconds:
 //!
 //! ```text
-//! cargo run -p zephium-voice --features file-probe --example transcribe -- sample.aiff [pl]
-//! cargo run -p zephium-voice --features file-probe --example transcribe -- --mic 5 [en]
+//! cargo run -p basunanda-voice --features file-probe --example transcribe -- sample.aiff [pl]
+//! cargo run -p basunanda-voice --features file-probe --example transcribe -- --mic 5 [en]
 //! ```
 
 #[cfg(target_os = "macos")]
@@ -11,8 +11,8 @@ embed_plist::embed_info_plist!("transcribe.plist");
 
 #[cfg(target_os = "macos")]
 fn main() {
+    use basunanda_voice::{Capture, Ending, Listener, Outcome, Recognition};
     use std::sync::{mpsc, Arc, Mutex};
-    use zephium_voice::{Capture, Ending, Listener, Outcome, Recognition};
 
     struct Print(Mutex<mpsc::Sender<Ending>>);
     impl Listener for Print {
@@ -33,21 +33,24 @@ fn main() {
     }
 
     let args: Vec<String> = std::env::args().skip(1).collect();
-    println!("preferred: {:?}", zephium_voice::preferred_languages());
+    println!("preferred: {:?}", basunanda_voice::preferred_languages());
     if args.first().map(String::as_str) == Some("--status") {
-        println!("microphone: {:?}", zephium_voice::microphone_permission());
-        println!("recognition: {:?}", zephium_voice::recognition_permission());
+        println!("microphone: {:?}", basunanda_voice::microphone_permission());
+        println!(
+            "recognition: {:?}",
+            basunanda_voice::recognition_permission()
+        );
         for language in ["en", "pl", "de"] {
             println!(
                 "{language}: {:?}",
-                zephium_voice::on_device_locale(Some(language))
+                basunanda_voice::on_device_locale(Some(language))
             );
         }
         return;
     }
     if args.first().map(String::as_str) == Some("--mic") {
         let seconds: u64 = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(5);
-        let locale = zephium_voice::on_device_locale(args.get(2).map(String::as_str));
+        let locale = basunanda_voice::on_device_locale(args.get(2).map(String::as_str));
         println!("on-device locale: {locale:?}");
         let (sender, ended) = mpsc::channel();
         let recognition = match locale {
@@ -70,12 +73,12 @@ fn main() {
         return;
     }
     let path = args.first().expect("an audio file");
-    let locale = zephium_voice::on_device_locale(args.get(1).map(String::as_str))
+    let locale = basunanda_voice::on_device_locale(args.get(1).map(String::as_str))
         .expect("no on-device locale");
     println!("on-device locale: {locale}");
     let started = std::time::Instant::now();
     let text =
-        zephium_voice::transcribe_file(std::path::Path::new(path), &locale).expect("transcribe");
+        basunanda_voice::transcribe_file(std::path::Path::new(path), &locale).expect("transcribe");
     println!("text ({} ms): {text}", started.elapsed().as_millis());
 }
 

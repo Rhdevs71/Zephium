@@ -1,15 +1,15 @@
 //! Shared fixtures and settings for native Work qualification.
 #[cfg(feature = "durable-runtime")]
+use basunanda_agentic::AgentProviderTransportConfig;
+#[cfg(feature = "durable-runtime")]
+use basunanda_core::work::runtime::WorkRuntimeProjection;
+#[cfg(feature = "durable-runtime")]
+use basunanda_work_composition::durable_runtime::WorkBrowserAdapterSettings;
+#[cfg(feature = "durable-runtime")]
 use std::io::Write as _;
 use std::sync::Arc;
 #[cfg(feature = "durable-runtime")]
 use std::time::Instant;
-#[cfg(feature = "durable-runtime")]
-use zephium_agentic::AgentProviderTransportConfig;
-#[cfg(feature = "durable-runtime")]
-use zephium_core::work::runtime::WorkRuntimeProjection;
-#[cfg(feature = "durable-runtime")]
-use zephium_work_composition::durable_runtime::WorkBrowserAdapterSettings;
 #[cfg(feature = "durable-runtime")]
 fn probe_clock() -> &'static Instant {
     static CLOCK: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
@@ -26,13 +26,13 @@ pub(super) struct Scripted {
 }
 
 #[cfg(feature = "durable-runtime")]
-impl zephium_core::work::model::WorkModelClient for Scripted {
+impl basunanda_core::work::model::WorkModelClient for Scripted {
     fn call<'a>(
         &'a self,
-        request: zephium_core::work::model::WorkModelRequest,
-        _: &'a (dyn Fn(zephium_core::work::model::WorkModelEvent) + Send + Sync),
-    ) -> zephium_core::work::model::WorkModelFuture<'a> {
-        use zephium_core::work::model::*;
+        request: basunanda_core::work::model::WorkModelRequest,
+        _: &'a (dyn Fn(basunanda_core::work::model::WorkModelEvent) + Send + Sync),
+    ) -> basunanda_core::work::model::WorkModelFuture<'a> {
+        use basunanda_core::work::model::*;
         let answered = request
             .messages
             .iter()
@@ -135,10 +135,10 @@ impl zephium_core::work::model::WorkModelClient for Scripted {
 pub(super) fn run_row(
     name: &str,
     index: usize,
-    execution: &zephium_core::work::runtime::WorkExecutionFact,
+    execution: &basunanda_core::work::runtime::WorkExecutionFact,
     wall_ms: u128,
 ) {
-    use zephium_core::work::runtime::*;
+    use basunanda_core::work::runtime::*;
     let usage = execution.attempts.first().and_then(|a| a.usage);
     let mut kinds: Vec<&str> = execution
         .steps
@@ -168,7 +168,7 @@ pub(super) fn run_row(
         execution
             .parts
             .iter()
-            .filter(|p| p.state == zephium_core::work::parts::WorkPartStateV1::Done)
+            .filter(|p| p.state == basunanda_core::work::parts::WorkPartStateV1::Done)
             .count(),
         kinds.join(","),
         revised,
@@ -183,8 +183,8 @@ pub(super) fn run_row(
 /// One closed row per part: how it ended, what it needs, the site it
 /// worked on and how many objects it placed.
 #[cfg(feature = "durable-runtime")]
-pub(super) fn part_rows(execution: &zephium_core::work::runtime::WorkExecutionFact) {
-    use zephium_core::work::runtime::WorkStepKindV1;
+pub(super) fn part_rows(execution: &basunanda_core::work::runtime::WorkExecutionFact) {
+    use basunanda_core::work::runtime::WorkStepKindV1;
     for part in &execution.parts {
         let need = part
             .need
@@ -224,9 +224,9 @@ pub(super) fn part_rows(execution: &zephium_core::work::runtime::WorkExecutionFa
 /// placed it, and for picks how many items carry a price, a picture and a
 /// link.
 #[cfg(feature = "durable-runtime")]
-fn object_rows(execution: &zephium_core::work::runtime::WorkExecutionFact) {
-    use zephium_core::work::artifact::WorkArtifactDataV1 as Data;
-    use zephium_core::work::runtime::WorkStepKindV1;
+fn object_rows(execution: &basunanda_core::work::runtime::WorkExecutionFact) {
+    use basunanda_core::work::artifact::WorkArtifactDataV1 as Data;
+    use basunanda_core::work::runtime::WorkStepKindV1;
     for artifact in execution
         .steps
         .iter()
@@ -273,11 +273,11 @@ pub(super) struct WorkflowResult {
 
 #[cfg(feature = "durable-runtime")]
 pub(super) fn browser_settings(
-    profile: zephium_app::AgentWorkProfileBinding,
-    credential: zephium_agentic::AgentProviderCredential,
+    profile: basunanda_app::AgentWorkProfileBinding,
+    credential: basunanda_agentic::AgentProviderCredential,
 ) -> WorkBrowserAdapterSettings {
     WorkBrowserAdapterSettings {
-        decisions: zephium_work_composition::durable_runtime::WorkDecisionPreference::Recommended,
+        decisions: basunanda_work_composition::durable_runtime::WorkDecisionPreference::Recommended,
         decision_model: None,
         retain_public_responses: true,
         loopback_anonymous: false,
@@ -308,9 +308,9 @@ pub(super) fn browser_settings(
             );
         }),
         profile,
-        model: zephium_agent_controller::AgentBrowserModel::Gpt6Luna,
-        config: zephium_app::AgentWorkApplicationConfig::new(
-            zephium_agent_runtime::AgentRuntimeConfig::STANDARD,
+        model: basunanda_agent_controller::AgentBrowserModel::Gpt6Luna,
+        config: basunanda_app::AgentWorkApplicationConfig::new(
+            basunanda_agent_runtime::AgentRuntimeConfig::STANDARD,
             AgentProviderTransportConfig::STANDARD,
         ),
         access: credential.into(),
@@ -318,25 +318,25 @@ pub(super) fn browser_settings(
 }
 
 pub(super) struct NoChrome;
-impl zephium_core::ports::chrome::Chrome for NoChrome {
-    fn position(&self, _: zephium_core::ports::chrome::ChromeFrame) -> bool {
+impl basunanda_core::ports::chrome::Chrome for NoChrome {
+    fn position(&self, _: basunanda_core::ports::chrome::ChromeFrame) -> bool {
         false
     }
 }
-impl zephium_app::PresentationChrome for NoChrome {
+impl basunanda_app::PresentationChrome for NoChrome {
     fn apply_tab_for_presentation(
         &self,
-        _: zephium_app::ChromePresentation,
-        _: zephium_app::ChromePresentationCallback,
-    ) -> zephium_app::ChromePresentationDispatch {
-        zephium_app::ChromePresentationDispatch::Rejected
+        _: basunanda_app::ChromePresentation,
+        _: basunanda_app::ChromePresentationCallback,
+    ) -> basunanda_app::ChromePresentationDispatch {
+        basunanda_app::ChromePresentationDispatch::Rejected
     }
 }
 
 pub(super) fn seeded_blocker(
     data: &std::path::Path,
-) -> Result<Arc<zephium_blocker_service::ManagedBlocker>, super::ProbeFailure> {
-    use zephium_blocker_service::{
+) -> Result<Arc<basunanda_blocker_service::ManagedBlocker>, super::ProbeFailure> {
+    use basunanda_blocker_service::{
         EmbeddedReleaseAsset, LicensePolicy, ReleaseCatalogSeed, UpdateLimits,
     };
     let seed = ReleaseCatalogSeed::from_embedded_gzip(
@@ -447,9 +447,9 @@ pub(super) fn seeded_blocker(
             .map_err(|_| super::ProbeFailure::Authority)?,
     )
     .map_err(|_| super::ProbeFailure::Authority)?;
-    zephium_blocker_service::ManagedBlocker::with_release_seed(
+    basunanda_blocker_service::ManagedBlocker::with_release_seed(
         seed,
-        zephium_blocker::CompiledArtifactCacheConfig::new(data.join("compiled"))
+        basunanda_blocker::CompiledArtifactCacheConfig::new(data.join("compiled"))
             .map_err(|_| super::ProbeFailure::Authority)?,
     )
     .map_err(|_| super::ProbeFailure::Runtime)

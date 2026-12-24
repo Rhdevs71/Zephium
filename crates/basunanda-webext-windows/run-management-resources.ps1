@@ -9,7 +9,7 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $binary = Join-Path $repo 'target\debug\webext-lab-windows.exe'
 $results = Join-Path $repo ('target\webext-management-resources\' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
 New-Item -ItemType Directory -Path $results -Force | Out-Null
-$suite = Get-Content (Join-Path $repo 'crates\zephium-webext-macos\suite.json') -Raw | ConvertFrom-Json
+$suite = Get-Content (Join-Path $repo 'crates\basunanda-webext-macos\suite.json') -Raw | ConvertFrom-Json
 $names = @('Bitwarden', 'Dark Reader', 'Grammarly', 'Vimium', 'SponsorBlock')
 $packages = @($names | ForEach-Object {
     $entry = $suite | Where-Object name -eq $_
@@ -33,7 +33,7 @@ foreach ($count in $Counts) {
                 $steps.Add(@{view=$manager})
                 if ($LowMemory) { $steps.Add(@{in=$manager; low_memory=$true}) }
             }
-            $steps.Add(@{in=$manager; navigate='chrome-extension://$ID/zephium-windows-host/host.html'})
+            $steps.Add(@{in=$manager; navigate='chrome-extension://$ID/basunanda-windows-host/host.html'})
             $steps.Add(@{sleep=2000})
             if ($mode -eq 'shared') { $steps.Add(@{in=$manager; navigate='about:blank'}) }
         }

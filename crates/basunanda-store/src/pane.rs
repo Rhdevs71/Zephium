@@ -3,11 +3,11 @@
 
 use std::fmt;
 
+use basunanda_core::ids::ItemId;
+use basunanda_core::session::{MAX_SESSION_ITEMS, MAX_SPLIT_DEPTH};
+use basunanda_core::split::{Axis, Pane};
 use serde::de::{self, DeserializeSeed, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer, Serialize};
-use zephium_core::ids::ItemId;
-use zephium_core::session::{MAX_SESSION_ITEMS, MAX_SPLIT_DEPTH};
-use zephium_core::split::{Axis, Pane};
 
 use crate::bounded_json;
 

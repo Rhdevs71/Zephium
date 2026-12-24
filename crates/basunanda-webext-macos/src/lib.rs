@@ -3,7 +3,7 @@
 //! The browser owns installation, consent and its tab model; this crate owns
 //! everything between those and WebKit: one controller per profile, loading
 //! contexts, the tab graph WebKit sees, popups, and the native half of the
-//! compatibility layer that `zephium_webext::prepare` injects into packages.
+//! compatibility layer that `basunanda_webext::prepare` injects into packages.
 #![cfg(target_os = "macos")]
 
 mod access;
@@ -234,11 +234,11 @@ pub trait Host {
     fn browser_data(
         &self,
         extension: &str,
-        call: zephium_core::extension_data::ExtensionDataCall,
-        done: Box<dyn FnOnce(zephium_core::extension_data::ExtensionDataReply)>,
+        call: basunanda_core::extension_data::ExtensionDataCall,
+        done: Box<dyn FnOnce(basunanda_core::extension_data::ExtensionDataReply)>,
     ) {
         let _ = (extension, call);
-        done(zephium_core::extension_data::ExtensionDataReply::Unavailable);
+        done(basunanda_core::extension_data::ExtensionDataReply::Unavailable);
     }
 
     /// Runs a `chrome.downloads` request through the browser's download
@@ -254,7 +254,7 @@ pub trait Host {
 
     /// Which data changes extensions now listen to; the host reports them
     /// through [`Runtime::data_changed`].
-    fn data_interest(&self, interest: zephium_core::extension_data::ExtensionDataInterest) {
+    fn data_interest(&self, interest: basunanda_core::extension_data::ExtensionDataInterest) {
         let _ = interest;
     }
 }
@@ -270,11 +270,11 @@ pub(crate) fn worker_gone(shared: &runtime::Shared, extension: &str) {
     native::close_extension(shared, extension);
 }
 
-/// Diagnostics for development builds: `ZEPHIUM_WEBEXT_TRACE=1` prints how
+/// Diagnostics for development builds: `BASUNANDA_WEBEXT_TRACE=1` prints how
 /// tabs bind to views and the shape (never the content) of bridged frames.
 pub fn tracing() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var_os("ZEPHIUM_WEBEXT_TRACE").is_some_and(|v| v == "1"))
+    *ENABLED.get_or_init(|| std::env::var_os("BASUNANDA_WEBEXT_TRACE").is_some_and(|v| v == "1"))
 }
 
 /// The application name every web view in the browser must share.
@@ -314,7 +314,7 @@ pub(crate) fn error(message: &str) -> Retained<NSError> {
     }
     unsafe {
         NSError::errorWithDomain_code_userInfo(
-            &NSString::from_str("app.zephium.webext"),
+            &NSString::from_str("app.basunanda.webext"),
             1,
             Some(&info),
         )
@@ -327,7 +327,7 @@ mod tests {
 
     #[test]
     fn extension_constants_resolve_on_supported_hosts_and_missing_names_do_not() {
-        assert!(webkit_string(c"WKZephiumMadeUpConstant").is_none());
+        assert!(webkit_string(c"WKBasunandaMadeUpConstant").is_none());
         if !supported() {
             return;
         }

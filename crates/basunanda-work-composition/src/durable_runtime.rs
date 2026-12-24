@@ -9,16 +9,12 @@ use crate::{
     NativeWorkComposition, PublicReadWorkAccount, PublicReadWorkInvocation,
     PublicReadWorkObjective, PublicReadWorkSettings,
 };
-use std::{
-    collections::BTreeSet,
-    time::{Duration, Instant},
-};
-use zephium_agent_controller::{
+use basunanda_agent_controller::{
     AgentBrowserModel, AgentBrowserModelAccess, AgentWorkEventKind, AgentWorkFailure,
 };
-use zephium_agent_provider_transport::AgentProviderCredential;
-use zephium_agentic::*;
-use zephium_app::{
+use basunanda_agent_provider_transport::AgentProviderCredential;
+use basunanda_agentic::*;
+use basunanda_app::{
     work_agent::{
         WorkAgentBrowseRequest, WorkBrowserOutcome, WorkSiteConfirmation, WorkSiteDecision,
         WorkSiteReceipt,
@@ -27,7 +23,11 @@ use zephium_app::{
     AgentWorkApplicationConfig, AgentWorkProfileBinding, AgentWorkReviewDecision, CallbackHandle,
     RetainedWorkHandle, RetainedWorkPhase,
 };
-use zephium_core::work::{artifact::*, runtime::*, WorkError, WorkStepId};
+use basunanda_core::work::{artifact::*, runtime::*, WorkError, WorkStepId};
+use std::{
+    collections::BTreeSet,
+    time::{Duration, Instant},
+};
 
 /// Trusted provider preference; page/model output cannot change it.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -55,11 +55,11 @@ pub struct WorkBrowserAdapterSettings {
     #[cfg(feature = "public-qualification")]
     pub retain_public_responses: bool,
     #[cfg(feature = "retained-lifetime-diagnostic")]
-    pub resource_diagnostic: Option<fn(Option<zephium_engine::WorkResourceFailureCause>)>,
+    pub resource_diagnostic: Option<fn(Option<basunanda_engine::WorkResourceFailureCause>)>,
     /// Diagnostic observation only, excluded from optimized product builds.
     #[cfg(feature = "public-qualification")]
     pub diagnostic:
-        Option<fn(zephium_core::work::WorkAttemptId, zephium_app::RetainedWorkSnapshot)>,
+        Option<fn(basunanda_core::work::WorkAttemptId, basunanda_app::RetainedWorkSnapshot)>,
     #[cfg(feature = "public-qualification")]
     pub model_diagnostic: Option<fn(AgentWorkEventKind)>,
     /// Closed stage labels (refused compilation, historical review); no operands.
@@ -120,7 +120,7 @@ struct ReadMeasure {
     model_tokens: u32,
     cost_micro_usd: u32,
     basis: WorkCostBasis,
-    resolved_handoff: Option<zephium_core::work::runtime::WorkPageHandoffKindV1>,
+    resolved_handoff: Option<basunanda_core::work::runtime::WorkPageHandoffKindV1>,
 }
 
 /// Only closed tool kinds, refusal reasons and counts survive a failed page. This
@@ -128,7 +128,7 @@ struct ReadMeasure {
 #[derive(Default)]
 struct ReadFailureTrace {
     last_failure: Option<AgentWorkFailure>,
-    last_tool: Option<zephium_agentic::AgentBrowserToolKind>,
+    last_tool: Option<basunanda_agentic::AgentBrowserToolKind>,
     snapshots: u16,
     inspections_refused: u16,
     navigations_refused: u16,
@@ -141,7 +141,7 @@ impl ReadFailureTrace {
         match kind {
             AgentWorkEventKind::ToolProposed(tool) => {
                 self.last_tool = Some(tool);
-                if tool == zephium_agentic::AgentBrowserToolKind::Snapshot {
+                if tool == basunanda_agentic::AgentBrowserToolKind::Snapshot {
                     self.snapshots = self.snapshots.saturating_add(1);
                 }
             }
@@ -165,19 +165,19 @@ impl ReadFailureTrace {
         failure.filter(|_| changed)
     }
 
-    fn report(&mut self, snapshot: &zephium_app::RetainedWorkSnapshot, measure: &ReadMeasure) {
+    fn report(&mut self, snapshot: &basunanda_app::RetainedWorkSnapshot, measure: &ReadMeasure) {
         if let Some(failure) = self.changed_failure(snapshot.failure) {
-            zephium_app::work_trace::record(format_args!(
+            basunanda_app::work_trace::record(format_args!(
                 "work: phase=page event=browser_failure cause={failure:?}{} state={:?} calls={} actions={} snapshots={} inspection_refusals={} navigation_refusals={} action_refusals={} last_action_refusal={:?} last_tool={:?} content=redacted",
                 if matches!(format!("{failure:?}").as_str(), "Contract" | "Browser(Continuation)") {
                     format!(
                         " site={} persistence={:?} persistence_stage={}",
-                        zephium_agent_controller::last_contract_site(),
+                        basunanda_agent_controller::last_contract_site(),
                         snapshot.persistence_failure,
-                        zephium_store::last_windows_work_storage_stage()
+                        basunanda_store::last_windows_work_storage_stage()
                     )
                 } else if format!("{failure:?}") == "Native(TimedOut)" {
-                    format!(" timeout_stage={}", zephium_engine::last_action_timeout_stage())
+                    format!(" timeout_stage={}", basunanda_engine::last_action_timeout_stage())
                 } else {
                     String::new()
                 },
@@ -282,8 +282,8 @@ impl ReadMeasure {
         });
     }
 
-    fn resolve_handoff(&mut self, kind: zephium_core::work::runtime::WorkPageHandoffKindV1) {
-        use zephium_core::work::runtime::WorkPageHandoffKindV1::SignInAndCheck;
+    fn resolve_handoff(&mut self, kind: basunanda_core::work::runtime::WorkPageHandoffKindV1) {
+        use basunanda_core::work::runtime::WorkPageHandoffKindV1::SignInAndCheck;
         self.resolved_handoff = Some(match self.resolved_handoff {
             None => kind,
             Some(previous) if previous == kind => previous,
@@ -446,7 +446,7 @@ impl NativeWorkComposition {
         probe: &WorkAttemptProbe,
         mut request: WorkAgentBrowseRequest,
         mut settings: WorkBrowserAdapterSettings,
-        page: zephium_core::work::search::WorkResultsPage,
+        page: basunanda_core::work::search::WorkResultsPage,
     ) -> Result<WorkBrowserOutcome, WorkError> {
         if !matches!(request.step, WorkStepKindV1::Search { .. }) {
             return Err(refused(&settings, "step", WorkError::Invalid));
@@ -473,7 +473,7 @@ impl NativeWorkComposition {
         let limits = request.limits;
         let outputs = vec![request.output.clone()];
         let url = page.url.to_string();
-        let own = (page.engine == zephium_core::search::SearchEngine::Custom)
+        let own = (page.engine == basunanda_core::search::SearchEngine::Custom)
             .then(|| page.url.host_str().map(str::to_owned))
             .flatten();
         let reader = std::sync::Arc::new(crate::open_objective::results_page::ResultsReader::new(
@@ -503,7 +503,7 @@ impl NativeWorkComposition {
             loopback_anonymous: settings.loopback_anonymous,
         };
         let admission = probe.admit_read_page(id).await.inspect_err(|error| {
-            zephium_app::work_trace::record(format_args!(
+            basunanda_app::work_trace::record(format_args!(
                 "work: phase=search page_refused=admission error={error:?}"
             ))
         })?;
@@ -517,7 +517,7 @@ impl NativeWorkComposition {
             Some(reader.clone()),
         )
         .inspect_err(|error| {
-            zephium_app::work_trace::record(format_args!(
+            basunanda_app::work_trace::record(format_args!(
                 "work: phase=search page_refused=compile error={error:?}"
             ))
         })?
@@ -539,7 +539,7 @@ impl NativeWorkComposition {
             )
             .await
             .inspect_err(|error| {
-                zephium_app::work_trace::record(format_args!(
+                basunanda_app::work_trace::record(format_args!(
                     "work: phase=search page_refused=run error={error:?}"
                 ))
             })?;
@@ -692,7 +692,7 @@ impl NativeWorkComposition {
         let gate = crate::open_objective::site_work::SiteGate::new(
             match &request.step {
                 WorkStepKindV1::Read { url, .. } => {
-                    zephium_app::work_sites::site_of(url).unwrap_or_default()
+                    basunanda_app::work_sites::site_of(url).unwrap_or_default()
                 }
                 _ => String::new(),
             },
@@ -785,8 +785,8 @@ impl NativeWorkComposition {
         }
         if confirm
             .as_ref()
-            .and_then(zephium_app::work_agent::WorkConfirmPort::entry)
-            == Some(zephium_app::work_agent::WorkSiteEntry::NotNow)
+            .and_then(basunanda_app::work_agent::WorkConfirmPort::entry)
+            == Some(basunanda_app::work_agent::WorkSiteEntry::NotNow)
         {
             run.note = Some("The person said not now to working in their session here".into());
         }
@@ -934,9 +934,9 @@ impl NativeWorkComposition {
         resume_plan: Option<ResumePlan>,
         // Set for an agent page: the site policy holds committing steps here.
         gate: Option<std::sync::Arc<crate::open_objective::site_work::SiteGate>>,
-        visual: Option<std::sync::Arc<zephium_app::work_screenshots::WorkScreenshotAccess>>,
+        visual: Option<std::sync::Arc<basunanda_app::work_screenshots::WorkScreenshotAccess>>,
     ) -> Result<BrowserRun, WorkError> {
-        use zephium_agentic::{SemanticModelImageHost as _, SemanticModelImagePlan};
+        use basunanda_agentic::{SemanticModelImageHost as _, SemanticModelImagePlan};
         #[cfg(feature = "public-qualification")]
         let diagnostic = diagnostics.diagnostic;
         #[cfg(feature = "public-qualification")]
@@ -973,7 +973,7 @@ impl NativeWorkComposition {
         let own_store_session = resume_plan.as_ref().is_some_and(|plan| {
             matches!(
                 plan.request.session,
-                zephium_app::work_sites::SiteSession::Private
+                basunanda_app::work_sites::SiteSession::Private
             )
         });
         let original_deadline = original_spec.deadline;
@@ -1013,7 +1013,7 @@ impl NativeWorkComposition {
                     (attempt.profile(), attempt.work(), attempt.attempt(), *step),
                     guard.0.clone(),
                     crate::human::HumanPageFacts {
-                        site: zephium_app::work_sites::site_of(url),
+                        site: basunanda_app::work_sites::site_of(url),
                         work_memory,
                     },
                 )
@@ -1079,7 +1079,7 @@ impl NativeWorkComposition {
         let mut clear_since: Option<(u32, u64, Instant)> = None;
         let mut pending_resolution: Option<(
             ContextRunId,
-            zephium_core::work::runtime::WorkPageHandoffKindV1,
+            basunanda_core::work::runtime::WorkPageHandoffKindV1,
         )> = None;
         let mut settled = WorkUsage::default();
         let mut model_in_flight = false;
@@ -1159,7 +1159,7 @@ impl NativeWorkComposition {
                         diagnostic(event.kind());
                     }
                 }
-                use zephium_ipc::work::WorkActivityV1;
+                use basunanda_ipc::work::WorkActivityV1;
                 let activity = match event.kind() {
                     AgentWorkEventKind::ModelActive => Some(if mapping_artifact {
                         WorkActivityV1::ProducingArtifact
@@ -1177,7 +1177,7 @@ impl NativeWorkComposition {
                     }
                     AgentWorkEventKind::Recovery => Some(WorkActivityV1::Recovering),
                     AgentWorkEventKind::ToolProposed(
-                        zephium_agentic::AgentBrowserToolKind::Extract,
+                        basunanda_agentic::AgentBrowserToolKind::Extract,
                     ) => {
                         mapping_artifact = true;
                         Some(WorkActivityV1::ProducingArtifact)
@@ -1306,7 +1306,7 @@ impl NativeWorkComposition {
                 registration.update();
             }
             {
-                use zephium_app::RetainedHumanPhase as Phase;
+                use basunanda_app::RetainedHumanPhase as Phase;
                 let person = guard.0.human_snapshot().map(|human| human.phase);
                 helped |= matches!(person, Some(Phase::Continuing | Phase::ReadyToResume));
                 if matches!(
@@ -1405,7 +1405,7 @@ impl NativeWorkComposition {
                             && !requested_close
                             && site_loads.is_none_or(|(_, at)| now >= at + SITE_LOAD_POLL)
                         {
-                            if let Some(count) = zephium_app::work_context::site_loads(
+                            if let Some(count) = basunanda_app::work_context::site_loads(
                                 attempt.profile(),
                                 gate.site(),
                             )
@@ -1430,7 +1430,7 @@ impl NativeWorkComposition {
                                 && human.phase == Phase::WaitingForHuman
                                 && !requested_close
                             {
-                                use zephium_app::work_agent::WorkSiteEntry;
+                                use basunanda_app::work_agent::WorkSiteEntry;
                                 if !entry_asked {
                                     entry_asked = true;
                                     entry_told = true;
@@ -1636,7 +1636,7 @@ impl NativeWorkComposition {
                             .identity
                             .owner();
                         resume_stage = "prepare";
-                        let prepared = zephium_app::PreparedRetainedContinuation::try_new(
+                        let prepared = basunanda_app::PreparedRetainedContinuation::try_new(
                             resume.generation,
                             invocation.input,
                             invocation.config,
@@ -1650,12 +1650,12 @@ impl NativeWorkComposition {
                         }
                         if resume.verified_wall_clear {
                             let kind = match resume.reason {
-                                AgentBrowserHumanReason::SignIn => {
-                                    Some(zephium_core::work::runtime::WorkPageHandoffKindV1::SignIn)
-                                }
-                                AgentBrowserHumanReason::HumanChallenge => {
-                                    Some(zephium_core::work::runtime::WorkPageHandoffKindV1::Check)
-                                }
+                                AgentBrowserHumanReason::SignIn => Some(
+                                    basunanda_core::work::runtime::WorkPageHandoffKindV1::SignIn,
+                                ),
+                                AgentBrowserHumanReason::HumanChallenge => Some(
+                                    basunanda_core::work::runtime::WorkPageHandoffKindV1::Check,
+                                ),
                                 _ => None,
                             };
                             pending_resolution = kind.map(|kind| (successor_run, kind));
@@ -1741,9 +1741,9 @@ impl NativeWorkComposition {
             if (snapshot.phase == RetainedWorkPhase::Acquiring) != paused {
                 paused = !paused;
                 attempt.record_activity(if paused {
-                    zephium_ipc::work::WorkActivityV1::Paused
+                    basunanda_ipc::work::WorkActivityV1::Paused
                 } else {
-                    zephium_ipc::work::WorkActivityV1::Reading
+                    basunanda_ipc::work::WorkActivityV1::Reading
                 });
             }
             #[cfg(feature = "public-qualification")]
@@ -1874,7 +1874,7 @@ impl NativeWorkComposition {
                         let elsewhere = *check_elsewhere.get_or_insert_with(|| {
                             intervention.as_ref().is_some_and(|intervention| {
                                 intervention.kind
-                                    == zephium_core::work::runtime::WorkInterventionKindV1::Challenge
+                                    == basunanda_core::work::runtime::WorkInterventionKindV1::Challenge
                             }) && registration
                                 .as_ref()
                                 .is_some_and(|registration| !registration.claim_site_check())
@@ -1892,12 +1892,12 @@ impl NativeWorkComposition {
                         let wait = if skipped {
                             None
                         } else if cap < MAX_WORK_HUMAN_WAIT_MILLIS {
-                            Some(zephium_app::work_agent::WorkPageWait::Check)
+                            Some(basunanda_app::work_agent::WorkPageWait::Check)
                         } else if intervention.as_ref().is_some_and(|intervention| {
                             intervention.kind
-                                == zephium_core::work::runtime::WorkInterventionKindV1::SignIn
+                                == basunanda_core::work::runtime::WorkInterventionKindV1::SignIn
                         }) {
-                            Some(zephium_app::work_agent::WorkPageWait::SignIn)
+                            Some(basunanda_app::work_agent::WorkPageWait::SignIn)
                         } else {
                             None
                         };
@@ -1922,7 +1922,7 @@ impl NativeWorkComposition {
                             requested_close = true;
                         } else {
                             attempt.record_activity(
-                                zephium_ipc::work::WorkActivityV1::WaitingForHuman,
+                                basunanda_ipc::work::WorkActivityV1::WaitingForHuman,
                             );
                         }
                     } else if disposition != Some(AgentWorkDisposition::Succeeded) {
@@ -1939,8 +1939,8 @@ impl NativeWorkComposition {
                             .take_extraction()
                             .map(|extraction| {
                                 let counts = extraction.media_diagnostics();
-                                zephium_app::work_trace::record_media(
-                                    zephium_app::work_trace::RecordMediaTrace::Source {
+                                basunanda_app::work_trace::record_media(
+                                    basunanda_app::work_trace::RecordMediaTrace::Source {
                                         observed_images: counts.observed_images,
                                         eligible_image_geometry: counts.eligible_image_geometry,
                                         structural_candidates: counts.structural_candidates,
@@ -1961,13 +1961,13 @@ impl NativeWorkComposition {
                             .iter()
                             .filter(|plan| plan.local_crop_permitted(Instant::now()))
                             .count();
-                        zephium_app::work_trace::record_media(public_asset_facts);
-                        zephium_app::work_trace::record_media(
-                            zephium_app::work_trace::RecordMediaTrace::PublicAssetResolution {
+                        basunanda_app::work_trace::record_media(public_asset_facts);
+                        basunanda_app::work_trace::record_media(
+                            basunanda_app::work_trace::RecordMediaTrace::PublicAssetResolution {
                                 original_public: public_asset_task,
                                 sign_in_resumed: measure.resolved_handoff.is_some_and(|kind| {
                                     kind.includes(
-                                        zephium_core::work::runtime::WorkPageHandoffKindV1::SignIn,
+                                        basunanda_core::work::runtime::WorkPageHandoffKindV1::SignIn,
                                     )
                                 }),
                             },
@@ -1977,19 +1977,19 @@ impl NativeWorkComposition {
                             .and_then(|proof| {
                                 original_spec.clock.now().ok().map(|now| proof.status(now))
                             })
-                            .unwrap_or(zephium_agentic::WorkBrowserAnonymousReadStatus::Absent);
-                        zephium_app::work_trace::record_media(
-                            zephium_app::work_trace::RecordMediaTrace::OriginalRead {
+                            .unwrap_or(basunanda_agentic::WorkBrowserAnonymousReadStatus::Absent);
+                        basunanda_app::work_trace::record_media(
+                            basunanda_app::work_trace::RecordMediaTrace::OriginalRead {
                                 status: original_status,
                             },
                         );
                         let fetch_mode = public_asset_fetch_mode(
                             original_status
-                                == zephium_agentic::WorkBrowserAnonymousReadStatus::Current,
+                                == basunanda_agentic::WorkBrowserAnonymousReadStatus::Current,
                             measure.resolved_handoff,
                         );
                         public_media_fallback = fetch_mode
-                            == zephium_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry;
+                            == basunanda_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry;
                         if public_media_fallback {
                             let candidates = collection
                                 .as_ref()
@@ -1997,7 +1997,7 @@ impl NativeWorkComposition {
                                 .map(|(schema, archive)| schema.public_candidate_records(archive))
                                 .unwrap_or_default();
                             media_plans.retain(|plan| !candidates.contains(&plan.record()));
-                            zephium_app::work_trace::record(format_args!(
+                            basunanda_app::work_trace::record(format_args!(
                                 "work: phase=record_media public_candidates={} native_supplements={}; content=redacted",
                                 candidates.len(), media_plans.len(),
                             ));
@@ -2005,17 +2005,17 @@ impl NativeWorkComposition {
                         let native_started = !media_plans.is_empty()
                             && guard.0.read_record_media(media_plans.clone(), fetch_mode);
                         media_complete = !native_started;
-                        zephium_app::work_trace::record_media(
-                            zephium_app::work_trace::RecordMediaTrace::Admitted {
+                        basunanda_app::work_trace::record_media(
+                            basunanda_app::work_trace::RecordMediaTrace::Admitted {
                                 plans: media_plans.len(),
                                 original_crop_permits: crop_permits,
                                 native_started,
                                 public_asset_retry: fetch_mode
-                                    == zephium_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry,
+                                    == basunanda_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry,
                                 work_memory,
                             },
                         );
-                        zephium_app::work_trace::record(format_args!(
+                        basunanda_app::work_trace::record(format_args!(
                             "work: phase=page event=record_media_admitted plans={} original_crop_permits={} native_started={native_started}; content=redacted",
                             media_plans.len(),
                             crop_permits,
@@ -2042,7 +2042,7 @@ impl NativeWorkComposition {
                         if let Some(images) = guard.0.take_record_media() {
                             media_complete = true;
                             for plan in &media_plans {
-                                zephium_app::work_trace::record(format_args!(
+                                basunanda_app::work_trace::record(format_args!(
                                     "work: phase=record_media record={} outcome={:?} fetch_stage={}; content=redacted",
                                     plan.record(), plan.native_outcome(), plan.native_fetch_stage(),
                                 ));
@@ -2066,7 +2066,7 @@ impl NativeWorkComposition {
                             {
                                 for image in images {
                                     if let Some(geometry) = image.crop_geometry() {
-                                        zephium_app::work_trace::record(format_args!(
+                                        basunanda_app::work_trace::record(format_args!(
                                             "work: phase=page event=record_crop_geometry geometry={geometry:?}; content=redacted"
                                         ));
                                     }
@@ -2087,13 +2087,13 @@ impl NativeWorkComposition {
                                     }
                                     use sha2::Digest as _;
                                     let (width, height) = image.dimensions();
-                                    let media = zephium_core::work::media::WorkRecordMediaRefV1 {
+                                    let media = basunanda_core::work::media::WorkRecordMediaRefV1 {
                                         profile: attempt.profile(),
                                         work: attempt.work(),
                                         execution: attempt.execution(),
                                         attempt: attempt.attempt(),
                                         step: *step,
-                                        extraction: zephium_core::work::WorkArtifactId::from(
+                                        extraction: basunanda_core::work::WorkArtifactId::from(
                                             u128::from_be_bytes(archive.descriptor().id()),
                                         ),
                                         record: image.record(),
@@ -2102,9 +2102,9 @@ impl NativeWorkComposition {
                                         width,
                                         height,
                                         origin: match image.origin() {
-                                            WorkBrowserRecordImageOrigin::PublicFetch => zephium_core::work::media::WorkRecordMediaOriginV1::PublicFetch,
-                                            WorkBrowserRecordImageOrigin::NativeFetch => zephium_core::work::media::WorkRecordMediaOriginV1::NativeFetch,
-                                            WorkBrowserRecordImageOrigin::NativeCrop => zephium_core::work::media::WorkRecordMediaOriginV1::NativeCrop,
+                                            WorkBrowserRecordImageOrigin::PublicFetch => basunanda_core::work::media::WorkRecordMediaOriginV1::PublicFetch,
+                                            WorkBrowserRecordImageOrigin::NativeFetch => basunanda_core::work::media::WorkRecordMediaOriginV1::NativeFetch,
+                                            WorkBrowserRecordImageOrigin::NativeCrop => basunanda_core::work::media::WorkRecordMediaOriginV1::NativeCrop,
                                         },
                                     };
                                     if let Ok(Ok(media)) = tokio::time::timeout(
@@ -2117,8 +2117,8 @@ impl NativeWorkComposition {
                                     }
                                 }
                             }
-                            zephium_app::work_trace::record_media(
-                                zephium_app::work_trace::RecordMediaTrace::Settled {
+                            basunanda_app::work_trace::record_media(
+                                basunanda_app::work_trace::RecordMediaTrace::Settled {
                                     native_images: image_count,
                                     native_fetch: image_count - crop_count - public_count,
                                     public_fetch: public_count,
@@ -2126,7 +2126,7 @@ impl NativeWorkComposition {
                                     stored: record_media.len() - stored_before,
                                 },
                             );
-                            zephium_app::work_trace::record(format_args!(
+                            basunanda_app::work_trace::record(format_args!(
                                 "work: phase=page event=record_media_settled native_images={image_count} native_fetch={} public_fetch={public_count} native_crop={crop_count} stored={}; content=redacted",
                                 image_count - crop_count - public_count,
                                 record_media.len() - stored_before,
@@ -2151,14 +2151,14 @@ impl NativeWorkComposition {
                 // spend the unused execution budget waiting for terminal debt.
                 begin_close(&mut close_grace, now);
                 attempt.record_activity(match disposition {
-                    _ if user_cancelled => zephium_ipc::work::WorkActivityV1::Cancelling,
+                    _ if user_cancelled => basunanda_ipc::work::WorkActivityV1::Cancelling,
                     Some(AgentWorkDisposition::Succeeded) => {
-                        zephium_ipc::work::WorkActivityV1::Finishing
+                        basunanda_ipc::work::WorkActivityV1::Finishing
                     }
                     Some(AgentWorkDisposition::Cancelled) => {
-                        zephium_ipc::work::WorkActivityV1::Cancelling
+                        basunanda_ipc::work::WorkActivityV1::Cancelling
                     }
-                    _ => zephium_ipc::work::WorkActivityV1::Recovering,
+                    _ => basunanda_ipc::work::WorkActivityV1::Recovering,
                 });
                 guard.0.close();
             }
@@ -2263,7 +2263,7 @@ impl NativeWorkComposition {
                                                 own_store_session
                                                     && !measure.resolved_handoff.is_some_and(
                                                         |kind| kind.includes(
-                                                            zephium_core::work::runtime::WorkPageHandoffKindV1::SignIn,
+                                                            basunanda_core::work::runtime::WorkPageHandoffKindV1::SignIn,
                                                         ),
                                                     ),
                                                 public_media_fallback,
@@ -2301,7 +2301,7 @@ impl NativeWorkComposition {
                     && disposition != Some(AgentWorkDisposition::Succeeded)
                     && match snapshot.failure {
                         Some(AgentWorkFailure::Browser(
-                            zephium_agent_controller::AgentBrowserProviderError::Navigation(_),
+                            basunanda_agent_controller::AgentBrowserProviderError::Navigation(_),
                         )) => true,
                         Some(AgentWorkFailure::ContextLost) => !ran,
                         _ => false,
@@ -2319,7 +2319,7 @@ impl NativeWorkComposition {
                     ));
                 }
                 if let Err(error) = &result {
-                    zephium_app::work_trace::record(format_args!(
+                    basunanda_app::work_trace::record(format_args!(
                         "work: phase=page event=artifact_conversion_refused error={error:?}; content=redacted"
                     ));
                 }
@@ -2333,16 +2333,17 @@ impl NativeWorkComposition {
                     Some(AgentWorkDisposition::Succeeded | AgentWorkDisposition::Cancelled) => None,
                     Some(AgentWorkDisposition::WaitingForHuman) if gave_up_on_person => {
                         let url = page.as_ref().map(|(_, url)| url.as_str());
-                        let note =
-                            match intervention.as_ref().map(|i| i.kind) {
-                                Some(
-                                    zephium_core::work::runtime::WorkInterventionKindV1::Challenge,
-                                ) if skipped => skipped_check(url),
-                                Some(
-                                    zephium_core::work::runtime::WorkInterventionKindV1::SignIn,
-                                ) if skipped => "The page asked to sign in".into(),
-                                _ => needs_you(url),
-                            };
+                        let note = match intervention.as_ref().map(|i| i.kind) {
+                            Some(
+                                basunanda_core::work::runtime::WorkInterventionKindV1::Challenge,
+                            ) if skipped => skipped_check(url),
+                            Some(basunanda_core::work::runtime::WorkInterventionKindV1::SignIn)
+                                if skipped =>
+                            {
+                                "The page asked to sign in".into()
+                            }
+                            _ => needs_you(url),
+                        };
                         return Ok(BrowserRun::closed(
                             result,
                             usage,
@@ -2387,7 +2388,7 @@ impl NativeWorkComposition {
 
 /// Why the Shell refused a page, the lane as it stood and the page's session,
 /// in closed words for the Work log.
-fn refusal_line(snapshot: &zephium_app::RetainedWorkSnapshot, yours: bool) -> String {
+fn refusal_line(snapshot: &basunanda_app::RetainedWorkSnapshot, yours: bool) -> String {
     let session = if yours { "yours" } else { "anonymous" };
     match snapshot.refusal {
         Some((cause, lane)) => format!(
@@ -2424,7 +2425,7 @@ fn human_wait_cap(
     anonymous: bool,
     check_waiting_elsewhere: bool,
 ) -> u64 {
-    use zephium_core::work::runtime::WorkInterventionKindV1 as Kind;
+    use basunanda_core::work::runtime::WorkInterventionKindV1 as Kind;
     match intervention.map(|intervention| intervention.kind) {
         Some(Kind::Challenge) if !task && check_waiting_elsewhere => 0,
         Some(Kind::Challenge) if !task => RESEARCH_CHECK_WAIT_MILLIS,
@@ -2438,8 +2439,8 @@ fn human_wait_cap(
 /// "state.gov asks for a human check", for a research page skipped at once.
 fn skipped_check(url: Option<&str>) -> String {
     let name = url
-        .and_then(zephium_app::work_sites::site_of)
-        .map(|site| zephium_app::work_sites::site_name(&site));
+        .and_then(basunanda_app::work_sites::site_of)
+        .map(|site| basunanda_app::work_sites::site_name(&site));
     match name {
         Some(name) => format!("{name} asks for a human check; its page was skipped"),
         None => "The page asks for a human check; it was skipped".into(),
@@ -2448,8 +2449,8 @@ fn skipped_check(url: Option<&str>) -> String {
 /// "Airbnb needs you to continue", from the page's own site.
 fn needs_you(url: Option<&str>) -> String {
     let name = url
-        .and_then(zephium_app::work_sites::site_of)
-        .map(|site| zephium_app::work_sites::site_name(&site));
+        .and_then(basunanda_app::work_sites::site_of)
+        .map(|site| basunanda_app::work_sites::site_name(&site));
     match name {
         Some(name) => format!("{name} needs you to continue"),
         None => "The page needs you to continue".into(),
@@ -2459,10 +2460,10 @@ fn human_wait_expired(
     now: Instant,
     since: Instant,
     deadline: Instant,
-    phase: Option<zephium_app::RetainedHumanPhase>,
+    phase: Option<basunanda_app::RetainedHumanPhase>,
     cap: u64,
 ) -> bool {
-    use zephium_app::RetainedHumanPhase as Phase;
+    use basunanda_app::RetainedHumanPhase as Phase;
     let cap = deadline.min(since + Duration::from_millis(cap));
     now >= cap
         && !matches!(
@@ -2544,10 +2545,10 @@ struct BrowserRun {
 }
 /// Closed words for why a page needs a person; shown on the step and read by the model.
 fn intervention_note(intervention: Option<&WorkInterventionV1>) -> Option<&'static str> {
-    use zephium_core::work::runtime::WorkInterventionKindV1 as Kind;
+    use basunanda_core::work::runtime::WorkInterventionKindV1 as Kind;
     Some(match intervention?.kind {
         Kind::SignIn => "The page asked to sign in",
-        Kind::Challenge => zephium_core::work::runtime::read_note::HUMAN_CHECK,
+        Kind::Challenge => basunanda_core::work::runtime::read_note::HUMAN_CHECK,
         Kind::Permission => "The page asked for a permission",
         Kind::UnsupportedInteraction => "The page needs an interaction the agent cannot perform",
         Kind::Review => "The page needs a person's review",
@@ -2558,18 +2559,18 @@ fn intervention_note(intervention: Option<&WorkInterventionV1>) -> Option<&'stat
 /// A site found unreachable after the load timed out says so.
 fn construction_note(
     timed_out: bool,
-    attempt: zephium_agentic::WorkBrowserConstructionAttempt,
+    attempt: basunanda_agentic::WorkBrowserConstructionAttempt,
     failure: Option<AgentWorkFailure>,
 ) -> Option<&'static str> {
     if timed_out && failure == Some(AgentWorkFailure::Unreachable) {
-        return Some(zephium_core::work::runtime::read_note::UNREACHABLE);
+        return Some(basunanda_core::work::runtime::read_note::UNREACHABLE);
     }
     timed_out.then_some(match attempt {
-        zephium_agentic::WorkBrowserConstructionAttempt::Initial => {
-            zephium_core::work::runtime::read_note::CONSTRUCTION_TIMEOUT
+        basunanda_agentic::WorkBrowserConstructionAttempt::Initial => {
+            basunanda_core::work::runtime::read_note::CONSTRUCTION_TIMEOUT
         }
-        zephium_agentic::WorkBrowserConstructionAttempt::SlowPageRetry => {
-            zephium_core::work::runtime::read_note::SLOW_SITE
+        basunanda_agentic::WorkBrowserConstructionAttempt::SlowPageRetry => {
+            basunanda_core::work::runtime::read_note::SLOW_SITE
         }
     })
 }
@@ -2581,15 +2582,15 @@ fn redirect_note(destination: &ContextNavigationTarget) -> String {
 }
 
 fn refusal_reason(
-    cause: Option<zephium_app::RetainedRefusal>,
+    cause: Option<basunanda_app::RetainedRefusal>,
     persistence: Option<AgentWorkJournalError>,
 ) -> (&'static str, WorkPageFailureStageV1) {
     use WorkPageFailureStageV1 as Stage;
     if let Some(note) = storage_note(persistence) {
         (note, Stage::Storage)
-    } else if cause == Some(zephium_app::RetainedRefusal::Unsettled) {
+    } else if cause == Some(basunanda_app::RetainedRefusal::Unsettled) {
         (
-            zephium_core::work::runtime::read_note::STORAGE_UNCONFIRMED,
+            basunanda_core::work::runtime::read_note::STORAGE_UNCONFIRMED,
             Stage::Storage,
         )
     } else {
@@ -2599,16 +2600,16 @@ fn refusal_reason(
 
 fn storage_note(persistence: Option<AgentWorkJournalError>) -> Option<&'static str> {
     (persistence == Some(AgentWorkJournalError::Capacity))
-        .then_some(zephium_core::work::runtime::read_note::WORK_STORAGE)
+        .then_some(basunanda_core::work::runtime::read_note::WORK_STORAGE)
 }
 
 fn failure_note(failure: AgentWorkFailure) -> &'static str {
-    use zephium_agent_controller::AgentBrowserProviderError as Browser;
+    use basunanda_agent_controller::AgentBrowserProviderError as Browser;
     match failure {
         AgentWorkFailure::Deadline => "The page took too long",
-        AgentWorkFailure::ContextLost => zephium_core::work::runtime::read_note::UNSETTLED,
+        AgentWorkFailure::ContextLost => basunanda_core::work::runtime::read_note::UNSETTLED,
         AgentWorkFailure::Redirected => "The page redirects elsewhere",
-        AgentWorkFailure::Unreachable => zephium_core::work::runtime::read_note::UNREACHABLE,
+        AgentWorkFailure::Unreachable => basunanda_core::work::runtime::read_note::UNREACHABLE,
         AgentWorkFailure::Browser(Browser::TurnLimit | Browser::ActionLimit) => {
             "The page needed more steps than one read allows"
         }
@@ -2646,7 +2647,7 @@ fn failure_note(failure: AgentWorkFailure) -> &'static str {
             "Work could not bind its decision to the current page state; this does not establish a site loading failure"
         }
         AgentWorkFailure::Contract => "Work could not validate its internal page-task contract",
-        AgentWorkFailure::JournalAdmissionRefused => zephium_core::work::runtime::read_note::JOURNAL_ADMISSION_REFUSED,
+        AgentWorkFailure::JournalAdmissionRefused => basunanda_core::work::runtime::read_note::JOURNAL_ADMISSION_REFUSED,
         AgentWorkFailure::ArtifactPublication(_) => {
             "Work could not preserve the extracted page result"
         }
@@ -2780,7 +2781,7 @@ fn page_outcome(
 }
 
 fn page_failure_outcome(failure: AgentWorkFailure) -> WorkPageOutcomeV1 {
-    use zephium_agent_controller::AgentBrowserProviderError as Browser;
+    use basunanda_agent_controller::AgentBrowserProviderError as Browser;
     use WorkPageFailureStageV1 as Stage;
     use WorkPageOutcomeV1 as Outcome;
     let stage = match failure {
@@ -2851,7 +2852,7 @@ mod closed_result_tests {
 
     #[test]
     fn stale_decisions_are_reported_as_internal_state_failures() {
-        let error = zephium_agentic::DecisionProjectionError::Authority;
+        let error = basunanda_agentic::DecisionProjectionError::Authority;
         for failure in [
             AgentWorkFailure::DecisionChallenge(error),
             AgentWorkFailure::DecisionMoreBelow(error),
@@ -2866,7 +2867,7 @@ mod closed_result_tests {
     fn an_unreachable_site_is_a_site_error_not_an_unsettled_page() {
         assert_eq!(
             failure_note(AgentWorkFailure::Unreachable),
-            zephium_core::work::runtime::read_note::UNREACHABLE
+            basunanda_core::work::runtime::read_note::UNREACHABLE
         );
         assert_eq!(
             page_failure_outcome(AgentWorkFailure::Unreachable),
@@ -2877,9 +2878,9 @@ mod closed_result_tests {
     #[test]
     fn malformed_records_are_an_extraction_failure_not_a_site_shortfall() {
         let failure = AgentWorkFailure::Browser(
-            zephium_agent_controller::AgentBrowserProviderError::Extraction(
-                zephium_agentic::AgentProviderExtractionOutputError::Extraction(
-                    zephium_agentic::SemanticExtractionError::DuplicateField,
+            basunanda_agent_controller::AgentBrowserProviderError::Extraction(
+                basunanda_agentic::AgentProviderExtractionOutputError::Extraction(
+                    basunanda_agentic::SemanticExtractionError::DuplicateField,
                 ),
             ),
         );
@@ -2898,7 +2899,7 @@ mod closed_result_tests {
         let failure = AgentWorkFailure::JournalAdmissionRefused;
         assert_eq!(
             failure_note(failure),
-            zephium_core::work::runtime::read_note::JOURNAL_ADMISSION_REFUSED,
+            basunanda_core::work::runtime::read_note::JOURNAL_ADMISSION_REFUSED,
         );
         assert_eq!(
             page_failure_outcome(failure),
@@ -2916,8 +2917,8 @@ mod closed_result_tests {
 
     #[test]
     fn a_page_blocked_by_an_unconfirmed_write_has_a_storage_outcome() {
-        use zephium_app::RetainedRefusal;
-        use zephium_core::work::runtime::read_note;
+        use basunanda_app::RetainedRefusal;
+        use basunanda_core::work::runtime::read_note;
         use WorkPageFailureStageV1 as Stage;
 
         assert_eq!(
@@ -2947,7 +2948,7 @@ mod closed_result_tests {
             redirect: None,
         };
         let failure = AgentWorkFailure::ArtifactPublication(
-            zephium_agentic::AgentWorkJournalError::Uncertain,
+            basunanda_agentic::AgentWorkJournalError::Uncertain,
         );
         assert_eq!(
             failed(None)
@@ -2992,7 +2993,7 @@ mod closed_result_tests {
                 Outcome::OutcomeUnknown
             );
         }
-        use zephium_agent_controller::AgentBrowserProviderError as Browser;
+        use basunanda_agent_controller::AgentBrowserProviderError as Browser;
         for (failure, expected) in [
             (
                 AgentWorkFailure::Contract,
@@ -3087,8 +3088,8 @@ mod closed_result_tests {
 
     #[test]
     fn failure_trace_preserves_closed_refusal_counts_and_reports_same_phase_changes() {
-        use zephium_agent_controller::AgentBrowserProviderError;
-        use zephium_agentic::AgentBrowserToolKind as Tool;
+        use basunanda_agent_controller::AgentBrowserProviderError;
+        use basunanda_agentic::AgentBrowserToolKind as Tool;
         let mut trace = ReadFailureTrace::default();
         trace.observe(AgentWorkEventKind::ToolProposed(Tool::Snapshot));
         trace.observe(AgentWorkEventKind::InspectionRefused);
@@ -3144,8 +3145,8 @@ mod closed_result_tests {
 
     #[test]
     fn construction_notes_require_native_timeout_and_distinguish_the_retry() {
-        use zephium_agentic::WorkBrowserConstructionAttempt as Attempt;
-        use zephium_core::work::runtime::read_note;
+        use basunanda_agentic::WorkBrowserConstructionAttempt as Attempt;
+        use basunanda_core::work::runtime::read_note;
         for failure in [None, Some(AgentWorkFailure::Deadline)] {
             assert_eq!(construction_note(false, Attempt::Initial, failure), None);
             assert_eq!(
@@ -3165,8 +3166,8 @@ mod closed_result_tests {
 
     #[test]
     fn a_site_found_unreachable_after_a_timeout_says_it_could_not_be_reached() {
-        use zephium_agentic::WorkBrowserConstructionAttempt as Attempt;
-        use zephium_core::work::runtime::read_note;
+        use basunanda_agentic::WorkBrowserConstructionAttempt as Attempt;
+        use basunanda_core::work::runtime::read_note;
         let unreachable = Some(AgentWorkFailure::Unreachable);
         for attempt in [Attempt::Initial, Attempt::SlowPageRetry] {
             assert_eq!(
@@ -3179,7 +3180,7 @@ mod closed_result_tests {
 
     #[test]
     fn a_human_request_nobody_presents_settles_at_the_wait_cap() {
-        use zephium_app::RetainedHumanPhase as Phase;
+        use basunanda_app::RetainedHumanPhase as Phase;
         let since = Instant::now();
         let cap = since + Duration::from_millis(MAX_WORK_HUMAN_WAIT_MILLIS);
         let late = since + Duration::from_secs(3600);
@@ -3225,7 +3226,7 @@ mod closed_result_tests {
 
     #[test]
     fn a_bot_check_nobody_takes_ends_a_page_task_in_90s_and_a_research_read_in_30s() {
-        use zephium_core::work::runtime::{WorkInterventionKindV1 as Kind, WorkInterventionV1};
+        use basunanda_core::work::runtime::{WorkInterventionKindV1 as Kind, WorkInterventionV1};
         let check = WorkInterventionV1 {
             kind: Kind::Challenge,
             origin: Some("https://www.airbnb.com".into()),
@@ -3403,7 +3404,7 @@ mod closed_result_tests {
 
     #[test]
     fn later_check_clearance_never_erases_prior_sign_in_privacy_evidence() {
-        use zephium_core::work::runtime::WorkPageHandoffKindV1 as Kind;
+        use basunanda_core::work::runtime::WorkPageHandoffKindV1 as Kind;
         for kinds in [[Kind::SignIn, Kind::Check], [Kind::Check, Kind::SignIn]] {
             let mut measure = ReadMeasure::default();
             for kind in kinds {
@@ -3530,9 +3531,10 @@ struct Diagnostics {
     #[cfg(feature = "public-qualification")]
     model_diagnostic: Option<fn(AgentWorkEventKind)>,
     #[cfg(feature = "retained-lifetime-diagnostic")]
-    resource_diagnostic: Option<fn(Option<zephium_engine::WorkResourceFailureCause>)>,
+    resource_diagnostic: Option<fn(Option<basunanda_engine::WorkResourceFailureCause>)>,
     #[cfg(feature = "public-qualification")]
-    diagnostic: Option<fn(zephium_core::work::WorkAttemptId, zephium_app::RetainedWorkSnapshot)>,
+    diagnostic:
+        Option<fn(basunanda_core::work::WorkAttemptId, basunanda_app::RetainedWorkSnapshot)>,
     #[cfg(feature = "public-qualification")]
     stage: Option<fn(&str)>,
     refusals: Refusals,
@@ -3584,7 +3586,7 @@ async fn configure_decisions(
     no_usage_charge: bool,
     deadline: Instant,
 ) -> Result<(), WorkError> {
-    use zephium_agent_controller::AgentBrowserDecisionProvider;
+    use basunanda_agent_controller::AgentBrowserDecisionProvider;
     let preference = effective_decision_preference(no_usage_charge, preference);
     if preference == WorkDecisionPreference::Disabled {
         return Ok(());
@@ -3602,7 +3604,7 @@ async fn configure_decisions(
             {
                 Ok(credential) => AgentBrowserDecisionProvider::TypeSafe(credential),
                 Err(cause) => {
-                    zephium_app::work_trace::record(format_args!(
+                    basunanda_app::work_trace::record(format_args!(
                         "work: phase=decisions requested=recommended backend=emulation cause={cause}"
                     ));
                     AgentBrowserDecisionProvider::Emulation
@@ -3618,7 +3620,7 @@ async fn configure_decisions(
             {
                 Ok(credential) => AgentBrowserDecisionProvider::TypeSafeActions(credential),
                 Err(cause) => {
-                    zephium_app::work_trace::record(format_args!("work: phase=decisions requested=interactions backend=planner cause={cause}"));
+                    basunanda_app::work_trace::record(format_args!("work: phase=decisions requested=interactions backend=planner cause={cause}"));
                     return Ok(());
                 }
             }
@@ -3737,7 +3739,7 @@ async fn resume_access(
 async fn load_resume_credential() -> Result<AgentProviderCredential, WorkError> {
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
-        tokio::task::spawn_blocking(zephium_agentic::load_development_openai_credential)
+        tokio::task::spawn_blocking(basunanda_agentic::load_development_openai_credential)
             .await
             .map_err(|_| WorkError::Unavailable)?
             .map_err(|_| WorkError::Unavailable)
@@ -3819,7 +3821,7 @@ fn app_view(request: &WorkAgentBrowseRequest) -> bool {
     matches!(&request.step, WorkStepKindV1::Read { url, .. }
         if ContextNavigationTarget::parse(url)
             .ok()
-            .and_then(|target| target.as_url().host_str().and_then(zephium_agentic::DailyApp::of))
+            .and_then(|target| target.as_url().host_str().and_then(basunanda_agentic::DailyApp::of))
             .is_some())
 }
 /// The money a page task was sized for on the cheapest page models.
@@ -3855,7 +3857,7 @@ fn page_task(request: &WorkAgentBrowseRequest) -> bool {
 }
 /// The page's own origin when it opens in the person's session.
 fn session_origin(request: &WorkAgentBrowseRequest) -> Option<String> {
-    let zephium_app::work_sites::SiteSession::Yours { .. } = &request.session else {
+    let basunanda_app::work_sites::SiteSession::Yours { .. } = &request.session else {
         return None;
     };
     let WorkStepKindV1::Read { url, .. } = &request.step else {
@@ -3868,12 +3870,12 @@ fn session_origin(request: &WorkAgentBrowseRequest) -> Option<String> {
 /// The run's account key for the person's session on this page's site.
 fn session_account(request: &WorkAgentBrowseRequest) -> Result<Option<AgentAccountId>, WorkError> {
     match &request.session {
-        zephium_app::work_sites::SiteSession::Yours { account, .. } => {
+        basunanda_app::work_sites::SiteSession::Yours { account, .. } => {
             AgentAccountId::parse(account)
                 .map(Some)
                 .ok_or(WorkError::Invalid)
         }
-        zephium_app::work_sites::SiteSession::Private => Ok(None),
+        basunanda_app::work_sites::SiteSession::Private => Ok(None),
     }
 }
 
@@ -4072,7 +4074,7 @@ fn compile_page_step(
     // A daily app's own reading note, when the objective has room for it.
     let note = match (task, &request.step) {
         (true, WorkStepKindV1::Read { url, .. }) => {
-            zephium_app::work_sites::host_of(url).and_then(|host| apps::note(&host))
+            basunanda_app::work_sites::host_of(url).and_then(|host| apps::note(&host))
         }
         _ => None,
     };
@@ -4211,11 +4213,11 @@ fn exact_content(verbatim: Option<&str>) -> String {
 }
 
 const MAX_PAGE_OBJECTIVE_BYTES: usize = {
-    let tokens = zephium_agentic::MAX_AGENT_PROVIDER_OBJECTIVE_TOKENS as usize;
-    if tokens < zephium_agentic::MAX_AGENT_PROVIDER_OBJECTIVE_BYTES {
+    let tokens = basunanda_agentic::MAX_AGENT_PROVIDER_OBJECTIVE_TOKENS as usize;
+    if tokens < basunanda_agentic::MAX_AGENT_PROVIDER_OBJECTIVE_BYTES {
         tokens
     } else {
-        zephium_agentic::MAX_AGENT_PROVIDER_OBJECTIVE_BYTES
+        basunanda_agentic::MAX_AGENT_PROVIDER_OBJECTIVE_BYTES
     }
 };
 /// The person's overall objective keeps at least this much before a site's
@@ -4323,7 +4325,7 @@ fn compile_node(
             .node()
             .outputs
             .iter()
-            .any(|o| o.review != zephium_core::work::WorkOutputReview::SourceMappedNeedsReview)
+            .any(|o| o.review != basunanda_core::work::WorkOutputReview::SourceMappedNeedsReview)
     {
         return Err(WorkError::Invalid);
     }
@@ -4448,7 +4450,7 @@ fn compile_node(
 }
 
 fn map_archive(
-    profile: zephium_core::ids::ProfileId,
+    profile: basunanda_core::ids::ProfileId,
     outputs: &[String],
     archive: &AgentWorkArchivedExtraction,
 ) -> Result<Vec<WorkArtifactDraft>, WorkError> {
@@ -4456,7 +4458,7 @@ fn map_archive(
         return Err(WorkError::ProfileUnavailable);
     }
     let extraction_id =
-        zephium_core::work::WorkArtifactId::from(u128::from_be_bytes(archive.descriptor().id()));
+        basunanda_core::work::WorkArtifactId::from(u128::from_be_bytes(archive.descriptor().id()));
     let mut result = Vec::new();
     for field in archive.fields() {
         let output = outputs
@@ -4530,9 +4532,9 @@ mod page_objective_tests {
     }
 
     fn admitted(objective: &str) -> bool {
-        let revision = zephium_agentic::SemanticTokenizerRevision::try_new("o200k_base".into())
+        let revision = basunanda_agentic::SemanticTokenizerRevision::try_new("o200k_base".into())
             .expect("revision");
-        zephium_agentic::AgentProviderObjective::try_admit_conservative_utf8(
+        basunanda_agentic::AgentProviderObjective::try_admit_conservative_utf8(
             objective.to_owned(),
             &revision,
         )
@@ -4588,9 +4590,9 @@ mod page_objective_tests {
 
     #[test]
     fn a_longest_goal_with_the_longest_exact_content_still_opens() {
-        let goal = "g".repeat(zephium_core::work::runtime::MAX_WORK_PAGE_GOAL_BYTES);
+        let goal = "g".repeat(basunanda_core::work::runtime::MAX_WORK_PAGE_GOAL_BYTES);
         let text = "Hej\n"
-            .repeat(zephium_core::work::runtime::MAX_WORK_PAGE_VERBATIM_BYTES / "Hej\n".len());
+            .repeat(basunanda_core::work::runtime::MAX_WORK_PAGE_VERBATIM_BYTES / "Hej\n".len());
         let step = format!("{}{}", step(&goal), exact_content(Some(&text)));
         let objective = fit_objective("Send this email", &step, None).expect("fits");
         assert!(admitted(&objective));
@@ -4681,7 +4683,7 @@ mod human_budget_tests {
 
     #[test]
     fn a_zero_charge_fact_rejects_paid_page_or_decision_models() {
-        let mut entry = zephium_agentic::lead::models::builtin()
+        let mut entry = basunanda_agentic::lead::models::builtin()
             .into_iter()
             .next()
             .unwrap();
@@ -4899,8 +4901,8 @@ fn public_asset_task_facts(
     isolated_public: bool,
     policy: WorkBrowserDocumentPolicy,
     identified_account: bool,
-) -> zephium_app::work_trace::RecordMediaTrace {
-    zephium_app::work_trace::RecordMediaTrace::PublicAssetAuthority {
+) -> basunanda_app::work_trace::RecordMediaTrace {
+    basunanda_app::work_trace::RecordMediaTrace::PublicAssetAuthority {
         isolated_public,
         public_policy: policy.is_public(),
         identified_account,
@@ -4908,7 +4910,7 @@ fn public_asset_task_facts(
         private_session: request.is_some_and(|request| {
             matches!(
                 request.session,
-                zephium_app::work_sites::SiteSession::Private
+                basunanda_app::work_sites::SiteSession::Private
             )
         }),
         read: request.is_some_and(|request| matches!(request.step, WorkStepKindV1::Read { .. })),
@@ -4929,7 +4931,7 @@ fn original_anonymous_read_intent(
         && request.is_some_and(|request| {
             matches!(
                 request.session,
-                zephium_app::work_sites::SiteSession::Private
+                basunanda_app::work_sites::SiteSession::Private
             ) && matches!(request.step, WorkStepKindV1::Read { .. })
                 && !request.entry
                 && !request.view
@@ -4944,7 +4946,7 @@ fn original_anonymous_read_intent(
 fn keeps_observed_picture(
     own_store_page: bool,
     public_media_fallback: bool,
-    mut outcomes: impl Iterator<Item = zephium_agentic::SemanticRecordMediaOutcome>,
+    mut outcomes: impl Iterator<Item = basunanda_agentic::SemanticRecordMediaOutcome>,
 ) -> bool {
     own_store_page
         || public_media_fallback && outcomes.all(|outcome| outcome.permits_public_candidate())
@@ -4953,7 +4955,7 @@ fn keeps_observed_picture(
 #[cfg(test)]
 mod observed_picture_tests {
     use super::keeps_observed_picture;
-    use zephium_agentic::SemanticRecordMediaOutcome as Outcome;
+    use basunanda_agentic::SemanticRecordMediaOutcome as Outcome;
 
     #[test]
     fn a_page_in_works_own_storage_keeps_its_pictures() {
@@ -4973,12 +4975,12 @@ mod observed_picture_tests {
 
 fn public_asset_fetch_mode(
     original_public: bool,
-    resolved: Option<zephium_core::work::runtime::WorkPageHandoffKindV1>,
-) -> zephium_agentic::WorkBrowserMediaFetchMode {
+    resolved: Option<basunanda_core::work::runtime::WorkPageHandoffKindV1>,
+) -> basunanda_agentic::WorkBrowserMediaFetchMode {
     if original_public && resolved.is_none() {
-        zephium_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry
+        basunanda_agentic::WorkBrowserMediaFetchMode::PublicAssetRetry
     } else {
-        zephium_agentic::WorkBrowserMediaFetchMode::SessionOnly
+        basunanda_agentic::WorkBrowserMediaFetchMode::SessionOnly
     }
 }
 
@@ -5006,7 +5008,7 @@ mod public_asset_retry_tests {
                 timeout_seconds: 30,
                 max_workers: 1,
             },
-            session: zephium_app::work_sites::SiteSession::Private,
+            session: basunanda_app::work_sites::SiteSession::Private,
             confirm: None,
             allow_edits: false,
             hold_typing: false,
@@ -5036,7 +5038,7 @@ mod public_asset_retry_tests {
                     let mut r = r.clone();
                     match changed {
                         0 => {
-                            r.session = zephium_app::work_sites::SiteSession::Yours {
+                            r.session = basunanda_app::work_sites::SiteSession::Yours {
                                 site: "example.test".into(),
                                 account: "fixture".into(),
                             }
@@ -5059,7 +5061,7 @@ mod public_asset_retry_tests {
     }
     #[test]
     fn retry_diagnostic_carries_only_closed_original_facts() {
-        use zephium_app::work_trace::RecordMediaTrace as T;
+        use basunanda_app::work_trace::RecordMediaTrace as T;
         let mut original = request();
         let trace = |request: Option<&WorkAgentBrowseRequest>| {
             public_asset_task_facts(
@@ -5086,7 +5088,7 @@ mod public_asset_retry_tests {
             original.private_run = private_storage;
             assert_eq!(trace(Some(&original)), expected);
         }
-        original.session = zephium_app::work_sites::SiteSession::Yours {
+        original.session = basunanda_app::work_sites::SiteSession::Yours {
             site: "SECRET_HOST".into(),
             account: "SECRET_ACCOUNT".into(),
         };
@@ -5120,8 +5122,8 @@ mod public_asset_retry_tests {
     }
     #[test]
     fn any_resolved_handoff_cannot_keep_a_public_asset_retry_grant() {
-        use zephium_agentic::WorkBrowserMediaFetchMode as M;
-        use zephium_core::work::runtime::WorkPageHandoffKindV1 as H;
+        use basunanda_agentic::WorkBrowserMediaFetchMode as M;
+        use basunanda_core::work::runtime::WorkPageHandoffKindV1 as H;
         assert_eq!(public_asset_fetch_mode(true, None), M::PublicAssetRetry);
         assert_eq!(
             public_asset_fetch_mode(true, Some(H::Check)),
@@ -5142,18 +5144,20 @@ mod public_asset_retry_tests {
 }
 
 async fn public_record_image(
-    routes: Option<&zephium_agentic::public_asset::RouteSource>,
+    routes: Option<&basunanda_agentic::public_asset::RouteSource>,
     url: &str,
-) -> Result<Vec<u8>, zephium_agentic::public_asset::PublicAssetError> {
+) -> Result<Vec<u8>, basunanda_agentic::public_asset::PublicAssetError> {
     match routes {
-        Some(routes) => zephium_agentic::public_asset::fetch_public_record_image(routes, url).await,
-        None => Err(zephium_agentic::public_asset::PublicAssetError::RouteRefused),
+        Some(routes) => {
+            basunanda_agentic::public_asset::fetch_public_record_image(routes, url).await
+        }
+        None => Err(basunanda_agentic::public_asset::PublicAssetError::RouteRefused),
     }
 }
 
 async fn bounded_public_record_fetch(
     fetch: impl std::future::Future<
-        Output = Result<Vec<u8>, zephium_agentic::public_asset::PublicAssetError>,
+        Output = Result<Vec<u8>, basunanda_agentic::public_asset::PublicAssetError>,
     >,
     current: impl Fn() -> bool,
 ) -> Option<Vec<u8>> {
@@ -5229,7 +5233,7 @@ mod public_record_fetch_stop_tests {
     }
     #[tokio::test]
     async fn a_public_record_picture_needs_a_direct_route_from_the_composition_root() {
-        use zephium_agentic::public_asset::{PublicAssetError, RouteSource};
+        use basunanda_agentic::public_asset::{PublicAssetError, RouteSource};
         let url = "https://images.example.com/a.png";
         assert_eq!(
             public_record_image(None, url).await,
@@ -5240,7 +5244,7 @@ mod public_record_fetch_stop_tests {
             public_record_image(Some(&routes), url).await,
             Err(PublicAssetError::RouteRefused)
         );
-        routes.set_app_proxy(zephium_core::proxy::from_settings(
+        routes.set_app_proxy(basunanda_core::proxy::from_settings(
             "http",
             "proxy.example.com:3128",
         ));

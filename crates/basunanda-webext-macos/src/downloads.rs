@@ -1,14 +1,14 @@
 //! `chrome.downloads` over the browser's download manager: a download an
 //! extension starts goes through the same admission, destination choice and
-//! dangerous-type hold as one the page in front starts. Zephium keeps a
+//! dangerous-type hold as one the page in front starts. Basunanda keeps a
 //! download's origin, never its full address, and doesn't hand extensions
 //! file paths, so `url` is that origin and `filename` the file's name.
 
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use basunanda_core::downloads::{DownloadError, DownloadState, DownloadView};
 use serde_json::{json, Map, Value};
-use zephium_core::downloads::{DownloadError, DownloadState, DownloadView};
 
 use crate::runtime::Shared;
 use crate::{api, data, events};

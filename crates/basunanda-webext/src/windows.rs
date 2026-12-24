@@ -4,8 +4,8 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use std::{fs, path::Path};
 
-pub const HOST_DIRECTORY: &str = "zephium-windows-host";
-const READY_FILE: &str = "zephium-windows-prepared.txt";
+pub const HOST_DIRECTORY: &str = "basunanda-windows-host";
+const READY_FILE: &str = "basunanda-windows-prepared.txt";
 const OBSERVER: &str = include_str!("windows/action-observer.js");
 const WORKER_COMPAT: &str = include_str!("windows/worker-compat.js");
 const HOST_SCRIPT: &str = include_str!("windows/action-host.js");
@@ -18,7 +18,7 @@ pub fn prepare(dir: &Path, sites: Option<&[String]>) -> Result<(), String> {
 }
 
 /// Prepares a package with the optional access the person granted in
-/// Zephium's extension manager. Ungranted optional declarations are removed:
+/// Basunanda's extension manager. Ungranted optional declarations are removed:
 /// WebView2 cannot present Chromium's runtime permission prompt, and leaving
 /// them in place lets `chrome.permissions.request` create a hidden modal
 /// frame that disables the browser window. Granted declarations become
@@ -134,7 +134,7 @@ pub fn access_revision_with_optional_grants(
     granted_hosts: &[String],
 ) -> String {
     let mut hash = Sha256::new();
-    hash.update(b"zephium-windows-manifest-v3");
+    hash.update(b"basunanda-windows-manifest-v3");
     hash.update(OBSERVER);
     hash.update(WORKER_COMPAT);
     hash.update(PERMISSIONS_SCRIPT);
@@ -528,8 +528,8 @@ mod path_budget_tests {
     fn a_long_user_name_still_loads_once_package_names_are_short() {
         let app_data = format!(r"C:\Users\{}\AppData\Roaming", "u".repeat(60));
         let deepest = BITWARDEN_DEEPEST.len();
-        assert!(path_budget(&package_root(&app_data, "app.zephium", &short()), deepest).is_ok());
-        assert!(path_budget(&package_root(&app_data, "app.zephium", &long()), deepest).is_err());
+        assert!(path_budget(&package_root(&app_data, "app.basunanda", &short()), deepest).is_ok());
+        assert!(path_budget(&package_root(&app_data, "app.basunanda", &long()), deepest).is_err());
     }
 
     #[test]
@@ -538,7 +538,7 @@ mod path_budget_tests {
         let app_data =
             r"C:\Users\user\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming";
         let deepest = BITWARDEN_DEEPEST.len();
-        let identity = "app.zephium.performance";
+        let identity = "app.basunanda.performance";
         assert!(path_budget(&package_root(app_data, identity, &short()), deepest).is_ok());
         let refused = path_budget(&package_root(app_data, identity, &long()), deepest).unwrap_err();
         assert!(refused.contains("283 characters long"), "{refused}");

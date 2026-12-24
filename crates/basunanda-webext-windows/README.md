@@ -7,8 +7,8 @@ release builds. Wry's existing extension startup boundary is unchanged.
 Run from the repository root as a normal, **non-elevated Windows user**:
 
 ```powershell
-cargo build --locked -p zephium-webext-windows --features lab --bin webext-lab-windows
-powershell -NoProfile -ExecutionPolicy RemoteSigned -File crates\zephium-webext-windows\run-probe.ps1
+cargo build --locked -p basunanda-webext-windows --features lab --bin webext-lab-windows
+powershell -NoProfile -ExecutionPolicy RemoteSigned -File crates\basunanda-webext-windows\run-probe.ps1
 ```
 
 `-ExecutionPolicy RemoteSigned` applies only to this PowerShell process; it does
@@ -40,7 +40,7 @@ not permission to implement a replacement `chrome.tabs` or action dispatcher.
 ## Direct scenarios
 
 ```powershell
-target\debug\webext-lab-windows.exe crates\zephium-webext-windows\scenarios\diagnostic.json target\new-disposable-lab-directory
+target\debug\webext-lab-windows.exe crates\basunanda-webext-windows\scenarios\diagnostic.json target\new-disposable-lab-directory
 ```
 
 The data directory must not already exist. It is retained for evidence, never
@@ -52,7 +52,7 @@ against fresh owned storage. No browser profiles are opened.
 A scenario is an array of steps:
 
 - `load`: signed `.crx` or an unpacked lab fixture. CRX3 signatures and an ID-shaped
-  filename are validated by `zephium-webext`; extraction uses its existing
+  filename are validated by `basunanda-webext`; extraction uses its existing
   bounds/path checks. Only the signed public key is added to the unpacked
   manifest to preserve identity. Runtime ID must match. No compatibility code
   is injected into real extensions.
@@ -103,7 +103,7 @@ calls have a 20-second deadline. The runner also bounds each child process.
 
 The diagnostic fixture reports native API results. It does not replace tab,
 permission or action APIs. Selected-profile and `agent-lab` views reproduce
-relevant profile-sharing topologies; they do not execute Zephium's production
+relevant profile-sharing topologies; they do not execute Basunanda's production
 Work adapter. Report topology evidence separately from product qualification.
 
 CDP is used only for deliberate diagnostic operations. Resource scenarios do
@@ -113,7 +113,7 @@ individual extension. Preserve raw CSVs and report warm-up and late-run trends.
 Summarize the process-family CSVs with:
 
 ```powershell
-node crates\zephium-webext-windows\summarize-resources.mjs target\webext-windows-probe\<timestamp>
+node crates\basunanda-webext-windows\summarize-resources.mjs target\webext-windows-probe\<timestamp>
 ```
 
 Private bytes are the main memory comparison. Summed working sets double-count

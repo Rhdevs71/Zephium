@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
-use rusqlite::{Connection, OpenFlags, OptionalExtension};
-use zephium_core::ids::ProfileId;
-use zephium_private_fs::{
+use basunanda_core::ids::ProfileId;
+use basunanda_private_fs::{
     NativeApplication, NativeSession, NativeWorkStorageAnchor, NativeWorkStorageFile,
     PrivateFsError,
 };
+use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
 use super::{filesystem, Hub};
 use crate::migrations;
@@ -32,14 +32,14 @@ impl WindowsWorkStorage {
         let application = match identifier {
             "app.basunanda" | "app.zephium" => NativeApplication::Product,
             "app.basunanda.dev" | "app.zephium.dev" => NativeApplication::Development,
-            "app.zephium.review-qa" => NativeApplication::ReviewQa,
-            "app.zephium.webext-qa" => NativeApplication::ExtensionQa,
-            "app.zephium.files-integration-qa" => NativeApplication::FilesIntegrationQa,
-            "app.zephium.performance" => NativeApplication::Performance,
-            "app.zephium.protection-qa" => NativeApplication::ProtectionQa,
-            "app.zephium.work-integration" => NativeApplication::WorkIntegration,
-            "app.zephium.work-navigation-probe" => NativeApplication::WorkNavigationProbe,
-            "app.zephium.work-rendering-probe" => NativeApplication::WorkRenderingProbe,
+            "app.basunanda.review-qa" => NativeApplication::ReviewQa,
+            "app.basunanda.webext-qa" => NativeApplication::ExtensionQa,
+            "app.basunanda.files-integration-qa" => NativeApplication::FilesIntegrationQa,
+            "app.basunanda.performance" => NativeApplication::Performance,
+            "app.basunanda.protection-qa" => NativeApplication::ProtectionQa,
+            "app.basunanda.work-integration" => NativeApplication::WorkIntegration,
+            "app.basunanda.work-navigation-probe" => NativeApplication::WorkNavigationProbe,
+            "app.basunanda.work-rendering-probe" => NativeApplication::WorkRenderingProbe,
             _ => return Err(PrivateFsError::Unsafe),
         };
         if qa_session.is_some() && application != NativeApplication::ExtensionQa {

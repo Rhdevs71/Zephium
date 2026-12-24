@@ -1,6 +1,6 @@
 use super::*;
+use basunanda_core::ids::ResourceId;
 use rusqlite::Connection;
-use zephium_core::ids::ResourceId;
 
 fn database() -> Connection {
     let mut conn = Connection::open_in_memory().unwrap();
@@ -621,7 +621,7 @@ fn insert_objective(conn: &mut Connection, profile: ProfileId, id: WorkId) {
             session: 1.into(),
             tick_ms: 0,
         },
-        zephium_core::work::port::WorkRequest::Create {
+        basunanda_core::work::port::WorkRequest::Create {
             id,
             objective: "Existing objective".into(),
             author: WorkAuthor::User,

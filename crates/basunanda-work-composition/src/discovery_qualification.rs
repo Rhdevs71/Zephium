@@ -1,7 +1,7 @@
 //! Public open-objective evidence through ordinary profile-bound application admission.
+use basunanda_agent_controller::*;
+use basunanda_agentic::*;
 use std::io::Write as _;
-use zephium_agent_controller::*;
-use zephium_agentic::*;
 
 use crate::navigation_qualification::{self as navigation, QualificationDefinition};
 pub use navigation::{cancel, ApplicationReport};
@@ -31,7 +31,7 @@ pub fn configuration_diagnostic() -> String {
 
 pub fn load_request(
     started: std::time::Instant,
-    profile: zephium_app::AgentWorkProfileBinding,
+    profile: basunanda_app::AgentWorkProfileBinding,
 ) -> Result<crate::TrustedWorkRequest, &'static str> {
     navigation::load_configured_request(started, profile, &DEFINITION)
 }
@@ -53,7 +53,7 @@ impl ApplicationObserver {
     }
     pub fn poll(
         &mut self,
-        view: &zephium_app::AgentWorkApplicationHandle,
+        view: &basunanda_app::AgentWorkApplicationHandle,
     ) -> Option<ApplicationReport> {
         self.0.poll(view)
     }
@@ -186,7 +186,7 @@ mod tests {
         let identity = ContextIdentity::new(
             ContextId::generate(),
             ContextRunId::generate(),
-            zephium_core::ids::ProfileId::generate(),
+            basunanda_core::ids::ProfileId::generate(),
             ContextKind::Owned,
         );
         let wrapped = (DEFINITION.task)(identity).unwrap();

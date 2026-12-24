@@ -1,6 +1,18 @@
 //! Page tasks in the person's session against two loopback sites. Each check
 //! reads what the servers saw; no public site, and no page text leaves this
 //! file's closed-fact lines.
+use basunanda_app::{
+    work_agent::{
+        WorkAgentBrowseRequest, WorkAgentProviders, WorkAgentService, WorkBrowserOutcome,
+    },
+    work_sites::SiteSession,
+};
+use basunanda_core::{
+    ids::ProfileId,
+    work::{agent::*, runtime::*, search::*, sites::WorkSiteAccessV1, synthesis::*, *},
+};
+use basunanda_ipc::work::*;
+use basunanda_work_composition::NativeWorkComposition;
 use std::{
     io::{Read as _, Write as _},
     net::{TcpListener, TcpStream},
@@ -10,18 +22,6 @@ use std::{
     },
     time::Duration,
 };
-use zephium_app::{
-    work_agent::{
-        WorkAgentBrowseRequest, WorkAgentProviders, WorkAgentService, WorkBrowserOutcome,
-    },
-    work_sites::SiteSession,
-};
-use zephium_core::{
-    ids::ProfileId,
-    work::{agent::*, runtime::*, search::*, sites::WorkSiteAccessV1, synthesis::*, *},
-};
-use zephium_ipc::work::*;
-use zephium_work_composition::NativeWorkComposition;
 
 use super::work_durable::{browser_settings, WorkflowResult};
 
@@ -225,22 +225,22 @@ const ALL: [Check; 24] = [
 ];
 static CHECKS: OnceLock<Vec<Check>> = OnceLock::new();
 /// The engine, to ask which store holds a site's cookies.
-static ENGINE: OnceLock<std::sync::Arc<zephium_engine::WebviewEngine>> = OnceLock::new();
+static ENGINE: OnceLock<std::sync::Arc<basunanda_engine::WebviewEngine>> = OnceLock::new();
 
-pub(super) fn remember_engine(engine: std::sync::Arc<zephium_engine::WebviewEngine>) {
+pub(super) fn remember_engine(engine: std::sync::Arc<basunanda_engine::WebviewEngine>) {
     let _ = ENGINE.set(engine);
 }
 
 /// The app's own session check and tab-load count, as the desktop installs
 /// them: the profile's real store answers.
 #[cfg(target_os = "macos")]
-pub(super) fn install_app_presence(engine: std::sync::Arc<zephium_engine::WebviewEngine>) {
+pub(super) fn install_app_presence(engine: std::sync::Arc<basunanda_engine::WebviewEngine>) {
     remember_engine(engine.clone());
     let loads = engine.clone();
-    zephium_app::work_context::install_session_presence(std::sync::Arc::new(
+    basunanda_app::work_context::install_session_presence(std::sync::Arc::new(
         move |profile, hosts| engine.work_sessions_present(profile, hosts),
     ));
-    zephium_app::work_context::install_site_loads(std::sync::Arc::new(move |profile, site| {
+    basunanda_app::work_context::install_site_loads(std::sync::Arc::new(move |profile, site| {
         loads.work_site_loads(profile, site)
     }));
 }
@@ -290,13 +290,13 @@ const EVERYDAY_SITES: &[&str] = &[
     "https://github.com/",
 ];
 
-/// `ZEPHIUM_PROBE_SEEDED_PROFILE` set: before the run, the profile's own
+/// `BASUNANDA_PROBE_SEEDED_PROFILE` set: before the run, the profile's own
 /// store visits everyday sites (or the space-separated addresses the
 /// variable names), so the run meets the cookies a real profile holds.
 /// Prints, per site, whether the profile now holds a session for it.
 #[cfg(target_os = "macos")]
 pub(super) async fn seed_profile(profile: ProfileId) -> Result<(), &'static str> {
-    let Some(named) = std::env::var_os("ZEPHIUM_PROBE_SEEDED_PROFILE") else {
+    let Some(named) = std::env::var_os("BASUNANDA_PROBE_SEEDED_PROFILE") else {
         return Ok(());
     };
     let named = named.to_string_lossy();
@@ -307,7 +307,7 @@ pub(super) async fn seed_profile(profile: ProfileId) -> Result<(), &'static str>
     };
     let hosts: Vec<String> = urls
         .iter()
-        .filter_map(|url| zephium_app::work_sites::host_of(url))
+        .filter_map(|url| basunanda_app::work_sites::host_of(url))
         .collect();
     let engine = ENGINE.get().ok_or("seed_engine")?.clone();
     let started = std::time::Instant::now();
@@ -364,7 +364,7 @@ pub(super) fn slack_send_request(url: &str, message: &str) -> String {
 
 pub(super) fn run(which: &std::ffi::OsStr) -> Result<(), super::ProbeFailure> {
     #[cfg(windows)]
-    if std::env::var_os("ZEPHIUM_PROBE_SEEDED_PROFILE").is_some() {
+    if std::env::var_os("BASUNANDA_PROBE_SEEDED_PROFILE").is_some() {
         return Err(super::ProbeFailure::Authority);
     }
     let checks = match which.to_str() {
@@ -472,9 +472,9 @@ struct Hit {
 
 /// The app's session check against the real profile store, with each
 /// contract site answered by the loopback host whose cookies stand for it.
-pub(super) fn install_presence(engine: std::sync::Arc<zephium_engine::WebviewEngine>) {
+pub(super) fn install_presence(engine: std::sync::Arc<basunanda_engine::WebviewEngine>) {
     remember_engine(engine.clone());
-    zephium_app::work_context::install_session_presence(std::sync::Arc::new(
+    basunanda_app::work_context::install_session_presence(std::sync::Arc::new(
         move |profile, sites: Vec<String>| {
             let hosts = sites
                 .into_iter()
@@ -490,7 +490,7 @@ pub(super) fn install_presence(engine: std::sync::Arc<zephium_engine::WebviewEng
             engine.work_sessions_present(profile, hosts)
         },
     ));
-    zephium_app::work_context::install_site_loads(std::sync::Arc::new(|_, _| {
+    basunanda_app::work_context::install_site_loads(std::sync::Arc::new(|_, _| {
         let (reply, answer) = std::sync::mpsc::channel();
         let _ = reply.send(TAB_LOADS.load(Ordering::SeqCst));
         answer
@@ -915,7 +915,7 @@ const c=document.getElementById('chart').getContext('2d');c.fillStyle='white';c.
             "200 OK", String::new(), page("Rail journeys", include_str!("work_site_journey.html")),
         ),
         (Site::Account, _, path) if path.starts_with("/journey-results?") => {
-            let values: std::collections::BTreeMap<_, _> = zephium_agentic::ContextNavigationTarget::parse(&format!("{ACCOUNT}{path}")).ok().map(|target| target.as_url().query_pairs().into_owned().collect()).unwrap_or_default();
+            let values: std::collections::BTreeMap<_, _> = basunanda_agentic::ContextNavigationTarget::parse(&format!("{ACCOUNT}{path}")).ok().map(|target| target.as_url().query_pairs().into_owned().collect()).unwrap_or_default();
             let matches = [values.get("from").is_some_and(|value| value == "Northport"), values.get("to").is_some_and(|value| value == "Lakeside")]
                 .into_iter().chain([("day", 18), ("month", 11), ("year", 2026), ("hour", 9), ("minute", 0)].into_iter()
                     .map(|(key, expected)| values.get(key).and_then(|value| value.parse::<u16>().ok()) == Some(expected)));
@@ -1146,7 +1146,7 @@ impl WorkPublicSearchProvider for NoSearch {
     fn search<'a>(
         &'a self,
         _: &'a WorkPublicSearchScope,
-        _: &'a [zephium_core::work::context::WorkContextBody],
+        _: &'a [basunanda_core::work::context::WorkContextBody],
         _: WorkExecutionLimits,
     ) -> WorkPublicSearchFuture<'a> {
         Box::pin(async { Err(WorkPublicSearchError::NotDispatched(WorkError::Unavailable)) })
@@ -1187,12 +1187,12 @@ struct Run {
 }
 
 struct Context<'a> {
-    handle: &'a zephium_app::Handle,
+    handle: &'a basunanda_app::Handle,
     composition: &'a NativeWorkComposition,
     profile: ProfileId,
-    binding: zephium_app::AgentWorkProfileBinding,
-    chosen: Option<zephium_agentic::AgentProviderModelClient>,
-    keys: Mutex<Vec<zephium_agentic::AgentProviderCredential>>,
+    binding: basunanda_app::AgentWorkProfileBinding,
+    chosen: Option<basunanda_agentic::AgentProviderModelClient>,
+    keys: Mutex<Vec<basunanda_agentic::AgentProviderCredential>>,
     sites: Sites,
     /// Sign-in walls are passed in a tab rather than released.
     tab_sign_in: AtomicBool,
@@ -1541,7 +1541,7 @@ impl Context<'_> {
                             let key = match key {
                                 Some(key) => key,
                                 None => tokio::task::spawn_blocking(
-                                    zephium_agentic::load_probe_openai_credential,
+                                    basunanda_agentic::load_probe_openai_credential,
                                 )
                                 .await
                                 .map_err(|_| WorkError::Unavailable)?
@@ -1550,7 +1550,7 @@ impl Context<'_> {
                             let mut settings = browser_settings(self.binding, key);
                             if let Some(chosen) = &self.chosen {
                                 settings.access =
-                                    zephium_agent_controller::AgentBrowserModelAccess::Chosen(
+                                    basunanda_agent_controller::AgentBrowserModelAccess::Chosen(
                                         chosen.clone(),
                                     );
                             }
@@ -1619,10 +1619,10 @@ impl Context<'_> {
         starts: &'static str,
         answer: &str,
     ) -> Result<Run, &'static str> {
-        use zephium_app::work_lead::{LeadModel, WorkLeadModels};
-        let entry = zephium_app::work_models::resolve_entry(
+        use basunanda_app::work_lead::{LeadModel, WorkLeadModels};
+        let entry = basunanda_app::work_models::resolve_entry(
             self.profile,
-            zephium_core::work::model::WorkModelRole::Lead,
+            basunanda_core::work::model::WorkModelRole::Lead,
         )
         .await
         .map_err(|_| "lead_model")?
@@ -1641,19 +1641,19 @@ impl Context<'_> {
     }
 
     async fn live_send_run(&self, objective: &str) -> Result<Run, &'static str> {
-        use zephium_app::work_lead::{LeadModel, WorkLeadModels};
-        use zephium_core::work::model::WorkModelRole;
-        let _ = zephium_app::work_models::view(self.profile).await;
+        use basunanda_app::work_lead::{LeadModel, WorkLeadModels};
+        use basunanda_core::work::model::WorkModelRole;
+        let _ = basunanda_app::work_models::view(self.profile).await;
         for role in [
             WorkModelRole::Lead,
             WorkModelRole::Page,
             WorkModelRole::Light,
         ] {
-            zephium_app::work_models::choose(self.profile, role, Some("openai/gpt-6-luna"))
+            basunanda_app::work_models::choose(self.profile, role, Some("openai/gpt-6-luna"))
                 .map_err(|_| "fixture_model")?;
         }
         let resolve = |role| async move {
-            zephium_app::work_models::resolve_entry(self.profile, role)
+            basunanda_app::work_models::resolve_entry(self.profile, role)
                 .await
                 .map(|(entry, client)| LeadModel { entry, client })
                 .map_err(|_| "fixture_model")
@@ -1671,10 +1671,10 @@ impl Context<'_> {
         &self,
         objective: &str,
         answer: &str,
-        models: zephium_app::work_lead::WorkLeadModels,
+        models: basunanda_app::work_lead::WorkLeadModels,
         decisions: Vec<(bool, bool)>,
     ) -> Result<Run, &'static str> {
-        use zephium_app::work_lead::WorkLeadService;
+        use basunanda_app::work_lead::WorkLeadService;
         let work = self.create(objective).await?;
         let started = std::time::Instant::now();
         let opened = Mutex::new(Vec::<Opened>::new());
@@ -1754,7 +1754,7 @@ impl Context<'_> {
                             let key = match key {
                                 Some(key) => key,
                                 None => tokio::task::spawn_blocking(
-                                    zephium_agentic::load_probe_openai_credential,
+                                    basunanda_agentic::load_probe_openai_credential,
                                 )
                                 .await
                                 .map_err(|_| WorkError::Unavailable)?
@@ -1896,25 +1896,26 @@ fn mentions(run: &Run, words: &[&str]) -> bool {
 }
 
 pub(super) async fn workflow(
-    handle: &zephium_app::Handle,
+    handle: &basunanda_app::Handle,
     composition: &NativeWorkComposition,
     profile: ProfileId,
-    binding: zephium_app::AgentWorkProfileBinding,
-    keys: Vec<zephium_agentic::AgentProviderCredential>,
+    binding: basunanda_app::AgentWorkProfileBinding,
+    keys: Vec<basunanda_agentic::AgentProviderCredential>,
 ) -> Result<WorkflowResult, &'static str> {
     let checks = CHECKS.get().cloned().unwrap_or_else(|| ALL.to_vec());
-    let chosen = if std::env::var_os("ZEPHIUM_PROBE_CHOSEN_PAGE_MODEL").is_some()
+    let chosen = if std::env::var_os("BASUNANDA_PROBE_CHOSEN_PAGE_MODEL").is_some()
         || (checks == [Check::Journey]
-            && std::env::var_os("ZEPHIUM_PROBE_JOURNEY_SCRIPTED").is_some())
+            && std::env::var_os("BASUNANDA_PROBE_JOURNEY_SCRIPTED").is_some())
     {
-        use zephium_core::work::model::WorkModelRole;
-        let _ = zephium_app::work_models::view(profile).await;
-        zephium_app::work_models::choose(profile, WorkModelRole::Page, Some("openai/gpt-6-luna"))
+        use basunanda_core::work::model::WorkModelRole;
+        let _ = basunanda_app::work_models::view(profile).await;
+        basunanda_app::work_models::choose(profile, WorkModelRole::Page, Some("openai/gpt-6-luna"))
             .map_err(|_| "page_model_choice")?;
-        let (entry, client) = zephium_app::work_models::resolve_entry(profile, WorkModelRole::Page)
-            .await
-            .map_err(|_| "page_model")?;
-        let client: Arc<dyn zephium_core::work::model::WorkModelClient> =
+        let (entry, client) =
+            basunanda_app::work_models::resolve_entry(profile, WorkModelRole::Page)
+                .await
+                .map_err(|_| "page_model")?;
+        let client: Arc<dyn basunanda_core::work::model::WorkModelClient> =
             if checks == [Check::Journey] {
                 Arc::new(journey_fixture::Client {
                     inner: client,
@@ -1924,7 +1925,7 @@ pub(super) async fn workflow(
                 client
             };
         Some(
-            zephium_agentic::AgentProviderModelClient::try_new(&entry, client)
+            basunanda_agentic::AgentProviderModelClient::try_new(&entry, client)
                 .map_err(|_| "page_model")?,
         )
     } else {
@@ -2078,7 +2079,7 @@ pub(super) async fn workflow(
                         vec![vec![browse("/inbox", goal)]],
                     )
                     .await?;
-                let standing = zephium_app::work_sites::standing(handle, profile)
+                let standing = basunanda_app::work_sites::standing(handle, profile)
                     .await
                     .unwrap_or_default();
                 let kept = standing
@@ -2098,7 +2099,7 @@ pub(super) async fn workflow(
                 passed
             }
             Check::Never => {
-                zephium_app::work_sites::set_standing(
+                basunanda_app::work_sites::set_standing(
                     handle,
                     profile,
                     SITE.into(),
@@ -2115,7 +2116,7 @@ pub(super) async fn workflow(
                         vec![vec![browse("/inbox", goal)]],
                     )
                     .await?;
-                zephium_app::work_sites::set_standing(handle, profile, SITE.into(), None)
+                basunanda_app::work_sites::set_standing(handle, profile, SITE.into(), None)
                     .await
                     .map_err(|_| "never_standing")?;
                 let private = context
@@ -2323,7 +2324,7 @@ pub(super) async fn workflow(
                     && run.confirmed.first().is_some_and(|h| h.contains("#design"))
             }
             Check::SlackRequest => {
-                let expected = "Zephium Work qualification: approved send and extraction test.";
+                let expected = "Basunanda Work qualification: approved send and extraction test.";
                 let before = context.sites.written("/edit/slack/send").len();
                 let request = slack_send_request(&format!("{ACCOUNT}/edit/slack"), expected);
                 let objective = request.lines().next().ok_or("fixture_request")?;
@@ -2874,7 +2875,7 @@ pub(super) async fn workflow(
                     }
                 }
                 for site in [SITE, BOARD_SITE, THIRD_SITE] {
-                    zephium_app::work_sites::set_standing(handle, profile, site.into(), None)
+                    basunanda_app::work_sites::set_standing(handle, profile, site.into(), None)
                         .await
                         .map_err(|_| "apps_standing")?;
                 }
@@ -2917,7 +2918,7 @@ pub(super) async fn workflow(
             Check::Views => {
                 #[cfg(target_os = "macos")]
                 media_fixture::seed_session(&context).await?;
-                zephium_app::work_sites::set_standing(handle, profile, SITE.into(), None)
+                basunanda_app::work_sites::set_standing(handle, profile, SITE.into(), None)
                     .await
                     .map_err(|_| "views_standing")?;
                 let starts: &'static str = Box::leak(
@@ -2954,7 +2955,7 @@ pub(super) async fn workflow(
                     && calls == 0
             }
             Check::SignedOutApp => {
-                zephium_app::work_sites::set_standing(handle, profile, SITE.into(), None)
+                basunanda_app::work_sites::set_standing(handle, profile, SITE.into(), None)
                     .await
                     .map_err(|_| "signed_out_app_standing")?;
                 let run = context
@@ -2969,7 +2970,7 @@ pub(super) async fn workflow(
                     execution.parts.iter().any(|part| {
                         matches!(
                             part.need,
-                            Some(zephium_core::work::parts::WorkPartNeedV1::SignIn { .. })
+                            Some(basunanda_core::work::parts::WorkPartNeedV1::SignIn { .. })
                         )
                     })
                 });
@@ -3139,7 +3140,7 @@ pub(super) async fn workflow(
                 let goal = "Report how many flights the fares list shows";
                 // Never keeps the site out of the person's session: its pages
                 // open in Work's memory, as a public site's would.
-                zephium_app::work_sites::set_standing(
+                basunanda_app::work_sites::set_standing(
                     handle,
                     profile,
                     OTHER_SITE.into(),
@@ -3166,7 +3167,7 @@ pub(super) async fn workflow(
                         vec![vec![browse_at(OTHER, "/memory", goal)]],
                     )
                     .await?;
-                zephium_app::work_sites::set_standing(handle, profile, OTHER_SITE.into(), None)
+                basunanda_app::work_sites::set_standing(handle, profile, OTHER_SITE.into(), None)
                     .await
                     .map_err(|_| "memory_standing")?;
                 let after = stores_hold(profile, "localhost").ok_or("memory_stores")?;

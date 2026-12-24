@@ -1,7 +1,7 @@
 //! Standalone adapter shares the actual-app qualifier's exact trusted task.
 #[cfg(target_os = "macos")]
-pub(super) use zephium_work_composition::navigation_qualification::OBJECTIVE;
-pub(super) use zephium_work_composition::navigation_qualification::{task, verify_owned};
+pub(super) use basunanda_work_composition::navigation_qualification::OBJECTIVE;
+pub(super) use basunanda_work_composition::navigation_qualification::{task, verify_owned};
 
 #[test]
 fn standalone_route_selection_remains_closed() {

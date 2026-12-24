@@ -1,6 +1,6 @@
 //! Local synthetic record pictures: verify stored pixels without exporting them.
 use super::*;
-use zephium_core::work::{
+use basunanda_core::work::{
     artifact::WorkArtifactDataV1,
     collection::{WorkBrowseCollection, WorkBrowseColumn, WorkBrowseExtraction, WorkBrowseValue},
     media::{WorkRecordMediaOriginV1, WorkRecordMediaRefV1, MAX_RECORD_MEDIA_BYTES},

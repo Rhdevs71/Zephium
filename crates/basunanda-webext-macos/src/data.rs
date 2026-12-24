@@ -4,10 +4,10 @@
 
 use std::rc::Rc;
 
-use serde_json::{json, Value};
-use zephium_core::extension_data::{
+use basunanda_core::extension_data::{
     ExtensionDataCall, ExtensionDataChange, ExtensionDataInterest, ExtensionDataReply,
 };
+use serde_json::{json, Value};
 
 use crate::runtime::Shared;
 use crate::{api, bookmarks, downloads, events, history, sessions, top_sites};

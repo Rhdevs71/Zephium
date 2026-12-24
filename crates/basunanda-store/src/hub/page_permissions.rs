@@ -2,14 +2,14 @@
 
 use super::*;
 
-use zephium_core::ids::PagePermissionGrantId;
-use zephium_core::permissions::{
+use basunanda_core::ids::PagePermissionGrantId;
+use basunanda_core::permissions::{
     PageOrigin, PagePermissionApplyError, PagePermissionCatalog, PagePermissionCatalogRevision,
     PagePermissionChange, PagePermissionGrant, PagePermissionGrantRevision, PagePermissionKind,
     PagePermissionPatch, RememberedPagePermission, MAX_PAGE_ORIGIN_BYTES,
     MAX_PAGE_PERMISSION_CATALOG_RETAINED_BYTES, MAX_PAGE_PERMISSION_GRANTS_PER_PROFILE,
 };
-use zephium_core::ports::store::{
+use basunanda_core::ports::store::{
     PagePermissionCatalogLoadOutcome, PagePermissionCatalogMutationApplied,
     PagePermissionCatalogMutationOutcome,
 };

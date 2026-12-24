@@ -58,7 +58,7 @@ fn text(value: &str, max: usize) -> rusqlite::Result<()> {
 }
 fn id(value: &str) -> rusqlite::Result<()> {
     // The project-standard canonical ULID encoding is shared across versions.
-    zephium_core::work::WorkId::parse(value)
+    basunanda_core::work::WorkId::parse(value)
         .map(|_| ())
         .ok_or_else(invalid)
 }

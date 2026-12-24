@@ -1,6 +1,6 @@
 [
   {
-    "load": "crates/zephium-webext-macos/tests/lab/browser-data",
+    "load": "crates/basunanda-webext-macos/tests/lab/browser-data",
     "compat": true
   },
   {
@@ -44,7 +44,7 @@
     "in": "page"
   },
   {
-    "load": "crates/zephium-webext-macos/tests/lab/browser-data-optional",
+    "load": "crates/basunanda-webext-macos/tests/lab/browser-data-optional",
     "compat": true,
     "id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
   },

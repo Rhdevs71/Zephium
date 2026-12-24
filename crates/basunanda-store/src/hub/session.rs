@@ -2,7 +2,7 @@
 
 use super::*;
 
-const MAX_SESSION_URL_BYTES: usize = zephium_core::navigation::MAX_URL_BYTES;
+const MAX_SESSION_URL_BYTES: usize = basunanda_core::navigation::MAX_URL_BYTES;
 
 pub(super) struct PreparedSession {
     state: SessionState,
@@ -45,18 +45,18 @@ struct BoundedSpace {
     profile: ProfileId,
     name: String,
     #[serde(default)]
-    look: zephium_core::spaces::SpaceLook,
+    look: basunanda_core::spaces::SpaceLook,
 }
 
-fn space_look_bounded(look: &zephium_core::spaces::SpaceLook) -> bool {
-    use zephium_core::spaces::{SpaceIcon, SpaceTheme, MAX_SPACE_EMOJI_BYTES};
+fn space_look_bounded(look: &basunanda_core::spaces::SpaceLook) -> bool {
+    use basunanda_core::spaces::{SpaceIcon, SpaceTheme, MAX_SPACE_EMOJI_BYTES};
     let icon = match &look.icon {
         Some(SpaceIcon::Emoji(text)) => text.len() <= MAX_SPACE_EMOJI_BYTES,
         _ => true,
     };
     let theme = match &look.theme {
         Some(SpaceTheme::Preset(id)) => id.len() <= 64,
-        Some(SpaceTheme::Custom(seeds)) => seeds.len() <= zephium_core::theme::MAX_CUSTOM_BYTES,
+        Some(SpaceTheme::Custom(seeds)) => seeds.len() <= basunanda_core::theme::MAX_CUSTOM_BYTES,
         None => true,
     };
     icon && theme
@@ -80,7 +80,7 @@ struct BoundedClosedTab {
     title: String,
     zoom: f64,
     #[serde(default)]
-    session_id: Option<zephium_core::ids::ClosedSessionId>,
+    session_id: Option<basunanda_core::ids::ClosedSessionId>,
     #[serde(default)]
     closed_at_ms: Option<u64>,
 }
@@ -114,10 +114,10 @@ enum BoundedKind {
         #[serde(default)]
         last_active_ms: Option<u64>,
         #[serde(default)]
-        custom_icon: Option<zephium_core::spaces::SpaceIcon>,
+        custom_icon: Option<basunanda_core::spaces::SpaceIcon>,
     },
     BrowserTab {
-        page: zephium_core::item::BrowserOwnedTab,
+        page: basunanda_core::item::BrowserOwnedTab,
     },
 }
 
@@ -158,7 +158,7 @@ where
                     && zoom.is_finite()
                     && (0.3..=3.0).contains(zoom)
                     && custom_icon.as_ref().is_none_or(|icon| {
-                        use zephium_core::spaces::{SpaceIcon, MAX_SPACE_EMOJI_BYTES};
+                        use basunanda_core::spaces::{SpaceIcon, MAX_SPACE_EMOJI_BYTES};
                         match icon {
                             SpaceIcon::Emoji(text) => text.len() <= MAX_SPACE_EMOJI_BYTES,
                             SpaceIcon::Symbol(_) => true,
@@ -561,7 +561,7 @@ mod qa_settings_recovery_tests {
                         section: SpaceSection::Today,
                     },
                     kind: PersistedKind::BrowserTab {
-                        page: zephium_core::item::BrowserOwnedTab::Settings,
+                        page: basunanda_core::item::BrowserOwnedTab::Settings,
                     },
                 },
             ],
@@ -838,7 +838,7 @@ mod qa_settings_recovery_tests {
             };
             assert_eq!(
                 hub.authorize_profile_deletion(deleted, &filtered).unwrap(),
-                zephium_core::ports::store::ProfileDeletionAuthorizeOutcome::Authorized
+                basunanda_core::ports::store::ProfileDeletionAuthorizeOutcome::Authorized
             );
             hub.fail_next_profile_deletion_after_local_purge();
             assert!(hub.finalize_profile_deletion(deleted).is_err());
@@ -1638,10 +1638,10 @@ mod qa_settings_recovery_tests {
     }
 
     #[test]
-    fn a_session_kept_for_a_newer_zephium_opens_once_a_build_that_reads_it_is_back() {
+    fn a_session_kept_for_a_newer_basunanda_opens_once_a_build_that_reads_it_is_back() {
         // An older build met this session, could not read it and kept it;
         // this build reads it, so it opens as it was.
-        let (dir, expected) = marked_directory(zephium_core::ports::store::NEWER_SESSION_REASON);
+        let (dir, expected) = marked_directory(basunanda_core::ports::store::NEWER_SESSION_REASON);
         let mut hub = Hub::open(dir.path().to_path_buf()).unwrap();
         assert!(hub.recovery_reason().is_none());
         assert_eq!(
@@ -1687,7 +1687,7 @@ mod qa_settings_recovery_tests {
     }
 
     #[test]
-    fn a_session_from_a_newer_zephium_is_kept_for_it_rather_than_set_aside() {
+    fn a_session_from_a_newer_basunanda_is_kept_for_it_rather_than_set_aside() {
         let (dir, _saved) = marked_directory("unrelated");
         let meta = Connection::open(dir.path().join("meta.sqlite")).unwrap();
         meta.execute("DELETE FROM session_recovery", []).unwrap();
@@ -1701,7 +1701,7 @@ mod qa_settings_recovery_tests {
         assert!(hub.load().is_err());
         assert_eq!(
             hub.recovery_reason(),
-            Some(zephium_core::ports::store::NEWER_SESSION_REASON)
+            Some(basunanda_core::ports::store::NEWER_SESSION_REASON)
         );
         assert!(hub.set_aside_recovery().is_err());
         assert!(hub.recovery_reason().is_some());
@@ -1761,7 +1761,7 @@ mod qa_settings_recovery_tests {
 #[cfg(test)]
 mod unchanged_session_tests {
     use super::*;
-    use zephium_core::session::PersistedProfile;
+    use basunanda_core::session::PersistedProfile;
 
     #[test]
     fn an_identical_session_is_not_written_again_and_a_changed_one_is() {
@@ -1806,7 +1806,7 @@ mod closed_session_wire_tests {
         assert_eq!(old.recently_closed[0].closed_at_ms, None);
 
         value["recently_closed"][0]["session_id"] =
-            serde_json::json!(zephium_core::ids::ClosedSessionId::from(3));
+            serde_json::json!(basunanda_core::ids::ClosedSessionId::from(3));
         assert!(decode_authoritative_snapshot(&value.to_string()).is_none());
         value["recently_closed"][0]["closed_at_ms"] = serde_json::json!(1_700_000_000_123_u64);
         assert!(decode_authoritative_snapshot(&value.to_string()).is_some());
@@ -1818,7 +1818,7 @@ mod closed_session_wire_tests {
 #[cfg(test)]
 mod space_look_wire_tests {
     use super::*;
-    use zephium_core::spaces::{SpaceIcon, SpaceLook, SpaceTheme};
+    use basunanda_core::spaces::{SpaceIcon, SpaceLook, SpaceTheme};
 
     fn session(look: SpaceLook) -> SessionState {
         let profile = ProfileId::from(1);
@@ -2139,7 +2139,7 @@ impl Hub {
             if !readable_session_version(version) {
                 self.quarantine_authoritative(
                     if version > SESSION_SCHEMA_VERSION {
-                        zephium_core::ports::store::NEWER_SESSION_REASON
+                        basunanda_core::ports::store::NEWER_SESSION_REASON
                     } else {
                         "unsupported authoritative session schema"
                     },
@@ -2341,7 +2341,7 @@ impl Hub {
     pub(super) fn recover_liftable_quarantine(&mut self) -> rusqlite::Result<bool> {
         const CANONICAL_FORM: &str = "authoritative session is not in exact canonical form";
         let Some(reason) = self.recovery_required.clone().filter(|reason| {
-            reason == CANONICAL_FORM || reason == zephium_core::ports::store::NEWER_SESSION_REASON
+            reason == CANONICAL_FORM || reason == basunanda_core::ports::store::NEWER_SESSION_REASON
         }) else {
             return Ok(false);
         };
@@ -2468,9 +2468,9 @@ impl Hub {
             return Err(invalid_data("no session recovery is pending"));
         };
         // A newer build's session opens again once that build is back.
-        if reason == zephium_core::ports::store::NEWER_SESSION_REASON {
+        if reason == basunanda_core::ports::store::NEWER_SESSION_REASON {
             return Err(invalid_data(
-                zephium_core::ports::store::NEWER_SESSION_REASON,
+                basunanda_core::ports::store::NEWER_SESSION_REASON,
             ));
         }
         let preserved: Option<Vec<u8>> = self

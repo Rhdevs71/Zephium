@@ -7,14 +7,15 @@ use std::sync::{Mutex, OnceLock};
 use rusqlite::{Connection, Transaction};
 
 // Keep META v16's fixed audit payload and append ceiling tied to the adapter.
-const _: [(); 128] = [(); zephium_agentic::AGENT_AUDIT_RECORD_V1_BYTES];
-const _: [(); 16] = [(); zephium_agentic::MAX_AGENT_AUDIT_DELIVERY_EVENTS];
+const _: [(); 128] = [(); basunanda_agentic::AGENT_AUDIT_RECORD_V1_BYTES];
+const _: [(); 16] = [(); basunanda_agentic::MAX_AGENT_AUDIT_DELIVERY_EVENTS];
 const _: [(); 262_144] = [(); crate::hub::MAX_DURABLE_AGENT_AUDIT_EVENTS];
 const _: [(); 128] = [(); crate::hub::MAX_TIME_BATCH_RECEIPTS];
-const _: [(); 512] = [(); zephium_core::session::MAX_SESSION_SPACES];
-const _: [(); 262_144] = [(); zephium_core::work::environment::MAX_COMPOSER_DRAFT_BYTES];
-const _: [(); 64] = [(); zephium_core::work::environment::MAX_COMPOSER_DRAFTS_PER_PROFILE];
-const _: [(); 4_194_304] = [(); zephium_core::work::environment::MAX_COMPOSER_DRAFT_PROFILE_BYTES];
+const _: [(); 512] = [(); basunanda_core::session::MAX_SESSION_SPACES];
+const _: [(); 262_144] = [(); basunanda_core::work::environment::MAX_COMPOSER_DRAFT_BYTES];
+const _: [(); 64] = [(); basunanda_core::work::environment::MAX_COMPOSER_DRAFTS_PER_PROFILE];
+const _: [(); 4_194_304] =
+    [(); basunanda_core::work::environment::MAX_COMPOSER_DRAFT_PROFILE_BYTES];
 
 pub struct Migration {
     pub version: i64,
@@ -2121,7 +2122,7 @@ pub static PROFILE: &[Migration] = &[
                      source TEXT NOT NULL
                          CHECK (length(CAST(source AS BLOB)) BETWEEN 1 AND 2097152
                                 AND instr(CAST(source AS BLOB), X'00') = 0),
-                     -- SHA-256(\"zephium-userscript-source-v1\" || UTF-8 source).
+                     -- SHA-256(\"basunanda-userscript-source-v1\" || UTF-8 source).
                      -- The versioned name prevents a future digest change
                      -- from silently reinterpreting durable bytes.
                      source_sha256_v1 BLOB NOT NULL
@@ -2662,7 +2663,7 @@ pub static PROFILE: &[Migration] = &[
         version: 33,
         up: |tx| {
             // Bookmarks, apart from the sidebar's live tabs. Bounds mirror
-            // zephium_core::bookmarks. Count and depth are enforced by the
+            // basunanda_core::bookmarks. Count and depth are enforced by the
             // writes: a counting trigger would make an import quadratic.
             tx.execute_batch(
                 "CREATE TABLE bookmarks (
@@ -2717,7 +2718,7 @@ pub static PROFILE: &[Migration] = &[
         version: 36,
         up: |tx| {
             // Assistant conversations. The body is opaque to the store; the count
-            // cap is held by the write. Bounds mirror zephium_core::ports::store.
+            // cap is held by the write. Bounds mirror basunanda_core::ports::store.
             tx.execute_batch(
                 "CREATE TABLE chats (
                      id TEXT PRIMARY KEY NOT NULL CHECK (
@@ -2739,7 +2740,7 @@ pub static PROFILE: &[Migration] = &[
             // The icon a page declares when it differs from its origin's, so
             // pages of one origin can wear different marks. The origin rows in
             // `favicons` stay the fallback. The row cap is held by the write;
-            // the page key bound mirrors zephium_core::icon::MAX_PAGE_KEY_BYTES.
+            // the page key bound mirrors basunanda_core::icon::MAX_PAGE_KEY_BYTES.
             tx.execute_batch(
                 "CREATE TABLE page_favicons (
                      page TEXT PRIMARY KEY NOT NULL CHECK (length(CAST(page AS BLOB)) <= 1024),
@@ -2754,7 +2755,7 @@ pub static PROFILE: &[Migration] = &[
         up: |tx| {
             // The page zoom a person chose for a site, by registrable domain.
             // The row cap is held by the write; the bounds mirror
-            // zephium_core::zoom.
+            // basunanda_core::zoom.
             tx.execute_batch(
                 "CREATE TABLE site_zoom (
                      site TEXT PRIMARY KEY NOT NULL
@@ -2769,7 +2770,7 @@ pub static PROFILE: &[Migration] = &[
         version: 39,
         up: |tx| {
             // Sites that may open new tabs without a click. The origin bound
-            // mirrors zephium_core::permissions::MAX_PAGE_ORIGIN_BYTES; the
+            // mirrors basunanda_core::permissions::MAX_PAGE_ORIGIN_BYTES; the
             // row cap is held by the write.
             tx.execute_batch(
                 "CREATE TABLE popup_sites (
@@ -2800,7 +2801,7 @@ pub static PROFILE: &[Migration] = &[
         version: 41,
         up: |tx| {
             // Kinds of application link a site may open without asking. The
-            // scheme bound mirrors zephium_core::navigation::app_link_scheme;
+            // scheme bound mirrors basunanda_core::navigation::app_link_scheme;
             // the row cap is held by the write.
             tx.execute_batch(
                 "CREATE TABLE app_link_sites (
@@ -2847,7 +2848,7 @@ mod tests {
     fn beta_authority(channel: &str, target: &str) -> [u8; 32] {
         use sha2::{Digest, Sha256};
         let mut hash = Sha256::new();
-        hash.update(b"zephium:beta-source-authority:v1\0");
+        hash.update(b"basunanda:beta-source-authority:v1\0");
         hash.update(channel.as_bytes());
         hash.update(b"\0");
         hash.update(target.as_bytes());
@@ -3231,7 +3232,7 @@ mod tests {
         apply(&mut conn, &PROFILE[..36]).unwrap();
         conn.execute(
             "INSERT INTO favicons(origin, content_type, icon, fetched_at)
-             VALUES ('https://example.com', 'application/x-zephium-rgba32', zeroblob(4096), 7)",
+             VALUES ('https://example.com', 'application/x-basunanda-rgba32', zeroblob(4096), 7)",
             [],
         )
         .unwrap();
@@ -3327,7 +3328,7 @@ mod tests {
 
     #[test]
     fn profile_v36_adds_empty_bounded_chats_and_keeps_existing_data() {
-        use zephium_core::ports::store::{
+        use basunanda_core::ports::store::{
             MAX_CHAT_BODY_BYTES, MAX_CHAT_ID_BYTES, MAX_CHAT_SPACE_BYTES, MAX_CHAT_TITLE_BYTES,
         };
         let mut conn = Connection::open_in_memory().unwrap();
@@ -4111,7 +4112,7 @@ mod tests {
             )
             .unwrap();
         assert_eq!(process.as_deref(), Some("00000000000000000000000000"));
-        let parsed = zephium_core::ids::ProfileId::parse(process.as_deref().unwrap()).unwrap();
+        let parsed = basunanda_core::ids::ProfileId::parse(process.as_deref().unwrap()).unwrap();
         assert_eq!(parsed.to_string(), "00000000000000000000000000");
         let legacy_column: i64 = conn
             .query_row(
@@ -4590,7 +4591,7 @@ mod tests {
         let mut conn = Connection::open_in_memory().unwrap();
         apply(&mut conn, &META[..13]).unwrap();
         let profiles: Vec<_> = (1_u128..=6)
-            .map(|value| zephium_core::ids::ProfileId::from(value).to_string())
+            .map(|value| basunanda_core::ids::ProfileId::from(value).to_string())
             .collect();
         for (position, profile) in profiles.iter().enumerate() {
             conn.execute(
@@ -4747,7 +4748,7 @@ mod tests {
         let delivery = 1_u64.to_be_bytes();
         let event = 1_u64.to_be_bytes();
         let recorded_at = 100_u64.to_be_bytes();
-        let mut record = vec![0_u8; zephium_agentic::AGENT_AUDIT_RECORD_V1_BYTES];
+        let mut record = vec![0_u8; basunanda_agentic::AGENT_AUDIT_RECORD_V1_BYTES];
         record[0] = 1;
         conn.execute(
             "INSERT INTO agent_audit_deliveries(
@@ -4846,7 +4847,7 @@ mod tests {
 
     #[test]
     fn meta_v14_preflights_seed_profile_identities_before_distinct_aggregation() {
-        let canonical = zephium_core::ids::ProfileId::from(u128::MAX).to_string();
+        let canonical = basunanda_core::ids::ProfileId::from(u128::MAX).to_string();
         let mut embedded_nul = canonical.clone();
         embedded_nul.replace_range(13..14, "\0");
         let invalid_profiles = [
@@ -4919,7 +4920,7 @@ mod tests {
 
         let mut unanchored = Connection::open_in_memory().unwrap();
         apply(&mut unanchored, &META[..13]).unwrap();
-        let profile = zephium_core::ids::ProfileId::from(1).to_string();
+        let profile = basunanda_core::ids::ProfileId::from(1).to_string();
         possible_owner(&unanchored, &profile, 1);
         unanchored
             .execute(
@@ -4970,7 +4971,7 @@ mod tests {
         let mut over_capacity = Connection::open_in_memory().unwrap();
         apply(&mut over_capacity, &META[..13]).unwrap();
         for operation in 1_i64..=129 {
-            let profile = zephium_core::ids::ProfileId::from(operation as u128).to_string();
+            let profile = basunanda_core::ids::ProfileId::from(operation as u128).to_string();
             over_capacity
                 .execute(
                     "INSERT INTO profiles(id, name, kind, position)
@@ -5168,7 +5169,7 @@ mod tests {
                 []
             )
             .is_err());
-        let oversized = "x".repeat(zephium_core::ports::engine::MAX_USER_SCRIPT_BYTES + 1);
+        let oversized = "x".repeat(basunanda_core::ports::engine::MAX_USER_SCRIPT_BYTES + 1);
         for source in [oversized.as_str(), "valid prefix\0invalid body"] {
             assert!(conn
                 .execute(

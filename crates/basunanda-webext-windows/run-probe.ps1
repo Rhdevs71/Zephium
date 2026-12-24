@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location -LiteralPath $repo
 $binary = Join-Path $repo 'target\debug\webext-lab-windows.exe'
-if (-not (Test-Path -LiteralPath $binary)) { throw 'Build with cargo build -p zephium-webext-windows --features lab --bin webext-lab-windows first.' }
+if (-not (Test-Path -LiteralPath $binary)) { throw 'Build with cargo build -p basunanda-webext-windows --features lab --bin webext-lab-windows first.' }
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $results = Join-Path $repo "target\webext-windows-probe\$stamp"
 New-Item -ItemType Directory -Path $results -Force | Out-Null
@@ -84,7 +84,7 @@ $baseline = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'scenarios\baselin
 Invoke-Lab 'renderer-smoke' $baseline
 $smoke = @(Get-Content -LiteralPath (Join-Path $results 'renderer-smoke.jsonl') | ForEach-Object { $_ | ConvertFrom-Json })
 $render = @($smoke | Where-Object { $_.kind -eq 'step' -and $_.value.label -eq 'baseline renderer' })
-if (@($smoke | Where-Object { $_.kind -eq 'process_failed' }).Count -gt 0 -or $render.Count -ne 1 -or -not $render[0].value.ok -or $render[0].value.result.result.value.title -ne 'Zephium lab fixture') {
+if (@($smoke | Where-Object { $_.kind -eq 'process_failed' }).Count -gt 0 -or $render.Count -ne 1 -or -not $render[0].value.ok -or $render[0].value.result.result.value.title -ne 'Basunanda lab fixture') {
     throw "The extension-free renderer baseline failed. Extension/resource qualification is blocked. See $results"
 }
 $diagnostic = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'scenarios\diagnostic.json') -Raw | ConvertFrom-Json
@@ -94,7 +94,7 @@ foreach ($name in @('access-and-actions', 'worker-lifetime')) {
     Invoke-Lab $name $steps
 }
 
-$suite = Get-Content -LiteralPath (Join-Path $repo 'crates\zephium-webext-macos\suite.json') -Raw | ConvertFrom-Json
+$suite = Get-Content -LiteralPath (Join-Path $repo 'crates\basunanda-webext-macos\suite.json') -Raw | ConvertFrom-Json
 $names = @('Dark Reader','Bitwarden','Vimium','Grammarly','SponsorBlock')
 $selected = @($suite | Where-Object { $_.name -in $names })
 foreach ($extension in $selected) {

@@ -1,11 +1,11 @@
 //! Product authoring on the normal per-profile Store connection. All edits and
 //! their content-free semantic event commit atomically; old plans are retained.
 use super::Hub;
-use rusqlite::{params, Connection, OptionalExtension, Transaction};
-use zephium_core::{
+use basunanda_core::{
     ids::ProfileId,
     work::{port::*, *},
 };
+use rusqlite::{params, Connection, OptionalExtension, Transaction};
 
 const MAX_BODY_BYTES: usize = 131072;
 #[path = "work_authoring_commands.rs"]
@@ -163,7 +163,7 @@ impl Hub {
             return Ok(WorkReply::Environment(reply));
         }
         if let WorkRequest::Personal(request) = request {
-            use zephium_core::work::personal::{
+            use basunanda_core::work::personal::{
                 WorkHistoryHit, WorkPersonalReply, WorkPersonalRequest,
             };
             if let WorkPersonalRequest::SearchHistory { query, limit } = &request {
@@ -224,10 +224,10 @@ impl Hub {
             return screenshot_access(conn, set).map(WorkReply::ScreenshotAccess);
         }
         if let WorkRequest::ReadMediaContext { resource, revision } = &request {
-            use sha2::{Digest, Sha256};
-            use zephium_core::resources::{
+            use basunanda_core::resources::{
                 ResourceCall, ResourceContent, ResourceResponse, MAX_MEDIA_FILE_BYTES,
             };
+            use sha2::{Digest, Sha256};
             let ResourceResponse::Record { record } = self.resource_call(
                 profile,
                 ResourceCall::Get {
@@ -340,7 +340,7 @@ impl Hub {
                     })
                     .flatten()
             }) {
-                use zephium_core::work::artifact::{WorkEvidencePreviewV1, WorkEvidenceSourceV1};
+                use basunanda_core::work::artifact::{WorkEvidencePreviewV1, WorkEvidenceSourceV1};
                 let index = link.source_id.checked_sub(1).ok_or(WorkError::Invalid)?;
                 let citation = source
                     .evidence
@@ -377,7 +377,7 @@ impl Hub {
                     .iter()
                     .find(|record| record.id == link.extraction_id)
             }) {
-                use zephium_core::work::artifact::{WorkEvidencePreviewV1, WorkEvidenceSourceV1};
+                use basunanda_core::work::artifact::{WorkEvidencePreviewV1, WorkEvidenceSourceV1};
                 if link.source_id != 1 {
                     return Err(WorkError::NotFound);
                 }
@@ -408,7 +408,7 @@ impl Hub {
                 .flat_map(|e| &e.command_evidence)
                 .find(|r| r.id == link.extraction_id)
             {
-                use zephium_core::work::artifact::{WorkEvidencePreviewV1, WorkEvidenceSourceV1};
+                use basunanda_core::work::artifact::{WorkEvidencePreviewV1, WorkEvidenceSourceV1};
                 if link.source_id != 1 {
                     return Err(WorkError::NotFound);
                 }

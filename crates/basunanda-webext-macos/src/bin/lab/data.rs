@@ -4,15 +4,15 @@
 
 use std::cell::{Cell, RefCell};
 
-use zephium_core::bookmarks::{
+use basunanda_core::bookmarks::{
     BookmarkChange, BookmarkEntry, BookmarkFailure, BookmarkReply, BookmarkRequest,
 };
-use zephium_core::downloads::{DownloadState, DownloadView};
-use zephium_core::extension_data::{
+use basunanda_core::downloads::{DownloadState, DownloadView};
+use basunanda_core::extension_data::{
     ClosedTab, ExtensionDataCall, ExtensionDataChange, ExtensionDataInterest, ExtensionDataReply,
     HistoryEntry, HistoryReply, HistoryRequest, TopSite, VisitEntry,
 };
-use zephium_webext_macos::{DownloadAnswer, DownloadItem, DownloadRequest};
+use basunanda_webext_macos::{DownloadAnswer, DownloadItem, DownloadRequest};
 
 pub struct LabData {
     pub interest: Cell<ExtensionDataInterest>,

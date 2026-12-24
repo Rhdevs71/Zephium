@@ -1,7 +1,7 @@
 //! The main native window's frame, stored with application/session settings.
 
+use basunanda_core::ports::store::Store;
 use serde::{Deserialize, Serialize};
-use zephium_core::ports::store::Store;
 
 use crate::SqliteStore;
 

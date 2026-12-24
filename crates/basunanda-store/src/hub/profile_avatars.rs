@@ -2,8 +2,8 @@
 //! their profile row. A photo is stored only after it was cropped square and
 //! downscaled here.
 use super::*;
+use basunanda_core::profiles::{ProfileAvatar, ProfileAvatarStyle, MAX_PROFILE_AVATAR_PHOTO_BYTES};
 use std::sync::Arc;
-use zephium_core::profiles::{ProfileAvatar, ProfileAvatarStyle, MAX_PROFILE_AVATAR_PHOTO_BYTES};
 
 const PHOTO_SIDE: u32 = 256;
 const MAX_SOURCE_BYTES: usize = 32 * 1024 * 1024;
@@ -186,8 +186,8 @@ pub fn prepare_avatar_photo(bytes: &[u8]) -> Result<Vec<u8>, media::MediaAdmissi
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::profiles::ProfileKind;
-    use zephium_core::session::{PersistedProfile, PersistedSpace, SessionState};
+    use basunanda_core::profiles::ProfileKind;
+    use basunanda_core::session::{PersistedProfile, PersistedSpace, SessionState};
 
     fn hub_with(profiles: &[(u128, ProfileKind)]) -> Hub {
         let mut hub = Hub::in_memory().unwrap();
@@ -331,7 +331,7 @@ mod tests {
         };
         assert_eq!(
             hub.authorize_profile_deletion(named, &survivor).unwrap(),
-            zephium_core::ports::store::ProfileDeletionAuthorizeOutcome::Authorized
+            basunanda_core::ports::store::ProfileDeletionAuthorizeOutcome::Authorized
         );
         assert!(hub.profile_avatars().unwrap().is_empty());
         assert_eq!(hub.profile_avatar_photo(named), None);

@@ -48,7 +48,7 @@ fn main() {
             windows_retained_probe::run_cookie_session_without_observation()
         }
         [flag] if flag == "--cookie-persistence" || flag == "--long-udf" => {
-            zephium_engine::run_windows_cookie_persistence_control().map_err(|reason| {
+            basunanda_engine::run_windows_cookie_persistence_control().map_err(|reason| {
                 let _ = writeln!(
                     std::io::stderr().lock(),
                     "windows-cookie-control: failure={reason}; content=redacted"
@@ -57,7 +57,7 @@ fn main() {
             })
         }
         [flag] if flag == "--check-provider-keychain" => {
-            zephium_agentic::load_probe_openai_credential()
+            basunanda_agentic::load_probe_openai_credential()
                 .map(|_| ())
                 .map_err(|reason| {
                     let _ = writeln!(
@@ -68,7 +68,7 @@ fn main() {
                 })
         }
         [flag] if flag == "--native-action-guard" => {
-            match zephium_engine::run_windows_semantic_action_guard_probe(1) {
+            match basunanda_engine::run_windows_semantic_action_guard_probe(1) {
                 Ok([true, true, true, true, true]) => {
                     let _ = writeln!(std::io::stdout().lock(),
                         "windows-action-guard: refused=true trusted_beforeinput=true admitted_unchanged=true decoy_unchanged=true teardown_complete=true; content=redacted");

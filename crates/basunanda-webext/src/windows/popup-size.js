@@ -34,7 +34,7 @@
     addEventListener('pagehide', () => observer.disconnect(), {once: true});
     document.fonts?.ready.then(schedule);
   };
-  window.__zephiumPopupShown = () => {
+  window.__basunandaPopupShown = () => {
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.animate([{opacity: 0}, {opacity: 1}],
         {duration: 100, easing: 'ease-out'});

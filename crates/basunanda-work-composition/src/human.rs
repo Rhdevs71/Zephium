@@ -1,18 +1,18 @@
 use crate::NativeWorkComposition;
+use basunanda_agentic::{
+    AgentBrowserHumanReason, WorkBrowserHumanRegion, MAX_WORK_HUMAN_WAIT_MILLIS,
+};
+use basunanda_app::{RetainedHumanPhase, RetainedWorkHandle};
+use basunanda_core::{
+    ids::ProfileId,
+    work::{WorkAttemptId, WorkError, WorkId, WorkStepId},
+};
+use basunanda_ipc::work::*;
 use std::{
     collections::BTreeMap,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
-use zephium_agentic::{
-    AgentBrowserHumanReason, WorkBrowserHumanRegion, MAX_WORK_HUMAN_WAIT_MILLIS,
-};
-use zephium_app::{RetainedHumanPhase, RetainedWorkHandle};
-use zephium_core::{
-    ids::ProfileId,
-    work::{WorkAttemptId, WorkError, WorkId, WorkStepId},
-};
-use zephium_ipc::work::*;
 
 type Key = (ProfileId, WorkId, WorkAttemptId, WorkStepId);
 type Notify = Arc<dyn Fn(WorkHumanChangedV1) + Send + Sync>;
@@ -379,7 +379,7 @@ impl NativeWorkComposition {
         work: WorkId,
         id: WorkHumanPageIdV1,
     ) -> WorkHumanCheckOutcomeV1 {
-        use zephium_agentic::WorkBrowserHumanCheckState as Check;
+        use basunanda_agentic::WorkBrowserHumanCheckState as Check;
         let check = {
             let Ok(pages) = self.human_pages.0.lock() else {
                 return WorkHumanCheckOutcomeV1::Unavailable;

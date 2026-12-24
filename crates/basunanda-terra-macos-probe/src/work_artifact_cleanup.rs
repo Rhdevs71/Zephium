@@ -3,16 +3,7 @@
 //! It uses the existing durable authorization, native absence and finalization
 //! ports because the no-UI qualifier deliberately has no Browse bootstrap.
 
-use std::{
-    io::Write as _,
-    path::Path,
-    sync::{
-        atomic::{AtomicU8, Ordering},
-        Arc,
-    },
-    time::{Duration, Instant},
-};
-use zephium_core::{
+use basunanda_core::{
     ids::ProfileId,
     ports::{
         engine::{Engine, ProfileDataErasureOutcome},
@@ -23,9 +14,18 @@ use zephium_core::{
     },
     profiles::ProfileKind,
 };
+use std::{
+    io::Write as _,
+    path::Path,
+    sync::{
+        atomic::{AtomicU8, Ordering},
+        Arc,
+    },
+    time::{Duration, Instant},
+};
 
 pub(super) struct Cleanup {
-    store: Arc<zephium_store::SqliteStore>,
+    store: Arc<basunanda_store::SqliteStore>,
     profile: ProfileId,
     native: Arc<AtomicU8>,
     deadline: Instant,
@@ -34,8 +34,8 @@ pub(super) struct Cleanup {
 
 impl Cleanup {
     pub(super) fn start(
-        store: Arc<zephium_store::SqliteStore>,
-        engine: Arc<zephium_engine::WebviewEngine>,
+        store: Arc<basunanda_store::SqliteStore>,
+        engine: Arc<basunanda_engine::WebviewEngine>,
         profile: ProfileId,
     ) -> Self {
         let native = Arc::new(AtomicU8::new(0));
@@ -101,7 +101,10 @@ enum Authorization {
     Verified,
 }
 
-fn authorize(store: &zephium_store::SqliteStore, profile: ProfileId) -> Result<Authorization, ()> {
+fn authorize(
+    store: &basunanda_store::SqliteStore,
+    profile: ProfileId,
+) -> Result<Authorization, ()> {
     let ProfileDeletionLoad::Loaded(pending) = store.pending_profile_deletions() else {
         return Err(());
     };
@@ -158,11 +161,12 @@ pub(super) fn recover(directory: &Path) -> Result<(), super::ProbeFailure> {
     if !directory
         .file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(|name| name.starts_with("zephium-public-work-"))
+        .is_some_and(|name| name.starts_with("basunanda-public-work-"))
     {
         return Err(Error::Authority);
     }
-    let store = Arc::new(zephium_store::SqliteStore::open(directory).map_err(|_| Error::Runtime)?);
+    let store =
+        Arc::new(basunanda_store::SqliteStore::open(directory).map_err(|_| Error::Runtime)?);
     let SessionLoad::Loaded { state, .. } = store.load_session() else {
         return Err(Error::Authority);
     };
@@ -184,7 +188,7 @@ pub(super) fn recover(directory: &Path) -> Result<(), super::ProbeFailure> {
             _ => None,
         })
         .ok_or(Error::Authority)?;
-    zephium_engine::run_macos_agentic_work_application_probe(profile, move |engine| {
+    basunanda_engine::run_macos_agentic_work_application_probe(profile, move |engine| {
         let mut cleanup = Cleanup::start(store.clone(), engine.clone(), profile);
         let closed = Arc::new(AtomicU8::new(0));
         let mut shutdown = false;

@@ -1,10 +1,10 @@
-//! `chrome.sessions` over the browser's recently closed tabs. Zephium
+//! `chrome.sessions` over the browser's recently closed tabs. Basunanda
 //! reopens tabs, not whole windows, and syncs no devices.
 
-use serde_json::{json, Value};
-use zephium_core::extension_data::{
+use basunanda_core::extension_data::{
     ClosedTab, ExtensionDataCall, ExtensionDataReply, MAX_CLOSED_TABS,
 };
+use serde_json::{json, Value};
 
 use crate::data::{self, Call};
 

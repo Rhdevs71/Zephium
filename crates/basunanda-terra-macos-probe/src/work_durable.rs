@@ -1,30 +1,30 @@
 //! Opt-in public qualification: model plan, exact approval, native browser,
 //! source-backed artifact, resource closure, then a new Store incarnation.
-use std::{
-    io::Write as _,
-    sync::{mpsc, Arc, Mutex},
-    time::{Duration, Instant},
-};
-use zephium_agentic::{
+use basunanda_agentic::{
     load_macos_probe_openai_credential, AgentProviderTransport, AgentProviderTransportConfig,
     OpenAiPublicSearch, OpenAiPublicSearchConfig, OpenAiWorkAgent, OpenAiWorkPlanner,
     OpenAiWorkSynthesizer, WorkPlanningConfig,
 };
-use zephium_app::{
+use basunanda_app::{
     work_agent::{WorkAgentProviders, WorkAgentService},
     work_execution::WorkExecutionService,
     work_planning::WorkPlanningService,
     work_runtime::WorkRuntimeService,
 };
-use zephium_core::{
+use basunanda_core::{
     ids::{ProfileId, SpaceId},
     ports::store::Store,
     profiles::ProfileKind,
     session::{PersistedProfile, PersistedSpace, SessionState},
     work::{port::*, runtime::*, *},
 };
-use zephium_ipc::work::*;
-use zephium_work_composition::MacosWorkComposition;
+use basunanda_ipc::work::*;
+use basunanda_work_composition::MacosWorkComposition;
+use std::{
+    io::Write as _,
+    sync::{mpsc, Arc, Mutex},
+    time::{Duration, Instant},
+};
 
 const OBJECTIVE: &str = "Find SQLite's official explanation of why WAL mode does not work when clients on different machines share a database over a network filesystem. Produce one concise source-backed note as a single plan responsibility. Use only public documentation at sqlite.org or www.sqlite.org. No account, writes, installations, or external communication are needed. Every factual output needs source-mapped human review.";
 const COORDINATED_OBJECTIVE: &str = "Explain SQLite's official reason that WAL mode does not work when clients on different machines share a database over a network filesystem. Use exactly two plan responsibilities: a delegated public-documentation research worker with one source-backed findings output, then a primary agent that depends on those findings and produces one concise source-backed explanation. Both outputs require source_mapped_needs_review. Use only sqlite.org or www.sqlite.org. No accounts, writes, installations or external communication are needed.";
@@ -175,9 +175,9 @@ pub(super) fn run_lead(name: &std::ffi::OsStr) -> Result<(), super::ProbeFailure
         .ok_or(super::ProbeFailure::Authority)?;
     if scenario.name.starts_with("blocks-")
         && [
-            "ZEPHIUM_PROBE_PROFILE",
-            "ZEPHIUM_PROBE_SEEDED_PROFILE",
-            "ZEPHIUM_PROBE_WORK_MEMORY",
+            "BASUNANDA_PROBE_PROFILE",
+            "BASUNANDA_PROBE_SEEDED_PROFILE",
+            "BASUNANDA_PROBE_WORK_MEMORY",
         ]
         .iter()
         .any(|key| std::env::var_os(key).is_some())
@@ -377,7 +377,7 @@ pub(super) fn run_agent_listing_page(url: &std::ffi::OsStr) -> Result<(), super:
 }
 
 /// Keeps each settled page's last frame under target and prints only its size.
-fn keep_frames(observed: &Mutex<Option<zephium_app::work_runtime::WorkAttemptObserver>>) {
+fn keep_frames(observed: &Mutex<Option<basunanda_app::work_runtime::WorkAttemptObserver>>) {
     static KEPT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
     let directory = std::path::Path::new("target/work-runtime-proof/frames");
     if std::fs::create_dir_all(directory).is_err() {
@@ -474,7 +474,7 @@ pub(super) fn replay_agent_turn(
                         transport,
                         key,
                         WorkPlanningConfig::try_new(
-                            zephium_agent_model_catalog::try_gpt6_luna_provider_exact_call_config(8192)
+                            basunanda_agent_model_catalog::try_gpt6_luna_provider_exact_call_config(8192)
                                 .map_err(|_| Error::Runtime)?,
                             32_768,
                             300_000,
@@ -498,7 +498,7 @@ pub(super) fn replay_agent_turn(
                         );
                         let (decoded, faults) = text
                             .as_deref()
-                            .map(zephium_agentic::agent_turn_wire_faults)
+                            .map(basunanda_agentic::agent_turn_wire_faults)
                             .unwrap_or_default();
                         for fault in &faults {
                             let _ = writeln!(
@@ -541,9 +541,9 @@ pub(super) fn replay_agent_turn(
 
 fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
     use super::ProbeFailure as Error;
-    zephium_app::work_trace::install(Arc::new(|line: std::fmt::Arguments<'_>| {
+    basunanda_app::work_trace::install(Arc::new(|line: std::fmt::Arguments<'_>| {
         if super::work_account::active().is_none()
-            && std::env::var_os("ZEPHIUM_EVAL_PUBLIC_EXPORT").is_none()
+            && std::env::var_os("BASUNANDA_EVAL_PUBLIC_EXPORT").is_none()
             && !LEAD_SCENARIO
                 .get()
                 .is_some_and(|scenario| scenario.name.starts_with("blocks-"))
@@ -551,36 +551,36 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
             let _ = writeln!(std::io::stdout().lock(), "trace: {line}");
         }
     }));
-    zephium_app::work_trace::install_record_media(Arc::new(|event| {
+    basunanda_app::work_trace::install_record_media(Arc::new(|event| {
         // Account qualification never exports even closed media measurements.
         // Public qualification uses only this typed channel, not free-text traces.
         if super::work_account::active().is_none() {
             let _ = writeln!(std::io::stdout().lock(), "record-media: {event:?}");
         }
     }));
-    zephium_engine::configure_macos_public_media_diagnostic(
-        std::env::var("ZEPHIUM_PROBE_MEDIA_DIAGNOSTIC").as_deref() == Ok("1")
-            && std::env::var_os("ZEPHIUM_EVAL_PUBLIC_EXPORT").is_some(),
+    basunanda_engine::configure_macos_public_media_diagnostic(
+        std::env::var("BASUNANDA_PROBE_MEDIA_DIAGNOSTIC").as_deref() == Ok("1")
+            && std::env::var_os("BASUNANDA_EVAL_PUBLIC_EXPORT").is_some(),
         super::work_account::active().is_some(),
     );
     let coordinated = !matches!(mode, Mode::Public | Mode::MoneyNode);
     use std::os::unix::fs::PermissionsExt;
     let data = tempfile::Builder::new()
-        .prefix("zephium-durable-work-")
+        .prefix("basunanda-durable-work-")
         .permissions(std::fs::Permissions::from_mode(0o700))
         .tempdir()
         .map_err(|_| Error::Runtime)?;
     let store =
-        Arc::new(zephium_store::SqliteStore::open(data.path()).map_err(|_| Error::Runtime)?);
+        Arc::new(basunanda_store::SqliteStore::open(data.path()).map_err(|_| Error::Runtime)?);
     // Match desktop initialization from this probe's actual private Store.
     // Account qualification remains hard text-only and keeps this switch closed.
     initialize_probe_screenshots(
         super::work_account::active().is_some(),
         || store.app_setting_readback("work.screenshots"),
-        zephium_app::work_screenshots::initialize,
+        basunanda_app::work_screenshots::initialize,
     );
     // A named profile lets two probe processes share Work's memory.
-    let profile = std::env::var("ZEPHIUM_PROBE_PROFILE")
+    let profile = std::env::var("BASUNANDA_PROBE_PROFILE")
         .ok()
         .and_then(|id| ProfileId::parse(&id))
         .unwrap_or_else(ProfileId::generate);
@@ -637,7 +637,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
         .map_err(|_| Error::Keychain)?;
     let owner_store = store.clone();
     let (result_tx, result_rx) = mpsc::sync_channel(1);
-    let relay = Arc::new(Mutex::new(None::<zephium_app::CallbackHandle>));
+    let relay = Arc::new(Mutex::new(None::<basunanda_app::CallbackHandle>));
     let events = relay.clone();
     let execution_timeout = Duration::from_secs(match mode {
         Mode::LoopbackSite => 840,
@@ -668,28 +668,28 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
         Mode::Public => 160,
         _ => 240,
     });
-    let run = zephium_engine::run_macos_work_application_with_input_probe(
+    let run = basunanda_engine::run_macos_work_application_with_input_probe(
         profile,
         if super::work_account::active().is_some()
             || matches!(mode, Mode::AgentHumanGovernment)
             || (mode == Mode::LoopbackSite && super::work_site::needs_human_presentation())
             // A person sits at the window to sign in or pass a check.
-            || (mode == Mode::Lead && std::env::var_os("ZEPHIUM_PROBE_PERSON").is_some())
+            || (mode == Mode::Lead && std::env::var_os("BASUNANDA_PROBE_PERSON").is_some())
         {
-            zephium_engine::MacosWorkProbeInput::Human
+            basunanda_engine::MacosWorkProbeInput::Human
         } else {
-            zephium_engine::MacosWorkProbeInput::LifecycleOnly
+            basunanda_engine::MacosWorkProbeInput::LifecycleOnly
         },
         execution_timeout + Duration::from_secs(30),
         move |event| {
             if let Ok(relay) = events.lock() {
                 if let Some(handle) = relay.as_ref() {
-                    handle.dispatch(zephium_app::Command::Engine(event));
+                    handle.dispatch(basunanda_app::Command::Engine(event));
                 }
             }
         },
         move |engine| {
-            let shell = zephium_app::spawn_suspended(
+            let shell = basunanda_app::spawn_suspended(
                 engine.clone(),
                 owner_store.clone(),
                 blocker,
@@ -710,7 +710,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
             }
             // The headless host has no chrome to send the ordinary bootstrap
             // command. Admission alone starts the actor, not the session.
-            if !shell.dispatch(zephium_app::Command::Bootstrap) {
+            if !shell.dispatch(basunanda_app::Command::Bootstrap) {
                 return Err("durable_bootstrap");
             }
             let worker_handle = shell.clone();
@@ -773,7 +773,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
                 }
                 if shutdown.as_ref().is_some_and(|join| join.is_finished()) {
                     let clean = shutdown.take().is_some_and(|join| {
-                        matches!(join.join(), Ok(Ok(zephium_app::ShutdownOutcome::Clean)))
+                        matches!(join.join(), Ok(Ok(basunanda_app::ShutdownOutcome::Clean)))
                     });
                     return Some(if clean && !native_failed {
                         Ok(())
@@ -813,7 +813,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
         };
     }
     drop(store);
-    let reopened = zephium_store::SqliteStore::open(data.path()).map_err(|_| Error::Runtime)?;
+    let reopened = basunanda_store::SqliteStore::open(data.path()).map_err(|_| Error::Runtime)?;
     let (tx, rx) = mpsc::sync_channel(1);
     reopened
         .work_document(
@@ -836,7 +836,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
     }
     if mode == Mode::Lead {
         let clean = reopened.shutdown_until(Instant::now() + Duration::from_secs(5))
-            == zephium_core::ports::store::StoreShutdownOutcome::Clean;
+            == basunanda_core::ports::store::StoreShutdownOutcome::Clean;
         return if clean && failure.is_none() {
             Ok(())
         } else {
@@ -863,7 +863,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
             return Err(Error::Runtime);
         }
         if reopened.shutdown_until(Instant::now() + Duration::from_secs(5))
-            != zephium_core::ports::store::StoreShutdownOutcome::Clean
+            != basunanda_core::ports::store::StoreShutdownOutcome::Clean
         {
             return Err(Error::Runtime);
         }
@@ -887,7 +887,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
         // research report. Native host shutdown has already acknowledged its
         // original owners; unknown attempt outcomes remain unknown in Store.
         if reopened.shutdown_until(Instant::now() + Duration::from_secs(5))
-            != zephium_core::ports::store::StoreShutdownOutcome::Clean
+            != basunanda_core::ports::store::StoreShutdownOutcome::Clean
         {
             return Err(Error::Runtime);
         }
@@ -1003,9 +1003,9 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
     }
     let collection_accepted = !matches!(mode, Mode::AgentCollection | Mode::AgentDetails) || state.executions[0].artifacts.iter().any(|artifact| {
         (mode == Mode::AgentDetails || state.executions[0].steps.iter().any(|step| step.artifacts.contains(&artifact.id) && matches!(&step.kind, WorkStepKindV1::Read { collection: Some(_), .. } | WorkStepKindV1::Discover { collection: Some(_), .. })))
-            && matches!(&artifact.data, zephium_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix { subjects, cells, .. }
+            && matches!(&artifact.data, basunanda_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix { subjects, cells, .. }
                 if subjects.len() == 3 && subjects.iter().all(|subject| subject.homepage.is_some() && !subject.image_candidates.is_empty()) && cells.len() == 3 && cells.iter().all(|row| row.iter().any(|cell|
-                    matches!(&cell.value, zephium_core::work::artifact::WorkCellValue::Text { text } if text.contains('$')) && !cell.evidence.is_empty())))
+                    matches!(&cell.value, basunanda_core::work::artifact::WorkCellValue::Text { text } if text.contains('$')) && !cell.evidence.is_empty())))
             && !artifact.evidence.is_empty()
     });
     let collection_accepted = collection_accepted
@@ -1029,7 +1029,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
             pages.len() >= 3
         });
     let money_accepted = !matches!(mode, Mode::AgentMoney | Mode::MoneyNode) || state.executions[0].artifacts.iter().any(|artifact| {
-        artifact.title == "Observed product prices" && matches!(&artifact.data, zephium_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix { subjects, cells, .. } if subjects.len() == 1 && subjects[0].name == "Acme Circles T-Shirt" && !subjects[0].image_candidates.is_empty() && subjects.len() == cells.len() && cells.iter().all(|row| row.first().is_some_and(|cell| matches!(&cell.value, zephium_core::work::artifact::WorkCellValue::Money { currency, observed_at: None, .. } if currency == "USD") && !cell.evidence.is_empty())))
+        artifact.title == "Observed product prices" && matches!(&artifact.data, basunanda_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix { subjects, cells, .. } if subjects.len() == 1 && subjects[0].name == "Acme Circles T-Shirt" && !subjects[0].image_candidates.is_empty() && subjects.len() == cells.len() && cells.iter().all(|row| row.first().is_some_and(|cell| matches!(&cell.value, basunanda_core::work::artifact::WorkCellValue::Money { currency, observed_at: None, .. } if currency == "USD") && !cell.evidence.is_empty())))
     });
     let airbnb_reads: std::collections::BTreeSet<_> = state.executions[0]
         .steps
@@ -1051,7 +1051,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
         Mode::AgentAirbnb => {
             airbnb_listing_reads >= 3
                 && state.executions[0].artifacts.iter().any(|artifact| {
-                    let zephium_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix {
+                    let basunanda_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix {
                         subjects,
                         ..
                     } = &artifact.data
@@ -1085,10 +1085,10 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
         // not the admitted one, cites the listing without that query.
         let canonical = "https://www.airbnb.com/rooms/23813739";
         let cited = state.executions[0].artifacts.iter().any(|artifact| {
-            matches!(&artifact.data, zephium_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix { subjects, cells, .. }
+            matches!(&artifact.data, basunanda_core::work::artifact::WorkArtifactDataV1::ComparisonMatrix { subjects, cells, .. }
                 if subjects.iter().any(|subject| subject.homepage.as_deref() == Some(canonical))
                     || cells.iter().flatten().any(|cell| matches!(&cell.value,
-                        zephium_core::work::artifact::WorkCellValue::Text { text } if text == canonical)))
+                        basunanda_core::work::artifact::WorkCellValue::Text { text } if text == canonical)))
         });
         let _ = writeln!(
             std::io::stdout().lock(),
@@ -1134,7 +1134,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
         };
         evidence.push(preview);
     }
-    let money_accepted = money_accepted && (!matches!(mode, Mode::AgentMoney | Mode::MoneyNode) || state.executions[0].artifacts.iter().filter(|artifact| artifact.title == "Observed product prices").all(|artifact| artifact.evidence.iter().all(|link| evidence.iter().any(|preview| preview.link == *link && preview.origin == "https://demo.vercel.store/" && !preview.truncated && matches!(preview.source, zephium_core::work::artifact::WorkEvidenceSourceV1::NativeExtraction)))));
+    let money_accepted = money_accepted && (!matches!(mode, Mode::AgentMoney | Mode::MoneyNode) || state.executions[0].artifacts.iter().filter(|artifact| artifact.title == "Observed product prices").all(|artifact| artifact.evidence.iter().all(|link| evidence.iter().any(|preview| preview.link == *link && preview.origin == "https://demo.vercel.store/" && !preview.truncated && matches!(preview.source, basunanda_core::work::artifact::WorkEvidenceSourceV1::NativeExtraction)))));
     let output = std::path::Path::new("target/work-runtime-proof");
     std::fs::create_dir_all(output).map_err(|_| Error::Output)?;
     std::fs::write(
@@ -1227,7 +1227,7 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
     )
     .map_err(|_| Error::Output)?;
     if reopened.shutdown_until(Instant::now() + Duration::from_secs(5))
-        != zephium_core::ports::store::StoreShutdownOutcome::Clean
+        != basunanda_core::ports::store::StoreShutdownOutcome::Clean
     {
         return Err(Error::Runtime);
     }
@@ -1248,12 +1248,12 @@ fn run_mode(mode: Mode) -> Result<(), super::ProbeFailure> {
 }
 
 async fn workflow(
-    handle: &zephium_app::Handle,
+    handle: &basunanda_app::Handle,
     composition: &MacosWorkComposition,
     profile: ProfileId,
     space: SpaceId,
-    planning_key: zephium_agentic::AgentProviderCredential,
-    mut browser_keys: Vec<zephium_agentic::AgentProviderCredential>,
+    planning_key: basunanda_agentic::AgentProviderCredential,
+    mut browser_keys: Vec<basunanda_agentic::AgentProviderCredential>,
     mode: Mode,
 ) -> Result<WorkflowResult, &'static str> {
     let coordinated = !matches!(mode, Mode::Public | Mode::MoneyNode);
@@ -1266,19 +1266,19 @@ async fn workflow(
             tokio::time::sleep(Duration::from_millis(10)).await;
         };
         match answer {
-            zephium_app::AgentWorkProfileReadiness::Ready(binding)
+            basunanda_app::AgentWorkProfileReadiness::Ready(binding)
                 if binding.profile() == profile =>
             {
                 break binding
             }
-            zephium_app::AgentWorkProfileReadiness::PolicyPending(_)
-            | zephium_app::AgentWorkProfileReadiness::PolicyMissing => {
+            basunanda_app::AgentWorkProfileReadiness::PolicyPending(_)
+            | basunanda_app::AgentWorkProfileReadiness::PolicyMissing => {
                 tokio::time::sleep(Duration::from_millis(10)).await
             }
-            zephium_app::AgentWorkProfileReadiness::ProfileMissing => {
+            basunanda_app::AgentWorkProfileReadiness::ProfileMissing => {
                 tokio::time::sleep(Duration::from_millis(10)).await
             }
-            zephium_app::AgentWorkProfileReadiness::PolicyFailed => {
+            basunanda_app::AgentWorkProfileReadiness::PolicyFailed => {
                 return Err("profile_policy_failed")
             }
             _ => return Err("profile_not_ready"),
@@ -1369,7 +1369,7 @@ async fn workflow(
                 transport.clone(),
                 browser_keys.pop().ok_or("synthesis_key")?,
                 WorkPlanningConfig::try_new(
-                    zephium_agent_model_catalog::try_gpt6_luna_provider_exact_call_config(4096)
+                    basunanda_agent_model_catalog::try_gpt6_luna_provider_exact_call_config(4096)
                         .map_err(|_| "synthesis_model")?,
                     8192,
                     10_000,
@@ -1386,7 +1386,7 @@ async fn workflow(
         transport,
         planning_key,
         WorkPlanningConfig::try_new(
-            zephium_agent_model_catalog::try_gpt6_luna_provider_exact_call_config(4096)
+            basunanda_agent_model_catalog::try_gpt6_luna_provider_exact_call_config(4096)
                 .map_err(|_| "model_config")?,
             8192,
             100_000,
@@ -1520,7 +1520,7 @@ async fn workflow(
     let request = handle
         .work_command(
             profile,
-            zephium_ipc::work::WorkCommandV1 {
+            basunanda_ipc::work::WorkCommandV1 {
                 version: 1,
                 work,
                 expected_revision: planned.revision,
@@ -1631,7 +1631,7 @@ async fn workflow(
                         _ = tokio::time::sleep(Duration::from_millis(10)) => {}
                     }
                     if observer.latest().is_some_and(|signal| {
-                        signal.activity == zephium_ipc::work::WorkActivityV1::Planning
+                        signal.activity == basunanda_ipc::work::WorkActivityV1::Planning
                     }) {
                         let WorkReply::Runtime(current) =
                             handle.work_projection(profile, work)?.await?.reply
@@ -1641,7 +1641,7 @@ async fn workflow(
                         handle
                             .work_command(
                                 profile,
-                                zephium_ipc::work::WorkCommandV1 {
+                                basunanda_ipc::work::WorkCommandV1 {
                                     version: 1,
                                     work,
                                     expected_revision: current.work.revision,
@@ -1759,7 +1759,7 @@ async fn workflow(
 }
 
 async fn review_product_results(
-    handle: &zephium_app::Handle,
+    handle: &basunanda_app::Handle,
     profile: ProfileId,
     mut state: WorkRuntimeProjection,
 ) -> Result<WorkRuntimeProjection, &'static str> {
@@ -1873,13 +1873,13 @@ async fn review_product_results(
 /// numbers are unavailable, at most eight reads, and no claim repeated across
 /// findings objects.
 fn engine_chart_accepted(execution: &WorkExecutionFact) -> bool {
-    use zephium_core::work::artifact::WorkArtifactDataV1 as Data;
+    use basunanda_core::work::artifact::WorkArtifactDataV1 as Data;
     let kind_of = |id: &WorkArtifactId| {
         execution
             .artifacts
             .iter()
             .find(|artifact| artifact.id == *id)
-            .map(|artifact| zephium_core::work::agent::artifact_kind(&artifact.data))
+            .map(|artifact| basunanda_core::work::agent::artifact_kind(&artifact.data))
     };
     let mut per_turn = std::collections::BTreeMap::<u8, usize>::new();
     for step in &execution.steps {
@@ -1971,7 +1971,7 @@ fn engine_chart_accepted(execution: &WorkExecutionFact) -> bool {
     let mut kinds: Vec<_> = execution
         .artifacts
         .iter()
-        .map(|artifact| zephium_core::work::agent::artifact_kind(&artifact.data))
+        .map(|artifact| basunanda_core::work::agent::artifact_kind(&artifact.data))
         .collect();
     kinds.sort_unstable();
     let accepted = findings_max <= 1
@@ -1993,7 +1993,7 @@ fn engine_chart_accepted(execution: &WorkExecutionFact) -> bool {
 /// each marked knowledge; at most two reads, none failed, and the loop under
 /// its deadline. Findings and a checklist are counted, not required.
 fn architecture_accepted(execution: &WorkExecutionFact) -> bool {
-    use zephium_core::work::artifact::WorkArtifactDataV1 as Data;
+    use basunanda_core::work::artifact::WorkArtifactDataV1 as Data;
     let known = |test: &dyn Fn(&Data) -> bool| {
         execution
             .artifacts
@@ -2027,7 +2027,7 @@ fn architecture_accepted(execution: &WorkExecutionFact) -> bool {
     let mut kinds: Vec<_> = execution
         .artifacts
         .iter()
-        .map(|artifact| zephium_core::work::agent::artifact_kind(&artifact.data))
+        .map(|artifact| basunanda_core::work::agent::artifact_kind(&artifact.data))
         .collect();
     kinds.sort_unstable();
     let accepted = diagram
@@ -2060,7 +2060,7 @@ struct AnswerFacts {
 }
 impl AnswerFacts {
     fn of(execution: &WorkExecutionFact) -> Self {
-        use zephium_core::work::artifact::WorkArtifactDataV1 as Data;
+        use basunanda_core::work::artifact::WorkArtifactDataV1 as Data;
         let answers: Vec<_> = execution
             .artifacts
             .iter()
@@ -2095,7 +2095,7 @@ impl AnswerFacts {
     }
     /// Exactly one answer, within the size limit.
     fn accepted(&self) -> bool {
-        use zephium_core::work::artifact::{MAX_ANSWER_BYTES, MAX_ANSWER_LINES};
+        use basunanda_core::work::artifact::{MAX_ANSWER_BYTES, MAX_ANSWER_LINES};
         self.count == 1 && self.bytes <= MAX_ANSWER_BYTES && self.lines <= MAX_ANSWER_LINES
     }
 }
@@ -2111,7 +2111,7 @@ impl std::fmt::Display for AnswerFacts {
 
 /// Research publishes an answer beside findings that each cite a source.
 fn research_accepted(execution: &WorkExecutionFact) -> bool {
-    use zephium_core::work::artifact::WorkArtifactDataV1 as Data;
+    use basunanda_core::work::artifact::WorkArtifactDataV1 as Data;
     let answer = AnswerFacts::of(execution);
     let findings: Vec<_> = execution
         .artifacts
@@ -2147,7 +2147,7 @@ fn sorted_kinds(execution: &WorkExecutionFact) -> String {
     let mut kinds: Vec<_> = execution
         .artifacts
         .iter()
-        .map(|artifact| zephium_core::work::agent::artifact_kind(&artifact.data))
+        .map(|artifact| basunanda_core::work::agent::artifact_kind(&artifact.data))
         .collect();
     kinds.sort_unstable();
     kinds.join(",")
@@ -2157,7 +2157,7 @@ fn sorted_kinds(execution: &WorkExecutionFact) -> String {
 /// of at least six nodes, the example in a named language, at most one read,
 /// and the loop under its deadline. Findings and a brief are counted only.
 fn mechanism_accepted(execution: &WorkExecutionFact) -> bool {
-    use zephium_core::work::artifact::WorkArtifactDataV1 as Data;
+    use basunanda_core::work::artifact::WorkArtifactDataV1 as Data;
     let data = || execution.artifacts.iter();
     let diagram = data().any(|artifact| {
         artifact.general_knowledge
@@ -2231,7 +2231,7 @@ fn named_language(objective: &str) -> Option<&'static str> {
 /// every cell filled, no reads, no object refused as malformed, and the loop
 /// under its deadline.
 fn concept_comparison_accepted(execution: &WorkExecutionFact) -> bool {
-    use zephium_core::work::artifact::{WorkArtifactDataV1 as Data, WorkCellValue};
+    use basunanda_core::work::artifact::{WorkArtifactDataV1 as Data, WorkCellValue};
     let matrices: Vec<_> = execution
         .artifacts
         .iter()
@@ -2286,7 +2286,7 @@ fn concept_comparison_accepted(execution: &WorkExecutionFact) -> bool {
 /// them on the off-by-one line, exactly one answer, the bug named in the
 /// answer or a finding, no reads, and the loop under its deadline.
 fn code_review_accepted(execution: &WorkExecutionFact) -> bool {
-    use zephium_core::work::artifact::WorkArtifactDataV1 as Data;
+    use basunanda_core::work::artifact::WorkArtifactDataV1 as Data;
     let (mut notes, mut bug_noted) = (0, false);
     for artifact in &execution.artifacts {
         let Data::Code {
@@ -2352,12 +2352,12 @@ fn names_off_by_one(claim: &str, detail: &str) -> bool {
 /// The routine loop on a public comparison objective. Every step, source and
 /// object is durable before the next turn; the proof file keeps the projection.
 async fn agent_workflow(
-    handle: &zephium_app::Handle,
+    handle: &basunanda_app::Handle,
     composition: &MacosWorkComposition,
     profile: ProfileId,
-    binding: zephium_app::AgentWorkProfileBinding,
-    turn_key: zephium_agentic::AgentProviderCredential,
-    mut browser_keys: Vec<zephium_agentic::AgentProviderCredential>,
+    binding: basunanda_app::AgentWorkProfileBinding,
+    turn_key: basunanda_agentic::AgentProviderCredential,
+    mut browser_keys: Vec<basunanda_agentic::AgentProviderCredential>,
     mode: Mode,
 ) -> Result<WorkflowResult, &'static str> {
     let collection = mode == Mode::AgentMoney;
@@ -2368,7 +2368,7 @@ async fn agent_workflow(
     };
     let files_objective = folder.as_ref().map(|folder| {
         format!(
-            "In the granted folder {}: read README.md and place the three product names it mentions as cited findings from that file. Then edit NOTES.md, replacing the exact line Review pending with Reviewed by Zephium, and finish once the change is applied. Do not search the web or read web pages.",
+            "In the granted folder {}: read README.md and place the three product names it mentions as cited findings from that file. Then edit NOTES.md, replacing the exact line Review pending with Reviewed by Basunanda, and finish once the change is applied. Do not search the web or read web pages.",
             folder.display()
         )
     });
@@ -2419,7 +2419,7 @@ async fn agent_workflow(
         transport.clone(),
         turn_key,
         WorkPlanningConfig::try_new(
-            zephium_agent_model_catalog::try_gpt6_luna_provider_exact_call_config(8192)
+            basunanda_agent_model_catalog::try_gpt6_luna_provider_exact_call_config(8192)
                 .map_err(|_| "agent_model")?,
             32_768,
             300_000,
@@ -2444,20 +2444,20 @@ async fn agent_workflow(
         );
     });
     let link_primary =
-        tokio::task::spawn_blocking(zephium_agentic::load_macos_development_typesafe_credential)
+        tokio::task::spawn_blocking(basunanda_agentic::load_macos_development_typesafe_credential)
             .await
             .ok()
             .and_then(Result::ok)
             .and_then(|key| {
-                zephium_agentic::JevDecisionClient::direct(transport.clone(), key).ok()
+                basunanda_agentic::JevDecisionClient::direct(transport.clone(), key).ok()
             });
     let agent = agent
         .with_link_decisions(
             link_primary,
             WorkPlanningConfig::try_new(
-                zephium_agent_model_catalog::try_gpt6_luna_decision_call_config(
+                basunanda_agent_model_catalog::try_gpt6_luna_decision_call_config(
                     4096,
-                    zephium_agent_model_catalog::Gpt6LunaDecisionEffort::Low,
+                    basunanda_agent_model_catalog::Gpt6LunaDecisionEffort::Low,
                 )
                 .map_err(|_| "link_model")?,
                 32_768,
@@ -2475,8 +2475,8 @@ async fn agent_workflow(
     let grant = WorkAgentGrantV1 {
         no_usage_charge: false,
         lead: None,
-        provider: zephium_core::work::search::WorkSearchProvider::OpenAi,
-        model: zephium_core::work::search::PUBLIC_SEARCH_MODEL.into(),
+        provider: basunanda_core::work::search::WorkSearchProvider::OpenAi,
+        model: basunanda_core::work::search::PUBLIC_SEARCH_MODEL.into(),
         max_turns: 8,
         max_steps: 24,
         browse_hops: 3,
@@ -2494,7 +2494,7 @@ async fn agent_workflow(
         transport.clone(),
         browser_keys.pop().ok_or("search_key")?,
         OpenAiPublicSearchConfig::try_new(
-            zephium_agent_model_catalog::try_public_search_provider_exact_call_config(
+            basunanda_agent_model_catalog::try_public_search_provider_exact_call_config(
                 &grant.model,
                 4096,
             )
@@ -2505,18 +2505,18 @@ async fn agent_workflow(
     .map_err(|_| "search_provider")?
     .with_public_response_retention();
     let primary =
-        tokio::task::spawn_blocking(zephium_agentic::load_macos_development_typesafe_credential)
+        tokio::task::spawn_blocking(basunanda_agentic::load_macos_development_typesafe_credential)
             .await
             .ok()
             .and_then(Result::ok)
-            .and_then(|key| zephium_agentic::JevDecisionClient::direct(transport, key).ok());
+            .and_then(|key| basunanda_agentic::JevDecisionClient::direct(transport, key).ok());
     let search = search
         .with_decision_ranking(
             primary,
             WorkPlanningConfig::try_new(
-                zephium_agent_model_catalog::try_gpt6_luna_decision_call_config(
+                basunanda_agent_model_catalog::try_gpt6_luna_decision_call_config(
                     4096,
-                    zephium_agent_model_catalog::Gpt6LunaDecisionEffort::Low,
+                    basunanda_agent_model_catalog::Gpt6LunaDecisionEffort::Low,
                 )
                 .map_err(|_| "ranking_model")?,
                 32_768,
@@ -2573,7 +2573,7 @@ async fn agent_workflow(
                 };
                 let Ok(request) = handle.work_command(
                     profile,
-                    zephium_ipc::work::WorkCommandV1 {
+                    basunanda_ipc::work::WorkCommandV1 {
                         version: 1,
                         work,
                         expected_revision: projection.work.revision,
@@ -2603,8 +2603,8 @@ async fn agent_workflow(
     let agent_run = async {
         WorkAgentService::new(handle.clone())
             .with_diagnostic(|event| {
-                if let zephium_app::work_agent::WorkAgentDiagnostic::ArtifactRefused {
-                    reason: zephium_core::work::agent::WorkAgentArtifactRefusal::Malformed(_),
+                if let basunanda_app::work_agent::WorkAgentDiagnostic::ArtifactRefused {
+                    reason: basunanda_core::work::agent::WorkAgentArtifactRefusal::Malformed(_),
                     ..
                 } = event
                 {
@@ -2614,7 +2614,7 @@ async fn agent_workflow(
             })
             .run(
                 profile,
-                zephium_ipc::work::WorkCommandV1 {
+                basunanda_ipc::work::WorkCommandV1 {
                     version: 1,
                     work,
                     expected_revision: created.applied_revision,
@@ -2735,7 +2735,7 @@ async fn agent_workflow(
                 && step.kind.file_decision() == Some(true)
         });
         let notes = std::fs::read_to_string(folder.join("NOTES.md")).unwrap_or_default();
-        let applied = notes.contains("Reviewed by Zephium") && !notes.contains("Review pending");
+        let applied = notes.contains("Reviewed by Basunanda") && !notes.contains("Review pending");
         let cited = execution.artifacts.iter().any(|artifact| {
             artifact.evidence.iter().any(|link| {
                 execution
@@ -2777,13 +2777,13 @@ fn probe_folder() -> Result<std::path::PathBuf, &'static str> {
 struct CollectionAssignment {
     money: bool,
 }
-impl zephium_core::work::agent::WorkAgentTurnProvider for CollectionAssignment {
+impl basunanda_core::work::agent::WorkAgentTurnProvider for CollectionAssignment {
     fn turn<'a>(
         &'a self,
-        input: &'a zephium_core::work::agent::WorkAgentTurnDisclosure,
-        _trace: zephium_core::work::synthesis::WorkSynthesisTrace,
-    ) -> zephium_core::work::agent::WorkAgentTurnFuture<'a> {
-        use zephium_core::work::agent::*;
+        input: &'a basunanda_core::work::agent::WorkAgentTurnDisclosure,
+        _trace: basunanda_core::work::synthesis::WorkSynthesisTrace,
+    ) -> basunanda_core::work::agent::WorkAgentTurnFuture<'a> {
+        use basunanda_core::work::agent::*;
         Box::pin(async move {
             let context = input.context();
             let fetch = if context
@@ -2797,14 +2797,14 @@ impl zephium_core::work::agent::WorkAgentTurnProvider for CollectionAssignment {
                     .any(|artifact| artifact.kind == "comparison_matrix")
                 {
                     return Err(
-                        zephium_core::work::synthesis::WorkSynthesisError::NotDispatched(
+                        basunanda_core::work::synthesis::WorkSynthesisError::NotDispatched(
                             WorkError::Unavailable,
                         ),
                     );
                 }
                 vec![]
             } else if let Some(source) = context.sources.iter().find(|source| {
-                zephium_agentic::ContextNavigationTarget::parse(&source.url).is_ok_and(|target| {
+                basunanda_agentic::ContextNavigationTarget::parse(&source.url).is_ok_and(|target| {
                     if self.money {
                         target.as_url().host_str() == Some("demo.vercel.store")
                             && target.as_url().path() == "/product/acme-geometric-circles-t-shirt"
@@ -2825,7 +2825,7 @@ impl zephium_core::work::agent::WorkAgentTurnProvider for CollectionAssignment {
                 }]
             } else if context.steps.iter().any(|step| step.kind == "search") {
                 return Err(
-                    zephium_core::work::synthesis::WorkSynthesisError::NotDispatched(
+                    basunanda_core::work::synthesis::WorkSynthesisError::NotDispatched(
                         WorkError::Unavailable,
                     ),
                 );
@@ -2855,9 +2855,9 @@ impl zephium_core::work::agent::WorkAgentTurnProvider for CollectionAssignment {
 }
 
 fn money_schema(
-) -> Result<zephium_work_composition::durable_runtime::WorkBrowseCollectionSchema, WorkError> {
-    use zephium_agentic::SemanticExtractionFieldSchema as Field;
-    zephium_work_composition::durable_runtime::WorkBrowseCollectionSchema::try_new(
+) -> Result<basunanda_work_composition::durable_runtime::WorkBrowseCollectionSchema, WorkError> {
+    use basunanda_agentic::SemanticExtractionFieldSchema as Field;
+    basunanda_work_composition::durable_runtime::WorkBrowseCollectionSchema::try_new(
         "Observed product prices".into(),
         vec![
             Field::try_text("name".into(), true, 256)
@@ -2882,7 +2882,7 @@ enum AirbnbPage {
 }
 
 fn airbnb_page(value: &str) -> Option<AirbnbPage> {
-    let target = zephium_agentic::ContextNavigationTarget::parse(value).ok()?;
+    let target = basunanda_agentic::ContextNavigationTarget::parse(value).ok()?;
     let url = target.as_url();
     let host = url.host_str()?;
     if !["airbnb.com", "airbnb.pl"]
@@ -2909,8 +2909,8 @@ fn airbnb_page(value: &str) -> Option<AirbnbPage> {
     ))
 }
 
-fn has_product_specification(data: &zephium_core::work::artifact::WorkArtifactDataV1) -> bool {
-    use zephium_core::work::artifact::{WorkArtifactDataV1, WorkCellValue};
+fn has_product_specification(data: &basunanda_core::work::artifact::WorkArtifactDataV1) -> bool {
+    use basunanda_core::work::artifact::{WorkArtifactDataV1, WorkCellValue};
     let WorkArtifactDataV1::ComparisonMatrix {
         criteria, cells, ..
     } = data
@@ -3095,8 +3095,8 @@ mod airbnb_page_tests {
 // This qualification adapter does not expose an account-mode image opt-in.
 fn initialize_probe_screenshots(
     account: bool,
-    readback: impl FnOnce() -> zephium_core::ports::store::AppSettingReadback,
-    initialize: impl FnOnce(zephium_core::ports::store::AppSettingReadback),
+    readback: impl FnOnce() -> basunanda_core::ports::store::AppSettingReadback,
+    initialize: impl FnOnce(basunanda_core::ports::store::AppSettingReadback),
 ) {
     if !account {
         initialize(readback());
@@ -3105,7 +3105,7 @@ fn initialize_probe_screenshots(
 #[cfg(test)]
 #[test]
 fn account_qualification_never_reads_or_enables_model_screenshot_preference() {
-    use zephium_core::ports::store::AppSettingReadback;
+    use basunanda_core::ports::store::AppSettingReadback;
     initialize_probe_screenshots(
         true,
         || panic!("account readback forbidden"),

@@ -6,7 +6,7 @@
 
 use super::*;
 
-use zephium_core::icon::{
+use basunanda_core::icon::{
     is_page_key, validated_rgba32, MAX_PAGE_KEY_BYTES, RGBA32_BYTES, RGBA32_MIME,
 };
 
@@ -146,7 +146,7 @@ impl Hub {
     }
 
     /// Icons another browser held. An origin with a row keeps it, and only
-    /// free rows are filled, so this never replaces or evicts an icon Zephium
+    /// free rows are filled, so this never replaces or evicts an icon Basunanda
     /// fetched itself.
     pub(crate) fn import_favicons(
         &mut self,

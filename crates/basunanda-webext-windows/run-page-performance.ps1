@@ -12,7 +12,7 @@ if (-not $LabBinary) { $LabBinary = Join-Path $repo 'target\debug\webext-lab-win
 $LabBinary = (Resolve-Path -LiteralPath $LabBinary).Path
 $results = Join-Path $repo ('target\webext-page-performance\' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $Label)
 New-Item -ItemType Directory -Path $results -Force | Out-Null
-$suite = Get-Content (Join-Path $repo 'crates\zephium-webext-macos\suite.json') -Raw | ConvertFrom-Json
+$suite = Get-Content (Join-Path $repo 'crates\basunanda-webext-macos\suite.json') -Raw | ConvertFrom-Json
 $names = @('Dark Reader', 'Grammarly', 'Bitwarden')
 $utf8 = [Text.UTF8Encoding]::new($false)
 $instrument = @'
@@ -20,7 +20,7 @@ globalThis.cost = {fetches:0, decodes:0, snapshots:0};
 const fetchOriginal = fetch, bitmapOriginal = createImageBitmap;
 const messageOriginal = chrome.runtime.sendMessage;
 chrome.runtime.sendMessage = function (...args) {
-  if (args[0]?.__zephiumActionSnapshot === true) cost.snapshots++;
+  if (args[0]?.__basunandaActionSnapshot === true) cost.snapshots++;
   return Reflect.apply(messageOriginal, this, args);
 };
 globalThis.fetch = (...args) => { cost.fetches++; return fetchOriginal(...args); };
@@ -36,7 +36,7 @@ globalThis.measureAction = () => new Promise((resolve, reject) => {
       resolve({milliseconds:performance.now()-start, iconBytes:value.icon?.length || 0, ...cost});
     }
   };
-  window.__zephiumRefresh($HUMAN_WINDOW);
+  window.__basunandaRefresh($HUMAN_WINDOW);
 });
 return true;
 '@
@@ -60,7 +60,7 @@ foreach ($count in $Counts) {
         $steps.Add(@{load=$package; prepare_windows=$true})
         $steps.Add(@{view="manager$index"})
         if ($LowMemory) { $steps.Add(@{in="manager$index"; low_memory=$true}) }
-        $steps.Add(@{in="manager$index"; navigate='chrome-extension://$ID/zephium-windows-host/host.html'})
+        $steps.Add(@{in="manager$index"; navigate='chrome-extension://$ID/basunanda-windows-host/host.html'})
         $steps.Add(@{sleep=1500})
         $steps.Add(@{in="manager$index"; capture_human=$true})
         $steps.Add(@{in="manager$index"; eval=$instrument})

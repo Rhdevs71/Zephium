@@ -62,7 +62,7 @@
       const [title, badge, popup, enabled, report] = await Promise.all([
         action.getTitle({tabId}), action.getBadgeText({tabId}), action.getPopup({tabId}),
         action.isEnabled(tabId), readIcon
-          ? chrome.runtime.sendMessage({__zephiumActionSnapshot: true, tabId}).catch(() => { failed = true; return null; })
+          ? chrome.runtime.sendMessage({__basunandaActionSnapshot: true, tabId}).catch(() => { failed = true; return null; })
           : null
       ]);
       if (readIcon) {
@@ -84,14 +84,14 @@
       if (queued) { queued = false; void refresh(); }
     }
   }
-  window.__zephiumRefresh = id => { if (Number.isInteger(id)) { windowId = id; void refresh(); } };
-  window.__zephiumClick = tabId => {
+  window.__basunandaRefresh = id => { if (Number.isInteger(id)) { windowId = id; void refresh(); } };
+  window.__basunandaClick = tabId => {
     if (!Number.isInteger(tabId)) return;
-    chrome.runtime.sendMessage({__zephiumActionClick: true, tabId})
+    chrome.runtime.sendMessage({__basunandaActionClick: true, tabId})
       .then(() => refresh(), () => refresh());
   };
   chrome.runtime.onMessage.addListener((message, sender) => {
-    if (sender.id === chrome.runtime.id && message?.__zephiumActionChanged === true) {
+    if (sender.id === chrome.runtime.id && message?.__basunandaActionChanged === true) {
       iconDirty = true;
       void refresh();
     }
@@ -106,10 +106,10 @@
 (() => {
   const runtime = chrome.runtime;
   if (!runtime?.onConnect) return;
-  const ownUrl = runtime.getURL('zephium-windows-host/host.html');
+  const ownUrl = runtime.getURL('basunanda-windows-host/host.html');
   const ports = new Set();
   runtime.onConnect.addListener(port => {
-    if (port.name !== '__zephiumNative' || port.sender?.id !== runtime.id ||
+    if (port.name !== '__basunandaNative' || port.sender?.id !== runtime.id ||
         port.sender?.url === ownUrl) {
       port.disconnect();
       return;
@@ -121,7 +121,7 @@
       chrome.webview.postMessage(JSON.stringify({kind: 'native', ...payload}));
     });
   });
-  window.__zephiumNativeReply = reply => {
+  window.__basunandaNativeReply = reply => {
     if (!reply || !Number.isInteger(reply.id)) return;
     for (const port of [...ports]) {
       try { port.postMessage(reply); } catch { ports.delete(port); }

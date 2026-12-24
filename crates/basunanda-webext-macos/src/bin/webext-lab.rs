@@ -31,6 +31,10 @@ use std::path::{Path, PathBuf};
 use std::ptr::NonNull;
 use std::rc::Rc;
 
+use basunanda_webext_macos::{
+    compat, ExtensionSpec, Grants, Host, LogLevel, Runtime, TabRequest, TabRequestDone,
+    TabSnapshot, WindowSnapshot,
+};
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
@@ -41,10 +45,6 @@ use objc2_app_kit::{
 use objc2_foundation::{NSError, NSPoint, NSRect, NSSize, NSString, NSTimer, NSURLRequest, NSURL};
 use objc2_web_kit::{WKContentWorld, WKWebView, WKWebViewConfiguration, WKWebsiteDataStore};
 use serde_json::Value;
-use zephium_webext_macos::{
-    compat, ExtensionSpec, Grants, Host, LogLevel, Runtime, TabRequest, TabRequestDone,
-    TabSnapshot, WindowSnapshot,
-};
 
 #[path = "lab/data.rs"]
 mod data;
@@ -95,7 +95,7 @@ impl Host for LabHost {
 
     fn prompt_access(
         &self,
-        request: zephium_webext_macos::AccessRequest,
+        request: basunanda_webext_macos::AccessRequest,
         done: Box<dyn FnOnce(bool)>,
     ) {
         println!(
@@ -186,8 +186,8 @@ impl Host for LabHost {
     fn browser_data(
         &self,
         _extension: &str,
-        call: zephium_core::extension_data::ExtensionDataCall,
-        done: Box<dyn FnOnce(zephium_core::extension_data::ExtensionDataReply)>,
+        call: basunanda_core::extension_data::ExtensionDataCall,
+        done: Box<dyn FnOnce(basunanda_core::extension_data::ExtensionDataReply)>,
     ) {
         let (reply, change) = self.data.answer(call);
         let lab = self.lab.borrow().clone();
@@ -204,12 +204,15 @@ impl Host for LabHost {
 
     fn downloads(
         &self,
-        request: zephium_webext_macos::DownloadRequest,
-        done: Box<dyn FnOnce(Result<zephium_webext_macos::DownloadAnswer, String>)>,
+        request: basunanda_webext_macos::DownloadRequest,
+        done: Box<dyn FnOnce(Result<basunanda_webext_macos::DownloadAnswer, String>)>,
     ) {
-        let started = matches!(request, zephium_webext_macos::DownloadRequest::Start { .. });
+        let started = matches!(
+            request,
+            basunanda_webext_macos::DownloadRequest::Start { .. }
+        );
         let erased = match request {
-            zephium_webext_macos::DownloadRequest::Erase(id) => Some(id),
+            basunanda_webext_macos::DownloadRequest::Erase(id) => Some(id),
             _ => None,
         };
         let (answer, changed) = self.data.download(request);
@@ -237,7 +240,7 @@ impl Host for LabHost {
         });
     }
 
-    fn data_interest(&self, interest: zephium_core::extension_data::ExtensionDataInterest) {
+    fn data_interest(&self, interest: basunanda_core::extension_data::ExtensionDataInterest) {
         println!("INTEREST {interest:?}");
         self.data.interest.set(interest);
     }
@@ -411,7 +414,7 @@ impl Lab {
                 .split("://")
                 .nth(1)
                 .and_then(|rest| rest.split('/').next());
-            let details = zephium_webext_macos::AuthDetails {
+            let details = basunanda_webext_macos::AuthDetails {
                 request_id: "lab-1".into(),
                 url: url.into(),
                 scheme: "basic".into(),
@@ -422,10 +425,10 @@ impl Lab {
             };
             this.runtime.auth_required(details, move |answer| {
                 match answer {
-                    Some(zephium_webext_macos::AuthAnswer::Credentials { username, .. }) => {
+                    Some(basunanda_webext_macos::AuthAnswer::Credentials { username, .. }) => {
                         println!("AUTH credentials for {username}")
                     }
-                    Some(zephium_webext_macos::AuthAnswer::Cancel) => println!("AUTH cancel"),
+                    Some(basunanda_webext_macos::AuthAnswer::Cancel) => println!("AUTH cancel"),
                     None => println!("AUTH none"),
                 }
                 next();
@@ -552,7 +555,7 @@ impl Lab {
                 let errors = unsafe { context.errors() };
                 println!("CONTEXT ERRORS {}", errors.count());
                 for error in errors.iter() {
-                    println!("  {}", zephium_webext_macos::describe_error(&error));
+                    println!("  {}", basunanda_webext_macos::describe_error(&error));
                 }
                 println!(
                     "LOADED={} BACKGROUND={}",
@@ -621,20 +624,21 @@ impl Lab {
             .is_some_and(|ext| ext == "crx" || ext == "crx3")
         {
             let bytes = std::fs::read(source).map_err(|e| e.to_string())?;
-            let verified = zephium_webext::crx::verify(&bytes, None).map_err(|e| e.to_string())?;
-            zephium_webext::archive::extract(verified.zip, &target, &Default::default())
+            let verified =
+                basunanda_webext::crx::verify(&bytes, None).map_err(|e| e.to_string())?;
+            basunanda_webext::archive::extract(verified.zip, &target, &Default::default())
                 .map_err(|e| e.to_string())?;
             verified.id.to_string()
         } else {
-            zephium_webext::archive::copy_dir(source, &target, &Default::default())
+            basunanda_webext::archive::copy_dir(source, &target, &Default::default())
                 .map_err(|e| e.to_string())?;
             id.unwrap_or("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").to_owned()
         };
         if compat {
-            let report = zephium_webext::prepare::prepare(
+            let report = basunanda_webext::prepare::prepare(
                 &target,
                 // The permissions the browser adds to every package.
-                &zephium_webext::prepare::CompatLayer::new(compat::SCRIPT.to_owned())
+                &basunanda_webext::prepare::CompatLayer::new(compat::SCRIPT.to_owned())
                     .with_permissions(&["nativeMessaging", "activeTab"])
                     .with_diagnostics(true),
             )
@@ -860,7 +864,7 @@ fn evaluate(
         if let Some(error) = unsafe { error.as_ref() } {
             done(format!(
                 "JS ERROR {}",
-                zephium_webext_macos::describe_error(error)
+                basunanda_webext_macos::describe_error(error)
             ));
             return;
         }

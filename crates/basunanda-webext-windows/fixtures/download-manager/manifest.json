@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Zephium download-manager qualifier",
+  "name": "Basunanda download-manager qualifier",
   "version": "1.0",
   "permissions": ["downloads", "nativeMessaging", "contextMenus", "storage"],
   "host_permissions": ["<all_urls>"],

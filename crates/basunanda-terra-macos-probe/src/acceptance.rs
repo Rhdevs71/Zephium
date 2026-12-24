@@ -322,7 +322,7 @@ pub(super) fn request_scenario(request: &str, answer: &str) -> &'static LeadScen
 /// Opt-in local evaluation output. This mode is limited to public requests in
 /// a fresh private profile and never exports account/file/context contents.
 fn public_eval_path(scenario: &LeadScenario) -> Result<Option<std::path::PathBuf>, &'static str> {
-    let Some(path) = std::env::var_os("ZEPHIUM_EVAL_PUBLIC_EXPORT") else {
+    let Some(path) = std::env::var_os("BASUNANDA_EVAL_PUBLIC_EXPORT") else {
         return Ok(None);
     };
     let path = std::path::PathBuf::from(path);
@@ -331,10 +331,10 @@ fn public_eval_path(scenario: &LeadScenario) -> Result<Option<std::path::PathBuf
         || scenario.name != "request"
         || scenario.folder
         || [
-            "ZEPHIUM_PROBE_PROFILE",
-            "ZEPHIUM_PROBE_SEEDED_PROFILE",
-            "ZEPHIUM_PROBE_WORK_MEMORY",
-            "ZEPHIUM_PROBE_WORK_MEMORY_CLEAR",
+            "BASUNANDA_PROBE_PROFILE",
+            "BASUNANDA_PROBE_SEEDED_PROFILE",
+            "BASUNANDA_PROBE_WORK_MEMORY",
+            "BASUNANDA_PROBE_WORK_MEMORY_CLEAR",
         ]
         .iter()
         .any(|key| std::env::var_os(key).is_some())
@@ -348,12 +348,12 @@ fn eval_read_decisions(
     value: Option<&str>,
 ) -> Result<
     (
-        zephium_work_composition::durable_runtime::WorkDecisionPreference,
+        basunanda_work_composition::durable_runtime::WorkDecisionPreference,
         &'static str,
     ),
     &'static str,
 > {
-    use zephium_work_composition::durable_runtime::WorkDecisionPreference as Preference;
+    use basunanda_work_composition::durable_runtime::WorkDecisionPreference as Preference;
     match value {
         None | Some("recommended") => Ok((Preference::Recommended, "recommended")),
         Some("emulation") => Ok((Preference::Emulation, "emulation")),
@@ -368,7 +368,7 @@ mod read_decision_tests {
     use super::*;
     #[test]
     fn ablation_mode_is_explicit_and_never_changes_the_default() {
-        use zephium_work_composition::durable_runtime::WorkDecisionPreference as P;
+        use basunanda_work_composition::durable_runtime::WorkDecisionPreference as P;
         assert_eq!(
             eval_read_decisions(None),
             Ok((P::Recommended, "recommended"))
@@ -406,10 +406,10 @@ struct EvalInputImage {
 
 fn remember_eval_images(
     local: &mut EvalDiagnostics,
-    request: &zephium_core::work::model::WorkModelRequest,
+    request: &basunanda_core::work::model::WorkModelRequest,
 ) -> Vec<String> {
+    use basunanda_core::work::model::{WorkModelMessage as M, WorkModelPart as P};
     use sha2::{Digest, Sha256};
-    use zephium_core::work::model::{WorkModelMessage as M, WorkModelPart as P};
     if request
         .image_fence
         .as_ref()
@@ -513,10 +513,10 @@ const EVAL_PAGE_TRACE_BYTES: usize = 96 * 1024;
 const EVAL_PAGE_TRACE_CALLS: usize = 12;
 
 fn eval_trace_parts(
-    parts: &[zephium_core::work::model::WorkModelPart],
+    parts: &[basunanda_core::work::model::WorkModelPart],
     text: bool,
 ) -> serde_json::Value {
-    use zephium_core::work::model::WorkModelPart as P;
+    use basunanda_core::work::model::WorkModelPart as P;
     serde_json::Value::Array(
         parts
             .iter()
@@ -533,9 +533,9 @@ fn eval_trace_parts(
 }
 
 fn eval_trace_messages(
-    messages: &[zephium_core::work::model::WorkModelMessage],
+    messages: &[basunanda_core::work::model::WorkModelMessage],
 ) -> serde_json::Value {
-    use zephium_core::work::model::WorkModelMessage as M;
+    use basunanda_core::work::model::WorkModelMessage as M;
     serde_json::Value::Array(
         messages
             .iter()
@@ -556,7 +556,7 @@ fn eval_trace_messages(
     )
 }
 
-fn eval_action_targets(tools: &[zephium_core::work::model::WorkModelTool]) -> serde_json::Value {
+fn eval_action_targets(tools: &[basunanda_core::work::model::WorkModelTool]) -> serde_json::Value {
     let mut targets = serde_json::Map::new();
     if let Some(variants) = tools
         .iter()
@@ -719,15 +719,15 @@ fn export_eval_page_traces(public: bool, local: &EvalDiagnostics) -> serde_json:
 }
 
 struct EvalModelClient {
-    inner: Arc<dyn zephium_core::work::model::WorkModelClient>,
+    inner: Arc<dyn basunanda_core::work::model::WorkModelClient>,
     role: &'static str,
     diagnostics: Arc<Mutex<EvalDiagnostics>>,
     visual_diagnostics: bool,
     trace_pages: bool,
     reject_images: bool,
 }
-fn eval_image_inputs(messages: &[zephium_core::work::model::WorkModelMessage]) -> (usize, usize) {
-    use zephium_core::work::model::{WorkModelMessage as M, WorkModelPart as P};
+fn eval_image_inputs(messages: &[basunanda_core::work::model::WorkModelMessage]) -> (usize, usize) {
+    use basunanda_core::work::model::{WorkModelMessage as M, WorkModelPart as P};
     messages.iter().fold((0usize, 0usize), |total, message| {
         let parts = match message {
             M::User(parts) | M::Assistant(parts) => parts,
@@ -739,15 +739,15 @@ fn eval_image_inputs(messages: &[zephium_core::work::model::WorkModelMessage]) -
         })
     })
 }
-impl zephium_core::work::model::WorkModelClient for EvalModelClient {
+impl basunanda_core::work::model::WorkModelClient for EvalModelClient {
     fn call<'a>(
         &'a self,
-        request: zephium_core::work::model::WorkModelRequest,
-        events: &'a (dyn Fn(zephium_core::work::model::WorkModelEvent) + Send + Sync),
-    ) -> zephium_core::work::model::WorkModelFuture<'a> {
+        request: basunanda_core::work::model::WorkModelRequest,
+        events: &'a (dyn Fn(basunanda_core::work::model::WorkModelEvent) + Send + Sync),
+    ) -> basunanda_core::work::model::WorkModelFuture<'a> {
         Box::pin(async move {
             if self.reject_images && eval_image_inputs(&request.messages).0 != 0 {
-                return Err(zephium_core::work::model::WorkModelError::BadRequest);
+                return Err(basunanda_core::work::model::WorkModelError::BadRequest);
             }
             let started = Instant::now();
             let index = {
@@ -793,13 +793,13 @@ impl zephium_core::work::model::WorkModelClient for EvalModelClient {
                     Ok(outcome) => {
                         let usage = outcome.usage;
                         if self.visual_diagnostics {
-                            use zephium_core::work::model::WorkModelPart;
+                            use basunanda_core::work::model::WorkModelPart;
                             row["screenshot_tool_requests"] = serde_json::json!(outcome.assistant.iter().filter(|part|
                                 matches!(part, WorkModelPart::ToolCall(call) if call.name == "screenshot")
                             ).count());
                         }
                         row["state"] = serde_json::json!("settled");
-                        use zephium_core::work::model::WorkModelStop;
+                        use basunanda_core::work::model::WorkModelStop;
                         row["stop"] = serde_json::json!(match outcome.stop {
                             WorkModelStop::EndTurn => "end_turn",
                             WorkModelStop::ToolUse => "tool_use",
@@ -846,7 +846,7 @@ impl zephium_core::work::model::WorkModelClient for EvalModelClient {
 #[cfg(test)]
 mod page_trace_tests {
     use super::*;
-    use zephium_core::work::model::*;
+    use basunanda_core::work::model::*;
 
     #[test]
     fn action_targets_export_only_bounded_operation_refs() {
@@ -990,7 +990,7 @@ mod page_trace_tests {
 #[cfg(test)]
 mod visual_diagnostic_tests {
     use super::*;
-    use zephium_core::work::model::*;
+    use basunanda_core::work::model::*;
     struct Echo;
     impl WorkModelClient for Echo {
         fn call<'a>(
@@ -1110,13 +1110,13 @@ mod visual_diagnostic_tests {
 }
 
 fn public_image_provenance(
-    disclosure: Option<zephium_core::work::runtime::WorkPageImageDisclosureV1>,
+    disclosure: Option<basunanda_core::work::runtime::WorkPageImageDisclosureV1>,
 ) -> bool {
-    disclosure != Some(zephium_core::work::runtime::WorkPageImageDisclosureV1::SiteConsent)
+    disclosure != Some(basunanda_core::work::runtime::WorkPageImageDisclosureV1::SiteConsent)
 }
 
-fn public_export_allowed(state: &zephium_core::work::runtime::WorkRuntimeProjection) -> bool {
-    use zephium_core::work::{parts::WorkInputKindV1, runtime::*};
+fn public_export_allowed(state: &basunanda_core::work::runtime::WorkRuntimeProjection) -> bool {
+    use basunanda_core::work::{parts::WorkInputKindV1, runtime::*};
     state.executions.iter().all(|execution| {
         execution.agent_grant().is_some_and(|grant| {
             grant.private && grant.folders.is_empty() && grant.accounts.is_empty()
@@ -1164,16 +1164,16 @@ fn write_eval_file(_path: &Path, _value: &serde_json::Value) -> Result<(), &'sta
 
 async fn collect_eval_sources<F, Fut>(
     public: bool,
-    links: Vec<zephium_core::work::artifact::WorkEvidenceLink>,
+    links: Vec<basunanda_core::work::artifact::WorkEvidenceLink>,
     mut read: F,
 ) -> serde_json::Value
 where
-    F: FnMut(zephium_core::work::artifact::WorkEvidenceLink) -> Fut,
+    F: FnMut(basunanda_core::work::artifact::WorkEvidenceLink) -> Fut,
     Fut: std::future::Future<
-        Output = Result<zephium_core::work::artifact::WorkEvidencePreviewV1, ()>,
+        Output = Result<basunanda_core::work::artifact::WorkEvidencePreviewV1, ()>,
     >,
 {
-    use zephium_core::work::artifact::WorkEvidenceSourceV1;
+    use basunanda_core::work::artifact::WorkEvidenceSourceV1;
     if !public {
         return serde_json::json!({"state":"withheld_private_provenance","previews":[]});
     }
@@ -1231,14 +1231,14 @@ where
 
 fn export_eval(
     path: &Path,
-    state: &zephium_core::work::runtime::WorkRuntimeProjection,
+    state: &basunanda_core::work::runtime::WorkRuntimeProjection,
     models: &serde_json::Value,
     diagnostics: &Arc<Mutex<EvalDiagnostics>>,
     wall_ms: u128,
     finished_ms: u128,
     source_evidence: &serde_json::Value,
 ) -> Result<(), &'static str> {
-    use zephium_core::work::runtime::*;
+    use basunanda_core::work::runtime::*;
     let public = public_export_allowed(state);
     let kind = |value: serde_json::Value| {
         value
@@ -1273,7 +1273,7 @@ fn export_eval(
     write_eval_file(
         path,
         &serde_json::json!({
-            "schema_version": 1, "case_id": std::env::var("ZEPHIUM_EVAL_CASE_ID").ok(),
+            "schema_version": 1, "case_id": std::env::var("BASUNANDA_EVAL_CASE_ID").ok(),
             "public_artifacts": if public { "exported" } else { "withheld_private_provenance" },
             "profile_mode": "fresh_private", "stand_in": "decline_effects", "wall_ms": wall_ms,
             "models": models, "model_calls": local.calls, "model_calls_truncated": local.truncated,
@@ -1329,7 +1329,7 @@ pub(super) const LEAD_SCENARIOS: [LeadScenario; 26] = [
         site: None,
     },
     // A day planned from sources that need no real profile: the person's
-    // Zephium tasks, seeded for today; the day's sources are asked once.
+    // Basunanda tasks, seeded for today; the day's sources are asked once.
     LeadScenario {
         name: "day",
         requests: &["Plan my day"],
@@ -1483,11 +1483,11 @@ pub(super) const LEAD_SCENARIOS: [LeadScenario; 26] = [
 /// Today's tasks of a person with a launch this week, in the probe's own
 /// store: due today, one overdue, one at a set time.
 async fn seed_tasks(
-    handle: &zephium_app::Handle,
-    profile: zephium_core::ids::ProfileId,
+    handle: &basunanda_app::Handle,
+    profile: basunanda_core::ids::ProfileId,
 ) -> Result<(), &'static str> {
-    use zephium_core::resources::*;
-    let today = zephium_app::work_personal::local_day();
+    use basunanda_core::resources::*;
+    let today = basunanda_app::work_personal::local_day();
     let tasks: [(&str, &str, Option<&str>, TaskPriority); 4] = [
         (
             "Finish the launch post draft",
@@ -1561,8 +1561,8 @@ async fn seed_tasks(
 }
 
 /// Where the probe's throwaway folders live under home. Work refuses any
-/// folder named `app.zephium…` as the app's own data, so the name avoids it.
-pub(super) const PROBE_FOLDERS: &str = "Library/Caches/zephium-work-probe";
+/// folder named `app.basunanda…` as the app's own data, so the name avoids it.
+pub(super) const PROBE_FOLDERS: &str = "Library/Caches/basunanda-work-probe";
 
 /// A small throwaway repository under the home folder: a web app with a
 /// manifest, sources, a README and one uncommitted change.
@@ -1684,8 +1684,8 @@ fn public_page_diagnostic_enabled(
 }
 
 fn public_page_diagnostic(
-    _: zephium_core::work::WorkAttemptId,
-    snapshot: zephium_app::RetainedWorkSnapshot,
+    _: basunanda_core::work::WorkAttemptId,
+    snapshot: basunanda_app::RetainedWorkSnapshot,
 ) {
     let disposition = snapshot.record.map(|record| record.disposition());
     let human_reason = snapshot
@@ -1693,7 +1693,7 @@ fn public_page_diagnostic(
         .and_then(|record| record.human_handoff())
         .map(|handoff| handoff.reason());
     let human_wait =
-        disposition.map(|value| value == zephium_agentic::AgentWorkDisposition::WaitingForHuman);
+        disposition.map(|value| value == basunanda_agentic::AgentWorkDisposition::WaitingForHuman);
     say(format_args!(
         "public-page-phase: phase={:?} disposition={disposition:?} artifact_present={} artifact_read_present={} human_wait={human_wait:?} human_reason={human_reason:?}",
         snapshot.phase,
@@ -1704,7 +1704,7 @@ fn public_page_diagnostic(
 
 /// Shows the person the card's content in the terminal and waits for their
 /// own yes or no.
-async fn person_approves(confirm: &zephium_core::work::runtime::WorkConfirmV1) -> bool {
+async fn person_approves(confirm: &basunanda_core::work::runtime::WorkConfirmV1) -> bool {
     use std::io::Write as _;
     let mut card = format!(
         "\n=== {} ({:?} on {}) ===\n{}\n",
@@ -1735,15 +1735,15 @@ async fn person_approves(confirm: &zephium_core::work::runtime::WorkConfirmV1) -
 /// and commands in the granted folder, and declines every held step that
 /// would commit something on a site.
 async fn stand_in(
-    handle: zephium_app::Handle,
-    profile: zephium_core::ids::ProfileId,
-    work: zephium_core::work::WorkId,
+    handle: basunanda_app::Handle,
+    profile: basunanda_core::ids::ProfileId,
+    work: basunanda_core::work::WorkId,
     answer: &'static str,
     pick: Option<std::path::PathBuf>,
     public_eval: bool,
 ) {
-    use zephium_core::work::{runtime::*, *};
-    use zephium_ipc::work::*;
+    use basunanda_core::work::{runtime::*, *};
+    use basunanda_ipc::work::*;
     let mut kept_going = 0;
     loop {
         tokio::time::sleep(Duration::from_millis(700)).await;
@@ -1852,7 +1852,7 @@ async fn stand_in(
                     // A person at the terminal decides, as they would on the card.
                     let approve = !public_eval
                         && !consent
-                        && std::env::var_os("ZEPHIUM_PROBE_PERSON").is_some()
+                        && std::env::var_os("BASUNANDA_PROBE_PERSON").is_some()
                         && person_approves(confirm).await;
                     say(format_args!(
                         "lead-person: held step category={:?} approved={approve} consent_miss={consent}",
@@ -1896,8 +1896,8 @@ async fn stand_in(
 
 /// One closed row per page a run opened: its host, outcome, closed note,
 /// cost and what it gave (records, and records with a picture).
-fn page_rows(execution: &zephium_core::work::runtime::WorkExecutionFact) {
-    use zephium_core::work::{artifact::WorkArtifactDataV1 as Data, runtime::*};
+fn page_rows(execution: &basunanda_core::work::runtime::WorkExecutionFact) {
+    use basunanda_core::work::{artifact::WorkArtifactDataV1 as Data, runtime::*};
     for step in &execution.steps {
         let WorkStepKindV1::Read { url, goal, .. } = &step.kind else {
             continue;
@@ -1928,9 +1928,9 @@ fn page_rows(execution: &zephium_core::work::runtime::WorkExecutionFact) {
                         row.iter().any(|cell| {
                             matches!(
                                 &cell.value,
-                                zephium_core::work::artifact::WorkCellValue::Money { .. }
+                                basunanda_core::work::artifact::WorkCellValue::Money { .. }
                             ) || matches!(&cell.value,
-                                    zephium_core::work::artifact::WorkCellValue::Text { text }
+                                    basunanda_core::work::artifact::WorkCellValue::Text { text }
                                         if text.chars().any(|c| "$€£¥".contains(c))
                                             || ["zł", "PLN", "USD", "EUR", "GBP"]
                                                 .iter()
@@ -1958,14 +1958,14 @@ fn page_rows(execution: &zephium_core::work::runtime::WorkExecutionFact) {
 pub(super) use super::loopback_support::{part_rows, run_row};
 /// Probe-only public reachability check. These bytes are not stored or rendered;
 /// canvas image coverage requires an actual record-media reference.
-pub(super) async fn media_row(execution: &zephium_core::work::runtime::WorkExecutionFact) {
-    use zephium_agentic::public_asset::{fetch_public_image, PublicAssetError, RouteSource};
-    use zephium_core::work::artifact::WorkArtifactDataV1 as Data;
+pub(super) async fn media_row(execution: &basunanda_core::work::runtime::WorkExecutionFact) {
+    use basunanda_agentic::public_asset::{fetch_public_image, PublicAssetError, RouteSource};
+    use basunanda_core::work::artifact::WorkArtifactDataV1 as Data;
     let mut urls: Vec<String> = Vec::new();
     for step in &execution.steps {
         if !matches!(
             step.kind,
-            zephium_core::work::runtime::WorkStepKindV1::Publish
+            basunanda_core::work::runtime::WorkStepKindV1::Publish
         ) {
             continue;
         }
@@ -1997,7 +1997,7 @@ pub(super) async fn media_row(execution: &zephium_core::work::runtime::WorkExecu
             Ok(bytes) => {
                 admitted += 1;
                 // Admission scales these to display size before storing them.
-                if bytes.len() > zephium_core::resources::MAX_MEDIA_FETCHED_IMAGE_BYTES as usize {
+                if bytes.len() > basunanda_core::resources::MAX_MEDIA_FETCHED_IMAGE_BYTES as usize {
                     scaled += 1;
                 }
             }
@@ -2021,8 +2021,8 @@ where
     }
 }
 
-fn needs_person(kind: &zephium_core::work::runtime::WorkStepKindV1) -> bool {
-    use zephium_core::work::runtime::WorkStepKindV1 as K;
+fn needs_person(kind: &basunanda_core::work::runtime::WorkStepKindV1) -> bool {
+    use basunanda_core::work::runtime::WorkStepKindV1 as K;
     match kind {
         K::Ask { answer, .. } => answer.is_none(),
         K::Confirm { confirm } => confirm.decision.is_none(),
@@ -2067,21 +2067,21 @@ fn evaluation_model_choices_cannot_change_private_qualification_or_supply_an_end
 /// One lead scenario in a live host: every request in turn, one closed
 /// row per request, and the projection kept for reading its objects.
 pub(super) async fn lead_workflow(
-    handle: &zephium_app::Handle,
-    composition: &zephium_work_composition::MacosWorkComposition,
-    profile: zephium_core::ids::ProfileId,
-    space: zephium_core::ids::SpaceId,
-    binding: zephium_app::AgentWorkProfileBinding,
-    mut keys: Vec<zephium_agentic::AgentProviderCredential>,
+    handle: &basunanda_app::Handle,
+    composition: &basunanda_work_composition::MacosWorkComposition,
+    profile: basunanda_core::ids::ProfileId,
+    space: basunanda_core::ids::SpaceId,
+    binding: basunanda_app::AgentWorkProfileBinding,
+    mut keys: Vec<basunanda_agentic::AgentProviderCredential>,
     scenario: &'static LeadScenario,
 ) -> Result<super::work_durable::WorkflowResult, &'static str> {
-    use zephium_agentic::{
+    use basunanda_agentic::{
         AgentProviderTransport, AgentProviderTransportConfig, OpenAiPublicSearch,
         OpenAiPublicSearchConfig,
     };
-    use zephium_app::work_lead::{LeadModel, WorkLeadModels, WorkLeadService};
-    use zephium_core::work::{model::WorkModelRole, runtime::*, search::*, *};
-    use zephium_ipc::work::*;
+    use basunanda_app::work_lead::{LeadModel, WorkLeadModels, WorkLeadService};
+    use basunanda_core::work::{model::WorkModelRole, runtime::*, search::*, *};
+    use basunanda_ipc::work::*;
     let export = public_eval_path(scenario)?;
     let public_eval = export.is_some();
     let account_probe = super::work_account::active().is_some();
@@ -2097,7 +2097,7 @@ pub(super) async fn lead_workflow(
         return Err("account_scope");
     }
     let read_decision_env = if public_eval {
-        std::env::var("ZEPHIUM_EVAL_READ_DECISIONS")
+        std::env::var("BASUNANDA_EVAL_READ_DECISIONS")
             .map(Some)
             .or_else(|error| match error {
                 std::env::VarError::NotPresent => Ok(None),
@@ -2108,7 +2108,7 @@ pub(super) async fn lead_workflow(
     };
     let (read_decisions, read_decision_name) = eval_read_decisions(read_decision_env.as_deref())?;
     let eval_model_env = if public_eval {
-        match std::env::var("ZEPHIUM_EVAL_MODEL") {
+        match std::env::var("BASUNANDA_EVAL_MODEL") {
             Ok(value) => Some(value),
             Err(std::env::VarError::NotPresent) => None,
             Err(_) => return Err("eval_model_choice"),
@@ -2122,7 +2122,7 @@ pub(super) async fn lead_workflow(
     let eval_started = Instant::now();
     let local_diagnostics = Arc::new(Mutex::new(EvalDiagnostics::default()));
     if public_eval || block_probe || account_probe || local_probe {
-        let _ = zephium_app::work_models::view(profile).await;
+        let _ = basunanda_app::work_models::view(profile).await;
         for role in [
             WorkModelRole::Lead,
             WorkModelRole::Page,
@@ -2133,26 +2133,26 @@ pub(super) async fn lead_workflow(
             } else {
                 eval_model
             };
-            zephium_app::work_models::choose(profile, role, Some(choice))
+            basunanda_app::work_models::choose(profile, role, Some(choice))
                 .map_err(|_| "eval_model_choice")?;
         }
     }
     let resolve = |role| async move {
-        zephium_app::work_models::resolve_entry(profile, role)
+        basunanda_app::work_models::resolve_entry(profile, role)
             .await
             .ok()
             .map(|(entry, client)| LeadModel { entry, client })
     };
     // A named page model, as a person picks one in Settings → AI.
-    if let Ok(id) = std::env::var("ZEPHIUM_PROBE_PAGE_MODEL").and_then(|id| {
+    if let Ok(id) = std::env::var("BASUNANDA_PROBE_PAGE_MODEL").and_then(|id| {
         if public_eval || block_probe || account_probe || local_probe {
             Err(std::env::VarError::NotPresent)
         } else {
             Ok(id)
         }
     }) {
-        let _ = zephium_app::work_models::view(profile).await;
-        zephium_app::work_models::choose(profile, WorkModelRole::Page, Some(&id))
+        let _ = basunanda_app::work_models::view(profile).await;
+        basunanda_app::work_models::choose(profile, WorkModelRole::Page, Some(&id))
             .map_err(|_| "page_model_choice")?;
     }
     let mut lead = resolve(WorkModelRole::Lead).await.ok_or("lead_model")?;
@@ -2187,7 +2187,7 @@ pub(super) async fn lead_workflow(
                 diagnostics: local_diagnostics.clone(),
                 visual_diagnostics: public_eval,
                 trace_pages: public_eval
-                    && std::env::var("ZEPHIUM_EVAL_PUBLIC_PAGE_TRACE").as_deref() == Ok("1"),
+                    && std::env::var("BASUNANDA_EVAL_PUBLIC_PAGE_TRACE").as_deref() == Ok("1"),
                 reject_images: account_probe,
             });
         }
@@ -2199,13 +2199,17 @@ pub(super) async fn lead_workflow(
     // The page agent runs on the chosen page model, as in the app; a scripted
     // lead still browses with the real page and light models.
     let chosen_page =
-        zephium_agentic::AgentProviderModelClient::try_new(&page.entry, page.client.clone())
+        basunanda_agentic::AgentProviderModelClient::try_new(&page.entry, page.client.clone())
             .or_else(|_| {
-                zephium_agentic::AgentProviderModelClient::try_new(&lead.entry, lead.client.clone())
+                basunanda_agentic::AgentProviderModelClient::try_new(
+                    &lead.entry,
+                    lead.client.clone(),
+                )
             })
             .map_err(|_| "page_model")?;
     let chosen_light =
-        zephium_agentic::AgentProviderModelClient::try_new(&light.entry, light.client.clone()).ok();
+        basunanda_agentic::AgentProviderModelClient::try_new(&light.entry, light.client.clone())
+            .ok();
     let models = match scenario.site {
         Some(start) => {
             let scripted = LeadModel {
@@ -2224,14 +2228,14 @@ pub(super) async fn lead_workflow(
     // person's session, so its page opens in Work's own store.
     let memory_host = scenario
         .site
-        .filter(|_| std::env::var_os("ZEPHIUM_PROBE_WORK_MEMORY").is_some())
-        .and_then(|start| zephium_app::work_sites::site_of(start.split(' ').next()?));
+        .filter(|_| std::env::var_os("BASUNANDA_PROBE_WORK_MEMORY").is_some())
+        .and_then(|start| basunanda_app::work_sites::site_of(start.split(' ').next()?));
     if let Some(host) = &memory_host {
-        zephium_app::work_sites::set_standing(
+        basunanda_app::work_sites::set_standing(
             handle,
             profile,
             host.clone(),
-            Some(zephium_core::work::sites::WorkSiteAccessV1::Never),
+            Some(basunanda_core::work::sites::WorkSiteAccessV1::Never),
         )
         .await
         .map_err(|_| "memory_standing")?;
@@ -2283,7 +2287,7 @@ pub(super) async fn lead_workflow(
         transport,
         keys.pop().ok_or("search_key")?,
         OpenAiPublicSearchConfig::try_new(
-            zephium_agent_model_catalog::try_public_search_provider_exact_call_config(
+            basunanda_agent_model_catalog::try_public_search_provider_exact_call_config(
                 PUBLIC_SEARCH_MODEL,
                 4096,
             )
@@ -2293,13 +2297,13 @@ pub(super) async fn lead_workflow(
     )
     .map_err(|_| "search_provider")?;
     // As the app searches: the engine's results page first, the provider's
-    // search behind it. ZEPHIUM_PROBE_SEARCH_ENGINE picks the engine.
-    let engine = std::env::var("ZEPHIUM_PROBE_SEARCH_ENGINE")
+    // search behind it. BASUNANDA_PROBE_SEARCH_ENGINE picks the engine.
+    let engine = std::env::var("BASUNANDA_PROBE_SEARCH_ENGINE")
         .ok()
-        .and_then(|id| zephium_core::search::SearchEngine::from_id(&id))
+        .and_then(|id| basunanda_core::search::SearchEngine::from_id(&id))
         .unwrap_or_default();
     say(format_args!("lead-run: search engine={}", engine.id()));
-    let search = zephium_agentic::BrowserSearch::try_new(engine, "")
+    let search = basunanda_agentic::BrowserSearch::try_new(engine, "")
         .and_then(|browser| {
             browser.with_fallback(
                 Box::new(fallback),
@@ -2433,7 +2437,7 @@ pub(super) async fn lead_workflow(
                     let key = match key {
                         Some(key) => key,
                         None => tokio::task::spawn_blocking(
-                            zephium_agentic::load_macos_probe_openai_credential,
+                            basunanda_agentic::load_macos_probe_openai_credential,
                         )
                         .await
                         .map_err(|_| WorkError::Unavailable)?
@@ -2441,7 +2445,7 @@ pub(super) async fn lead_workflow(
                     };
                     let mut settings = super::work_durable::browser_settings(binding, key);
                     settings.access =
-                        zephium_agent_controller::AgentBrowserModelAccess::Chosen(chosen_page);
+                        basunanda_agent_controller::AgentBrowserModelAccess::Chosen(chosen_page);
                     settings.decision_model = chosen_light;
                     if account_probe {
                         settings.retain_public_responses = false;
@@ -2472,7 +2476,7 @@ pub(super) async fn lead_workflow(
                     if public_page_diagnostic_enabled(
                         public_eval,
                         account_probe,
-                        std::env::var("ZEPHIUM_EVAL_PAGE_PHASE_DIAGNOSTIC")
+                        std::env::var("BASUNANDA_EVAL_PAGE_PHASE_DIAGNOSTIC")
                             .ok()
                             .as_deref(),
                     ) {
@@ -2503,7 +2507,7 @@ pub(super) async fn lead_workflow(
                 result = running => result,
                 _ = account.person(handle, composition, profile, work) => Err(WorkError::Unavailable),
             }
-        } else if std::env::var_os("ZEPHIUM_PROBE_PERSON").is_some() {
+        } else if std::env::var_os("BASUNANDA_PROBE_PERSON").is_some() {
             tokio::select! {
                 result = running => result,
                 () = super::work_account::present_human_pages(composition, profile, work) => Err(WorkError::Unavailable),
@@ -2582,7 +2586,7 @@ pub(super) async fn lead_workflow(
             "work-memory: profile={profile} stage=after stores(own,work)={:?}",
             super::work_site::stores_hold(profile, host)
         ));
-        if std::env::var_os("ZEPHIUM_PROBE_WORK_MEMORY_CLEAR").is_some() {
+        if std::env::var_os("BASUNANDA_PROBE_WORK_MEMORY_CLEAR").is_some() {
             say(format_args!(
                 "work-memory: profile={profile} stage=cleared empty={:?} stores(own,work)={:?}",
                 super::work_site::clear_work_memory(profile),
@@ -2676,9 +2680,9 @@ mod tests {
     use super::*;
     #[tokio::test]
     async fn evidence_export_never_reads_private_mode_and_deduplicates_public_links() {
-        use zephium_core::work::artifact::*;
+        use basunanda_core::work::artifact::*;
         let rows: Vec<WorkEvidencePreviewV1> = serde_json::from_str(include_str!(
-            "../../zephium-ipc/fixtures/work-research-evidence-v1.json"
+            "../../basunanda-ipc/fixtures/work-research-evidence-v1.json"
         ))
         .unwrap();
         let preview = rows[0].clone();
@@ -2707,9 +2711,9 @@ mod tests {
 
     #[tokio::test]
     async fn evidence_export_rejects_wrong_links_local_sources_and_excess_text() {
-        use zephium_core::work::artifact::*;
+        use basunanda_core::work::artifact::*;
         let rows: Vec<WorkEvidencePreviewV1> = serde_json::from_str(include_str!(
-            "../../zephium-ipc/fixtures/work-research-evidence-v1.json"
+            "../../basunanda-ipc/fixtures/work-research-evidence-v1.json"
         ))
         .unwrap();
         let original = rows[0].clone();
@@ -2719,7 +2723,7 @@ mod tests {
         local.source = WorkEvidenceSourceV1::File {
             path: "/private/never-export".into(),
             name: "private".into(),
-            file_kind: zephium_core::work::runtime::WorkFileKindV1::Text,
+            file_kind: basunanda_core::work::runtime::WorkFileKindV1::Text,
         };
         local.text = "PRIVATE FIXTURE TEXT".into();
         for refused in [wrong, local] {
@@ -2778,7 +2782,7 @@ mod tests {
 
     #[test]
     fn public_export_refuses_site_consented_possible_image_disclosure() {
-        use zephium_core::work::runtime::WorkPageImageDisclosureV1;
+        use basunanda_core::work::runtime::WorkPageImageDisclosureV1;
         assert!(public_image_provenance(None));
         assert!(public_image_provenance(Some(
             WorkPageImageDisclosureV1::PublicIsolated

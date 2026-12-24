@@ -1,12 +1,12 @@
-//! `chrome.history` over Zephium's history, which keeps one row per visit:
+//! `chrome.history` over Basunanda's history, which keeps one row per visit:
 //! an address is named by its oldest visit still kept, and a visit records
 //! no transition or typing, so each reads as a link and nothing as typed.
 
-use serde_json::{json, Value};
-use zephium_core::extension_data::{
+use basunanda_core::extension_data::{
     ExtensionDataCall, ExtensionDataReply, HistoryEntry, HistoryReply, HistoryRequest, VisitEntry,
     MAX_HISTORY_RESULTS,
 };
+use serde_json::{json, Value};
 
 use crate::data::{self, Call};
 
@@ -130,7 +130,7 @@ pub(crate) fn call(op: &str, message: &Value) -> Result<Call, String> {
         ),
         "addUrl" => {
             let url = address(details)?;
-            if !zephium_core::navigation::is_allowed_str(&url) {
+            if !basunanda_core::navigation::is_allowed_str(&url) {
                 return Err("Invalid url.".into());
             }
             (HistoryRequest::Add { url }, Box::new(done))

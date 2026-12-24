@@ -1,12 +1,12 @@
 //! Download metadata is private to its durable profile database.
 
 use super::*;
-use zephium_core::downloads::*;
+use basunanda_core::downloads::*;
 
 impl Hub {
     pub(crate) fn download_recovery_profiles(&self) -> DownloadStoreReply {
         if self.recovery_required.is_some()
-            || self.registry.len() > zephium_core::session::MAX_SESSION_PROFILES
+            || self.registry.len() > basunanda_core::session::MAX_SESSION_PROFILES
         {
             return DownloadStoreReply::Error(DownloadError::Storage);
         }
@@ -316,7 +316,7 @@ fn decode_record(value: &str) -> rusqlite::Result<DownloadRecord> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zephium_core::ids::DownloadId;
+    use basunanda_core::ids::DownloadId;
 
     fn record() -> DownloadRecord {
         DownloadRecord {
@@ -362,7 +362,7 @@ mod tests {
         let mut record = record();
         record.id = DownloadId::from(1);
         record.staging =
-            Some(std::env::temp_dir().join(format!(".zephium-download-{}", record.id)));
+            Some(std::env::temp_dir().join(format!(".basunanda-download-{}", record.id)));
         record.staging_identity = Some(FileIdentity {
             file_high: 0,
             volume: 4,

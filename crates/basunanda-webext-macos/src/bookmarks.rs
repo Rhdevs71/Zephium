@@ -1,16 +1,16 @@
-//! `chrome.bookmarks` over Zephium's one tree of folders and links. Chrome's
-//! root "0" stands above Zephium's top level; Zephium has no bookmarks bar
+//! `chrome.bookmarks` over Basunanda's one tree of folders and links. Chrome's
+//! root "0" stands above Basunanda's top level; Basunanda has no bookmarks bar
 //! or other permanent folders, so its ids are shifted past the ones Chrome
 //! reserves for them, and an extension naming one hears it doesn't exist
 //! instead of writing into an unrelated folder.
 
 use std::collections::HashMap;
 
-use serde_json::{json, Map, Value};
-use zephium_core::bookmarks::{
+use basunanda_core::bookmarks::{
     BookmarkChange, BookmarkEntry, BookmarkFailure, BookmarkReply, BookmarkRequest, MAX_ENTRIES,
 };
-use zephium_core::extension_data::{ExtensionDataCall, ExtensionDataReply};
+use basunanda_core::extension_data::{ExtensionDataCall, ExtensionDataReply};
+use serde_json::{json, Map, Value};
 
 use crate::data::{self, Call};
 
@@ -35,8 +35,8 @@ fn parent_id(parent: Option<i64>) -> String {
     parent.map_or_else(|| ROOT.to_owned(), chrome_id)
 }
 
-/// Zephium's id for a Chrome id; `Ok(None)` is the root.
-fn zephium_id(id: &str) -> Result<Option<i64>, String> {
+/// Basunanda's id for a Chrome id; `Ok(None)` is the root.
+fn basunanda_id(id: &str) -> Result<Option<i64>, String> {
     if id == ROOT {
         return Ok(None);
     }
@@ -47,7 +47,7 @@ fn zephium_id(id: &str) -> Result<Option<i64>, String> {
 }
 
 fn not_root(id: &str) -> Result<i64, String> {
-    zephium_id(id)?.ok_or_else(|| "Can't modify the root bookmark folders.".into())
+    basunanda_id(id)?.ok_or_else(|| "Can't modify the root bookmark folders.".into())
 }
 
 fn node(entry: &BookmarkEntry) -> Map<String, Value> {
@@ -240,7 +240,7 @@ pub(crate) fn call(op: &str, message: &Value) -> Result<Call, String> {
             Box::new(|reply| Ok(json!([tree(None, &entries(reply, "getTree")?)]))),
         ),
         "getSubTree" => {
-            let root = zephium_id(id_arg(message)?)?;
+            let root = basunanda_id(id_arg(message)?)?;
             (
                 BookmarkRequest::Subtree { root },
                 Box::new(move |reply| {
@@ -254,7 +254,7 @@ pub(crate) fn call(op: &str, message: &Value) -> Result<Call, String> {
         }
         "getChildren" => (
             BookmarkRequest::ChildEntries {
-                parent: zephium_id(id_arg(message)?)?,
+                parent: basunanda_id(id_arg(message)?)?,
             },
             nodes("getChildren"),
         ),
@@ -273,7 +273,7 @@ pub(crate) fn call(op: &str, message: &Value) -> Result<Call, String> {
             }
             let order: Vec<Option<i64>> = ids
                 .iter()
-                .map(|id| zephium_id(id))
+                .map(|id| basunanda_id(id))
                 .collect::<Result<_, _>>()?;
             let wanted: Vec<i64> = order.iter().flatten().copied().collect();
             if wanted.is_empty() {
@@ -336,7 +336,7 @@ pub(crate) fn call(op: &str, message: &Value) -> Result<Call, String> {
         "create" => {
             let parent = match optional_text(details, "parentId")? {
                 Some(id) => {
-                    zephium_id(&id).map_err(|_| failure(BookmarkFailure::Missing, "create"))?
+                    basunanda_id(&id).map_err(|_| failure(BookmarkFailure::Missing, "create"))?
                 }
                 None => None,
             };
@@ -364,7 +364,7 @@ pub(crate) fn call(op: &str, message: &Value) -> Result<Call, String> {
         "move" => {
             let id = not_root(id_arg(message)?)?;
             let parent = match optional_text(details, "parentId")? {
-                Some(parent) => Some(zephium_id(&parent)?),
+                Some(parent) => Some(basunanda_id(&parent)?),
                 None => None,
             };
             (
@@ -434,7 +434,7 @@ mod tests {
             request("getChildren", json!({ "id": "4" })),
             Ok(BookmarkRequest::ChildEntries { parent: Some(1) })
         );
-        // "1" is Chrome's bookmarks bar, which Zephium doesn't have.
+        // "1" is Chrome's bookmarks bar, which Basunanda doesn't have.
         assert_eq!(
             request(
                 "create",

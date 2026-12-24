@@ -1,10 +1,10 @@
 //! File-backed last frames of pages an agent read, so page cards keep their
 //! picture after a restart. One PNG and one small sidecar per (attempt, step),
 //! per profile, bounded in count and size. No page content beyond the picture.
+use basunanda_core::ids::ProfileId;
+use basunanda_core::work::{WorkAttemptId, WorkExecutionId, WorkId, WorkStepId};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-use zephium_core::ids::ProfileId;
-use zephium_core::work::{WorkAttemptId, WorkExecutionId, WorkId, WorkStepId};
 
 pub const MAX_PROFILE_FRAMES: usize = 256;
 pub const MAX_FRAME_BYTES: usize = 1 << 20;
@@ -212,7 +212,7 @@ mod tests {
     }
     #[test]
     fn frames_round_trip_per_work_and_stay_bounded() {
-        let dir = std::env::temp_dir().join(format!("zephium-frames-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("basunanda-frames-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let store = WorkFrameStore::new(dir.clone());
         let profile = ProfileId::generate();

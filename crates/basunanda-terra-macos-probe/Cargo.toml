@@ -1,5 +1,5 @@
 [package]
-name = "zephium-terra-macos-probe"
+name = "basunanda-terra-macos-probe"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,16 +8,16 @@ build = "build.rs"
 
 [features]
 default = []
-decision-eval = ["live-probe", "dep:zephium-agent-model-catalog", "dep:zephium-decision", "zephium-decision/evals"]
-durable-runtime = ["live-probe", "zephium-agentic/probe-harness", "zephium-work-composition/durable-runtime", "zephium-work-composition/retained-lifetime-diagnostic", "dep:zephium-agent-model-catalog", "dep:zephium-private-fs"]
+decision-eval = ["live-probe", "dep:basunanda-agent-model-catalog", "dep:basunanda-decision", "basunanda-decision/evals"]
+durable-runtime = ["live-probe", "basunanda-agentic/probe-harness", "basunanda-work-composition/durable-runtime", "basunanda-work-composition/retained-lifetime-diagnostic", "dep:basunanda-agent-model-catalog", "dep:basunanda-private-fs"]
 live-probe = [
-    "dep:zephium-app",
-    "zephium-agent-controller/probe-harness",
-    "zephium-agent-provider-transport/probe-harness",
-    "zephium-engine/native-agentic-semantic-probe",
-    "zephium-engine/agentic-browser-qa",
-    "zephium-work-composition/public-qualification",
-    "zephium-work-composition/navigation-qualification",
+    "dep:basunanda-app",
+    "basunanda-agent-controller/probe-harness",
+    "basunanda-agent-provider-transport/probe-harness",
+    "basunanda-engine/native-agentic-semantic-probe",
+    "basunanda-engine/agentic-browser-qa",
+    "basunanda-work-composition/public-qualification",
+    "basunanda-work-composition/navigation-qualification",
 ]
 
 [[bin]]
@@ -32,28 +32,28 @@ required-features = ["durable-runtime"]
 
 [dependencies]
 image = { version = "=0.25.10", default-features = false, features = ["png"] }
-zephium-agent-model-catalog = { workspace = true, optional = true }
+basunanda-agent-model-catalog = { workspace = true, optional = true }
 serde_json.workspace = true
 sha2 = "=0.10.9"
-zephium-ipc.workspace = true
-zephium-agent-controller.workspace = true
-zephium-agent-provider-transport.workspace = true
-zephium-agentic.workspace = true
-zephium-decision = { workspace = true, optional = true }
-zephium-engine.workspace = true
-zephium-agent-runtime.workspace = true
-zephium-store.workspace = true
-zephium-core.workspace = true
-zephium-app = { workspace = true, optional = true }
-zephium-work-composition.workspace = true
-zephium-blocker.workspace = true
-zephium-blocker-service.workspace = true
+basunanda-ipc.workspace = true
+basunanda-agent-controller.workspace = true
+basunanda-agent-provider-transport.workspace = true
+basunanda-agentic.workspace = true
+basunanda-decision = { workspace = true, optional = true }
+basunanda-engine.workspace = true
+basunanda-agent-runtime.workspace = true
+basunanda-store.workspace = true
+basunanda-core.workspace = true
+basunanda-app = { workspace = true, optional = true }
+basunanda-work-composition.workspace = true
+basunanda-blocker.workspace = true
+basunanda-blocker-service.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["rt", "time", "process", "io-util"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-zephium-blocker = { workspace = true, features = ["webkit"] }
+basunanda-blocker = { workspace = true, features = ["webkit"] }
 
 [target.'cfg(target_os = "windows")'.dependencies]
-zephium-blocker = { workspace = true, features = ["runtime"] }
-zephium-private-fs = { workspace = true, optional = true, features = ["windows-work-test-fixtures"] }
+basunanda-blocker = { workspace = true, features = ["runtime"] }
+basunanda-private-fs = { workspace = true, optional = true, features = ["windows-work-test-fixtures"] }

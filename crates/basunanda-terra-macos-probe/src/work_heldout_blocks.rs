@@ -1,13 +1,5 @@
 //! Exact frozen creation tasks. These are distinct from owned-block edit fixtures.
-use serde_json::{json, Value};
-use sha2::{Digest, Sha256};
-use std::{
-    io::Write,
-    path::{Path, PathBuf},
-    sync::{Mutex, OnceLock},
-    time::Duration,
-};
-use zephium_core::{
+use basunanda_core::{
     ids::ProfileId,
     resources::*,
     work::{
@@ -16,6 +8,14 @@ use zephium_core::{
         runtime::*,
         *,
     },
+};
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+use std::{
+    io::Write,
+    path::{Path, PathBuf},
+    sync::{Mutex, OnceLock},
+    time::Duration,
 };
 
 const MANIFEST: &str = include_str!("../../../eval/work-heldout-v1.json");
@@ -62,7 +62,7 @@ pub(super) fn configure(id: &str, export: &Path) -> Result<String, &'static str>
         || !export.is_absolute()
         || export.exists()
         || export.with_extension("freeze.json").exists()
-        || std::env::vars_os().any(|(key, _)| key.to_string_lossy().starts_with("ZEPHIUM_"))
+        || std::env::vars_os().any(|(key, _)| key.to_string_lossy().starts_with("BASUNANDA_"))
     {
         return Err("blocks_scope");
     }
@@ -82,7 +82,7 @@ pub(super) fn configure(id: &str, export: &Path) -> Result<String, &'static str>
     Ok(objective)
 }
 async fn resource(
-    handle: &zephium_app::Handle,
+    handle: &basunanda_app::Handle,
     profile: ProfileId,
     call: ResourceCall,
 ) -> Result<ResourceResponse, &'static str> {
@@ -100,7 +100,7 @@ impl Fixture {
     /// Only an unrelated sentinel is seeded; the target must be created by the lead.
     pub(super) async fn seed(
         &self,
-        handle: &zephium_app::Handle,
+        handle: &basunanda_app::Handle,
         profile: ProfileId,
     ) -> Result<(), &'static str> {
         if self.sentinel.lock().map_err(|_| "blocks_state")?.is_some() {
@@ -140,7 +140,7 @@ impl Fixture {
     pub(super) fn cleanup(&self) {}
     pub(super) async fn export(
         &self,
-        handle: &zephium_app::Handle,
+        handle: &basunanda_app::Handle,
         profile: ProfileId,
         state: &WorkRuntimeProjection,
         models: &Value,

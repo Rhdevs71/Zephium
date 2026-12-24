@@ -183,7 +183,7 @@ impl NativeHost {
         // the process alive past its session.
         let custody_closed = closed.clone();
         std::thread::Builder::new()
-            .name("zephium-native-host-custody".into())
+            .name("basunanda-native-host-custody".into())
             .spawn(move || {
                 let _ = stopped.recv();
                 let _ = child.kill();
@@ -194,7 +194,7 @@ impl NativeHost {
         let writer_stop = stop.clone();
         let writer_closed = closed.clone();
         std::thread::Builder::new()
-            .name("zephium-native-host-writer".into())
+            .name("basunanda-native-host-writer".into())
             .spawn(move || {
                 for frame in receiver {
                     let written = input
@@ -213,7 +213,7 @@ impl NativeHost {
         let reader_stop = stop.clone();
         let reader_closed = closed.clone();
         std::thread::Builder::new()
-            .name("zephium-native-host-reader".into())
+            .name("basunanda-native-host-reader".into())
             .spawn(move || {
                 let error = loop {
                     match read_frame(&mut output) {

@@ -1,12 +1,12 @@
 // Minimal download-manager shape: observe a browser download, hand it to a
 // desktop companion over native messaging, and cancel the browser copy
 // only after the companion accepts. The result is stored for the popup.
-const HOST = 'app.zephium.download-manager-fixture';
+const HOST = 'app.basunanda.download-manager-fixture';
 const record = result => chrome.storage.local.set({lastNativeResult: result});
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.create({
-    id: 'zephium-download-manager-fixture',
+    id: 'basunanda-download-manager-fixture',
     title: 'Download with fixture companion',
     contexts: ['link']
   });

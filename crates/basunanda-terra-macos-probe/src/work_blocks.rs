@@ -1,12 +1,12 @@
 //! Throwaway owned blocks exercised through the real Luna lead. Assertions
 //! inspect durable resource data, never the model's claimed completion.
-use serde_json::{json, Value};
-use std::time::Duration;
-use zephium_core::{
+use basunanda_core::{
     ids::{ProfileId, SpaceId},
     resources::*,
     work::{context::WorkContextSelectionV1, environment::*, port::*, runtime::*, *},
 };
+use serde_json::{json, Value};
+use std::time::Duration;
 
 pub(super) struct Fixture {
     selection: WorkContextSelectionV1,
@@ -20,7 +20,7 @@ impl Fixture {
     }
 }
 async fn resource(
-    handle: &zephium_app::Handle,
+    handle: &basunanda_app::Handle,
     profile: ProfileId,
     call: ResourceCall,
 ) -> Result<ResourceResponse, &'static str> {
@@ -35,14 +35,14 @@ async fn resource(
     Ok(reply.response)
 }
 async fn environment(
-    handle: &zephium_app::Handle,
+    handle: &basunanda_app::Handle,
     profile: ProfileId,
     call: WorkEnvironmentCall,
 ) -> Result<WorkEnvironmentSnapshot, &'static str> {
     let request = handle
         .work_call(
             profile,
-            zephium_ipc::work::WorkCallV1::Environment {
+            basunanda_ipc::work::WorkCallV1::Environment {
                 version: 1,
                 request: call,
             },
@@ -61,7 +61,7 @@ async fn environment(
     }
 }
 pub(super) async fn seed(
-    handle: &zephium_app::Handle,
+    handle: &basunanda_app::Handle,
     profile: ProfileId,
     space: SpaceId,
     name: &'static str,
@@ -79,9 +79,9 @@ pub(super) async fn seed(
         _ => return Ok(None),
     };
     if [
-        "ZEPHIUM_PROBE_PROFILE",
-        "ZEPHIUM_PROBE_SEEDED_PROFILE",
-        "ZEPHIUM_PROBE_WORK_MEMORY",
+        "BASUNANDA_PROBE_PROFILE",
+        "BASUNANDA_PROBE_SEEDED_PROFILE",
+        "BASUNANDA_PROBE_WORK_MEMORY",
     ]
     .iter()
     .any(|k| std::env::var_os(k).is_some())
@@ -140,7 +140,7 @@ pub(super) async fn seed(
                 expected: canvas.revision,
                 edit: WorkEnvironmentEdit::Add {
                     reference: WorkEnvironmentReference::Resource {
-                        resource: zephium_core::ids::ResourceId::parse(&record.id)
+                        resource: basunanda_core::ids::ResourceId::parse(&record.id)
                             .ok_or("blocks_id")?,
                     },
                     area: None,
@@ -162,7 +162,7 @@ pub(super) async fn seed(
     }))
 }
 pub(super) async fn verify(
-    handle: &zephium_app::Handle,
+    handle: &basunanda_app::Handle,
     profile: ProfileId,
     fixture: &Fixture,
     state: &WorkRuntimeProjection,

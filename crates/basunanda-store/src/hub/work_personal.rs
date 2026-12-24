@@ -1,7 +1,7 @@
 //! The person's memory and each work's consent to their history, notes and
 //! tabs, on the profile connection. History search reuses Browse's index.
+use basunanda_core::work::{personal::*, WorkError, WorkExecutionId, WorkId};
 use rusqlite::{params, Connection, OptionalExtension};
-use zephium_core::work::{personal::*, WorkError, WorkExecutionId, WorkId};
 
 const COLUMNS: &str = "m.id, m.text, m.kind, m.work, m.execution, m.created_ms, m.used_ms, substr(w.objective, 1, 120)";
 const FROM: &str = "work_memories m LEFT JOIN works w ON w.id = m.work";

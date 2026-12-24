@@ -45,12 +45,12 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rusqlite::{params, Connection, OptionalExtension};
 
-use zephium_core::blocker::ProfileBlockerConfig;
-use zephium_core::ids::{ItemId, ProfileId, SpaceId};
-use zephium_core::item::{Placement, SpaceSection};
-use zephium_core::navigation;
-use zephium_core::profiles::ProfileKind;
-use zephium_core::session::{
+use basunanda_core::blocker::ProfileBlockerConfig;
+use basunanda_core::ids::{ItemId, ProfileId, SpaceId};
+use basunanda_core::item::{Placement, SpaceSection};
+use basunanda_core::navigation;
+use basunanda_core::profiles::ProfileKind;
+use basunanda_core::session::{
     self as core_session, PersistedClosedTab, PersistedItem, PersistedKind, PersistedProfile,
     PersistedSpace, SessionState, MAX_RECENTLY_CLOSED_TABS, MAX_SESSION_ITEMS,
     MAX_SESSION_NAME_CHARS, MAX_SESSION_PROFILES, MAX_SESSION_SPACES,
@@ -92,11 +92,11 @@ use filesystem::{
 const SESSION_SCHEMA_VERSION: i64 = 2;
 pub(crate) const MAX_SESSION_SNAPSHOT_BYTES: usize = 16 * 1024 * 1024;
 pub(crate) const MAX_URL_BYTES: usize = 8 * 1024;
-pub(crate) const MAX_TITLE_BYTES: usize = zephium_core::item::MAX_PAGE_TITLE_CHARS * 4;
+pub(crate) const MAX_TITLE_BYTES: usize = basunanda_core::item::MAX_PAGE_TITLE_CHARS * 4;
 pub(crate) const MAX_NAME_BYTES: usize = MAX_SESSION_NAME_CHARS * 4;
 
 pub struct Hub {
-    work_runtime_session: zephium_core::work::WorkRuntimeSessionId,
+    work_runtime_session: basunanda_core::work::WorkRuntimeSessionId,
     work_runtime_epoch: std::time::Instant,
     #[cfg(feature = "work-execution")]
     work: Option<std::sync::Arc<agent_work::WorkOwnership>>,
@@ -200,7 +200,7 @@ impl Hub {
             |row| row.get::<_, bool>(0),
         )?;
         let mut hub = Self {
-            work_runtime_session: zephium_core::work::WorkRuntimeSessionId::generate(),
+            work_runtime_session: basunanda_core::work::WorkRuntimeSessionId::generate(),
             work_runtime_epoch: std::time::Instant::now(),
             #[cfg(feature = "work-execution")]
             work: None,
@@ -289,7 +289,7 @@ impl Hub {
                 Some("started") => hub.import_legacy(&source)?,
                 Some("complete") => remove_legacy_source(&source)?,
                 None if hub.registry.is_empty() => hub.import_legacy(&source)?,
-                // Older Zephium builds left a `.bak` after a fully committed
+                // Older Basunanda builds left a `.bak` after a fully committed
                 // authoritative import. Retire that duplicate once the meta
                 // snapshot proves the new copy exists.
                 None if authoritative => {
@@ -323,7 +323,7 @@ impl Hub {
         configure(&meta)?;
         migrations::apply(&mut meta, migrations::META)?;
         Ok(Self {
-            work_runtime_session: zephium_core::work::WorkRuntimeSessionId::generate(),
+            work_runtime_session: basunanda_core::work::WorkRuntimeSessionId::generate(),
             work_runtime_epoch: std::time::Instant::now(),
             #[cfg(feature = "work-execution")]
             work: None,

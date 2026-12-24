@@ -1,9 +1,9 @@
 //! Closed-fact diagnostics for the authored journey fixture; no page values or prompts.
+use basunanda_core::work::model::*;
 use std::sync::{
     atomic::{AtomicUsize, Ordering},
     Arc,
 };
-use zephium_core::work::model::*;
 
 static IMAGE_REQUESTS: AtomicUsize = AtomicUsize::new(0);
 
@@ -122,7 +122,7 @@ impl WorkModelClient for Client {
             let offered: Vec<_> = controls.iter().map(|(reference,field,expected,value,fill)| serde_json::json!({
                 "ref":reference,"field":field,"matches":agrees(value.as_deref(),expected),"fill":fill,"click":click_refs.contains(reference)
             })).collect();
-            let scripted = std::env::var_os("ZEPHIUM_PROBE_JOURNEY_SCRIPTED").is_some();
+            let scripted = std::env::var_os("BASUNANDA_PROBE_JOURNEY_SCRIPTED").is_some();
             let result = if scripted {
                 script(&request, &controls, call)
             } else {
@@ -138,7 +138,7 @@ impl WorkModelClient for Client {
                         "requested_matches":field.is_some_and(|(_,_,expected,_,_)| agrees(action["value"].as_str(),expected)),
                         "already_equal":field.is_some_and(|(_,_,_,value,_)| value.as_deref().is_some() && value.as_deref() == action["value"].as_str())})
                 }).collect();
-                Some(serde_json::json!({"tool":name,"actions":actions,"submit_given":tool.arguments.get("submit").is_some_and(|value| !value.is_null()),"submit_ref":tool.arguments.get("submit").and_then(serde_json::Value::as_str).and_then(zephium_agentic::SemanticReferenceId::parse).map(|reference| reference.model_token()),"submit":controls.iter().find(|(reference,..)| tool.arguments["submit"].as_str() == Some(reference)).map(|(_,field,..)| *field)}))
+                Some(serde_json::json!({"tool":name,"actions":actions,"submit_given":tool.arguments.get("submit").is_some_and(|value| !value.is_null()),"submit_ref":tool.arguments.get("submit").and_then(serde_json::Value::as_str).and_then(basunanda_agentic::SemanticReferenceId::parse).map(|reference| reference.model_token()),"submit":controls.iter().find(|(reference,..)| tool.arguments["submit"].as_str() == Some(reference)).map(|(_,field,..)| *field)}))
             }).collect();
             use std::io::Write;
             let _ = writeln!(std::io::stdout().lock(), "journey-model: call={call} form_offered={form_offered} scripted={scripted} settled={} controls={} proposals={}; content=synthetic_closed_facts", result.is_ok(), serde_json::json!(offered), serde_json::json!(proposals));
@@ -244,7 +244,7 @@ fn script(
 pub(super) async fn run(
     context: &super::Context<'_>,
 ) -> Result<super::WorkflowResult, &'static str> {
-    if std::env::var_os("ZEPHIUM_PROBE_JOURNEY_SCRIPTED").is_some() {
+    if std::env::var_os("BASUNANDA_PROBE_JOURNEY_SCRIPTED").is_some() {
         use std::io::Write;
         let _ = writeln!(
             std::io::stdout().lock(),

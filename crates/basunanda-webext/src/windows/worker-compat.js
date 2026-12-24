@@ -82,8 +82,8 @@
   };
   runtime.onMessage.addListener((message, sender, reply) => {
     if (sender.id !== runtime.id ||
-        sender.url !== runtime.getURL('zephium-windows-host/host.html') ||
-        message?.__zephiumActionClick !== true || !Number.isInteger(message.tabId)) return;
+        sender.url !== runtime.getURL('basunanda-windows-host/host.html') ||
+        message?.__basunandaActionClick !== true || !Number.isInteger(message.tabId)) return;
     (async () => {
       const tab = await tabs.get(message.tabId);
       if (!await action.isEnabled(tab.id) || await action.getPopup({tabId: tab.id}))
@@ -145,7 +145,7 @@
   const ensureRelay = () => {
     if (relayPort) return;
     let port;
-    try { port = runtime.connect({name: '__zephiumNative'}); } catch { port = null; }
+    try { port = runtime.connect({name: '__basunandaNative'}); } catch { port = null; }
     if (!port) return relayFailed();
     relayPort = port;
     port.onMessage.addListener(onReply);

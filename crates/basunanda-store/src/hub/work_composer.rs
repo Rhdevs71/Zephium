@@ -1,9 +1,9 @@
 //! Revision-scoped unsent composer text, erased with authoritative scopes.
-use rusqlite::{params, OptionalExtension, Transaction};
-use zephium_core::{
+use basunanda_core::{
     ids::{ProfileId, SpaceId},
     work::{environment::*, WorkError, WorkRevision},
 };
+use rusqlite::{params, OptionalExtension, Transaction};
 
 fn unavailable(_: rusqlite::Error) -> WorkError {
     WorkError::Unavailable
@@ -74,7 +74,7 @@ pub(super) fn apply(
                     && !text.is_empty()
                     && nonempty >= MAX_COMPOSER_DRAFTS_PER_PROFILE)
                 || (draft.revision == WorkRevision::INITIAL
-                    && rows >= zephium_core::session::MAX_SESSION_SPACES)
+                    && rows >= basunanda_core::session::MAX_SESSION_SPACES)
             {
                 return Err(WorkError::Capacity);
             }
@@ -97,7 +97,7 @@ pub(super) fn apply(
 /// Scope deletion and its draft erasure share the authoritative session commit.
 pub(super) fn retain_scopes(
     tx: &Transaction<'_>,
-    state: &zephium_core::session::SessionState,
+    state: &basunanda_core::session::SessionState,
 ) -> rusqlite::Result<bool> {
     let scopes: std::collections::HashSet<_> = state
         .spaces
@@ -109,9 +109,9 @@ pub(super) fn retain_scopes(
         .query_map([], |row| {
             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
         })?
-        .take(zephium_core::session::MAX_SESSION_SPACES + 1)
+        .take(basunanda_core::session::MAX_SESSION_SPACES + 1)
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    if stored.len() > zephium_core::session::MAX_SESSION_SPACES {
+    if stored.len() > basunanda_core::session::MAX_SESSION_SPACES {
         return Err(rusqlite::Error::InvalidQuery);
     }
     drop(statement);
@@ -138,9 +138,9 @@ pub(super) fn retain_scopes(
 /// draft reachable. A damaged Space name/layout is replaced by a clean scope.
 pub(super) fn recover_spaces(
     conn: &rusqlite::Connection,
-    state: &mut zephium_core::session::SessionState,
+    state: &mut basunanda_core::session::SessionState,
 ) -> rusqlite::Result<()> {
-    use zephium_core::session::{self, PersistedSpace, MAX_SESSION_SPACES};
+    use basunanda_core::session::{self, PersistedSpace, MAX_SESSION_SPACES};
     let mut statement = conn.prepare("SELECT profile_id,space_id,CASE WHEN length(CAST(text AS BLOB))<=?1 THEN text END FROM work_composer_drafts WHERE text!=''")?;
     let rows = statement.query_map([MAX_COMPOSER_DRAFT_BYTES as i64], |row| {
         Ok((
@@ -200,7 +200,7 @@ pub(super) fn recover_spaces(
 mod tests {
     use super::*;
     use crate::hub::Hub;
-    use zephium_core::{
+    use basunanda_core::{
         profiles::ProfileKind,
         session::{PersistedProfile, PersistedSpace, SessionState},
         work::port::{WorkReply, WorkRequest},
@@ -229,7 +229,7 @@ mod tests {
             }
         }
         state.active_space = state.spaces.first().map(|space| space.id);
-        zephium_core::session::canonicalize(state)
+        basunanda_core::session::canonicalize(state)
     }
     fn call(
         hub: &mut Hub,
