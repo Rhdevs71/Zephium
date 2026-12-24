@@ -68,8 +68,14 @@ pub(super) struct BlockerInbox {
 pub(super) type BlockerProfileState = ProfileContentPolicyState;
 
 /// How long views wait at startup for a profile's enabled policy before they
-/// open without it. A warm launch installs the cached list well within this.
-const STARTUP_PROTECTION_DEADLINE: std::time::Duration = std::time::Duration::from_secs(1);
+/// open without it. A warm launch installs the cached list well within this,
+/// but a cold compile of the full official corpus (after a seed update or an
+/// identity migration invalidates the compiled cache) takes seconds on a
+/// loaded machine. Opening behind the provisional allow-all after one second
+/// left the restored page unprotected for its whole lifetime, which measured
+/// as near-zero ad blocking. A terminal compile failure releases the hold at
+/// once instead of waiting this out.
+const STARTUP_PROTECTION_DEADLINE: std::time::Duration = std::time::Duration::from_secs(20);
 
 pub(super) struct BlockerProfile {
     pub(super) sites: super::blocker_sites::SitePreferencesState,
@@ -2449,6 +2455,18 @@ impl Shell {
                         }
                     }
                 }
+                // No automatic retry follows any other failure, so startup
+                // views must not wait out the protection deadline for a
+                // policy that is not coming.
+                if failure != BlockerCompileFailure::SourceUnavailable
+                    || self
+                        .blocker
+                        .profiles
+                        .get(&profile)
+                        .is_none_or(|entry| entry.background_target.is_none())
+                {
+                    self.release_startup_hold_unprotected(profile);
+                }
                 self.finish_terminal_blocker_native_operation(profile);
                 self.drive_blocker_native_target(profile);
                 self.project_blocker_status();
@@ -2737,6 +2755,26 @@ impl Shell {
         self.finish_terminal_blocker_native_operation(profile);
         self.drive_blocker_native_target(profile);
         self.project_blocker_status();
+    }
+
+    /// The enabled policy will not arrive on its own (a terminal compile
+    /// failure), so held views open behind the provisional allow-all now
+    /// rather than at the startup deadline. They are counted unprotected
+    /// exactly as a deadline release counts them.
+    fn release_startup_hold_unprotected(&mut self, profile: ProfileId) {
+        let Some(entry) = self.blocker.profiles.get_mut(&profile) else {
+            return;
+        };
+        if entry.startup_hold.take().is_none() {
+            return;
+        }
+        entry.startup_unprotected = true;
+        if let Some(queue) = &self.self_queue {
+            queue.cancel_blocker_startup_deadline(profile);
+        }
+        if self.blocker.native_policy_available(profile) {
+            self.release_held_blocker_effects(profile);
+        }
     }
 
     pub(super) fn on_blocker_startup_deadline(&mut self, profile: ProfileId, token: u64) {
