@@ -113,10 +113,16 @@ function zephiumPlayerMarker(markers, hold, excuse, holdMs, premium, blockText, 
     const holds = (stats) => stats !== null && typeof stats === 'object'
         && held.every(([key, value]) => stats[key] === value)
         && !excused.some(([key, prefix]) => typeof stats[key] === 'string' && stats[key].startsWith(prefix));
-    // The refusal last acted on, by content: sampling sees the same
-    // UNPLAYABLE response (not always the same object) until the reload
-    // is answered; acting again would burn every marker on it again.
+    // The refusal last acted on, by content, and when: sampling sees the
+    // same UNPLAYABLE response (not always the same object) until the
+    // reload is answered, and acting again at once would burn every
+    // marker on it. But a refusal response may carry nothing that
+    // changes between requests, so the reload's answer can be identical
+    // to the refusal it replaced; past the hold wait it is that answer,
+    // and the next marker is tried, rather than leaving the video
+    // unavailable on a marker already refused.
     let refusedKey;
+    let refusedAt;
     const refused = (player) => {
         if (blocked === '') {
             return false;
@@ -126,13 +132,15 @@ function zephiumPlayerMarker(markers, hold, excuse, holdMs, premium, blockText, 
             const status = response?.playabilityStatus;
             if (status?.status !== 'UNPLAYABLE' || !JSON.stringify(status).includes(blocked)) {
                 refusedKey = undefined;
+                refusedAt = undefined;
                 return false;
             }
             const key = JSON.stringify([status, read(response, tagPath), response?.videoDetails?.videoId]);
-            if (key === refusedKey) {
+            if (key === refusedKey && Date.now() - refusedAt < wait) {
                 return 'same';
             }
             refusedKey = key;
+            refusedAt = Date.now();
             return true;
         } catch (e) {
             return false;
