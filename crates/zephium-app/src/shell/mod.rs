@@ -648,6 +648,13 @@ impl Shell {
         self.proxy = network::ProxyPreference::load(&*self.store);
         self.zoom = ZoomState::load(&*self.store);
         self.residency = ResidencyState::load(&*self.store);
+        // The custom cursor reaches pages through the engine style slot;
+        // the chrome document alone left the pointer over a page unchanged.
+        if let Some(cursor) = self.store.app_setting("ui.cursor") {
+            self.engine.set_cursor_style(std::sync::Arc::from(
+                zephium_core::preferences::cursor_css(&cursor),
+            ));
+        }
         self.blocker.initialize_catalog();
     }
 

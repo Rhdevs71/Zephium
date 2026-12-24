@@ -234,6 +234,7 @@ pub(super) struct StyleKey {
     pub(super) subscription: Option<ContentRuleDigest>,
     personal: Option<ContentRuleDigest>,
     page_style: Option<String>,
+    cursor: Option<String>,
     paused: bool,
 }
 
@@ -330,6 +331,7 @@ struct Delivery {
     provider: Option<Arc<dyn zephium_core::blocker::DocumentStyleProvider>>,
     personal: Arc<str>,
     page_style: Arc<str>,
+    cursor: Arc<str>,
 }
 
 impl Drop for Delivery {
@@ -366,6 +368,19 @@ impl EngineHost {
             styles.insert(site, css);
         }
         self.refresh_profile_document_styles(profile);
+    }
+
+    /// Replaces the custom-cursor sheet on every content document; empty
+    /// restores the system cursor. Constant CSS from the preference table.
+    pub(crate) fn set_cursor_style(&mut self, css: Arc<str>) {
+        if css.len() > 4096 || self.cursor_style == css {
+            return;
+        }
+        self.cursor_style = css;
+        let ids: Vec<_> = self.partitions.keys().copied().collect();
+        for id in ids {
+            self.refresh_document_styles(id);
+        }
     }
 
     /// The page style for `url`: the stored site its host is, or ends in.
@@ -494,6 +509,7 @@ impl EngineHost {
             subscription: provider.as_ref().map(|p| p.fingerprint()),
             personal: site_policy.map(|p| p.fingerprint),
             page_style: (!page_style.is_empty()).then(|| css_digest(&page_style)),
+            cursor: (!self.cursor_style.is_empty()).then(|| css_digest(&self.cursor_style)),
             paused,
         };
         let state = view.content_styles.clone();
@@ -525,6 +541,7 @@ impl EngineHost {
             if (paused || provider.is_none())
                 && personal.is_empty()
                 && page_style.is_empty()
+                && self.cursor_style.is_empty()
                 && status.applied_key.is_none()
             {
                 return;
@@ -566,6 +583,7 @@ impl EngineHost {
             provider: if paused { None } else { provider },
             personal,
             page_style,
+            cursor: self.cursor_style.clone(),
             navigation: view.navigation.clone(),
             permit: view.event_permit.clone(),
         };
@@ -651,8 +669,11 @@ impl EngineHost {
                 delivery.sequence,
                 &fingerprint,
                 &plan,
-                &delivery.personal,
-                &delivery.page_style,
+                DocumentStyleSheets {
+                    personal: &delivery.personal,
+                    page_style: &delivery.page_style,
+                    cursor: &delivery.cursor,
+                },
                 delivery.reuse,
             );
             if script.len() > 4 * 1024 * 1024 {
@@ -737,15 +758,25 @@ impl EngineHost {
     }
 }
 
+struct DocumentStyleSheets<'a> {
+    personal: &'a str,
+    page_style: &'a str,
+    cursor: &'a str,
+}
+
 fn document_style_script(
     identity: &DocumentIdentity,
     sequence: u64,
     fingerprint: &str,
     plan: &zephium_core::blocker::DocumentStylePlan,
-    personal: &str,
-    page_style: &str,
+    sheets: DocumentStyleSheets<'_>,
     reuse: bool,
 ) -> String {
+    let DocumentStyleSheets {
+        personal,
+        page_style,
+        cursor,
+    } = sheets;
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     let index = serde_json::json!(!reuse && plan.generic_index.as_ref() != "[]");
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -770,6 +801,8 @@ fn document_style_script(
         personal,
         css_digest(page_style),
         page_style,
+        css_digest(cursor),
+        cursor,
     ]);
     let subscription = if reuse {
         "a.reuseSubscription(p[0],p[1],p[2],p[3])"
@@ -777,7 +810,7 @@ fn document_style_script(
         "a.subscription(p[0],p[1],p[2],p[3],p[4],p[5],p[6])"
     };
     format!(
-        "((p)=>{{const a=globalThis.__zephium_content_style_v1__;if(!a)return false;const s={subscription};const u=a.apply('personal',p[0],p[1],p[2],p[7],p[8]);const v=a.apply('page-style',p[0],p[1],p[2],p[9],p[10]);return s===true&&u===true&&v===true;}})({arguments})"
+        "((p)=>{{const a=globalThis.__zephium_content_style_v1__;if(!a)return false;const s={subscription};const u=a.apply('personal',p[0],p[1],p[2],p[7],p[8]);const v=a.apply('page-style',p[0],p[1],p[2],p[9],p[10]);const w=a.apply('cursor',p[0],p[1],p[2],p[11],p[12]);return s===true&&u===true&&v===true&&w===true;}})({arguments})"
     )
 }
 
@@ -1033,17 +1066,33 @@ mod tests {
             subscription: None,
         };
         let fingerprint = "b".repeat(64);
-        let full = document_style_script(&identity, 1, &fingerprint, &plan, "", "", false);
+        let full = document_style_script(
+            &identity,
+            1,
+            &fingerprint,
+            &plan,
+            DocumentStyleSheets {
+                personal: "",
+                page_style: "",
+                cursor: "",
+            },
+            false,
+        );
         let reuse = document_style_script(
             &identity,
             2,
             &fingerprint,
             &plan,
-            ".personal{display:none!important}",
-            "body{color:#eee}\n",
+            DocumentStyleSheets {
+                personal: ".personal{display:none!important}",
+                page_style: "body{color:#eee}\n",
+                cursor: "html{cursor:url(x),auto !important}",
+            },
             true,
         );
         assert!(reuse.contains("a.apply('page-style',p[0],p[1],p[2],p[9],p[10])"));
+        assert!(reuse.contains("a.apply('cursor',p[0],p[1],p[2],p[11],p[12])"));
+        assert!(reuse.contains("cursor:url(x)"));
         assert!(reuse.contains("body{color:#eee}"));
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         assert!(full.len() < 1024);
@@ -1128,6 +1177,7 @@ mod tests {
             subscription: None,
             personal: None,
             page_style: None,
+            cursor: None,
             paused: false,
         };
         let state = DocumentStyleState::default();

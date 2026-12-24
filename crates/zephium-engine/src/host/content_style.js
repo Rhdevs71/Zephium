@@ -20,11 +20,11 @@
   const token = Array.from(random, n => n.toString(16).padStart(8, "0")).join("");
   const slots = new Map();
   const inlineOverrides = new Map();
-  const allowed = new Set(["subscription", "personal", "preview", "page-style"]);
+  const allowed = new Set(["subscription", "personal", "preview", "page-style", "cursor"]);
   // Adopted sheets cascade in array order, and a delivery applies these in
   // this order. A slot that updates keeps its rank instead of moving to the
   // end, where it would override every slot delivered after it.
-  const cascade = ["subscription", "personal", "page-style", "preview"];
+  const cascade = ["subscription", "personal", "page-style", "cursor", "preview"];
   // The shared picker look; absent only where this file runs on its own.
   const kit = typeof pickerKit === "object" ? pickerKit : null;
   let picker = null;

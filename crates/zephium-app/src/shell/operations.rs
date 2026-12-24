@@ -1070,6 +1070,11 @@ impl Shell {
         self.apply_time_setting(&key, &value);
         self.apply_performance_setting(&key, &value);
         self.apply_zoom_setting(&key, &value);
+        if key == "ui.cursor" {
+            self.engine.set_cursor_style(std::sync::Arc::from(
+                zephium_core::preferences::cursor_css(&value),
+            ));
+        }
         // This projection is downstream of truthful store-queue admission.
         // The desktop composition root applies native theme state from this
         // signal, never optimistically from the IPC request itself.

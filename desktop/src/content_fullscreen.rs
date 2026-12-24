@@ -35,19 +35,33 @@ pub(crate) fn follow(app: &AppHandle, active: bool) {
             *taken = Some(already);
             #[cfg(target_os = "windows")]
             crate::platform::imp::set_caption_suppressed(&window, true);
-            if !already && crate::platform::set_window_fullscreen(&window, true).is_err() {
+            let entered = already || crate::platform::set_window_fullscreen(&window, true).is_ok();
+            if !entered {
                 crate::write_diagnostic(format_args!(
                     "fullscreen: the window could not follow its page"
                 ));
             }
+            tell_chrome(&window, entered);
         } else if let Some(already) = taken.take() {
-            if !already && crate::platform::set_window_fullscreen(&window, false).is_err() {
+            let left = already || crate::platform::set_window_fullscreen(&window, false).is_ok();
+            if !left {
                 crate::write_diagnostic(format_args!(
                     "fullscreen: the window could not leave fullscreen"
                 ));
             }
             #[cfg(target_os = "windows")]
             crate::platform::imp::set_caption_suppressed(&window, false);
+            // A window the person had already made fullscreen stays that
+            // way; only a window this page took leaves fullscreen.
+            tell_chrome(&window, already || !left);
         }
     });
+}
+
+/// The chrome follows the window, not the page: its fullscreen style,
+/// inset and sidebar read this event (the F11 toggle sends the same one).
+fn tell_chrome(window: &tauri::WebviewWindow, fullscreen: bool) {
+    let _ = window.eval(format!(
+        "window.dispatchEvent(new CustomEvent('zephium:fullscreen',{{detail:{fullscreen}}}))"
+    ));
 }
