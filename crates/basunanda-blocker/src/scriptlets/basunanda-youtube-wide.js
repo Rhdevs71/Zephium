@@ -1,4 +1,4 @@
-// Zephium's own scriptlet, run only from Zephium's built-in rules: keeps
+// Basunanda's own scriptlet, run only from Basunanda's built-in rules: keeps
 // YouTube's cinema (theater) mode across browser restarts. YouTube stores
 // that choice in the `wide` session cookie, which dies with the browser
 // process, so the choice is backed up in the site's local storage and the
@@ -6,9 +6,9 @@
 // without the cookie reloads once so the player lays out wide. Toggling
 // cinema off writes `wide=0`, which replaces the backup, so the restore
 // never fights the user's latest choice. See docs/adblock.md.
-function zephiumYoutubeWide() {
-    const KEY = 'zephium-wide';
-    const GUARD = 'zephium-wide-restored';
+function basunandaYoutubeWide() {
+    const KEY = 'basunanda-wide';
+    const GUARD = 'basunanda-wide-restored';
     const read = () => {
         const match = /(?:^|;\s*)wide=([01])(?:;|$)/.exec(document.cookie);
         return match === null ? undefined : match[1];

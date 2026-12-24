@@ -1,4 +1,4 @@
-pub(crate) use zephium_update_transport::FixedOriginTransport;
+pub(crate) use basunanda_update_transport::FixedOriginTransport;
 
 #[cfg(test)]
 use async_trait::async_trait;

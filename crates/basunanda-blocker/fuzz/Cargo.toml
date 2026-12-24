@@ -1,5 +1,5 @@
 [package]
-name = "zephium-blocker-fuzz"
+name = "basunanda-blocker-fuzz"
 version = "0.0.0"
 edition = "2021"
 license = "MPL-2.0"
@@ -10,7 +10,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "=0.4.13"
-zephium-blocker = { path = "..", version = "=0.1.0", default-features = false, features = ["runtime", "runtime-exact", "webkit"] }
+basunanda-blocker = { path = "..", version = "=0.1.0", default-features = false, features = ["runtime", "runtime-exact", "webkit"] }
 
 [workspace]
 members = ["."]

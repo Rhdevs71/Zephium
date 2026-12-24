@@ -180,17 +180,17 @@ pub fn valid_template(template: &str) -> bool {
     if template.len() > 2048 || template.matches("{searchTerms}").count() != 1 {
         return false;
     }
-    let Ok(url) = Url::parse(&template.replace("{searchTerms}", "zephium-query")) else {
+    let Ok(url) = Url::parse(&template.replace("{searchTerms}", "basunanda-query")) else {
         return false;
     };
     url.scheme() == "https"
         && navigation::is_allowed(&url)
         && url
             .query()
-            .is_some_and(|query| query.contains("zephium-query"))
+            .is_some_and(|query| query.contains("basunanda-query"))
         && !url
             .host_str()
-            .is_some_and(|host| host.contains("zephium-query"))
+            .is_some_and(|host| host.contains("basunanda-query"))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

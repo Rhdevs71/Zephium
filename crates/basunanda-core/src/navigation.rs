@@ -9,9 +9,9 @@ const RESERVED_HOSTS: &[&str] = &[
     "asset.localhost",
     "ipc.localhost",
     "tauri.localhost",
-    "zephium-media.localhost",
-    "zephium-onboarding.localhost",
-    "zephium-preview.localhost",
+    "basunanda-media.localhost",
+    "basunanda-onboarding.localhost",
+    "basunanda-preview.localhost",
 ];
 
 fn is_reserved_host(host: &str) -> bool {
@@ -139,6 +139,7 @@ const EXPLICIT_APP_SCHEMES: &[&str] = &[
 fn explicit_non_search_scheme(scheme: &str) -> bool {
     NOT_FOR_APPS.contains(&scheme)
         || EXPLICIT_APP_SCHEMES.contains(&scheme)
+        || scheme.starts_with("basunanda")
         || scheme.starts_with("zephium")
 }
 
@@ -342,7 +343,7 @@ pub fn web_address(input: &str) -> Option<Url> {
 /// Addresses one hand-off from another application may carry.
 pub const MAX_EXTERNAL_TARGETS: usize = 16;
 
-/// An address handed to Zephium by another application: a clicked link, or
+/// An address handed to Basunanda by another application: a clicked link, or
 /// the command line of a launch. Only ordinary web pages are admitted, so a
 /// hand-off can never open an internal page, run script, or read a file.
 pub fn external_target(argument: &str) -> Option<Url> {
@@ -405,7 +406,7 @@ fn local_document_request(argument: &str) -> Option<Url> {
     local_document(&url).then_some(url)
 }
 
-/// A page or local document another application handed to Zephium: a clicked
+/// A page or local document another application handed to Basunanda: a clicked
 /// web link, a double-clicked HTML file, Open With, or a launch argument.
 pub fn external_document(argument: &str) -> Option<Url> {
     external_target(argument).or_else(|| local_document_request(argument))
@@ -499,7 +500,7 @@ const NOT_FOR_APPS: &[&str] = &[
     "wss",
     "x-apple-systempreferences",
     "x-apple.systempreferences",
-    "zephium",
+    "basunanda",
 ];
 
 /// Application link grants one profile keeps.
@@ -517,6 +518,7 @@ pub fn app_link_scheme(scheme: &str) -> bool {
             b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.')
         })
         && !NOT_FOR_APPS.contains(&scheme)
+        && !scheme.starts_with("basunanda")
         && !scheme.starts_with("zephium")
 }
 
@@ -551,6 +553,7 @@ pub fn external_app_link(target: &str) -> Option<Url> {
     let scheme = url.scheme();
     (scheme.len() <= 64
         && !NOT_FOR_APPS.contains(&scheme)
+        && !scheme.starts_with("basunanda")
         && !scheme.starts_with("zephium")
         && url.username().is_empty()
         && url.password().is_none())
@@ -874,7 +877,7 @@ mod tests {
             "ms-msdt:/id PCWDiagnostic",
             "search-ms:query=x",
             "smb://host/share",
-            "zephium://settings",
+            "basunanda://settings",
             "chrome-extension://abc/page.html",
             "mailto://user:secret@example.com",
             "not a url",
@@ -1039,11 +1042,11 @@ mod tests {
             "HTTP://TAURI.LOCALHOST./index.html",
             "http://ipc.localhost./",
             "https://asset.localhost./app.js",
-            "http://zephium-media.localhost./avatar/profile",
-            "https://ZEPHIUM-MEDIA.LOCALHOST./avatar/profile",
-            "http://zephium-onboarding.localhost./onboarding.html",
-            "http://zephium-preview.localhost./tab-preview",
-            "https://zephium-preview.localhost../tab-preview",
+            "http://basunanda-media.localhost./avatar/profile",
+            "https://BASUNANDA-MEDIA.LOCALHOST./avatar/profile",
+            "http://basunanda-onboarding.localhost./onboarding.html",
+            "http://basunanda-preview.localhost./tab-preview",
+            "https://basunanda-preview.localhost../tab-preview",
         ] {
             assert!(!is_allowed(&Url::parse(reserved).unwrap()), "{reserved}");
             assert!(!is_allowed_str(reserved), "{reserved}");
@@ -1068,12 +1071,12 @@ mod tests {
             "tauri.localhost./index.html",
             "ipc.localhost./",
             "asset.localhost./",
-            "zephium-media.localhost/avatar/profile",
-            "zephium-media.localhost./avatar/profile",
-            "zephium-onboarding.localhost/onboarding.html",
-            "zephium-onboarding.localhost./onboarding.html",
-            "zephium-preview.localhost/tab-preview",
-            "zephium-preview.localhost./tab-preview",
+            "basunanda-media.localhost/avatar/profile",
+            "basunanda-media.localhost./avatar/profile",
+            "basunanda-onboarding.localhost/onboarding.html",
+            "basunanda-onboarding.localhost./onboarding.html",
+            "basunanda-preview.localhost/tab-preview",
+            "basunanda-preview.localhost./tab-preview",
             "compare http://tauri.localhost./index.html with docs",
             "https://user:secret@example.com/",
             "https://",
@@ -1141,9 +1144,9 @@ mod tests {
             "data:text/html,hi",
             "file:///etc/passwd",
             "about:blank",
-            "zephium://settings",
+            "basunanda://settings",
             "https://user:pass@example.com/",
-            "/Applications/Zephium.app",
+            "/Applications/Basunanda.app",
             "--flag",
             "",
         ] {

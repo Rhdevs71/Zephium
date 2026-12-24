@@ -2,7 +2,7 @@ use std::env;
 use std::process::ExitCode;
 use std::time::Instant;
 
-use zephium_blocker::{
+use basunanda_blocker::{
     CompileTarget, Compiler, FilterSource, MatchError, NetworkAction, NetworkRequest,
     RequestMethod, ResourceType, SourceFormat, SourceId,
 };
@@ -115,7 +115,7 @@ fn parse_args() -> Result<Option<Config>, String> {
             }
             "--help" | "-h" => {
                 println!(
-                    "Usage: cargo run --release -p zephium-blocker --example \
+                    "Usage: cargo run --release -p basunanda-blocker --example \
                      synthetic_blocker_lab -- [--rules 1..={MAX_LAB_RULES}] \
                      [--requests 1..={MAX_LAB_REQUESTS}] \
                      [--target all|runtime|webkit]"
@@ -167,7 +167,7 @@ fn synthetic_policy(count: usize) -> String {
 
 fn source(policy: &str) -> FilterSource {
     FilterSource::new(
-        SourceId::new("zephium-synthetic-lab").expect("fixed source id is valid"),
+        SourceId::new("basunanda-synthetic-lab").expect("fixed source id is valid"),
         SourceFormat::Standard,
         policy.to_owned(),
     )
@@ -200,7 +200,7 @@ fn measure_runtime(policy: &str, rule_count: usize, request_count: usize) -> Res
 }
 
 fn measure_runtime_requests(
-    compiled: &zephium_blocker::CompiledRules,
+    compiled: &basunanda_blocker::CompiledRules,
     request_set: &[(String, String, ResourceType)],
     request_count: usize,
     attribution: RuntimeAttribution,
@@ -252,7 +252,7 @@ fn measure_runtime_requests(
 }
 
 fn print_runtime_measurement(
-    compiled: &zephium_blocker::CompiledRules,
+    compiled: &basunanda_blocker::CompiledRules,
     policy: &str,
     rule_count: usize,
     request_count: usize,

@@ -24,6 +24,7 @@ mod webkit;
 mod webkit_prune;
 mod worker;
 
+pub use basunanda_core::ports::blocker::BlockerCompileFailure;
 pub use cache::{CompiledArtifactCacheConfig, CompiledArtifactCacheConfigError};
 pub use compiler::{
     official_source_trusts_scriptlets, CompileError, CompileTarget, Compiler, FilterSource,
@@ -52,16 +53,15 @@ pub use worker::{
     CatalogError, CatalogPreparationOutcome, CatalogReplacementDispatch, PolicyCatalog,
     PolicySource, StaticPolicyCatalog, WorkerBlocker,
 };
-pub use zephium_core::ports::blocker::BlockerCompileFailure;
 
-/// Version of Zephium's canonical input and native-artifact format.
+/// Version of Basunanda's canonical input and native-artifact format.
 ///
 /// Increment this whenever the accepted rule subset, canonicalization, digest
 /// construction, or WebKit serialization changes.
 pub const POLICY_FORMAT_VERSION: u32 = 9;
 
-/// Exact canonical WebKit JSON schema owned by Zephium.
-pub use zephium_core::blocker::WEBKIT_ARTIFACT_FORMAT_VERSION;
+/// Exact canonical WebKit JSON schema owned by Basunanda.
+pub use basunanda_core::blocker::WEBKIT_ARTIFACT_FORMAT_VERSION;
 
 /// Exact `adblock-rust` version compiled into this crate.
 pub const ADBLOCK_ENGINE_VERSION: &str = "0.13.2";
@@ -79,7 +79,7 @@ pub fn compiler_policy_fingerprint() -> [u8; 32] {
 pub(crate) fn policy_fingerprint(policy_format_version: u32) -> [u8; 32] {
     let values = CompileLimitValues::default();
     let mut digest = Sha256::new();
-    digest.update(b"zephium-blocker-compiler-policy-v1");
+    digest.update(b"basunanda-blocker-compiler-policy-v1");
     digest.update(policy_format_version.to_be_bytes());
     digest.update(WEBKIT_ARTIFACT_FORMAT_VERSION.to_be_bytes());
     digest.update(ADBLOCK_ENGINE_VERSION.as_bytes());

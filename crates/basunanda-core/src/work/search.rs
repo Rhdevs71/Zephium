@@ -690,7 +690,7 @@ mod tests {
         evidence.response_id = "resp_01J".into();
         assert!(evidence.validate().is_err());
         evidence.response_id = "zr_01J".into();
-        evidence.response_model = "zephium/other".into();
+        evidence.response_model = "basunanda/other".into();
         assert!(evidence.validate().is_err());
         evidence.response_model = scope.model.clone();
         evidence.provider = WorkSearchProvider::OpenAi;

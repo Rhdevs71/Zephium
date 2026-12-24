@@ -5,6 +5,11 @@ use std::process::Command;
 use std::sync::Arc;
 
 use aws_lc_rs::rand::SystemRandom;
+use basunanda_blocker::Sha256;
+use basunanda_blocker::{
+    CatalogPreparationOutcome, CatalogReplacementDispatch, StaticPolicyCatalog, WorkerBlocker,
+};
+use basunanda_core::ports::blocker::{BlockerCompiler, BlockerShutdownOutcome};
 use jiff::Timestamp;
 use tempfile::TempDir;
 use tough::editor::signed::PathExists;
@@ -12,11 +17,6 @@ use tough::editor::RepositoryEditor;
 use tough::key_source::{KeySource, LocalKeySource};
 use tough::schema::{Role, Root, Signature, Signed};
 use url::Url;
-use zephium_blocker::Sha256;
-use zephium_blocker::{
-    CatalogPreparationOutcome, CatalogReplacementDispatch, StaticPolicyCatalog, WorkerBlocker,
-};
-use zephium_core::ports::blocker::{BlockerCompiler, BlockerShutdownOutcome};
 
 use crate::manifest::{
     CatalogManifest, LicenseMetadata, ManifestError, ManifestSource, ManifestSourceFormat,
@@ -273,7 +273,7 @@ async fn recovered_candidate_repairs_authenticated_cas_and_retries_same_deferred
         assert_eq!(
             prepare_policy_catalog(&compiler, &recovered),
             CatalogPreparationOutcome::Failed(
-                zephium_blocker::BlockerCompileFailure::SourceUnavailable
+                basunanda_blocker::BlockerCompileFailure::SourceUnavailable
             )
         );
 
@@ -668,7 +668,7 @@ async fn worker_refresh_repairs_exact_current_material_after_restart() {
             assert_eq!(
                 prepare_policy_catalog(&compiler, &current),
                 CatalogPreparationOutcome::Failed(
-                    zephium_blocker::BlockerCompileFailure::SourceUnavailable
+                    basunanda_blocker::BlockerCompileFailure::SourceUnavailable
                 )
             );
 
@@ -845,7 +845,7 @@ async fn worker_repairs_one_exact_candidate_once_and_compiler_retries_in_process
     assert_eq!(
         prepare_policy_catalog(&compiler, &candidate),
         CatalogPreparationOutcome::Failed(
-            zephium_blocker::BlockerCompileFailure::SourceUnavailable
+            basunanda_blocker::BlockerCompileFailure::SourceUnavailable
         )
     );
 
@@ -942,7 +942,7 @@ async fn recovered_corrupt_candidate_is_superseded_by_authenticated_newer_revisi
     assert_eq!(
         prepare_policy_catalog(&compiler, &recovered),
         CatalogPreparationOutcome::Failed(
-            zephium_blocker::BlockerCompileFailure::SourceUnavailable
+            basunanda_blocker::BlockerCompileFailure::SourceUnavailable
         )
     );
 
@@ -1608,7 +1608,7 @@ fn exact_cache_lock_excludes_another_process_and_releases_on_drop() {
         .arg("tests::cache_lock_child_observes_exclusion")
         .arg("--nocapture")
         .env(
-            "ZEPHIUM_BLOCKER_LOCK_TEST_CACHE",
+            "BASUNANDA_BLOCKER_LOCK_TEST_CACHE",
             config.storage_dir().as_os_str(),
         )
         .status()
@@ -1621,7 +1621,7 @@ fn exact_cache_lock_excludes_another_process_and_releases_on_drop() {
 
 #[test]
 fn cache_lock_child_observes_exclusion() {
-    let Some(cache) = std::env::var_os("ZEPHIUM_BLOCKER_LOCK_TEST_CACHE") else {
+    let Some(cache) = std::env::var_os("BASUNANDA_BLOCKER_LOCK_TEST_CACHE") else {
         return;
     };
     let config = storage_config_for_cache(PathBuf::from(cache));
@@ -2716,7 +2716,7 @@ fn verified_catalog(revision: u64, contents: &str) -> VerifiedCatalog {
                     source_count: 1,
                     source_bytes: contents.len() as u64,
                 },
-                catalog: zephium_blocker::PolicyCatalog::authenticated(
+                catalog: basunanda_blocker::PolicyCatalog::authenticated(
                     Sha256::digest(&manifest_bytes),
                     catalog,
                 ),

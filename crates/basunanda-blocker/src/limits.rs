@@ -49,10 +49,10 @@ impl Default for CompileLimitValues {
             // Keep deliberate headroom below WebKit's historically common
             // 150,000-rule content-blocker ceiling.
             max_webkit_rules: 140_000,
-            // Must remain at or below zephium-core's native declarative
+            // Must remain at or below basunanda-core's native declarative
             // transport ceiling.
             max_webkit_json_bytes: 32 * 1024 * 1024,
-            // Must remain at or below zephium-core's request-policy boundary.
+            // Must remain at or below basunanda-core's request-policy boundary.
             max_request_url_bytes: 32 * 1024,
             max_source_url_bytes: 32 * 1024,
         }

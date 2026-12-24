@@ -15,6 +15,8 @@ use zeroize::Zeroizing;
 
 use crate::VaultError;
 
+// Persisted keychain account name from before the Basunanda rename;
+// changing it would orphan every stored secret.
 const SHARED: &str = "zephium";
 const MAX_SECRET_BYTES: usize = 4096;
 
@@ -220,12 +222,12 @@ mod tests {
 
     #[test]
     fn only_other_identities_get_items_of_their_own() {
-        assert_eq!(account_for(Some("app.zephium")), "zephium");
-        assert_eq!(account_for(Some("app.zephium.dev")), "zephium");
+        assert_eq!(account_for(Some("app.basunanda")), "zephium");
+        assert_eq!(account_for(Some("app.basunanda.dev")), "zephium");
         assert_eq!(account_for(None), "zephium");
         assert_eq!(
-            account_for(Some("app.zephium.webext-qa")),
-            "app.zephium.webext-qa"
+            account_for(Some("app.basunanda.webext-qa")),
+            "app.basunanda.webext-qa"
         );
     }
 }

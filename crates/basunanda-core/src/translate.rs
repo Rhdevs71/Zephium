@@ -69,7 +69,7 @@ const PROBE_BODY: &str = r#"
     .filter(Boolean)
     .join("\n")
     .slice(0, 4000);
-  const applied = document.documentElement.dataset.zephiumTranslated === "true";
+  const applied = document.documentElement.dataset.basunandaTranslated === "true";
 "#;
 
 const COLLECT_BODY: &str = r#"
@@ -98,7 +98,7 @@ pub fn script(request: &TranslateRequest) -> Option<String> {
             "(() => {{ if (!document.body) return null; {PROBE_BODY} return JSON.stringify({{ declared, sample, segments: [], applied }}); }})()"
         ),
         TranslateRequest::Collect => format!(
-            "(() => {{ if (!document.body) return null; {PROBE_BODY} {COLLECT_BODY} window.__zephiumTranslate = {{ nodes, originals: nodes.map((n) => n.nodeValue) }}; return JSON.stringify({{ declared, sample, segments, applied }}); }})()"
+            "(() => {{ if (!document.body) return null; {PROBE_BODY} {COLLECT_BODY} window.__basunandaTranslate = {{ nodes, originals: nodes.map((n) => n.nodeValue) }}; return JSON.stringify({{ declared, sample, segments, applied }}); }})()"
         ),
         TranslateRequest::Apply { entries } => {
             if entries.len() > MAX_SEGMENTS
@@ -110,10 +110,10 @@ pub fn script(request: &TranslateRequest) -> Option<String> {
             }
             let data = serde_json::to_string(entries).ok()?;
             format!(
-                "(() => {{ const state = window.__zephiumTranslate; if (!state) return null; for (const [id, text] of {data}) {{ const node = state.nodes[id]; if (node) node.nodeValue = text; }} document.documentElement.dataset.zephiumTranslated = \"true\"; return JSON.stringify({{ declared: null, sample: \"\", segments: [], applied: true }}); }})()"
+                "(() => {{ const state = window.__basunandaTranslate; if (!state) return null; for (const [id, text] of {data}) {{ const node = state.nodes[id]; if (node) node.nodeValue = text; }} document.documentElement.dataset.basunandaTranslated = \"true\"; return JSON.stringify({{ declared: null, sample: \"\", segments: [], applied: true }}); }})()"
             )
         }
-        TranslateRequest::Restore => "(() => { const state = window.__zephiumTranslate; if (!state) return null; state.nodes.forEach((node, i) => { node.nodeValue = state.originals[i]; }); delete document.documentElement.dataset.zephiumTranslated; return JSON.stringify({ declared: null, sample: \"\", segments: [], applied: false }); })()".into(),
+        TranslateRequest::Restore => "(() => { const state = window.__basunandaTranslate; if (!state) return null; state.nodes.forEach((node, i) => { node.nodeValue = state.originals[i]; }); delete document.documentElement.dataset.basunandaTranslated; return JSON.stringify({ declared: null, sample: \"\", segments: [], applied: false }); })()".into(),
     })
 }
 
@@ -187,7 +187,7 @@ mod tests {
         assert!(generated.contains("og:locale"));
         assert!(generated.contains("content-language"));
         // A probe keeps no segment registry and collects nothing.
-        assert!(!generated.contains("__zephiumTranslate"));
+        assert!(!generated.contains("__basunandaTranslate"));
         assert!(!generated.contains("createTreeWalker"));
     }
 

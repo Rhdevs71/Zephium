@@ -2,7 +2,7 @@
 #![deny(unsafe_code)]
 
 use libfuzzer_sys::fuzz_target;
-use zephium_blocker::{CompileTarget, Compiler, FilterSource, SourceFormat, SourceId};
+use basunanda_blocker::{CompileTarget, Compiler, FilterSource, SourceFormat, SourceId};
 
 const MAX_INPUT_BYTES: usize = 128 * 1024;
 
@@ -15,7 +15,7 @@ fn source(data: &[u8]) -> FilterSource {
         })
         .collect::<String>();
     FilterSource::new(
-        SourceId::new("zephium-fuzz-webkit").expect("fixed source id is valid"),
+        SourceId::new("basunanda-fuzz-webkit").expect("fixed source id is valid"),
         SourceFormat::Standard,
         format!(
             "||baseline.fuzz.invalid^\n\

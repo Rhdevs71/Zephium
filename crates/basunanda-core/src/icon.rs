@@ -15,7 +15,7 @@ pub use candidates::*;
 
 pub const ICON_SIDE: usize = 32;
 pub const RGBA32_BYTES: usize = ICON_SIDE * ICON_SIDE * 4;
-pub const RGBA32_MIME: &str = "application/x-zephium-rgba32";
+pub const RGBA32_MIME: &str = "application/x-basunanda-rgba32";
 // Four-byte RGBA input always has this exact canonical padded length.
 pub const RGBA32_BASE64_BYTES: usize = RGBA32_BYTES.div_ceil(3) * 4;
 /// Longest page address a page's own icon is kept under; a longer path falls

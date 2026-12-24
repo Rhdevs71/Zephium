@@ -1362,7 +1362,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zephium-blocker"
+name = "basunanda-blocker"
 version = "0.1.0"
 dependencies = [
  "adblock",
@@ -1376,19 +1376,19 @@ dependencies = [
  "thiserror 2.0.19",
  "url",
  "windows",
- "zephium-core",
+ "basunanda-core",
 ]
 
 [[package]]
-name = "zephium-blocker-fuzz"
+name = "basunanda-blocker-fuzz"
 version = "0.0.0"
 dependencies = [
  "libfuzzer-sys",
- "zephium-blocker",
+ "basunanda-blocker",
 ]
 
 [[package]]
-name = "zephium-core"
+name = "basunanda-core"
 version = "0.1.0"
 dependencies = [
  "base64",

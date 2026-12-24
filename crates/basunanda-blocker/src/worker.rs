@@ -6,17 +6,17 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use crate::Sha256;
-use thiserror::Error;
-use zephium_core::blocker::{
+use basunanda_core::blocker::{
     BlockerConfig, ContentPolicyGeneration, ContentRuleCoverage, ContentRuleDigest, ContentRules,
     NetworkAttribution, NetworkDecision as CoreDecision, NetworkPolicyDiagnostics,
     NetworkRequest as CoreRequest, NetworkRequestPolicy, NetworkResourceType,
 };
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::blocker::{
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::blocker::{
     BlockerCompileFailure, BlockerCompileOutcome, BlockerCompiler, BlockerDispatch,
     BlockerRetirementDispatch, BlockerShutdownOutcome,
 };
+use thiserror::Error;
 
 use crate::cache::{
     CacheKey, CompiledArtifactCacheConfig, LoadedArtifact, PersistentArtifactCache,
@@ -31,7 +31,7 @@ use crate::{
     NetworkRequest, RequestMethod, ResourceType, SourceFormat, SourceId,
 };
 
-const ALLOW_ALL_DIGEST_DOMAIN: &[u8] = b"zephium-explicit-allow-all-v1";
+const ALLOW_ALL_DIGEST_DOMAIN: &[u8] = b"basunanda-explicit-allow-all-v1";
 const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(1);
 
 /// Reusable, immutable filter source supplied by an already-authenticated
@@ -233,7 +233,7 @@ impl StaticPolicyCatalog {
     ///
     /// Catalog admission happens before the worker can clone source strings,
     /// so an updater cannot queue oversized deep copies for every profile.
-    /// Zephium's own rules compile with every catalog, so admission keeps a
+    /// Basunanda's own rules compile with every catalog, so admission keeps a
     /// source slot, their bytes, lines and rules free for them and refuses
     /// their ID.
     pub fn new(sources: Vec<PolicySource>) -> Result<Self, CatalogError> {
@@ -322,7 +322,7 @@ pub enum CatalogError {
     /// The sources' candidate rules exceeded the compiler ceiling.
     #[error("blocker catalog has too many rules")]
     TooManyRules,
-    /// A source used the identifier reserved for Zephium's own rules.
+    /// A source used the identifier reserved for Basunanda's own rules.
     #[error("blocker catalog source uses a reserved identifier")]
     ReservedSource,
     /// One source exceeded the immutable per-source byte ceiling.
@@ -493,7 +493,7 @@ impl WorkerBlocker {
         // each admitted profile. The final slot is reserved for the single
         // authenticated-catalog replacement. This bound makes control work
         // non-starvable without an unbounded side channel.
-        let capacity = zephium_core::session::MAX_SESSION_PROFILES
+        let capacity = basunanda_core::session::MAX_SESSION_PROFILES
             .saturating_mul(2)
             .saturating_add(1);
         let (queue, receiver) = mpsc::sync_channel(capacity);
@@ -503,7 +503,7 @@ impl WorkerBlocker {
         });
         let worker_admission = admission.clone();
         let worker = thread::Builder::new()
-            .name("zephium-blocker".into())
+            .name("basunanda-blocker".into())
             .spawn(move || {
                 run_worker(receiver, worker_admission, catalog, cache);
                 let _ = done_tx.send(());
@@ -746,8 +746,8 @@ pub enum CatalogReplacementDispatch {
 impl BlockerCompiler for WorkerBlocker {
     fn prepare_site_preferences(
         &self,
-        preferences: &zephium_core::blocker::BlockerSitePreferences,
-    ) -> Option<Arc<zephium_core::blocker::PreparedBlockerSites>> {
+        preferences: &basunanda_core::blocker::BlockerSitePreferences,
+    ) -> Option<Arc<basunanda_core::blocker::PreparedBlockerSites>> {
         crate::prepare_site_preferences(preferences)
     }
     fn validate_personal_selector(&self, selector: &str) -> Option<String> {
@@ -769,7 +769,7 @@ impl BlockerCompiler for WorkerBlocker {
             return BlockerDispatch::Terminal;
         }
         if state.profiles.contains_key(&profile)
-            || state.profiles.len() >= zephium_core::session::MAX_SESSION_PROFILES
+            || state.profiles.len() >= basunanda_core::session::MAX_SESSION_PROFILES
         {
             return BlockerDispatch::Rejected;
         }
@@ -1141,7 +1141,7 @@ impl CachedArtifact {
         if durably_cached
             && matches!(
                 rules.payload(),
-                zephium_core::blocker::ContentRulesPayload::Declarative { .. }
+                basunanda_core::blocker::ContentRulesPayload::Declarative { .. }
             )
         {
             Self::Declarative(Arc::downgrade(rules))
@@ -1453,7 +1453,7 @@ fn compile_navigation(
         .collect();
     #[cfg(feature = "qa-test-hosts")]
     sources.push(FilterSource::new(
-        crate::SourceId::new("zephium-qa-badware").expect("a valid source ID"),
+        crate::SourceId::new("basunanda-qa-badware").expect("a valid source ID"),
         crate::SourceFormat::Standard,
         crate::builtin::QA_BADWARE_RULES.to_owned(),
     ));
@@ -1624,11 +1624,11 @@ fn adapt_rules_with(
             let content_rules = ContentRules::declarative(
                 digest,
                 coverage,
-                zephium_core::blocker::DeclarativeRuleFormat::WebKitContentBlockerV1,
+                basunanda_core::blocker::DeclarativeRuleFormat::WebKitContentBlockerV1,
                 webkit.encoded(),
             )
             .ok_or(BlockerCompileFailure::ResourceLimit)?;
-            let zephium_core::blocker::ContentRulesPayload::Declarative {
+            let basunanda_core::blocker::ContentRulesPayload::Declarative {
                 artifact_digest, ..
             } = content_rules.payload()
             else {
@@ -1706,7 +1706,7 @@ fn adapt_loaded_rules(loaded: LoadedArtifact) -> Option<Arc<ContentRules>> {
             let rules = ContentRules::declarative_with_digest(
                 digest,
                 coverage,
-                zephium_core::blocker::DeclarativeRuleFormat::WebKitContentBlockerV1,
+                basunanda_core::blocker::DeclarativeRuleFormat::WebKitContentBlockerV1,
                 artifact_digest,
                 encoded,
             )?;
@@ -2095,7 +2095,7 @@ mod tests {
     #[cfg(all(feature = "qa-test-hosts", feature = "runtime-exact"))]
     #[test]
     fn qa_builds_refuse_the_badware_test_host() {
-        use zephium_core::blocker::{
+        use basunanda_core::blocker::{
             NetworkDecision, NetworkRequest as CoreRequest, NetworkRequestSourceKind,
             NetworkResourceType,
         };
@@ -2161,7 +2161,7 @@ mod tests {
     #[cfg(all(feature = "qa-test-hosts", feature = "runtime-exact"))]
     #[test]
     fn qa_builds_refuse_the_ads_test_host_on_the_runtime_engine() {
-        use zephium_core::blocker::{
+        use basunanda_core::blocker::{
             NetworkDecision, NetworkRequest as CoreRequest, NetworkRequestSourceKind,
             NetworkResourceType,
         };
@@ -2195,7 +2195,7 @@ mod tests {
     #[cfg(feature = "runtime-exact")]
     #[test]
     fn the_runtime_lists_judge_a_frame_against_its_main_page() {
-        use zephium_core::blocker::{
+        use basunanda_core::blocker::{
             NetworkDecision, NetworkRequest as CoreRequest, NetworkRequestSourceKind,
             NetworkResourceType,
         };
@@ -2266,7 +2266,7 @@ mod tests {
     ))]
     #[test]
     fn webkit_rules_carry_a_badware_navigation_check() {
-        use zephium_core::blocker::{
+        use basunanda_core::blocker::{
             NetworkDecision, NetworkRequest as CoreRequest, NetworkRequestSourceKind,
             NetworkResourceType,
         };
@@ -2427,14 +2427,14 @@ mod tests {
     fn split_request(
         url: &str,
         page: &str,
-        kind: zephium_core::blocker::NetworkResourceType,
-    ) -> zephium_core::blocker::NetworkRequest<'static> {
-        zephium_core::blocker::NetworkRequest::exact(
+        kind: basunanda_core::blocker::NetworkResourceType,
+    ) -> basunanda_core::blocker::NetworkRequest<'static> {
+        basunanda_core::blocker::NetworkRequest::exact(
             Box::leak(url.to_owned().into_boxed_str()),
             Box::leak(page.to_owned().into_boxed_str()),
             "GET",
             kind,
-            zephium_core::blocker::NetworkRequestSourceKind::Document,
+            basunanda_core::blocker::NetworkRequestSourceKind::Document,
         )
         .unwrap()
     }
@@ -2442,8 +2442,8 @@ mod tests {
     #[cfg(feature = "runtime-exact")]
     #[test]
     fn badware_blocks_subresources_from_the_navigation_check_s_matcher() {
-        use zephium_core::blocker::NetworkDecision::{Allow, Block};
-        use zephium_core::blocker::NetworkResourceType::{Image, Script, XmlHttpRequest};
+        use basunanda_core::blocker::NetworkDecision::{Allow, Block};
+        use basunanda_core::blocker::NetworkResourceType::{Image, Script, XmlHttpRequest};
         let page = "https://news.example/";
         for (name, rules) in split_policies() {
             let decide = |url: &str, kind| {
@@ -2485,11 +2485,11 @@ mod tests {
                 "{name}"
             );
             // As when no page is known.
-            let unattributed = zephium_core::blocker::NetworkRequest::source_independent(
+            let unattributed = basunanda_core::blocker::NetworkRequest::source_independent(
                 "https://scam.example/a",
                 "GET",
                 Script,
-                zephium_core::blocker::NetworkRequestSourceKind::Document,
+                basunanda_core::blocker::NetworkRequestSourceKind::Document,
             )
             .unwrap();
             assert_eq!(
@@ -2503,8 +2503,8 @@ mod tests {
     #[cfg(feature = "runtime-exact")]
     #[test]
     fn a_matcher_that_cannot_judge_a_request_is_counted_and_badware_still_blocks() {
-        use zephium_core::blocker::NetworkDecision::{Allow, Block};
-        use zephium_core::blocker::NetworkResourceType::Script;
+        use basunanda_core::blocker::NetworkDecision::{Allow, Block};
+        use basunanda_core::blocker::NetworkResourceType::Script;
         let page = "https://news.example/";
         for (name, rules) in split_policies() {
             let policy = rules.runtime_policy().unwrap();
@@ -2662,8 +2662,8 @@ mod tests {
     #[cfg(feature = "runtime-exact")]
     #[test]
     fn navigations_are_judged_as_before_the_split() {
-        use zephium_core::blocker::NetworkDecision::{Allow, Block};
-        use zephium_core::blocker::NetworkResourceType::{Document, Subdocument};
+        use basunanda_core::blocker::NetworkDecision::{Allow, Block};
+        use basunanda_core::blocker::NetworkResourceType::{Document, Subdocument};
         for (name, rules) in split_policies() {
             if name == "lists alone" {
                 continue;
@@ -2695,12 +2695,12 @@ mod tests {
                 "{name}"
             );
             // A frame is judged against the top page.
-            let frame = zephium_core::blocker::NetworkRequest::top_level_approximation(
+            let frame = basunanda_core::blocker::NetworkRequest::top_level_approximation(
                 "https://scam.example/frame",
                 "https://news.example/",
                 "GET",
                 Subdocument,
-                zephium_core::blocker::NetworkRequestSourceKind::Document,
+                basunanda_core::blocker::NetworkRequestSourceKind::Document,
             )
             .unwrap();
             assert_eq!(navigation.decide(&frame), Block, "{name}");
@@ -3077,7 +3077,7 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^$script"),
+            Arc::from("||ads.basunanda.invalid^$script"),
         )])
         .unwrap();
         let (replaced_tx, replaced_rx) = mpsc::sync_channel(1);
@@ -3229,7 +3229,7 @@ mod tests {
     #[test]
     fn sequential_profile_churn_does_not_accumulate_tombstones_or_terminalize() {
         let worker = WorkerBlocker::start(StaticPolicyCatalog::empty()).unwrap();
-        let churn = zephium_core::session::MAX_SESSION_PROFILES * 2 + 17;
+        let churn = basunanda_core::session::MAX_SESSION_PROFILES * 2 + 17;
         for index in 0..churn {
             let profile = ProfileId::from(10_000 + index as u128);
             let (retired_tx, retired_rx) = mpsc::sync_channel(1);
@@ -3286,7 +3286,7 @@ mod tests {
         );
         entered_rx.recv_timeout(Duration::from_secs(2)).unwrap();
 
-        for index in 1..zephium_core::session::MAX_SESSION_PROFILES {
+        for index in 1..basunanda_core::session::MAX_SESSION_PROFILES {
             assert_eq!(
                 worker.compile(
                     ProfileId::from(20_000 + index as u128),
@@ -3308,7 +3308,7 @@ mod tests {
         );
         assert_eq!(
             worker.admission.state.lock().unwrap().profiles.len(),
-            zephium_core::session::MAX_SESSION_PROFILES
+            basunanda_core::session::MAX_SESSION_PROFILES
         );
 
         release_tx.send(()).unwrap();
@@ -3395,14 +3395,14 @@ mod tests {
                 PolicySource::new(
                     SourceId::new(format!("list{n}")).unwrap(),
                     SourceFormat::Standard,
-                    Arc::from(format!("||ads{n}.zephium.invalid^")),
+                    Arc::from(format!("||ads{n}.basunanda.invalid^")),
                 )
             })
             .collect()
     }
 
     #[test]
-    fn catalog_keeps_a_source_slot_for_zephium_s_own_rules() {
+    fn catalog_keeps_a_source_slot_for_basunanda_s_own_rules() {
         let limit = crate::CompileLimits::default().max_sources();
         assert!(matches!(
             StaticPolicyCatalog::new(numbered_sources(limit)),
@@ -3416,7 +3416,7 @@ mod tests {
         all(not(target_os = "windows"), feature = "webkit")
     ))]
     #[test]
-    fn a_catalog_one_below_the_source_limit_compiles_with_zephium_s_own_rules() {
+    fn a_catalog_one_below_the_source_limit_compiles_with_basunanda_s_own_rules() {
         let limit = crate::CompileLimits::default().max_sources();
         let catalog = StaticPolicyCatalog::new(numbered_sources(limit - 1)).unwrap();
         let mut cache = ArtifactCache::new(PolicyCatalog::eager(catalog));
@@ -3428,7 +3428,7 @@ mod tests {
     }
 
     #[test]
-    fn catalog_keeps_room_for_zephium_s_own_rule_bytes() {
+    fn catalog_keeps_room_for_basunanda_s_own_rule_bytes() {
         let limits = crate::CompileLimits::default();
         let source = |id: &str, len: usize| {
             PolicySource::new(
@@ -3452,7 +3452,7 @@ mod tests {
 
     #[cfg(feature = "runtime-exact")]
     #[test]
-    fn the_exact_runtime_target_applies_zephium_s_own_site_exceptions_per_page() {
+    fn the_exact_runtime_target_applies_basunanda_s_own_site_exceptions_per_page() {
         let rules = Compiler::default()
             .compile(
                 CompileTarget::Runtime,
@@ -3486,7 +3486,7 @@ mod tests {
 
     #[cfg(all(feature = "runtime", not(feature = "runtime-exact")))]
     #[test]
-    fn the_runtime_target_leaves_out_zephium_s_own_site_exceptions() {
+    fn the_runtime_target_leaves_out_basunanda_s_own_site_exceptions() {
         let compile = |sources| {
             Compiler::default()
                 .compile(CompileTarget::Runtime, sources)
@@ -3514,7 +3514,7 @@ mod tests {
     }
 
     #[test]
-    fn catalog_keeps_room_for_zephium_s_own_lines_and_rules() {
+    fn catalog_keeps_room_for_basunanda_s_own_lines_and_rules() {
         let limits = crate::CompileLimits::default();
         let (own_lines, own_rules) = crate::builtin::line_counts();
         let source = |lines: Vec<&str>| {
@@ -3530,7 +3530,7 @@ mod tests {
             Err(CatalogError::TooManyLines)
         ));
         StaticPolicyCatalog::new(comments(limits.max_physical_lines() - own_lines)).unwrap();
-        let rules = |count: usize| source(vec!["||ads.zephium.invalid^"; count]);
+        let rules = |count: usize| source(vec!["||ads.basunanda.invalid^"; count]);
         assert!(matches!(
             StaticPolicyCatalog::new(rules(limits.max_rules() - own_rules + 1)),
             Err(CatalogError::TooManyRules)
@@ -3539,11 +3539,11 @@ mod tests {
     }
 
     #[test]
-    fn catalog_refuses_the_id_of_zephium_s_own_rules() {
+    fn catalog_refuses_the_id_of_basunanda_s_own_rules() {
         let source = PolicySource::new(
             SourceId::new(crate::builtin::ID).unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^"),
+            Arc::from("||ads.basunanda.invalid^"),
         );
         assert!(matches!(
             StaticPolicyCatalog::new(vec![source]),
@@ -3626,7 +3626,7 @@ mod tests {
             )
             .unwrap();
         let policy = RuntimePolicy::compiled(rules);
-        let source_kind = zephium_core::blocker::NetworkRequestSourceKind::Document;
+        let source_kind = basunanda_core::blocker::NetworkRequestSourceKind::Document;
 
         let potentially_excepted = CoreRequest::source_independent(
             "https://tracker.example/ad.js",
@@ -3717,7 +3717,7 @@ mod tests {
             )
             .unwrap();
         let policy = RuntimePolicy::compiled(rules);
-        let source_kind = zephium_core::blocker::NetworkRequestSourceKind::Document;
+        let source_kind = basunanda_core::blocker::NetworkRequestSourceKind::Document;
         let request = |source_url| {
             CoreRequest::exact(
                 "https://tracker.example/ad.js",
@@ -3770,7 +3770,7 @@ mod tests {
                     top,
                     "GET",
                     NetworkResourceType::Script,
-                    zephium_core::blocker::NetworkRequestSourceKind::Document,
+                    basunanda_core::blocker::NetworkRequestSourceKind::Document,
                 )
                 .unwrap(),
             )
@@ -3781,7 +3781,7 @@ mod tests {
                     url,
                     "GET",
                     NetworkResourceType::Script,
-                    zephium_core::blocker::NetworkRequestSourceKind::Document,
+                    basunanda_core::blocker::NetworkRequestSourceKind::Document,
                 )
                 .unwrap(),
             )
@@ -3970,7 +3970,7 @@ mod tests {
                     "https://publisher.example/",
                     "GET",
                     NetworkResourceType::Script,
-                    zephium_core::blocker::NetworkRequestSourceKind::Document,
+                    basunanda_core::blocker::NetworkRequestSourceKind::Document,
                 )
                 .unwrap(),
             )
@@ -3998,7 +3998,7 @@ mod tests {
             "https://publisher.example/",
             "GET",
             NetworkResourceType::Script,
-            zephium_core::blocker::NetworkRequestSourceKind::Document,
+            basunanda_core::blocker::NetworkRequestSourceKind::Document,
         )
         .unwrap();
 
@@ -4049,7 +4049,7 @@ mod tests {
             loader_count.fetch_add(1, Ordering::Relaxed);
             let contents = std::fs::read_to_string(&loader_path)
                 .map_err(|_| BlockerCompileFailure::SourceUnavailable)?;
-            if contents != "||ads.zephium.invalid^$script" {
+            if contents != "||ads.basunanda.invalid^$script" {
                 return Err(BlockerCompileFailure::InvalidSource);
             }
             StaticPolicyCatalog::new(vec![PolicySource::new(
@@ -4071,7 +4071,7 @@ mod tests {
             cache.resolve(Compiler::default(), &mut persistent),
             BlockerCompileOutcome::Failed(BlockerCompileFailure::InvalidSource)
         ));
-        std::fs::write(&source_path, "||ads.zephium.invalid^$script").unwrap();
+        std::fs::write(&source_path, "||ads.basunanda.invalid^$script").unwrap();
         assert!(matches!(
             cache.resolve(Compiler::default(), &mut persistent),
             BlockerCompileOutcome::Compiled(_)
@@ -4098,7 +4098,7 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^"),
+            Arc::from("||ads.basunanda.invalid^"),
         )])
         .unwrap();
 
@@ -4131,7 +4131,7 @@ mod tests {
         ));
         assert_eq!(warm.compilation_attempts, 0);
         assert_eq!(warm.persistent_hits, 1);
-        // Zephium's own cinema-mode scriptlet gives even this catalog a
+        // Basunanda's own cinema-mode scriptlet gives even this catalog a
         // cosmetic policy, so the source stays until its styles are built,
         // as complete_job does after delivery; only then is it released
         // where no declarative recovery needs it.
@@ -4164,7 +4164,7 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^\n##.released-banner"),
+            Arc::from("||ads.basunanda.invalid^\n##.released-banner"),
         )])
         .unwrap();
         let released = || {
@@ -4207,10 +4207,10 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^\nnews.zephium.invalid##.healed-banner"),
+            Arc::from("||ads.basunanda.invalid^\nnews.basunanda.invalid##.healed-banner"),
         )])
         .unwrap();
-        let page = "https://news.zephium.invalid/";
+        let page = "https://news.basunanda.invalid/";
         let hides = |rules: &ContentRules| {
             rules
                 .cosmetics()
@@ -4272,7 +4272,7 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^\nnews.zephium.invalid##.kept-banner"),
+            Arc::from("||ads.basunanda.invalid^\nnews.basunanda.invalid##.kept-banner"),
         )])
         .unwrap();
         let mut cold = ArtifactCache::new(PolicyCatalog::eager(catalog.clone()));
@@ -4313,7 +4313,7 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^$script"),
+            Arc::from("||ads.basunanda.invalid^$script"),
         )])
         .unwrap();
 
@@ -4344,7 +4344,7 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^$script"),
+            Arc::from("||ads.basunanda.invalid^$script"),
         )])
         .unwrap();
         let mut cache = ArtifactCache::new(PolicyCatalog::eager(catalog));
@@ -4398,7 +4398,7 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^$script"),
+            Arc::from("||ads.basunanda.invalid^$script"),
         )])
         .unwrap();
         let mut cache = ArtifactCache::new(PolicyCatalog::eager(catalog));
@@ -4436,7 +4436,7 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^$script"),
+            Arc::from("||ads.basunanda.invalid^$script"),
         )])
         .unwrap();
         let mut cache = ArtifactCache::new(PolicyCatalog::eager(catalog));
@@ -4476,7 +4476,7 @@ mod tests {
         let catalog = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("maintained").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^$script"),
+            Arc::from("||ads.basunanda.invalid^$script"),
         )])
         .unwrap();
         let mut cache = ArtifactCache::new(PolicyCatalog::eager(catalog));
@@ -4527,7 +4527,7 @@ mod tests {
         let source = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("candidate").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^$script\n##.candidate-ad"),
+            Arc::from("||ads.basunanda.invalid^$script\n##.candidate-ad"),
         )])
         .unwrap();
         let loads = Arc::new(std::sync::atomic::AtomicUsize::new(0));
@@ -4555,7 +4555,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(
-            matches!(preflight.payload(), zephium_core::blocker::ContentRulesPayload::Declarative { encoded, .. } if !encoded.is_empty())
+            matches!(preflight.payload(), basunanda_core::blocker::ContentRulesPayload::Declarative { encoded, .. } if !encoded.is_empty())
         );
         assert!(preflight.cosmetics().is_some());
         drop(preflight);
@@ -4624,7 +4624,7 @@ mod tests {
         let source = StaticPolicyCatalog::new(vec![PolicySource::new(
             SourceId::new("candidate").unwrap(),
             SourceFormat::Standard,
-            Arc::from("||ads.zephium.invalid^$script"),
+            Arc::from("||ads.basunanda.invalid^$script"),
         )])
         .unwrap();
         let source_available = Arc::new(AtomicBool::new(true));

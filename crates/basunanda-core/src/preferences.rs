@@ -431,7 +431,7 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         "zoom.default" => value.parse::<u16>().is_ok_and(|percent| {
             value == percent.to_string() && crate::zoom::DEFAULTS.contains(&percent)
         }),
-        // The Zephium version a notice was last acknowledged at.
+        // The Basunanda version a notice was last acknowledged at.
         "notice.seen-version" | "notice.security-dismissed" => {
             !value.is_empty()
                 && value.len() <= 64
@@ -541,7 +541,7 @@ mod tests {
             "https://example.com/image.jpg",
             "../image",
             "/tmp/image",
-            "zephium-media://localhost/image",
+            "basunanda-media://localhost/image",
             &"A".repeat(64),
             &"g".repeat(64),
             &"a".repeat(63),

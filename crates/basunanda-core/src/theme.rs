@@ -62,7 +62,7 @@ pub const PRESETS: &[Preset] = &[
         dark: seeds(0x171026, 0xf3e7d3, 0xe0a83c),
     },
     Preset {
-        id: "zephium",
+        id: "basunanda",
         name: "Grafit",
         light: seeds(0xf1f1f3, 0x1c1c1f, 0x222226),
         dark: seeds(0x1a1a1d, 0xf4f4f6, 0xededf0),
@@ -184,6 +184,9 @@ pub const PRESETS: &[Preset] = &[
 ];
 
 pub fn preset(id: &str) -> Option<&'static Preset> {
+    // Profiles saved before the Basunanda rename store the Grafit preset
+    // under its old id.
+    let id = if id == "zephium" { "grafit" } else { id };
     PRESETS.iter().find(|preset| preset.id == id)
 }
 
@@ -448,7 +451,7 @@ mod tests {
 
     #[test]
     fn theme_ids_are_presets_or_custom_and_contrast_is_bounded() {
-        assert!(theme_allowed("zephium"));
+        assert!(theme_allowed("basunanda"));
         assert!(theme_allowed("rose-pine"));
         assert!(theme_allowed("custom"));
         for invalid in ["", "Nord", "solarised", "custom ", "../nord"] {
@@ -476,7 +479,7 @@ mod tests {
         assert_eq!(chrome("nope", None, D, false, false), dark);
         assert!(!is_default(DEFAULT, None, D, false));
         // The upstream graphite preset stays available for migrated users.
-        assert!(theme_allowed("zephium"));
+        assert!(theme_allowed("basunanda"));
     }
 
     #[test]

@@ -217,7 +217,7 @@ impl NativeDispatch {
 /// `Verified` is deliberately narrow: the engine has released every native
 /// view/context it knows for the profile and proved its engine-owned data
 /// store absent (or empty for an ephemeral native store). It does not include
-/// Zephium's SQLite/session data; callers must coordinate that separate store
+/// Basunanda's SQLite/session data; callers must coordinate that separate store
 /// transaction before removing a profile from the registry.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ProfileDataErasureOutcome {
@@ -879,7 +879,7 @@ pub trait Engine {
     fn set_page_style(&self, _profile: ProfileId, _site: String, _css: Arc<str>) {}
     /// Replaces the custom-cursor sheet delivered to every content document;
     /// an empty sheet restores the system cursor. The CSS is a constant from
-    /// `zephium_core::preferences::cursor_css`, never page input.
+    /// `basunanda_core::preferences::cursor_css`, never page input.
     fn set_cursor_style(&self, _css: Arc<str>) {}
     /// Clears or lists the website data of one persistent profile's engine
     /// store. Only trusted Shell admission supplies the partition; a private
@@ -1620,7 +1620,7 @@ pub enum EngineEvent {
     RuntimeRestartRequired,
     /// The engine can no longer prove which browser process owns this
     /// profile's data, so it retired the profile's views and refuses new ones
-    /// until Zephium restarts. Sticky for the life of the process.
+    /// until Basunanda restarts. Sticky for the life of the process.
     ProfileRestartRequired {
         profile: ProfileId,
     },
@@ -2095,7 +2095,7 @@ mod user_content_tests {
         UserScript {
             id: ScriptId::from(id),
             owner: ScriptOwner::Principal(principal),
-            source: "document.documentElement.dataset.zephium = '1'".into(),
+            source: "document.documentElement.dataset.basunanda = '1'".into(),
             world: World::Isolated(principal),
             matches: MatchSet::all_urls(),
             run_at: RunAt::DocumentStart,

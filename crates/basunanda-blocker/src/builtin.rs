@@ -1,4 +1,4 @@
-//! Zephium's own filter rules, compiled after every catalog's lists where
+//! Basunanda's own filter rules, compiled after every catalog's lists where
 //! requests carry their page. They are reviewed code shipped with the app,
 //! never fetched.
 
@@ -6,12 +6,12 @@ use crate::sha256::Sha256;
 use crate::{CompileTarget, FilterSource, SourceFormat, SourceId};
 
 /// Reserved: no catalog source may use it.
-pub(crate) const ID: &str = "zephium";
+pub(crate) const ID: &str = "basunanda";
 #[cfg(not(feature = "qa-test-hosts"))]
-const RULES: &str = include_str!("zephium_rules.txt");
+const RULES: &str = include_str!("basunanda_rules.txt");
 #[cfg(feature = "qa-test-hosts")]
 const RULES: &str = concat!(
-    include_str!("zephium_rules.txt"),
+    include_str!("basunanda_rules.txt"),
     "||blocked-ads.test^$document\n"
 );
 /// Protection QA builds only: judged as uBlock Origin's badware list is. The
@@ -26,7 +26,7 @@ pub(crate) fn source() -> FilterSource {
         SourceFormat::Standard,
         RULES.to_owned(),
     )
-    .zephium_rules()
+    .basunanda_rules()
 }
 
 /// Whether these rules compile for `target`. They are per-site exceptions,
@@ -53,7 +53,7 @@ pub(crate) const fn byte_len() -> usize {
 /// not reused.
 pub(crate) fn fingerprint() -> [u8; 32] {
     let mut digest = Sha256::new();
-    digest.update(b"zephium-builtin-rules-v1");
+    digest.update(b"basunanda-builtin-rules-v1");
     digest.update(RULES);
     #[cfg(feature = "qa-test-hosts")]
     digest.update(QA_BADWARE_RULES);

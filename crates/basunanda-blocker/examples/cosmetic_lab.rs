@@ -1,8 +1,8 @@
 //! Offline measurements using the exact licensed release seed.
+use basunanda_blocker::CosmeticPolicy;
+use basunanda_core::blocker::DocumentStyleProvider;
 use std::io::Read;
 use std::time::Instant;
-use zephium_blocker::CosmeticPolicy;
-use zephium_core::blocker::DocumentStyleProvider;
 
 fn main() {
     let sources: Vec<_> = [

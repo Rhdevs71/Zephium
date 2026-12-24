@@ -2,7 +2,7 @@
 #![deny(unsafe_code)]
 
 use libfuzzer_sys::fuzz_target;
-use zephium_blocker::{CompileTarget, Compiler, FilterSource, SourceFormat, SourceId};
+use basunanda_blocker::{CompileTarget, Compiler, FilterSource, SourceFormat, SourceId};
 
 const MAX_INPUT_BYTES: usize = 128 * 1024;
 const CHUNK_BYTES: usize = 128;
@@ -23,7 +23,7 @@ fn policy(data: &[u8]) -> String {
             1 => output.push_str(&format!(
                 "@@||case-{index}.fuzz.invalid^$domain=source.invalid{mutation}\n"
             )),
-            _ => output.push_str(&format!("! Zephium synthetic mutation {mutation}\n")),
+            _ => output.push_str(&format!("! Basunanda synthetic mutation {mutation}\n")),
         }
     }
     output
@@ -31,7 +31,7 @@ fn policy(data: &[u8]) -> String {
 
 fn source(contents: String) -> FilterSource {
     FilterSource::new(
-        SourceId::new("zephium-fuzz-source").expect("fixed source id is valid"),
+        SourceId::new("basunanda-fuzz-source").expect("fixed source id is valid"),
         SourceFormat::Standard,
         contents,
     )

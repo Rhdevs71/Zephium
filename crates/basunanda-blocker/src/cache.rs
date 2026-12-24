@@ -14,12 +14,12 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use crate::Sha256;
-use thiserror::Error;
-use zephium_core::blocker::{
+use basunanda_core::blocker::{
     ContentRuleCoverage, ContentRuleDigest, ContentRules, ContentRulesPayload,
 };
 #[cfg(feature = "webkit")]
-use zephium_core::blocker::{DeclarativeRuleFormat, DeclarativeRuleText};
+use basunanda_core::blocker::{DeclarativeRuleFormat, DeclarativeRuleText};
+use thiserror::Error;
 
 #[cfg(feature = "runtime")]
 use crate::compiler::prepare_and_validate_runtime_engine;
@@ -36,9 +36,9 @@ use crate::{
 
 const CACHE_MAGIC: &[u8; 8] = b"ZPHBLK01";
 const CACHE_FORMAT_VERSION: u32 = 5;
-const CACHE_KEY_DOMAIN: &[u8] = b"zephium-compiled-blocker-cache-key";
+const CACHE_KEY_DOMAIN: &[u8] = b"basunanda-compiled-blocker-cache-key";
 #[cfg(feature = "webkit")]
-const WEBKIT_DIGEST_DOMAIN: &[u8] = b"zephium-webkit-content-rules";
+const WEBKIT_DIGEST_DOMAIN: &[u8] = b"basunanda-webkit-content-rules";
 const LOCK_FILE: &str = "cache.lock";
 const CURRENT_FILE: &str = "current.bin";
 const PREVIOUS_FILE: &str = "previous.bin";
@@ -59,7 +59,7 @@ const MAX_RECORD_BYTES: usize = RECORD_HEADER_BYTES
     + MAX_NAVIGATION_PAYLOAD_BYTES
     + RECORD_CHECKSUM_BYTES;
 
-/// Private directory used only for Zephium's compiled blocker cache.
+/// Private directory used only for Basunanda's compiled blocker cache.
 ///
 /// Persistence is an optimization. If this root cannot be proven private,
 /// locked, and structurally safe, the worker compiles from authenticated
@@ -2190,7 +2190,7 @@ mod tests {
                 vec![crate::FilterSource::new(
                     crate::SourceId::new(source_id).unwrap(),
                     crate::SourceFormat::Standard,
-                    "||ads.zephium.invalid^$script".to_owned(),
+                    "||ads.basunanda.invalid^$script".to_owned(),
                 )],
             )
             .unwrap();
@@ -2245,7 +2245,7 @@ mod tests {
                             crate::FilterSource::new(
                                 crate::SourceId::new(id).unwrap(),
                                 crate::SourceFormat::Standard,
-                                "||ads.zephium.invalid^$script".to_owned(),
+                                "||ads.basunanda.invalid^$script".to_owned(),
                             )
                         };
                         let lists = crate::Compiler::default()

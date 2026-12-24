@@ -41,9 +41,9 @@ use crate::WEBKIT_ARTIFACT_FORMAT_VERSION;
 use crate::{ADBLOCK_ENGINE_VERSION, POLICY_FORMAT_VERSION};
 
 const MAX_SOURCE_ID_BYTES: usize = 128;
-const DIGEST_DOMAIN: &[u8] = b"zephium-blocker-policy";
+const DIGEST_DOMAIN: &[u8] = b"basunanda-blocker-policy";
 #[cfg(feature = "webkit")]
-const WEBKIT_ARTIFACT_DIGEST_DOMAIN: &[u8] = b"zephium-webkit-content-rules";
+const WEBKIT_ARTIFACT_DIGEST_DOMAIN: &[u8] = b"basunanda-webkit-content-rules";
 #[cfg(feature = "webkit")]
 const MAX_WEBKIT_URL_FILTER_BYTES: usize = 8 * 1024;
 /// Its wildcard rules never reach WebKit or its pruning.
@@ -197,7 +197,7 @@ pub struct FilterSource {
     format: SourceFormat,
     contents: String,
     trusted: bool,
-    zephium: bool,
+    basunanda: bool,
 }
 
 impl FilterSource {
@@ -208,13 +208,13 @@ impl FilterSource {
             format,
             contents,
             trusted: false,
-            zephium: false,
+            basunanda: false,
         }
     }
 
-    /// Zephium's built-in rules: they may call Zephium's own scriptlets.
-    pub(crate) const fn zephium_rules(mut self) -> Self {
-        self.zephium = true;
+    /// Basunanda's built-in rules: they may call Basunanda's own scriptlets.
+    pub(crate) const fn basunanda_rules(mut self) -> Self {
+        self.basunanda = true;
         self
     }
 
@@ -404,9 +404,9 @@ impl Compiler {
         };
         let mut digest = digest_policy(&prepared);
         if let Some(cosmetics) = &cosmetics {
-            use zephium_core::blocker::DocumentStyleProvider;
+            use basunanda_core::blocker::DocumentStyleProvider;
             let mut combined = Sha256::new();
-            combined.update(b"zephium-network-and-cosmetic-policy-v1");
+            combined.update(b"basunanda-network-and-cosmetic-policy-v1");
             combined.update(digest.as_bytes());
             combined.update(cosmetics.policy.fingerprint().as_bytes());
             digest = PolicyDigest(combined.finalize());
@@ -423,7 +423,7 @@ impl Compiler {
                                 .any(|source| source.id.as_str() == NAVIGATION_CHECKED_SOURCE);
                         if badware_apart {
                             let mut apart = Sha256::new();
-                            apart.update(b"zephium-runtime-badware-apart-v1");
+                            apart.update(b"basunanda-runtime-badware-apart-v1");
                             apart.update(digest.as_bytes());
                             digest = PolicyDigest(apart.finalize());
                         }
@@ -696,8 +696,8 @@ fn prepare_source(
     Ok(PreparedSource {
         id: source.id,
         format: source.format,
-        trust: if source.zephium {
-            crate::ScriptletTrust::Zephium
+        trust: if source.basunanda {
+            crate::ScriptletTrust::Basunanda
         } else if source.trusted {
             crate::ScriptletTrust::Trusted
         } else {
@@ -838,7 +838,7 @@ fn webkit_equivalent_without_resource_semantics(
     mut filter: adblock::filters::network::NetworkFilter<'_>,
 ) -> Result<CbRuleEquivalent, CbRuleCreationFailure> {
     // The upstream converter targets an older Safari resource vocabulary.
-    // Zephium serializes the current WebKit resource tokens itself, so use one
+    // Basunanda serializes the current WebKit resource tokens itself, so use one
     // harmless legacy type only to obtain the audited URL/domain/load/action
     // conversion and replace its resource set before serialization.
     filter.mask.remove(NetworkFilterMask::FROM_ALL_TYPES);
@@ -1932,7 +1932,7 @@ pub enum CompileError {
     /// Upstream violated a debug-mode invariant required for conversion.
     #[error("adblock-rust violated a content-conversion invariant")]
     UpstreamInvariant,
-    /// A forbidden action passed Zephium's admission classifier.
+    /// A forbidden action passed Basunanda's admission classifier.
     #[error("a forbidden rule action passed compiler admission")]
     AdmissionInvariant,
 }

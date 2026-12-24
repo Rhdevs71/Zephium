@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use std::sync::OnceLock;
 
 use libfuzzer_sys::fuzz_target;
-use zephium_blocker::{
+use basunanda_blocker::{
     CompileTarget, CompiledRules, Compiler, FilterSource, NetworkRequest, RequestMethod,
     ResourceType, SourceFormat, SourceId,
 };
@@ -19,7 +19,7 @@ fn rules() -> &'static CompiledRules {
             .compile(
                 CompileTarget::Runtime,
                 vec![FilterSource::new(
-                    SourceId::new("zephium-fuzz-requests").expect("fixed source id is valid"),
+                    SourceId::new("basunanda-fuzz-requests").expect("fixed source id is valid"),
                     SourceFormat::Standard,
                     "||blocked.fuzz.invalid^\n\
                      @@||allowed.fuzz.invalid^$domain=source.invalid\n\

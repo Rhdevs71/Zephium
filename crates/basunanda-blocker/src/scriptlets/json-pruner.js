@@ -1,5 +1,5 @@
 // Shared by the json-prune scriptlets: the property paths uBlock Origin's Resources Library documents for "json-prune.js".
-function zephiumJsonPruner(removeList, requireList) {
+function basunandaJsonPruner(removeList, requireList) {
     const paths = (list) => (typeof list === 'string' ? list.split(/\s+/) : [])
         .filter((path) => path !== '')
         .map((path) => path.split('.'));

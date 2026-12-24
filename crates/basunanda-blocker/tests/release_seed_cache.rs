@@ -5,20 +5,20 @@
     all(not(target_os = "windows"), feature = "webkit")
 ))]
 
+use basunanda_core::blocker::DocumentStyleProvider;
 use std::io::Read;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::{Duration, Instant};
-use zephium_core::blocker::DocumentStyleProvider;
 
-use zephium_blocker::Sha256;
-use zephium_blocker::{
+use basunanda_blocker::Sha256;
+use basunanda_blocker::{
     BlockerCompileFailure, CompiledArtifactCacheConfig, PolicyCatalog, PolicySource, SourceFormat,
     SourceId, StaticPolicyCatalog, WorkerBlocker,
 };
-use zephium_core::blocker::{BlockerConfig, ContentPolicyGeneration, ContentRules};
-use zephium_core::ids::ProfileId;
-use zephium_core::ports::blocker::{
+use basunanda_core::blocker::{BlockerConfig, ContentPolicyGeneration, ContentRules};
+use basunanda_core::ids::ProfileId;
+use basunanda_core::ports::blocker::{
     BlockerCompileOutcome, BlockerCompiler, BlockerDispatch, BlockerShutdownOutcome,
 };
 
@@ -131,11 +131,11 @@ fn shipped_cosmetics_are_validated_and_round_trip_independently_of_network_rules
         })
         .collect();
     let policy =
-        zephium_blocker::CosmeticPolicy::compile(sources.iter().map(String::as_str)).unwrap();
+        basunanda_blocker::CosmeticPolicy::compile(sources.iter().map(String::as_str)).unwrap();
     assert!(policy.report().accepted > 20_000, "{:?}", policy.report());
     assert!(policy.report().generic_controls > 100);
     let bytes = policy.encode().unwrap();
-    let loaded = zephium_blocker::CosmeticPolicy::decode(&bytes).unwrap();
+    let loaded = basunanda_blocker::CosmeticPolicy::decode(&bytes).unwrap();
     for url in [
         "https://example.com/",
         "https://howtogeek.com/",
@@ -180,7 +180,8 @@ fn compile(worker: &WorkerBlocker, profile: u128) -> Arc<ContentRules> {
     assert!(rules.coverage().has_blocking_entries());
     // Loading cached text runs valid_cached_webkit_rule over every rule,
     // including on macOS where the native consumer normally defers this load.
-    if let zephium_core::blocker::ContentRulesPayload::Declarative { encoded, .. } = rules.payload()
+    if let basunanda_core::blocker::ContentRulesPayload::Declarative { encoded, .. } =
+        rules.payload()
     {
         assert!(encoded.load().is_some(), "cached WebKit text must validate");
     }
@@ -282,7 +283,7 @@ fn release_seed_recovers_after_byte_release_and_restart_without_source_loading()
 #[cfg(all(feature = "webkit", not(target_os = "windows")))]
 #[test]
 fn duplicate_source_domains_survive_cache_restart_without_source_loading() {
-    use zephium_core::blocker::ContentRulesPayload;
+    use basunanda_core::blocker::ContentRulesPayload;
 
     const SOURCE: &str = concat!(
         "||ads.invalid^$script,domain=first.invalid|second.invalid|first.invalid\n",

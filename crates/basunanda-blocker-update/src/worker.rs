@@ -200,7 +200,7 @@ impl CatalogUpdateWorker {
         let thread_shared = Arc::clone(&shared);
         let thread_admission = Arc::clone(&admission);
         let thread = thread::Builder::new()
-            .name("zephium-blocker-update".into())
+            .name("basunanda-blocker-update".into())
             .spawn(move || {
                 run_worker(config, store, command_rx, thread_shared, thread_admission);
                 let _ = done_tx.try_send(());
@@ -1685,8 +1685,8 @@ mod tests {
         };
         let activation = ActivatedCatalog {
             identity: identity.clone(),
-            catalog: zephium_blocker::PolicyCatalog::eager(
-                zephium_blocker::StaticPolicyCatalog::empty(),
+            catalog: basunanda_blocker::PolicyCatalog::eager(
+                basunanda_blocker::StaticPolicyCatalog::empty(),
             ),
         };
         let shared = Shared::new(

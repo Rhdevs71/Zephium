@@ -902,7 +902,7 @@ mod tests {
             "setup.exe",
             "Setup.EXE",
             "installer.msi",
-            "Zephium.dmg",
+            "Basunanda.dmg",
             "tool.pkg",
             "run.bat",
             "run.cmd",

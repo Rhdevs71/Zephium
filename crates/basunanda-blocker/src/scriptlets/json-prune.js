@@ -1,10 +1,10 @@
 // Implements json-prune from uBlock Origin's wiki, Resources Library: "json-prune.js".
-function zephiumJsonPrune(removeList = '', requireList = '', stackNeedle = '') {
+function basunandaJsonPrune(removeList = '', requireList = '', stackNeedle = '') {
     if (removeList === '') {
         return;
     }
-    const prune = zephiumJsonPruner(removeList, requireList);
-    const stack = stackNeedle === '' ? null : zephiumPattern(stackNeedle);
+    const prune = basunandaJsonPruner(removeList, requireList);
+    const stack = stackNeedle === '' ? null : basunandaPattern(stackNeedle);
     const fromHere = () => stack === null || stack(String(new Error().stack));
     JSON.parse = new Proxy(JSON.parse, {
         apply(target, self, args) {

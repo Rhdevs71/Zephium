@@ -44,7 +44,7 @@ pub struct CosmeticReport {
     /// Scriptlet rules left out: generic, overlong, or a hostname form the
     /// program cannot key.
     pub unsupported_scriptlet_rules: usize,
-    /// Markers left out of Zephium's player-marker rules because no admitted
+    /// Markers left out of Basunanda's player-marker rules because no admitted
     /// uBlock Origin rule both edits on and strips them.
     pub dropped_player_markers: usize,
 }
@@ -114,7 +114,7 @@ pub struct CosmeticPolicy {
 struct Styles {
     selective: Engine,
     generic_index: Arc<str>,
-    generic_index_digest: zephium_core::blocker::ContentRuleDigest,
+    generic_index_digest: basunanda_core::blocker::ContentRuleDigest,
     fallback_generic: Vec<Rule>,
 }
 
@@ -589,38 +589,40 @@ fn build_styles(input: StyleInput) -> Result<Styles, CosmeticError> {
         .collect();
     Ok(Styles {
         selective,
-        generic_index_digest: zephium_core::blocker::ContentRuleDigest::from_bytes(Sha256::digest(
-            generic_index.as_bytes(),
-        )),
+        generic_index_digest: basunanda_core::blocker::ContentRuleDigest::from_bytes(
+            Sha256::digest(generic_index.as_bytes()),
+        ),
         generic_index,
         fallback_generic,
     })
 }
 
-fn style_failure(error: CosmeticError) -> zephium_core::blocker::DocumentStyleFailure {
+fn style_failure(error: CosmeticError) -> basunanda_core::blocker::DocumentStyleFailure {
     match error {
-        CosmeticError::ResourceLimit => zephium_core::blocker::DocumentStyleFailure::ResourceLimit,
-        _ => zephium_core::blocker::DocumentStyleFailure::Unavailable,
+        CosmeticError::ResourceLimit => {
+            basunanda_core::blocker::DocumentStyleFailure::ResourceLimit
+        }
+        _ => basunanda_core::blocker::DocumentStyleFailure::Unavailable,
     }
 }
 
-impl zephium_core::blocker::DocumentStyleProvider for CosmeticPolicy {
+impl basunanda_core::blocker::DocumentStyleProvider for CosmeticPolicy {
     fn scriptlet_program(&self) -> Option<Arc<str>> {
         self.scriptlets
             .as_ref()
             .map(|program| program.script.clone())
     }
 
-    fn fingerprint(&self) -> zephium_core::blocker::ContentRuleDigest {
-        zephium_core::blocker::ContentRuleDigest::from_bytes(self.fingerprint)
+    fn fingerprint(&self) -> basunanda_core::blocker::ContentRuleDigest {
+        basunanda_core::blocker::ContentRuleDigest::from_bytes(self.fingerprint)
     }
 
     fn generic_selectors(
         &self,
         url: &str,
         tokens: &[String],
-    ) -> Result<Vec<String>, zephium_core::blocker::DocumentStyleFailure> {
-        use zephium_core::blocker::DocumentStyleFailure as Failure;
+    ) -> Result<Vec<String>, basunanda_core::blocker::DocumentStyleFailure> {
+        use basunanda_core::blocker::DocumentStyleFailure as Failure;
         if tokens.len() > 256
             || tokens.iter().map(String::len).sum::<usize>() > 64 * 1024
             || tokens.iter().any(|token| {
@@ -655,9 +657,11 @@ impl zephium_core::blocker::DocumentStyleProvider for CosmeticPolicy {
     fn document_plan(
         &self,
         url: &str,
-    ) -> Result<zephium_core::blocker::DocumentStylePlan, zephium_core::blocker::DocumentStyleFailure>
-    {
-        use zephium_core::blocker::{DocumentStyleFailure, DocumentStylePlan};
+    ) -> Result<
+        basunanda_core::blocker::DocumentStylePlan,
+        basunanda_core::blocker::DocumentStyleFailure,
+    > {
+        use basunanda_core::blocker::{DocumentStyleFailure, DocumentStylePlan};
         let parsed = url::Url::parse(url).map_err(|_| DocumentStyleFailure::InvalidDocument)?;
         if url.len() > 32768 || !matches!(parsed.scheme(), "http" | "https") {
             return Err(DocumentStyleFailure::InvalidDocument);
@@ -705,7 +709,7 @@ impl zephium_core::blocker::DocumentStyleProvider for CosmeticPolicy {
             },
             generic_index_digest: if resources.generichide {
                 // This constant-sized empty index is the same identity as pause.
-                zephium_core::blocker::DocumentStylePlan::empty().generic_index_digest
+                basunanda_core::blocker::DocumentStylePlan::empty().generic_index_digest
             } else {
                 styles.generic_index_digest
             },
@@ -855,9 +859,9 @@ pub fn validate_personal_selector(selector: &str) -> Option<String> {
 /// a complete derived snapshot. An invalid persisted row never becomes a
 /// silently filtered subset. This operation performs no I/O.
 pub fn prepare_site_preferences(
-    preferences: &zephium_core::blocker::BlockerSitePreferences,
-) -> Option<Arc<zephium_core::blocker::PreparedBlockerSites>> {
-    let mut entries: BTreeMap<zephium_core::blocker::BlockerSite, (bool, BTreeSet<String>)> =
+    preferences: &basunanda_core::blocker::BlockerSitePreferences,
+) -> Option<Arc<basunanda_core::blocker::PreparedBlockerSites>> {
+    let mut entries: BTreeMap<basunanda_core::blocker::BlockerSite, (bool, BTreeSet<String>)> =
         BTreeMap::new();
     for site in preferences.paused_sites() {
         entries.entry(site.clone()).or_default().0 = true;
@@ -880,7 +884,7 @@ pub fn prepare_site_preferences(
         }
         (site, paused, Arc::from(css))
     });
-    zephium_core::blocker::PreparedBlockerSites::new(preferences.revision(), entries)
+    basunanda_core::blocker::PreparedBlockerSites::new(preferences.revision(), entries)
 }
 
 fn parse_rule(line: &str) -> Result<Rule, CosmeticError> {
@@ -998,12 +1002,12 @@ fn generic_control(line: &str) -> Result<Option<String>, CosmeticError> {
 mod tests {
     use super::*;
 
-    use zephium_core::blocker::DocumentStyleProvider;
+    use basunanda_core::blocker::DocumentStyleProvider;
     impl CosmeticPolicy {
         fn stylesheet(
             &self,
             url: &str,
-        ) -> Result<Arc<str>, zephium_core::blocker::DocumentStyleFailure> {
+        ) -> Result<Arc<str>, basunanda_core::blocker::DocumentStyleFailure> {
             let plan = self.document_plan(url)?;
             let entries: Vec<(String, Vec<String>)> =
                 serde_json::from_str(&plan.generic_index).unwrap();
@@ -1099,10 +1103,10 @@ mod tests {
             r#"www.youtube.com##+js(trusted-edit-inbound-object, JSON.stringify, 0, [?.createCommentParams].context.client.userAgent=repl({"regex":"/; (lactmilli)\b/"\,"replacement":""}))"#,
             "\n",
         );
-        let marker = r"www.youtube.com##+js(zephium-player-marker, lactmilli, buffer_health_seconds=0.00 s|resolution=0x0, debug_info^=SSAP\, AD, 1000, a.b=c, support.google.com/x, a.b*=t)";
+        let marker = r"www.youtube.com##+js(basunanda-player-marker, lactmilli, buffer_health_seconds=0.00 s|resolution=0x0, debug_info^=SSAP\, AD, 1000, a.b=c, support.google.com/x, a.b*=t)";
         let policy = CosmeticPolicy::compile_with_trust([
             (edits, crate::ScriptletTrust::Trusted),
-            (marker, crate::ScriptletTrust::Zephium),
+            (marker, crate::ScriptletTrust::Basunanda),
         ])
         .unwrap();
         let bytes = policy.encode().unwrap();
@@ -1216,7 +1220,7 @@ mod tests {
         // A matching site-specific positive rule still applies.
         assert!(excluded.css.contains(".баннер{"));
         let quiet = policy.document_plan("https://quiet.example/").unwrap();
-        assert_eq!(quiet, zephium_core::blocker::DocumentStylePlan::empty());
+        assert_eq!(quiet, basunanda_core::blocker::DocumentStylePlan::empty());
         let restored = CosmeticPolicy::decode(&policy.encode().unwrap()).unwrap();
         assert_eq!(
             restored.document_plan("https://example.com/").unwrap(),
@@ -1249,7 +1253,7 @@ mod tests {
             controlled
                 .document_plan("https://example.com/quiet")
                 .unwrap(),
-            zephium_core::blocker::DocumentStylePlan::empty()
+            basunanda_core::blocker::DocumentStylePlan::empty()
         );
     }
 
@@ -1266,7 +1270,7 @@ mod tests {
     }
     #[test]
     fn worker_generic_lookup_obeys_domain_exceptions_and_generichide() {
-        use zephium_core::blocker::{DocumentStyleFailure, DocumentStyleProvider};
+        use basunanda_core::blocker::{DocumentStyleFailure, DocumentStyleProvider};
         let policy = CosmeticPolicy::compile([
             "##.ad-slot\n###ad-box\nexcept.example#@#.ad-slot\n@@||quiet.example^$generichide",
         ])

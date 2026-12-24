@@ -176,9 +176,9 @@
     "trigger": "none"
   },
   {
-    "input": "gh zephium",
+    "input": "gh basunanda",
     "shortcut": "github",
-    "query": "zephium",
+    "query": "basunanda",
     "trigger": "keyword"
   },
   {
