@@ -12,14 +12,14 @@
 
   $effect(() => {
     if (variant !== "cat" && variant !== "dog") return;
+    // Only the corner mascot ambles through its poses. The loading pet is
+    // running the whole time, so cycling scratch/lick/sleep under the run
+    // only fought the leg swing and read as a glitch.
+    if (!mascot) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    // A corner mascot ambles through its poses; the loading pet hurries.
-    const timer = window.setInterval(
-      () => {
-        poseIndex = (poseIndex + 1) % poses.length;
-      },
-      mascot ? 4200 : 2600,
-    );
+    const timer = window.setInterval(() => {
+      poseIndex = (poseIndex + 1) % poses.length;
+    }, 4200);
     return () => window.clearInterval(timer);
   });
 
@@ -44,8 +44,13 @@
       {@render petFigure()}
     </button>
   {:else}
-    <div class="pet" data-pose={pose} data-variant={variant} role="status" aria-label={label}>
-      {@render petFigure()}
+    <div class="pet stage" data-pose={pose} data-variant={variant} role="status" aria-label={label}>
+      <span class="runner">
+        {@render petFigure()}
+        <span class="shadow"></span>
+      </span>
+      <span class="ground"></span>
+      <span class="loadbar"><i></i></span>
     </div>
   {/if}
   {#snippet petFigure()}
@@ -156,6 +161,116 @@
     border: 0;
     background: none;
     cursor: pointer;
+  }
+
+  /* Loading, per the approved mockup: the mascot runs back and forth over
+     a dashed ground that scrolls under it, with the load bar beneath, so
+     the wait reads as a journey instead of a pet jogging on the spot. */
+  .pet.stage {
+    right: 18px;
+    bottom: 12px;
+    width: min(330px, 62vw);
+    height: 132px;
+  }
+
+  .runner {
+    position: absolute;
+    bottom: 26px;
+    left: 0;
+    display: block;
+    animation: run-across 3.2s ease-in-out infinite alternate;
+  }
+
+  .runner svg {
+    display: block;
+  }
+
+  .shadow {
+    display: block;
+    width: 58px;
+    height: 9px;
+    margin: -7px auto 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-text) 22%, transparent);
+    animation: shadow-pulse 0.36s ease-in-out infinite alternate;
+  }
+
+  .ground {
+    position: absolute;
+    right: 0;
+    bottom: 22px;
+    left: 0;
+    height: 3px;
+    background: repeating-linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-accent) 65%, transparent) 0 24px,
+      transparent 24px 44px
+    );
+    animation: ground-scroll 0.5s linear infinite;
+  }
+
+  .loadbar {
+    position: absolute;
+    right: 8px;
+    bottom: 4px;
+    left: 8px;
+    height: 7px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  }
+
+  .loadbar i {
+    display: block;
+    width: 42%;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--color-accent);
+    animation: loadbar-slide 1.4s ease-in-out infinite;
+  }
+
+  @keyframes run-across {
+    from {
+      left: 2px;
+      rotate: -2deg;
+    }
+
+    to {
+      left: calc(100% - 96px);
+      rotate: 2deg;
+    }
+  }
+
+  @keyframes ground-scroll {
+    to {
+      background-position-x: -44px;
+    }
+  }
+
+  @keyframes shadow-pulse {
+    from {
+      scale: 1 1;
+      opacity: 0.85;
+    }
+
+    to {
+      scale: 0.78 0.8;
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes loadbar-slide {
+    0% {
+      translate: -110% 0;
+    }
+
+    55% {
+      translate: 90% 0;
+    }
+
+    100% {
+      translate: 240% 0;
+    }
   }
 
   .body,
@@ -376,6 +491,42 @@
 
   .pet:not(.mascot) .hind {
     animation: run-bob 0.36s ease-in-out infinite alternate-reverse;
+  }
+
+  .pet.stage svg {
+    width: 104px;
+    height: auto;
+  }
+
+  /* Ears and floppy dog ears flap against the bob, a beat behind it. */
+  .pet:not(.mascot) .ear-shape,
+  .pet:not(.mascot) .floppy {
+    transform-origin: 60px 30px;
+    animation: ear-flap 0.36s ease-in-out infinite alternate-reverse;
+  }
+
+  .pet:not(.mascot) .head {
+    animation: head-bob 0.72s ease-in-out infinite alternate;
+  }
+
+  @keyframes ear-flap {
+    from {
+      rotate: -3deg;
+    }
+
+    to {
+      rotate: 4deg;
+    }
+  }
+
+  @keyframes head-bob {
+    from {
+      rotate: -2deg;
+    }
+
+    to {
+      rotate: 2.5deg;
+    }
   }
 
   @keyframes run-bob {
@@ -611,9 +762,28 @@
     .loading-ring {
       animation: none;
     }
+
+    /* Reduced motion swaps the running mascot for the bar alone. */
+    .pet.stage {
+      height: 20px;
+    }
+
+    .pet.stage .runner,
+    .pet.stage .ground {
+      display: none;
+    }
   }
 
   :global(:root[data-reduce-motion="true"]) .pet * {
     animation: none;
+  }
+
+  :global(:root[data-reduce-motion="true"]) .pet.stage {
+    height: 20px;
+  }
+
+  :global(:root[data-reduce-motion="true"]) .pet.stage .runner,
+  :global(:root[data-reduce-motion="true"]) .pet.stage .ground {
+    display: none;
   }
 </style>
