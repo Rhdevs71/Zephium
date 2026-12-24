@@ -765,20 +765,36 @@ const playerText = () => JSON.stringify({
   assert.equal(reloaded.player.loads.length, 2);
   assert.equal(reloaded.agent(), marked('lactmilli'));
 
-  // An UNPLAYABLE block response is acted on once: sampling sees the same
-  // response until the reload is answered, and must not burn every marker
-  // on it. A fresh refusal response moves to the next marker.
+  // An UNPLAYABLE block response is acted on once per hold wait: sampling
+  // sees the same response until the reload is answered, and must not burn
+  // every marker on it at once. A fresh refusal response moves to the next
+  // marker at once, and so does the same refusal once the wait has passed,
+  // since the reload's answer may be identical to the refusal it replaced.
   const blockedPage = youtube();
   const refusal = (cpn) => ({ playabilityStatus: { status: 'UNPLAYABLE', reason: 'support.google.com/youtube/answer/3037019' }, playbackTracking: { videostatsPlaybackUrl: { baseUrl: `https://www.youtube.com/api/stats/playback?cpn=${cpn}` } } });
   blockedPage.player.loadVideoById = function (id, start) { this.loads.push([id, start]); };
   // A fresh object with the same content each sample is the same refusal.
-  for (let ms = 0; ms <= 5000; ms += 250) { blockedPage.player.response = refusal('one'); blockedPage.at(ms); }
+  for (let ms = 0; ms < 1000; ms += 250) { blockedPage.player.response = refusal('one'); blockedPage.at(ms); }
   assert.deepEqual(blockedPage.player.loads, [['v1', 0]]);
   assert.equal(blockedPage.agent(), marked('lactmilli'));
-  blockedPage.player.response = refusal('two');
-  blockedPage.at(5250);
+  blockedPage.at(1000);
   assert.deepEqual(blockedPage.player.loads, [['v1', 0], ['v1', 0]]);
   assert.equal(blockedPage.agent(), marked('yahi'));
+  blockedPage.player.response = refusal('two');
+  blockedPage.at(1250);
+  assert.deepEqual(blockedPage.player.loads, [['v1', 0], ['v1', 0], ['v1', 0]]);
+  assert.equal(blockedPage.agent(), marked('inline'));
+
+  // A refusal carrying nothing that changes between requests, as one with
+  // no playback tracking, still rotates through every marker and ends
+  // unmarked instead of leaving the video unavailable forever.
+  const stuck = youtube();
+  stuck.player.loadVideoById = function (id, start) { this.loads.push([id, start]); };
+  stuck.player.response = { playabilityStatus: { status: 'UNPLAYABLE', reason: 'support.google.com/youtube/answer/3037019' } };
+  for (let ms = 0; ms <= 30000; ms += 250) { stuck.at(ms); }
+  assert.equal(stuck.agent(), AGENT);
+  assert.equal(stuck.player.loads.length, 7);
+  assert.ok(!stuck.watching());
 
   // Once the reloaded player has started, a stop and a new request to play
   // count as a hold again.
