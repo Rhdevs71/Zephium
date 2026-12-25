@@ -124,10 +124,17 @@ infrastructure or signing keys are required by this release design.
 The updater uses system TLS verification, bounded streaming, no redirects,
 cookies or referrer, conditional ETag/Last-Modified requests, and one worker.
 It persists a due time approximately 24–30 hours after a successful check;
-quick fixes follow their own `Expires` header (8 hours today) within 4–24
-hours. It respects longer server backoff, and performs no startup fetch while fresh.
+quick fixes follow their own `Expires` header (8 hours today) within 1–24
+hours, so an incident-shortened header is followed within the hour. It respects
+longer server backoff, and performs no startup fetch while fresh.
 Manual refresh coalesces and is rate-limited. Existing application maintenance
-triggers due work; the blocker adds no idle polling timer.
+triggers due work; the blocker adds no idle polling timer. The host can also
+admit one emergency recheck of quick fixes alone
+(`ManagedBlocker::force_refresh_quick_fixes`), single-flight through the same
+worker and at most once per 30 minutes; every other list keeps its verified
+copy, and a changed quick-fixes list swaps in through the ordinary candidate
+path; only the view that reported the exhaustion reloads, once, after the
+newer policy is applied for its profile.
 
 Headers, titles, URLs, lengths, hashes, rule counts and suspicious shrinkage are
 validated. The twenty-three lists form one candidate. The worker prepares the policy,
@@ -161,7 +168,7 @@ lacked its includes. The lists it never held have no copy and must all
 download in one refresh; until they do, as when offline, the seed stays in
 use and the refresh backs off from 15 minutes to a day.
 
-The current bundled seed is **202612230615**, 9,377,720 uncompressed bytes.
+The current bundled seed is **202612250801**, 9,398,073 uncompressed bytes.
 `assets/blocker-seed/v1/` contains exact compressed/raw identities, upstream
 attribution, both license texts (`LICENSE-CC-BY-SA-3.0.txt`,
 `LICENSE-GPL-3.0.txt`), and a deterministic quality report. The seed is dated by
@@ -470,6 +477,31 @@ reported upstream when it applies there.
   tried first. With it, 18 of 18 videos played on `oaeb` alone, with no ads
   and no blocker warning; mean watch start was 2.1 to 3.0 s against 8.1 to
   13.0 s, and the consent-answered first video was not held at all.
+  When every admitted marker has held or been refused twice over, the
+  fallback is, in order: signal the exhaustion once for the host to refresh
+  the quick fixes and reload that view with the new list, wait the rule's
+  refresh wait (15 s) with the marker still on, then arm the emergency
+  ad-skip and only then ask for the video unmarked. There is no plain
+  unmarked reload, which would let a server-stitched ad play in full in the
+  same stream. The signal is narrow and carries no page data: the flag
+  `__basunanda_player_markers_exhausted_v1__` for a host query, and the exact
+  token `basunanda:player-markers-exhausted` posted only if a host channel
+  is present in the page. Content views expose no privileged IPC, so the
+  host asks a view committed to exactly `https://www.youtube.com` for the
+  flag every two seconds, clears it as it reads it, and admits the exact
+  token at most once a minute per view. That admits one emergency
+  quick-fixes recheck (single-flight, at most once per 30 minutes); if a
+  newer catalog then becomes the profile's applied policy within a
+  minute and the view still shows the same video, the host reloads that
+  view once with the new markers. An unchanged list reloads nothing and
+  the ad-skip fallback carries the video.
+  `basunanda-youtube-adskip` is inert until the marker arms it
+  (`__basunanda_youtube_adskip_armed_v1__`) just before that unmarked ask:
+  while the player's `ad-showing` class is on it mutes the video, raises
+  its rate to the rule's rate and clicks `.ytp-skip-ad-button` as soon as
+  it can be clicked, then restores the viewer's own mute and rate exactly.
+  A server-stitched ad is shortened to a flash, not removed; the prune
+  rules stay active throughout and keep client-side ad fields out.
 
 ## Budgets and evidence
 

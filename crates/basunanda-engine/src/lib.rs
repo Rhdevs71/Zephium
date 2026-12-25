@@ -1222,6 +1222,7 @@ impl RetirementGate {
             | event @ EngineEvent::HtmlExtracted { id, .. }
             | event @ EngineEvent::FindResult { id, .. }
             | event @ EngineEvent::StoreButtonClicked { id, .. }
+            | event @ EngineEvent::PlayerMarkersExhausted { id }
             | event @ EngineEvent::ShortcutPressed { item: id, .. } => item_token
                 .as_ref()
                 .is_some_and(|active| self.allows_item_token(id, active))

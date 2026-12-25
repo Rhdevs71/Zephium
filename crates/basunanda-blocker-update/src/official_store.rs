@@ -887,6 +887,19 @@ fn validate_record(record: &Record, now: u64) -> Result<(), StoreError> {
     }
     Ok(())
 }
+
+/// The fastest a list may ask to be checked again. Quick fixes carry the
+/// emergency repairs (YouTube's player markers among them), so when uBO
+/// shortens their `Expires` header during an incident the check follows
+/// within the hour; every other list keeps the four-hour floor.
+fn min_interval(filter: OfficialFilter) -> u64 {
+    if filter == OfficialFilter::UblockQuickFixes {
+        HOUR
+    } else {
+        4 * HOUR
+    }
+}
+
 fn valid_source(source: &Source) -> bool {
     let Some(filter) = filter_for(&source.id) else {
         return false;
@@ -896,7 +909,7 @@ fn valid_source(source: &Source) -> bool {
         && (spec(filter).min_rules..=500000).contains(&source.rules)
         && source.version.len() == 12
         && source.version.bytes().all(|b| b.is_ascii_digit())
-        && (4 * HOUR..=DAY).contains(&source.interval)
+        && (min_interval(filter)..=DAY).contains(&source.interval)
         && [&source.etag, &source.last_modified]
             .into_iter()
             .flatten()
@@ -949,7 +962,7 @@ fn validate_source(filter: OfficialFilter, text: &str) -> Result<(String, u64, u
         field("! Expires: ")
             .and_then(expires_seconds)
             .unwrap_or(6 * HOUR)
-            .clamp(4 * HOUR, DAY)
+            .clamp(min_interval(filter), DAY)
     } else {
         DAY
     };
@@ -1035,12 +1048,21 @@ pub(super) fn object_name_for_test(hash: &[u8; 32]) -> String {
 pub(super) fn test_list(filter: OfficialFilter) -> Vec<u8> {
     let spec = spec(filter);
     let mut text = String::new();
+    if spec.adblock_header {
+        text.push_str(if spec.time_updated {
+            "![Adblock Plus 2.0]\n"
+        } else {
+            "[Adblock Plus 2.0]\n"
+        });
+    }
     if spec.time_updated {
-        text.push_str("![Adblock Plus 2.0]\n! TimeUpdated: 2026-09-30T00:01:00+00:00\n");
-    } else if spec.adblock_header {
-        text.push_str("[Adblock Plus 2.0]\n! Version: 202609300001\n");
-    } else {
+        text.push_str("! TimeUpdated: 2026-09-30T00:01:00+00:00\n");
+    } else if spec.dated {
+        // HaGeZi's lists carry the Adblock header above and a date, not a
+        // version number.
         text.push_str("! Last modified: Wed, 30 Sep 2026 00:01:00 +0000\n! Expires: 8 hours\n");
+    } else {
+        text.push_str("! Version: 202609300001\n");
     }
     text.push_str(spec.title);
     text.push('\n');
@@ -1215,7 +1237,9 @@ mod tests {
         let list = String::from_utf8(test_list(OfficialFilter::UblockQuickFixes)).unwrap();
         for (expires, interval) in [
             ("8 hours", 8 * HOUR),
-            ("1 hour", 4 * HOUR),
+            ("2 hours", 2 * HOUR),
+            // The emergency list may ask for an hourly check; no faster.
+            ("1 hour", HOUR),
             ("5 days", DAY),
             ("soon", 6 * HOUR),
         ] {
@@ -1235,6 +1259,20 @@ mod tests {
                 .2,
             6 * HOUR
         );
+        // A stored hourly quick-fixes interval survives record validation;
+        // a daily list stored that fast is still corrupt state.
+        let directory = root();
+        let store = OfficialStore::open(directory.path().join("official"), 100, 1000).unwrap();
+        let sources = test_sources(&store, &FilterValidators::default());
+        for (index, filter) in OfficialFilter::ALL.into_iter().enumerate() {
+            let mut source = sources[index].clone();
+            source.interval = HOUR;
+            assert_eq!(
+                valid_source(&source),
+                filter == OfficialFilter::UblockQuickFixes,
+                "{filter:?}"
+            );
+        }
     }
 
     #[test]

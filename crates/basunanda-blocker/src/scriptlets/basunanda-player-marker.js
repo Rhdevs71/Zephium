@@ -1,5 +1,5 @@
-// Basunanda's own scriptlet, run only from Basunanda's built-in rules: puts a marker into YouTube's client user agent, which the player-request edits of uBlock Origin's quick fixes are keyed on, and moves to the next marker when the player holds a video with no buffer before it starts. A hold counts against a marker only when the held data came from a request the quick fixes edited, which their tag in the response's `path*=text` shows; other data, inlined in the page or fetched by YouTube ahead of a click, is retried with the same marker, at most twice per video. A player counts as trying to play while playing or buffering, or unstarted with its video asked to play, as after a consent dialog stopped it. The marker that last played is kept for the page's next videos; when every marker has held, the list starts over once, then the page is left unmarked and the video asked for once more that way. Every value YouTube may change is an argument: the markers in order, the hold's stats fields (`key=value`, `|`-separated), the stats that excuse it (`key^=prefix`), how long a hold lasts before the next marker, a Premium page's `path=value`, text that marks a playability error as a block, and the response's tag of an edited request, and the player event that announces a hold, which ends the wait at once, once per video, when the player's stats show the hold. See docs/adblock.md.
-function basunandaPlayerMarker(markers, hold, excuse, holdMs, premium, blockText, requested, holdEvent) {
+// Basunanda's own scriptlet, run only from Basunanda's built-in rules: puts a marker into YouTube's client user agent, which the player-request edits of uBlock Origin's quick fixes are keyed on, and moves to the next marker when the player holds a video with no buffer before it starts. A hold counts against a marker only when the held data came from a request the quick fixes edited, which their tag in the response's `path*=text` shows; other data, inlined in the page or fetched by YouTube ahead of a click, is retried with the same marker, at most twice per video. A player counts as trying to play while playing or buffering, or unstarted with its video asked to play, as after a consent dialog stopped it. The marker that last played is kept for the page's next videos; when every marker has held, the list starts over once. When every marker has held twice, the exhaustion is signalled once for the host to refresh the quick fixes and reload this view with the new list: the flag `__basunanda_player_markers_exhausted_v1__` is set for a host query, and the exact token below is posted if a host channel is present. Only when that wait runs out is the emergency ad-skip armed (`__basunanda_youtube_adskip_armed_v1__`) and the video asked for unmarked, so a server-stitched ad is muted, sped up and skipped instead of playing in full; there is no plain unmarked reload before that. Every value YouTube may change is an argument: the markers in order, the hold's stats fields (`key=value`, `|`-separated), the stats that excuse it (`key^=prefix`), how long a hold lasts before the next marker, a Premium page's `path=value`, text that marks a playability error as a block, and the response's tag of an edited request, and the player event that announces a hold, which ends the wait at once, once per video, when the player's stats show the hold, and how long the host-refresh wait lasts before the ad-skip fallback. See docs/adblock.md.
+function basunandaPlayerMarker(markers, hold, excuse, holdMs, premium, blockText, requested, holdEvent, refreshWaitMs) {
     const names = String(markers ?? '').split(/\s+/).filter((name) => /^[a-z0-9][a-z0-9-]*$/.test(name));
     const pairs = (spec, operator) => String(spec ?? '').split('|').map((pair) => {
         const at = pair.indexOf(operator);
@@ -12,7 +12,8 @@ function basunandaPlayerMarker(markers, hold, excuse, holdMs, premium, blockText
     const blocked = String(blockText ?? '');
     const tagAt = String(requested ?? '').indexOf('*=');
     const announced = String(holdEvent ?? '');
-    if (names.length === 0 || held.includes(undefined) || excused.includes(undefined) || !Number.isFinite(wait) || wait < 0 || premiumAt <= 0 || tagAt <= 0 || !/^[A-Za-z]*$/.test(announced)) {
+    const refreshWait = refreshWaitMs === undefined || refreshWaitMs === '' ? 15000 : Number(refreshWaitMs);
+    if (names.length === 0 || held.includes(undefined) || excused.includes(undefined) || !Number.isFinite(wait) || wait < 0 || premiumAt <= 0 || tagAt <= 0 || !/^[A-Za-z]*$/.test(announced) || !Number.isFinite(refreshWait) || refreshWait < 0) {
         return;
     }
     const tagPath = String(requested).slice(0, tagAt).split('.');
@@ -190,6 +191,38 @@ function basunandaPlayerMarker(markers, hold, excuse, holdMs, premium, blockText
     // ended a wait for.
     let leaving;
     let hastened;
+    // Every marker held twice: signalled once per page, then waiting for
+    // the host to refresh the quick fixes and reload this view. The wait
+    // holds the video it was for; leaving that video ends the wait, and a
+    // later exhaustion goes straight to the ad-skip fallback.
+    let exhausted = false;
+    let awaiting;
+    const signalExhaustion = () => {
+        try {
+            globalThis.__basunanda_player_markers_exhausted_v1__ = true;
+        } catch (e) {}
+        try {
+            globalThis.ipc?.postMessage?.('basunanda:player-markers-exhausted');
+        } catch (e) {}
+    };
+    // The host-refresh wait ran out: arm the emergency ad-skip first, then
+    // ask for the video unmarked, so a server-stitched ad in that stream
+    // is muted, sped up and skipped rather than played in full. If the
+    // ad-skip scriptlet is absent this unmarked ask is the last resort
+    // that keeps the video playable, after the full wait, never before it.
+    const fallback = (player, id, at) => {
+        awaiting = undefined;
+        try {
+            globalThis.__basunanda_youtube_adskip_armed_v1__ = true;
+        } catch (e) {}
+        active = false;
+        mark();
+        pending = id;
+        try {
+            reload(player, id, Math.max(0, Math.floor(at)));
+        } catch (e) {}
+        stop();
+    };
     const stop = () => {
         clearInterval(timer);
         timer = undefined;
@@ -199,11 +232,12 @@ function basunandaPlayerMarker(markers, hold, excuse, holdMs, premium, blockText
         if (guarded && !signalled) {
             return;
         }
-        if (Date.now() - since > WATCH_MS) {
+        if (awaiting === undefined && Date.now() - since > WATCH_MS) {
             stop();
             return;
         }
         if (isPremium()) {
+            awaiting = undefined;
             active = false;
             mark();
             stop();
@@ -211,6 +245,12 @@ function basunandaPlayerMarker(markers, hold, excuse, holdMs, premium, blockText
         }
         const player = document.getElementById('movie_player');
         if (!location.pathname.startsWith('/watch') || player === null) {
+            // Left the watch page while waiting on the host: the wait is
+            // over once it runs out, and watching ends with it.
+            if (awaiting !== undefined && Date.now() - awaiting.since >= refreshWait) {
+                awaiting = undefined;
+                stop();
+            }
             return;
         }
         listen(player);
@@ -241,11 +281,26 @@ function basunandaPlayerMarker(markers, hold, excuse, holdMs, premium, blockText
         }
         // A seek moves the time too; only a player no longer held has started.
         if (now - base > 0.1 && !holds(stats)) {
+            awaiting = undefined;
             try {
                 played ||= player.getPlayerState?.() === 1;
             } catch (e) {}
             stop();
             return;
+        }
+        if (awaiting !== undefined) {
+            if (awaiting.id !== id) {
+                // Navigated to another video while waiting: that video
+                // keeps the exhausted state, but no reload is owed to it.
+                awaiting = undefined;
+            } else if (Date.now() - awaiting.since >= refreshWait) {
+                fallback(player, id, awaiting.base);
+                return;
+            } else {
+                // Still waiting for the host refresh and its reload; the
+                // held or refused player is not acted on meanwhile.
+                return;
+            }
         }
         // Only a player trying to play, on a page in view or one that has
         // played, can be held: a hidden page that never played may wait to
@@ -293,18 +348,22 @@ function basunandaPlayerMarker(markers, hold, excuse, holdMs, premium, blockText
         } else if (!restarted) {
             restarted = true;
             index = 0;
+        } else if (!exhausted) {
+            // Every marker held or was refused twice over. Signal the
+            // exhaustion once and wait for the host to refresh the quick
+            // fixes and reload this view with the new list; the marker
+            // stays on meanwhile, so no unmarked stream with a
+            // server-stitched ad is asked for yet. If the wait runs out,
+            // the ad-skip fallback above asks unmarked with the skip
+            // armed. Watching continues through the wait.
+            exhausted = true;
+            awaiting = { id, base, since: Date.now() };
+            signalExhaustion();
+            return;
         } else {
-            // Every marker held or was refused twice over: the page is left
-            // unmarked, and the video is asked for once more that way, since
-            // unmarking alone leaves the refused response on screen and the
-            // video unavailable for good. Then watching ends.
-            active = false;
-            mark();
-            pending = id;
-            try {
-                reload(player, id, Math.max(0, Math.floor(base)));
-            } catch (e) {}
-            stop();
+            // Exhausted again after the wait was left by a navigation:
+            // no second signal, straight to the armed ad-skip fallback.
+            fallback(player, id, base);
             return;
         }
         mark();

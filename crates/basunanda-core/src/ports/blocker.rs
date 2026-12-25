@@ -257,6 +257,17 @@ pub trait BlockerCatalog {
 
     fn request_refresh(&self) -> BlockerCatalogRefreshDispatch;
 
+    /// Emergency recheck of uBlock Origin's quick fixes alone, admitted
+    /// when a page reports that every player marker the current list edits
+    /// for has failed. The implementation bounds how often pages can make
+    /// the browser touch the network (single-flight, a cooldown between
+    /// admitted rechecks); a recheck refused by that bound answers
+    /// [`BlockerCatalogRefreshDispatch::Busy`]. A changed list compiles and
+    /// swaps in through the ordinary candidate path. Nonblocking.
+    fn force_refresh_quick_fixes(&self) -> BlockerCatalogRefreshDispatch {
+        BlockerCatalogRefreshDispatch::Unsupported
+    }
+
     /// Registers `wake`, called from the update worker after each status it
     /// publishes, such as a finished download, so the caller can `maintain`
     /// at once instead of at its next routine check. It must only queue work.

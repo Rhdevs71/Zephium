@@ -3096,6 +3096,8 @@ impl EngineHost {
             store_button,
             #[cfg(target_os = "windows")]
             store_button: Default::default(),
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
+            player_markers: Default::default(),
             #[cfg(all(
                 feature = "agentic-browser",
                 any(target_os = "macos", target_os = "windows")

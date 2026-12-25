@@ -1600,7 +1600,10 @@ fn the_built_in_marker_runs_beside_the_quick_fixes_edits() {
             marked.contains(r#"basunandaPlayerMarker("lactmilli eafg channel yahi inline", "#),
             "{target:?}"
         );
-        assert!(marked.contains(r#"baseUrl*=reloadxhr", "onSnackbarMessage")"#));
+        assert!(marked.contains(r#"baseUrl*=reloadxhr", "onSnackbarMessage", "15000")"#));
+        assert!(
+            marked.contains(r#"basunandaYoutubeAdskip("ad-showing", ".ytp-skip-ad-button", "16")"#)
+        );
         assert!(marked.contains("basunandaTrustedEditInboundObject(\"JSON.stringify\""));
         assert!(program(false, &edits)
             .is_none_or(|script| !script.contains("basunandaPlayerMarker(\"")));
@@ -1609,6 +1612,73 @@ fn the_built_in_marker_runs_beside_the_quick_fixes_edits() {
             marked.contains(r#"basunandaPlayerMarker("oaeb eafg channel yahi inline", "#),
             "{target:?}"
         );
+    }
+}
+
+/// The second YouTube layer under the marker: uBO's client-side ad pruning.
+/// These lines are verbatim from the bundled seed lists (quick fixes and
+/// filters, 2026-11-17); compiling them beside the built-in rules must admit
+/// every prune call for www.youtube.com, not merely parse the lines, and the
+/// marker must keep at least one edited marker to rotate through. If a prune
+/// rule is ever rejected here, that admission bug is fixed before any
+/// fallback built on top of it.
+#[test]
+fn youtube_prune_rules_are_admitted_beside_the_marker() {
+    let quick_fixes = [
+        r#"youtube.com##+js(json-prune, playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots legacyImportant)"#,
+        r#"www.youtube.com##+js(json-prune-fetch-response, adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots [].playerResponse.adPlacements [].playerResponse.adSlots, , propsToMatch, /\/player(\?|$)/)"#,
+        r#"www.youtube.com##+js(json-prune-xhr-response, adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots [].playerResponse.adPlacements [].playerResponse.adSlots, , propsToMatch, /\/player(?:\?.+)?$/)"#,
+        r#"www.youtube.com##+js(trusted-rpfr, '"adPlacements"', '"no_ads"', player?)"#,
+        // The player-request edits the marker rotates through, as of the seed.
+        r#"www.youtube.com##+js(trusted-edit-inbound-object, JSON.stringify, 0, [?.attestationRequest][?.context.client.userAgent*="oaeb"]+={"params":"oAEBogYBLg"})"#,
+        r##"www.youtube.com##+js(trusted-edit-inbound-object, JSON.stringify, 0, [?.attestationRequest][?.context.client.userAgent=/adunit|channel|inline|yahi|oaeb|eafg|yaf4/].playbackContext.contentPlaybackContext.referer=repl({"regex":"(?:#reloadxhr)?$"\,"replacement":"#reloadxhr"}))"##,
+        r#"www.youtube.com##+js(trusted-edit-inbound-object, JSON.stringify, 0, [?.createCommentParams].context.client.userAgent=repl({"regex":"/; (adunit|channel|inline|yahi|oaeb|eafg|yaf4)\b/"\,"replacement":""}))"#,
+    ]
+    .join("\n");
+    let filters = [
+        r#"m.youtube.com,music.youtube.com,youtubekids.com,youtube-nocookie.com##+js(json-prune, playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots important)"#,
+        r#"www.youtube.com##+js(trusted-rpfr, '"adSlots"', '"no_ads"', player?)"#,
+    ]
+    .join("\n");
+    let targets = [
+        #[cfg(feature = "runtime-exact")]
+        CompileTarget::Runtime,
+        #[cfg(feature = "webkit")]
+        CompileTarget::WebKit,
+    ];
+    for target in targets {
+        let trusted = |name: &str, contents: String| {
+            FilterSource::new(id(name), SourceFormat::Standard, contents).trusting_scriptlets()
+        };
+        let rules = Compiler::default()
+            .compile(
+                target,
+                vec![
+                    trusted(
+                        "ublock-quick-fixes",
+                        format!("||ads.example^\n{quick_fixes}"),
+                    ),
+                    trusted("ublock-filters", filters.clone()),
+                    crate::builtin::source(),
+                ],
+            )
+            .unwrap();
+        let policy = rules.cosmetic_policy().expect("a cosmetic policy");
+        let report = policy.report();
+        assert_eq!(report.unsupported_scriptlet_rules, 0, "{target:?}");
+        assert_eq!(report.unknown_scriptlet_rules, 0, "{target:?}");
+        let program = policy.scriptlet_program().expect("a scriptlet program");
+        for call in [
+            r#"basunandaJsonPrune("playerResponse.adPlacements playerResponse.playerAds playerResponse.adSlots adPlacements playerAds adSlots legacyImportant""#,
+            r#"basunandaJsonPruneFetchResponse("adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots [].playerResponse.adPlacements [].playerResponse.adSlots", "", "propsToMatch", "/\\/player(\\?|$)/")"#,
+            r#"basunandaJsonPruneXhrResponse("adPlacements adSlots playerResponse.adPlacements playerResponse.adSlots [].playerResponse.adPlacements [].playerResponse.adSlots", "", "propsToMatch", "/\\/player(?:\\?.+)?$/")"#,
+            r#"basunandaTrustedReplaceFetchResponse("\"adPlacements\"", "\"no_ads\"", "player?")"#,
+            r#"basunandaTrustedReplaceFetchResponse("\"adSlots\"", "\"no_ads\"", "player?")"#,
+            // A non-empty admitted marker set, beside the pruning.
+            r#"basunandaPlayerMarker("oaeb eafg channel yahi inline", "#,
+        ] {
+            assert!(program.contains(call), "{target:?}: {call}");
+        }
     }
 }
 

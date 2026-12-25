@@ -45,6 +45,7 @@ const YOUTUBE_ONLY: &[&str] = &[
     "trusted-edit-inbound-object",
     PLAYER_MARKER,
     "basunanda-youtube-wide",
+    "basunanda-youtube-adskip",
 ];
 const YOUTUBE_SITES: &[&str] = &["youtube.com", "youtube-nocookie.com"];
 const EDIT_INBOUND_OBJECT: &str = "trusted-edit-inbound-object";
@@ -230,6 +231,13 @@ const BASUNANDA_SCRIPTLETS: &[Scriptlet] = &[
         trusted: false,
         dependencies: &[],
         source: include_str!("scriptlets/basunanda-youtube-wide.js"),
+    },
+    Scriptlet {
+        name: "basunanda-youtube-adskip.js",
+        aliases: &[],
+        trusted: false,
+        dependencies: &[],
+        source: include_str!("scriptlets/basunanda-youtube-adskip.js"),
     },
 ];
 
@@ -1232,6 +1240,32 @@ mod tests {
         .unwrap();
         assert!(program.script.contains("function basunandaYoutubeWide("));
         assert!(program.script.contains("basunandaYoutubeWide()"));
+    }
+
+    #[test]
+    fn emergency_ad_skip_runs_only_from_basunanda_rules_on_youtube() {
+        let line =
+            "www.youtube.com##+js(basunanda-youtube-adskip, ad-showing, .ytp-skip-ad-button, 16)";
+        assert!(matches!(classify(line), Kind::Rule { unknown: false, .. }));
+        assert!(matches!(
+            classify(
+                "example.com##+js(basunanda-youtube-adskip, ad-showing, .ytp-skip-ad-button, 16)"
+            ),
+            Kind::Unsupported
+        ));
+        // Neither a plain nor a trusted downloaded list can call it.
+        assert!(build(&[rule(line, false)]).unwrap().is_none());
+        assert!(build(&[rule(line, true)]).unwrap().is_none());
+        let program = build(&[ScriptletRule {
+            line: line.to_owned(),
+            trust: ScriptletTrust::Basunanda,
+        }])
+        .unwrap()
+        .unwrap();
+        assert!(program.script.contains("function basunandaYoutubeAdskip("));
+        assert!(program
+            .script
+            .contains("basunandaYoutubeAdskip(\"ad-showing\", \".ytp-skip-ad-button\", \"16\")"));
     }
 
     #[test]
