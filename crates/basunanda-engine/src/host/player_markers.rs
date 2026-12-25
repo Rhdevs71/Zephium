@@ -118,7 +118,7 @@ impl EngineHost {
     }
 
     fn player_markers_polled(&mut self, id: ItemId, result: &str) {
-        if serde_json::from_str::<String>(result).as_deref() == Ok(TOKEN) {
+        if matches!(serde_json::from_str::<String>(result).as_deref(), Ok(TOKEN)) {
             let sink = self.sink.clone();
             if let Some(view) = self.views.get_mut(&id) {
                 let committed = view.navigation.committed_snapshot().map(|(_, url)| url);
