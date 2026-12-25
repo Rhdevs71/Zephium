@@ -87,17 +87,34 @@ fn translated_text(payload: &serde_json::Value) -> Option<String> {
     Some(text.to_owned())
 }
 
+/// Percent-encode one query value. The desktop reqwest build carries no
+/// `query` feature, so the provider URL is assembled here; everything
+/// outside the RFC 3986 unreserved set is encoded, which keeps segment
+/// text from ever smuggling extra parameters.
+fn query_value(value: &str) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                encoded.push(byte as char)
+            }
+            _ => encoded.push_str(&format!("%{byte:02X}")),
+        }
+    }
+    encoded
+}
+
 async fn translate_one(
     client: &reqwest::Client,
     segment: &basunanda_ipc::TranslateSegmentView,
     langpair: &str,
 ) -> Option<basunanda_ipc::TranslateEntry> {
-    let response = client
-        .get("https://api.mymemory.translated.net/get")
-        .query(&[("q", segment.text.as_str()), ("langpair", langpair)])
-        .send()
-        .await
-        .ok()?;
+    let url = format!(
+        "https://api.mymemory.translated.net/get?q={}&langpair={}",
+        query_value(&segment.text),
+        query_value(langpair)
+    );
+    let response = client.get(url).send().await.ok()?;
     if !response.status().is_success() {
         return None;
     }
@@ -185,6 +202,14 @@ mod tests {
             .map(|id| segment(id, "x"))
             .collect();
         assert!(!admitted(&many, "en", "id"));
+    }
+
+    #[test]
+    fn query_values_cannot_smuggle_parameters() {
+        assert_eq!(query_value("en|id"), "en%7Cid");
+        assert_eq!(query_value("a & b=c?d#e"), "a%20%26%20b%3Dc%3Fd%23e");
+        assert_eq!(query_value("halo-dunia_1.0~"), "halo-dunia_1.0~");
+        assert_eq!(query_value("café"), "caf%C3%A9");
     }
 
     #[test]
