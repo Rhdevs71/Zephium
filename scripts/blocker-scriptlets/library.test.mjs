@@ -11,7 +11,7 @@ const files = ['pattern.js', 'json-pruner.js', 'request-matcher.js', 'timer-boos
   'json-prune.js', 'json-prune-fetch-response.js', 'json-prune-xhr-response.js', 'nano-settimeout-booster.js',
   'nano-setinterval-booster.js', 'trusted-replace-fetch-response.js', 'trusted-replace-xhr-response.js',
   'trusted-prevent-dom-bypass.js', 'no-xhr-if.js', 'object-editor.js', 'trusted-edit-inbound-object.js',
-  'basunanda-player-marker.js', 'basunanda-youtube-wide.js'];
+  'basunanda-player-marker.js', 'basunanda-youtube-wide.js', 'basunanda-youtube-adskip.js'];
 
 const page = (fetchBody) => {
   class FakeXhr extends EventTarget {
@@ -624,10 +624,11 @@ const playerText = () => JSON.stringify({
       getPlayerResponse() { return this.response; },
       loadVideoById(id, start) { this.loads.push([id, start]); this.response = TAGGED; },
     });
-    const page = { player: makePlayer() };
+    const page = { player: makePlayer(), posted: [] };
     const context = {
       console,
       URLSearchParams,
+      ipc: { postMessage: (message) => page.posted.push(message) },
       location: { pathname, search },
       document: {
         readyState,
@@ -653,7 +654,7 @@ const playerText = () => JSON.stringify({
     const find = () => every(50)?.();
     const signal = () => page.player.events[EVENT]?.forEach((handler) => handler(1));
     return {
-      context, agent, at, fire, find, signal, makePlayer,
+      context, agent, at, fire, find, signal, makePlayer, posted: page.posted,
       get player() { return page.player; },
       set player(value) { page.player = value; },
       watching: () => every(250) !== undefined,
@@ -684,15 +685,31 @@ const playerText = () => JSON.stringify({
   page.at(4600);
   assert.equal(page.player.loads.length, 2);
   page.fire('yt-navigate-finish');
-  // Every marker held: the list starts over once, then the page is left
-  // unmarked and the video asked for once more that way.
+  // Every marker held: the list starts over once. Exhaustion then signals
+  // the host once and waits for its quick-fixes refresh and reload: no
+  // unmarked ask, and the marker stays on, through the whole wait. Only
+  // when the wait runs out is the ad-skip armed and the video asked for
+  // unmarked, never plainly before that.
   for (const [ms, marker] of [[4000, 'yahi'], [5000, 'inline'], [6000, 'channel'], [7000, 'lactmilli'], [8000, 'yahi'], [9000, 'inline']]) {
     page.at(ms);
     page.at(ms + 1000);
     assert.equal(page.agent(), marked(marker), marker);
   }
+  assert.deepEqual(page.posted, []);
   page.at(10000);
   page.at(11000);
+  assert.equal(page.context.__basunanda_player_markers_exhausted_v1__, true);
+  assert.deepEqual(page.posted, ['basunanda:player-markers-exhausted']);
+  assert.equal(page.context.__basunanda_youtube_adskip_armed_v1__, undefined);
+  assert.equal(page.agent(), marked('inline'));
+  assert.equal(page.player.loads.length, 8);
+  assert.ok(page.watching());
+  page.at(25999);
+  assert.equal(page.agent(), marked('inline'));
+  assert.equal(page.player.loads.length, 8);
+  assert.deepEqual(page.posted, ['basunanda:player-markers-exhausted']);
+  page.at(26000);
+  assert.equal(page.context.__basunanda_youtube_adskip_armed_v1__, true);
   assert.equal(page.agent(), AGENT);
   assert.equal(page.player.loads.length, 9);
   assert.ok(!page.watching());
@@ -787,16 +804,25 @@ const playerText = () => JSON.stringify({
   assert.equal(blockedPage.agent(), marked('inline'));
 
   // A refusal carrying nothing that changes between requests, as one with
-  // no playback tracking, still rotates through every marker and ends
-  // unmarked instead of leaving the video unavailable forever. The last
-  // load is the unmarked ask itself: unmarking without it would leave the
+  // no playback tracking, still rotates through every marker twice, signals
+  // exhaustion once, and only after the host-refresh wait asks unmarked
+  // with the ad-skip armed, instead of leaving the video unavailable
+  // forever or asking plainly unmarked at once. The last load is that
+  // armed unmarked ask itself: unmarking without it would leave the
   // refused response on screen.
   const stuck = youtube();
   stuck.player.loadVideoById = function (id, start) { this.loads.push([id, start]); };
   stuck.player.response = { playabilityStatus: { status: 'UNPLAYABLE', reason: 'support.google.com/youtube/answer/3037019' } };
-  for (let ms = 0; ms <= 30000; ms += 250) { stuck.at(ms); }
+  for (let ms = 0; ms <= 7000; ms += 250) { stuck.at(ms); }
+  assert.equal(stuck.player.loads.length, 7);
+  assert.equal(stuck.agent(), marked('inline'));
+  assert.deepEqual(stuck.posted, ['basunanda:player-markers-exhausted']);
+  assert.equal(stuck.context.__basunanda_youtube_adskip_armed_v1__, undefined);
+  for (let ms = 7250; ms <= 30000; ms += 250) { stuck.at(ms); }
+  assert.equal(stuck.context.__basunanda_youtube_adskip_armed_v1__, true);
   assert.equal(stuck.agent(), AGENT);
   assert.equal(stuck.player.loads.length, 8);
+  assert.deepEqual(stuck.posted, ['basunanda:player-markers-exhausted']);
   assert.ok(!stuck.watching());
 
   // Once the reloaded player has started, a stop and a new request to play
@@ -1171,9 +1197,85 @@ const playerText = () => JSON.stringify({
     ['channel', 'a=b', '', '1000', 'x=y', '', 'a=t'],
     ['channel', 'a=b', '', '1000', 'x=y', ''],
     ['channel', 'a=b', '', '1000', 'x=y', '', 'a*=t', 'on-hold'],
+    ['channel', 'a=b', '', '1000', 'x=y', '', 'a*=t', 'onSnackbarMessage', 'soon'],
   ]) {
     context.basunandaPlayerMarker(...args);
     assert.equal(Object.getOwnPropertyDescriptor(vm.runInContext('globalThis', context), 'ytcfg'), undefined, args.join(','));
+  }
+}
+
+// basunanda-youtube-adskip: inert until the marker arms it, then mutes,
+// speeds up and clicks skip while the ad class is on, restoring the
+// viewer's own mute and rate exactly when the ad ends.
+{
+  const youtube = () => {
+    const video = { muted: false, playbackRate: 1.25 };
+    const skip = {
+      disabled: true, clicks: 0,
+      getAttribute: () => null,
+      click() { this.clicks += 1; },
+    };
+    const player = {
+      classes: new Set(),
+      classList: { contains: (name) => player.classes.has(name) },
+      querySelector: (selector) => (selector === 'video' ? video : selector === '.ytp-skip-ad-button' ? skip : null),
+    };
+    let sampled;
+    const context = {
+      console,
+      location: { pathname: '/watch' },
+      document: {
+        getElementById: (id) => (id === 'movie_player' ? player : null),
+        querySelector: () => null,
+      },
+      setInterval: (handler, delay) => { assert.equal(delay, 250); sampled = handler; return 1; },
+    };
+    vm.createContext(context);
+    vm.runInContext(files.map(source).join('\n'), context);
+    return { context, player, video, skip, sample: () => sampled?.() };
+  };
+
+  const page = youtube();
+  page.context.basunandaYoutubeAdskip('ad-showing', '.ytp-skip-ad-button', '16');
+  // Not armed: an ad class alone changes nothing.
+  page.player.classes.add('ad-showing');
+  page.sample();
+  assert.equal(page.video.muted, false);
+  assert.equal(page.video.playbackRate, 1.25);
+  assert.equal(page.skip.clicks, 0);
+  // Armed: mute and rate apply at once; a disabled skip button is not
+  // clicked, an enabled one is clicked once, not every sample.
+  page.context.__basunanda_youtube_adskip_armed_v1__ = true;
+  page.sample();
+  assert.equal(page.video.muted, true);
+  assert.equal(page.video.playbackRate, 16);
+  assert.equal(page.skip.clicks, 0);
+  page.skip.disabled = false;
+  page.sample();
+  page.sample();
+  assert.equal(page.skip.clicks, 1);
+  // The ad ends: the viewer's own mute and rate come back exactly.
+  page.player.classes.delete('ad-showing');
+  page.sample();
+  assert.equal(page.video.muted, false);
+  assert.equal(page.video.playbackRate, 1.25);
+  // A viewer who had muted stays muted after the next ad.
+  page.video.muted = true;
+  page.player.classes.add('ad-showing');
+  page.sample();
+  page.player.classes.delete('ad-showing');
+  page.sample();
+  assert.equal(page.video.muted, true);
+  assert.equal(page.video.playbackRate, 1.25);
+
+  // Arguments it cannot read leave the page untouched: no poll is started.
+  for (const args of [['', '.x', '16'], ['ad showing', '.x', '16'], ['ad-showing', '', '16'], ['ad-showing', '.x{}', '16'], ['ad-showing', '.x', 'soon'], ['ad-showing', '.x', '99']]) {
+    const other = youtube();
+    other.context.basunandaYoutubeAdskip(...args);
+    other.context.__basunanda_youtube_adskip_armed_v1__ = true;
+    other.player.classes.add('ad-showing');
+    other.sample();
+    assert.equal(other.video.muted, false, args.join(','));
   }
 }
 
