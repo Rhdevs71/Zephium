@@ -136,6 +136,7 @@ mod tab_previews;
 mod tab_switcher;
 #[cfg(all(target_os = "windows", feature = "work-product"))]
 mod taskbar_badge;
+mod translate_provider;
 mod updates;
 mod voice;
 mod webext;
@@ -2145,6 +2146,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             blocker_site_change,
             blocker_picker,
             translate_page,
+            translate_provider::translate_segments,
             blocker_retry,
             blocker_refresh_sources,
             profiles_delete,
@@ -2780,7 +2782,7 @@ fn expected_privileged_environment_labels(bits: u8) -> Vec<&'static str> {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum CallerPolicy {
+pub(crate) enum CallerPolicy {
     Main,
     Panel,
     Both,
@@ -2804,7 +2806,7 @@ fn caller_allowed(policy: CallerPolicy, label: &str) -> bool {
     }
 }
 
-fn authorize(caller: &WebviewWindow, policy: CallerPolicy, command: &str) -> bool {
+pub(crate) fn authorize(caller: &WebviewWindow, policy: CallerPolicy, command: &str) -> bool {
     let allowed = caller_allowed(policy, caller.label());
     let report = !allowed
         && AUTH_DENIAL_LOGS_REMAINING
