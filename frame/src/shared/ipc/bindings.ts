@@ -449,6 +449,7 @@ export const commands = {
 	segments: TranslateSegmentView[],
 	applied: boolean,
 } | null, null>(__TAURI_INVOKE("translate_page", { context, action })),
+	translateSegments: (segments: TranslateSegmentView[], from: string, to: string) => typedError<TranslateEntry[] | null, null>(__TAURI_INVOKE("translate_segments", { segments, from, to })),
 	blockerRetry: (failedGeneration: string) => __TAURI_INVOKE<OperationAdmission>("blocker_retry", { failedGeneration }),
 	blockerRefreshSources: () => __TAURI_INVOKE<OperationAdmission>("blocker_refresh_sources"),
 	profilesDelete: (profile: string) => __TAURI_INVOKE<OperationAdmission>("profiles_delete", { profile }),
