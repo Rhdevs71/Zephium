@@ -91,7 +91,8 @@ const defaults = {
   "ui.cursor": "system",
   "ui.loading": "cat",
   "ui.mascot": "auto",
-  "ui.window-inset": "true",
+  "ui.window-inset": "false",
+  "ui.window-inset-default-v2": "false",
   "ui.window-inset-margin": "8",
   "ui.window-inset-radius": "16",
   "ui.address-position": "sidebar",
@@ -207,7 +208,17 @@ async function initialize(generation: number, signal: AbortSignal) {
   }
   const workers = IS_MAC || IS_WINDOWS ? reads.length : WEBKITGTK_STARTUP_CONCURRENCY;
   await Promise.all(Array.from({ length: workers }, read));
-  if (generation === epoch) initialized = true;
+  if (generation === epoch) {
+    initialized = true;
+    // One-time migration: the floating inset used to default on, leaving a
+    // gap around every page. Turn it off once; the marker keeps a later
+    // deliberate choice from being undone on the next start.
+    if (values["ui.window-inset-default-v2"] !== "true") {
+      if (values["ui.window-inset"] === "true") await set("ui.window-inset", "false");
+      if (generation === epoch && values["ui.window-inset"] === "false")
+        await set("ui.window-inset-default-v2", "true");
+    }
+  }
 }
 
 export function init(): Promise<void> {
