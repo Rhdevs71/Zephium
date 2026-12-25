@@ -20,6 +20,7 @@ pub const KEYS: &[&str] = &[
     "ui.loading",
     "ui.mascot",
     "ui.window-inset",
+    "ui.window-inset-default-v2",
     "ui.window-inset-margin",
     "ui.window-inset-radius",
     "ui.address-position",
@@ -289,7 +290,7 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         "ui.cursor" => matches!(value, "system" | "basunanda" | "paw" | "ring" | "dot"),
         "ui.loading" => matches!(value, "cat" | "dog" | "bar" | "dots" | "ring" | "none"),
         "ui.mascot" => matches!(value, "auto" | "cat" | "dog" | "none"),
-        "ui.window-inset" => matches!(value, "true" | "false"),
+        "ui.window-inset" | "ui.window-inset-default-v2" => matches!(value, "true" | "false"),
         "ui.window-inset-margin" => value
             .parse::<u16>()
             .is_ok_and(|margin| margin <= 64 && value == margin.to_string()),
