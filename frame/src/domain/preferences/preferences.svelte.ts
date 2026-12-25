@@ -211,12 +211,22 @@ async function initialize(generation: number, signal: AbortSignal) {
   if (generation === epoch) {
     initialized = true;
     // One-time migration: the floating inset used to default on, leaving a
-    // gap around every page. Turn it off once; the marker keeps a later
-    // deliberate choice from being undone on the next start.
-    if (values["ui.window-inset-default-v2"] !== "true") {
-      if (values["ui.window-inset"] === "true") await set("ui.window-inset", "false");
-      if (generation === epoch && values["ui.window-inset"] === "false")
-        await set("ui.window-inset-default-v2", "true");
+    // gap around every page. A stored "true" from before the new default is
+    // turned off once; the marker keeps a later deliberate choice from
+    // being undone on the next start. Never block startup on these writes
+    // or route them through set(): its readback loop waits on the store.
+    if (values["ui.window-inset-default-v2"] !== "true" && values["ui.window-inset"] === "true") {
+      void (async () => {
+        await commands.settingSet("ui.window-inset", "false");
+        await commands.settingSet("ui.window-inset-default-v2", "true");
+        if (generation === epoch) {
+          apply("ui.window-inset", "false");
+          apply("ui.window-inset-default-v2", "true");
+        }
+      })().catch(() => {
+        // A refused migration write retries on the next start; the stored
+        // value stays authoritative for this session.
+      });
     }
   }
 }
@@ -316,6 +326,16 @@ export async function set(key: PreferenceKey, next: string) {
       await pause(Math.min(100, Math.max(0, deadline - performance.now())), signal);
     }
     if (!observed) throw new Error("readback unavailable");
+    // A deliberate inset choice after the one-time default migration must
+    // survive the next start, so record the marker beside it.
+    if (
+      key === "ui.window-inset" &&
+      next === "true" &&
+      values["ui.window-inset-default-v2"] !== "true"
+    ) {
+      await commands.settingSet("ui.window-inset-default-v2", "true");
+      if (generation === epoch) apply("ui.window-inset-default-v2", "true");
+    }
   } catch {
     if (generation === epoch) failed = true;
   } finally {
