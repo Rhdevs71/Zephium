@@ -295,6 +295,17 @@ const PRIVILEGED_WEBVIEW2_BROWSER_ARGS: &str =
     "--disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess \
      --enable-features=NetworkServiceInProcess2 \
      --disable-component-update";
+// The launcher panel (and the mini toolbars joining its environment) sits
+// hidden and suspended most of the session, painting a small search surface
+// when called. Its GPU work runs in its browser process instead of holding
+// a GPU process of its own; the visible chrome keeps GPU isolation, and
+// page environments never take either argument set.
+#[cfg(any(target_os = "windows", test))]
+const LAUNCHER_WEBVIEW2_BROWSER_ARGS: &str = concat!(
+    "--disable-features=msWebOOUI,msPdfOOUI,SpareRendererForSitePerProcess ",
+    "--enable-features=NetworkServiceInProcess2 ",
+    "--disable-component-update --in-process-gpu"
+);
 
 #[derive(Clone)]
 struct ShutdownCoordinator {
@@ -8548,7 +8559,7 @@ fn finish_browser_setup(
         #[cfg(target_os = "windows")]
         let panel_builder = panel_builder
             .data_directory(privileged_runtime.panel.clone())
-            .additional_browser_args(PRIVILEGED_WEBVIEW2_BROWSER_ARGS);
+            .additional_browser_args(LAUNCHER_WEBVIEW2_BROWSER_ARGS);
         #[cfg(not(all(unix, not(target_os = "macos"))))]
         let panel_builder = panel_builder.on_download(|_, _| false);
         #[cfg(target_os = "windows")]
@@ -11314,9 +11325,18 @@ mod tests {
         let args = super::PRIVILEGED_WEBVIEW2_BROWSER_ARGS.to_ascii_lowercase();
         assert!(!args.contains("smartscreen"));
         assert!(!args.contains("no-sandbox"));
+        // The visible chrome keeps its GPU process; only the hidden
+        // launcher environment folds GPU work into its browser process.
+        assert!(!args.contains("in-process-gpu"));
         // WebView2 keeps only the last of a repeated feature switch.
         assert_eq!(args.matches("--enable-features=").count(), 1);
         assert_eq!(args.matches("--disable-features=").count(), 1);
+        let launcher = super::LAUNCHER_WEBVIEW2_BROWSER_ARGS.to_ascii_lowercase();
+        assert!(launcher.starts_with(&args));
+        assert!(launcher.ends_with(" --in-process-gpu"));
+        assert!(!launcher.contains("no-sandbox"));
+        assert_eq!(launcher.matches("--enable-features=").count(), 1);
+        assert_eq!(launcher.matches("--disable-features=").count(), 1);
     }
 
     #[test]
