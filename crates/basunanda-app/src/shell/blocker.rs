@@ -27,6 +27,13 @@ const CATALOG_POLL_INITIAL: std::time::Duration = std::time::Duration::from_mill
 const CATALOG_POLL_MAX: std::time::Duration = std::time::Duration::from_secs(2);
 const CATALOG_REFRESH_OPERATION_TIMEOUT: std::time::Duration =
     std::time::Duration::from_secs(5 * 60);
+/// How long a view that reported exhausted player markers waits for the
+/// emergency quick-fixes recheck to land as an applied policy before the
+/// reload is given up. The scriptlet's own wait is 15 seconds, after
+/// which its ad-skip fallback keeps the video playing; a policy applied
+/// inside this window still earns the one reload with the new markers,
+/// a later one simply governs the next document.
+const PLAYER_MARKERS_RELOAD_WITHIN: std::time::Duration = std::time::Duration::from_secs(60);
 pub(super) const INTERNAL_CATALOG_POLL_OPERATION: u64 = 0;
 const COMPILE_CALLBACK_PUBLISHED: u8 = 1 << 0;
 const COMPILE_CALL_RETURNED: u8 = 1 << 1;
@@ -153,6 +160,40 @@ struct PendingCatalogRefresh {
     deadline: std::time::Instant,
 }
 
+/// A view waiting for the emergency quick-fixes recheck it asked for to
+/// become its profile's applied policy, so it can reload once with the
+/// new markers. `applied_before` is the profile's applied catalog
+/// revision when the view reported; only a strictly newer applied
+/// revision reloads it, and only while it still shows the same video.
+struct PendingPlayerMarkersReload {
+    profile: ProfileId,
+    applied_before: Option<u64>,
+    video: Option<String>,
+    deadline: std::time::Instant,
+}
+
+/// The `v` of a watch URL on the exact origin the marker rule runs on.
+fn youtube_video_id(url: &str) -> Option<String> {
+    let rest = url.strip_prefix("https://www.youtube.com/watch?")?;
+    rest.split('&').find_map(|pair| {
+        pair.strip_prefix("v=")
+            .filter(|id| !id.is_empty() && id.len() <= 64)
+            .map(str::to_owned)
+    })
+}
+
+fn player_reload_due(
+    pending: &PendingPlayerMarkersReload,
+    applied: Option<u64>,
+    current_video: Option<&str>,
+    now: std::time::Instant,
+) -> bool {
+    now < pending.deadline
+        && applied
+            .is_some_and(|applied| pending.applied_before.is_none_or(|before| applied > before))
+        && pending.video.as_deref() == current_video
+}
+
 #[derive(Clone, Copy)]
 struct PendingCatalogActivationPoll {
     catalog_revision: u64,
@@ -251,6 +292,7 @@ pub(super) struct BlockerCoordinator {
     next_generation: Option<u64>,
     next_store_token: Option<u64>,
     pending_catalog_refresh: Option<PendingCatalogRefresh>,
+    pending_player_markers_reloads: HashMap<ItemId, PendingPlayerMarkersReload>,
     pending_catalog_activation_poll: Option<PendingCatalogActivationPoll>,
     exhausted_catalog_activation_poll_revision: Option<u64>,
     compiler_terminal: bool,
@@ -280,6 +322,7 @@ impl BlockerCoordinator {
             next_generation: Some(1),
             next_store_token: Some(1),
             pending_catalog_refresh: None,
+            pending_player_markers_reloads: HashMap::new(),
             pending_catalog_activation_poll: None,
             exhausted_catalog_activation_poll_revision: None,
             // No compilation can be authorized until the guarded initial
@@ -1229,6 +1272,95 @@ impl Shell {
             view.site = site.map(Box::new);
             degrade_for_view(&mut view, degraded);
             (self.emit)(Projection::BlockerStatus(view));
+        }
+    }
+
+    /// The marker scriptlet on `id` exhausted every marker the current
+    /// quick-fixes list edits for. The engine already admitted the signal
+    /// only for the exact committed YouTube origin, once a minute per
+    /// view; rejoin it to the tab here, ask the service for the one
+    /// emergency quick-fixes recheck (single-flight, 30-minute cooldown
+    /// there), and remember the view so a newer applied policy reloads
+    /// it once. An unchanged list never reloads anything: the
+    /// scriptlet's ad-skip fallback is already carrying the video.
+    pub(super) fn player_markers_exhausted(&mut self, id: ItemId) {
+        let Some(tab) = self.items.tab(id).filter(|tab| tab.has_view()) else {
+            return;
+        };
+        let Some(url) = tab.url.as_ref().map(|url| url.as_str().to_owned()) else {
+            return;
+        };
+        if !url.starts_with("https://www.youtube.com/") {
+            return;
+        }
+        let Some(profile) = self.profile_of_item(id) else {
+            return;
+        };
+        let applied_before = self
+            .blocker
+            .profiles
+            .get(&profile)
+            .and_then(|entry| entry.applied_catalog_revision);
+        match self.blocker.service.force_refresh_quick_fixes() {
+            BlockerCatalogRefreshDispatch::Accepted { .. }
+            | BlockerCatalogRefreshDispatch::Busy => {
+                // Busy covers a recheck or ordinary refresh already in
+                // flight and the cooldown after a recent one; either way
+                // a newer policy may still land for this view.
+                self.blocker.pending_player_markers_reloads.insert(
+                    id,
+                    PendingPlayerMarkersReload {
+                        profile,
+                        applied_before,
+                        video: youtube_video_id(&url),
+                        deadline: std::time::Instant::now() + PLAYER_MARKERS_RELOAD_WITHIN,
+                    },
+                );
+                self.maintain_blocker_catalog();
+            }
+            BlockerCatalogRefreshDispatch::RetryLimitReached
+            | BlockerCatalogRefreshDispatch::Unsupported
+            | BlockerCatalogRefreshDispatch::Unavailable(_)
+            | BlockerCatalogRefreshDispatch::Terminal => {}
+        }
+    }
+
+    /// A profile's policy settled: reload each view of it that asked for
+    /// the emergency recheck, once, if the applied catalog is newer than
+    /// when it asked and it still shows the same video.
+    fn reload_player_markers_views(&mut self, profile: ProfileId) {
+        let now = std::time::Instant::now();
+        self.blocker
+            .pending_player_markers_reloads
+            .retain(|_, pending| now < pending.deadline);
+        let applied = self
+            .blocker
+            .profiles
+            .get(&profile)
+            .and_then(|entry| entry.applied_catalog_revision);
+        let due: Vec<ItemId> = self
+            .blocker
+            .pending_player_markers_reloads
+            .iter()
+            .filter(|(id, pending)| {
+                pending.profile == profile
+                    && self.items.tab(**id).is_some_and(TabState::has_view)
+                    && player_reload_due(
+                        pending,
+                        applied,
+                        self.items
+                            .tab(**id)
+                            .and_then(|tab| tab.url.as_ref())
+                            .and_then(|url| youtube_video_id(url.as_str()))
+                            .as_deref(),
+                        now,
+                    )
+            })
+            .map(|(id, _)| *id)
+            .collect();
+        for id in due {
+            self.blocker.pending_player_markers_reloads.remove(&id);
+            let _ = self.engine.reload(id);
         }
     }
 
@@ -2754,6 +2886,7 @@ impl Shell {
         }
         self.finish_terminal_blocker_native_operation(profile);
         self.drive_blocker_native_target(profile);
+        self.reload_player_markers_views(profile);
         self.project_blocker_status();
     }
 
@@ -3704,5 +3837,73 @@ pub(super) fn blocker_runtime_diagnostics_view(
         matcher_unprepared: diagnostics.matcher_unprepared.to_string(),
         attribution_unavailable: diagnostics.attribution_unavailable.to_string(),
         evaluation_errors: diagnostics.evaluation_errors.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod player_markers_tests {
+    use super::*;
+
+    fn pending(
+        applied_before: Option<u64>,
+        deadline: std::time::Instant,
+    ) -> PendingPlayerMarkersReload {
+        PendingPlayerMarkersReload {
+            profile: ProfileId::from(7),
+            applied_before,
+            video: Some("abc".into()),
+            deadline,
+        }
+    }
+
+    #[test]
+    fn only_a_newer_applied_policy_reloads_the_same_video_in_time() {
+        let now = std::time::Instant::now();
+        let waiting = pending(Some(10), now + PLAYER_MARKERS_RELOAD_WITHIN);
+        assert!(player_reload_due(&waiting, Some(11), Some("abc"), now));
+        assert!(
+            !player_reload_due(&waiting, Some(10), Some("abc"), now),
+            "unchanged list"
+        );
+        assert!(
+            !player_reload_due(&waiting, None, Some("abc"), now),
+            "nothing applied"
+        );
+        assert!(
+            !player_reload_due(&waiting, Some(11), Some("other"), now),
+            "the person moved to another video"
+        );
+        assert!(
+            !player_reload_due(&waiting, Some(11), None, now),
+            "the view left the watch page"
+        );
+        let expired = pending(Some(10), now);
+        assert!(
+            !player_reload_due(&expired, Some(11), Some("abc"), now),
+            "past the reload window"
+        );
+        let first_policy = pending(None, now + PLAYER_MARKERS_RELOAD_WITHIN);
+        assert!(player_reload_due(&first_policy, Some(1), Some("abc"), now));
+    }
+
+    #[test]
+    fn the_video_id_comes_only_from_the_exact_watch_origin() {
+        assert_eq!(
+            youtube_video_id("https://www.youtube.com/watch?v=abc&list=xyz").as_deref(),
+            Some("abc")
+        );
+        assert_eq!(
+            youtube_video_id("https://www.youtube.com/watch?list=xyz&v=abc").as_deref(),
+            Some("abc")
+        );
+        assert_eq!(
+            youtube_video_id("https://www.youtube.com/feed/subscriptions"),
+            None
+        );
+        assert_eq!(
+            youtube_video_id("https://www.youtube.com.evil.example/watch?v=abc"),
+            None
+        );
+        assert_eq!(youtube_video_id("https://www.youtube.com/watch?v="), None);
     }
 }

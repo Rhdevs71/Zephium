@@ -674,6 +674,9 @@ impl Shell {
             EngineEvent::StoreButtonClicked { id, extension } => {
                 self.store_button_clicked(id, extension);
             }
+            EngineEvent::PlayerMarkersExhausted { id } => {
+                self.player_markers_exhausted(id);
+            }
             EngineEvent::FindResult {
                 id,
                 query,
@@ -914,7 +917,8 @@ impl Shell {
             | EngineEvent::HtmlExtracted { id, .. }
             | EngineEvent::HistoryEntries { id, .. }
             | EngineEvent::FindResult { id, .. }
-            | EngineEvent::StoreButtonClicked { id, .. } => self.profile_of_item(*id),
+            | EngineEvent::StoreButtonClicked { id, .. }
+            | EngineEvent::PlayerMarkersExhausted { id } => self.profile_of_item(*id),
             EngineEvent::MediaCaptureChanged { id, .. }
             | EngineEvent::AudioChanged { id, .. }
             | EngineEvent::MediaChanged { id, .. }
