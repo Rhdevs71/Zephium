@@ -45,7 +45,11 @@
 ! of the playability error YouTube shows a blocker; and the tag the quick
 ! fixes' referer edit leaves in the response's tracking URL, without which a
 ! hold is on data no marker reached and is retried once with the same marker;
-! and the player event that announces a hold, which ends the wait at once.
+! and the player event that announces a hold, which ends the wait at once;
+! and how long exhaustion waits for the host to refresh the quick fixes and
+! reload the view before the armed ad-skip fallback asks unmarked. There is
+! no plain unmarked reload: unmarked is asked only with the skip armed,
+! after that wait.
 ! A marker no admitted quick fix edits on and strips is left out when compiling.
 ! Evidence, 2026-11-06, 5 videos x 5 runs, macOS: Brave marked 18/18 not held,
 ! unmarked 7/7 held; Basunanda unmarked 25/25 held, stall median 8.5 s. On a
@@ -59,7 +63,15 @@
 ! 16.5 to 18.3 s); oaeb comes next, so either list's working marker is first.
 ! With it, 18 of 18 videos played on oaeb with no other marker tried, the
 ! first one after a consent answer with no hold.
-www.youtube.com##+js(basunanda-player-marker, lactmilli oaeb eafg channel yahi inline, buffer_health_seconds=0.00 s|resolution=0x0, debug_info^=SSAP\, AD, 1000, ytInitialData.topbar.desktopTopbarRenderer.logo.topbarLogoRenderer.iconImage.iconType=YOUTUBE_PREMIUM_LOGO, 3037019, playbackTracking.videostatsPlaybackUrl.baseUrl*=reloadxhr, onSnackbarMessage)
+www.youtube.com##+js(basunanda-player-marker, lactmilli oaeb eafg channel yahi inline, buffer_health_seconds=0.00 s|resolution=0x0, debug_info^=SSAP\, AD, 1000, ytInitialData.topbar.desktopTopbarRenderer.logo.topbarLogoRenderer.iconImage.iconType=YOUTUBE_PREMIUM_LOGO, 3037019, playbackTracking.videostatsPlaybackUrl.baseUrl*=reloadxhr, onSnackbarMessage, 15000)
+
+! Emergency ad-skip behind the marker: inert until the marker scriptlet
+! arms it after every marker held twice and the host-refresh wait ran out,
+! just before the unmarked ask. While the player's ad class is on, the
+! video is muted and sped up and the skip button clicked as soon as it can
+! be; the viewer's mute and rate are restored when the ad ends. Arguments:
+! the ad class, the skip button's selector, and the rate.
+www.youtube.com##+js(basunanda-youtube-adskip, ad-showing, .ytp-skip-ad-button, 16)
 
 ! YouTube keeps cinema mode in the `wide` session cookie, which dies with
 ! the browser process, so the choice reset on every restart. The scriptlet
