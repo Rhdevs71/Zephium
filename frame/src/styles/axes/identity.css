@@ -281,13 +281,20 @@
   flex-direction: column;
 }
 
-:root[data-tab-layout="top"][data-sidebar-shape] .browser-sidebar,
-:root[data-tab-layout="horizontal"][data-sidebar-shape] .browser-sidebar {
-  width: 100%;
+/* The aside carries an inline sidebar width; the strip spans the
+   window, so it wins over that inline width. Settings is exempt below. */
+:root[data-tab-layout="top"] .shell:not([data-basunanda-surface="settings"]) .browser-sidebar,
+:root[data-tab-layout="horizontal"]
+  .shell:not([data-basunanda-surface="settings"])
+  .browser-sidebar {
+  width: 100% !important;
   max-width: none;
   height: calc(var(--top-strip-height) - 8px);
   min-height: 0;
   flex: none;
+  margin: 0;
+  position: relative;
+  padding-inline: 8px;
 }
 
 :root[data-tab-layout="top"] .stage-column,
@@ -296,27 +303,193 @@
   min-height: 0;
 }
 
+/* Brave order inside the strip: slim tabs on the first row, then one
+   address row carrying back/forward/reload on its leading edge. The
+   header that owns those buttons in the column is repositioned onto
+   the address row instead of hidden, so navigation never vanishes.
+   Everything else in the column (dock, notices, downloads, mode
+   switch) stays out of the strip. */
+:root[data-tab-layout="top"] .sidebar-head,
+:root[data-tab-layout="horizontal"] .sidebar-head,
+:root[data-tab-layout="top"] .browser-sidebar .dock,
+:root[data-tab-layout="horizontal"] .browser-sidebar .dock {
+  display: none;
+}
+
+/* Back/forward/reload stand on the address row, Brave-style. The shape
+   toggle, the spacer and home stay in the column layout only. */
+:root[data-tab-layout="top"]
+  .shell:not([data-basunanda-surface="settings"])
+  .browser-sidebar
+  > header,
+:root[data-tab-layout="horizontal"]
+  .shell:not([data-basunanda-surface="settings"])
+  .browser-sidebar
+  > header {
+  position: absolute;
+  inset-block-end: 10px;
+  inset-inline-start: 8px;
+  z-index: 2;
+  height: 36px !important;
+  padding-inline-start: 0 !important;
+}
+
+:root[data-tab-layout="top"] .browser-sidebar > header > button:first-child,
+:root[data-tab-layout="horizontal"] .browser-sidebar > header > button:first-child,
+:root[data-tab-layout="top"] .browser-sidebar > header > span[aria-hidden="true"],
+:root[data-tab-layout="horizontal"] .browser-sidebar > header > span[aria-hidden="true"],
+:root[data-tab-layout="top"] .browser-sidebar > header [role="group"] > button:nth-child(4),
+:root[data-tab-layout="horizontal"] .browser-sidebar > header [role="group"] > button:nth-child(4) {
+  display: none;
+}
+
 :root[data-tab-layout="top"] .sidebar-mode-body,
 :root[data-tab-layout="horizontal"] .sidebar-mode-body {
-  flex-direction: row;
-  align-items: center;
-  overflow: auto hidden;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  overflow: hidden;
+}
+
+:root[data-tab-layout="top"] .sidebar-mode-body > .space-stage,
+:root[data-tab-layout="horizontal"] .sidebar-mode-body > .space-stage {
+  order: -1;
+  flex: none;
+  height: 44px;
+}
+
+:root[data-tab-layout="top"] .sidebar-mode-body > :not(.space-stage, .space-bar, form),
+:root[data-tab-layout="horizontal"] .sidebar-mode-body > :not(.space-stage, .space-bar, form) {
+  display: none;
+}
+
+/* The space chip and its new-tab plus close the tab row on the right,
+   where Brave keeps the tab-list chevron and the plus. */
+:root[data-tab-layout="top"] .sidebar-mode-body > .space-bar,
+:root[data-tab-layout="horizontal"] .sidebar-mode-body > .space-bar {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 8px;
+  z-index: 2;
+}
+
+/* The address row leaves room for the navigation buttons standing on
+   its leading edge; the field itself is one slim pill, text at the
+   start like every classic browser. */
+:root[data-tab-layout="top"] .sidebar-mode-body > form,
+:root[data-tab-layout="horizontal"] .sidebar-mode-body > form {
+  flex: none;
+  width: 100%;
+  padding-inline-start: 96px;
+  padding-block-end: 6px;
+}
+
+:root[data-tab-layout="top"] .address-field,
+:root[data-tab-layout="horizontal"] .address-field {
+  height: 36px;
+  border-radius: 999px;
+}
+
+:root[data-tab-layout="top"] .address-field input[data-basunanda-address],
+:root[data-tab-layout="horizontal"] .address-field input[data-basunanda-address] {
+  text-align: start !important;
+  direction: ltr !important;
+  padding-inline-start: 8px !important;
 }
 
 :root[data-tab-layout="top"] .tab-scroller,
 :root[data-tab-layout="horizontal"] .tab-scroller {
   display: flex;
   flex-direction: row;
-  align-items: center;
-  gap: 4px;
+  align-items: flex-end;
+  gap: 2px;
+  height: 44px;
   overflow: auto hidden;
+  padding-block: 6px 2px;
+  padding-inline-end: 150px;
+  scrollbar-width: none;
+}
+
+:root[data-tab-layout="top"] .tab-list,
+:root[data-tab-layout="horizontal"] .tab-list {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* One slim tab: favicon, title, close. Inactive tabs are flat on the
+   strip with a hairline between neighbours; the active tab is the
+   bright pill, lifted like Brave's. */
+:root[data-tab-layout="top"] .browse-tab,
+:root[data-tab-layout="horizontal"] .browse-tab {
+  flex: 0 1 240px;
+  min-width: 124px;
+  height: 36px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+:root[data-tab-layout="top"] .browse-tab:not([data-selected="true"]),
+:root[data-tab-layout="horizontal"] .browse-tab:not([data-selected="true"]) {
+  box-shadow: inset -1px 0 0 var(--color-border);
+}
+
+:root[data-tab-layout="top"] .browse-tab[data-selected="true"],
+:root[data-tab-layout="horizontal"] .browse-tab[data-selected="true"] {
+  background: var(--color-surface);
+  box-shadow:
+    var(--row-rim),
+    0 1px 4px rgb(0 0 0 / 18%);
 }
 
 :root[data-tab-layout="top"] .tab-open,
 :root[data-tab-layout="horizontal"] .tab-open {
-  min-width: 140px;
-  max-width: 220px;
-  border-radius: 10px 10px 0 0;
+  gap: 8px;
+  padding-inline-start: 10px !important;
+  padding-inline-end: 26px;
+  border-radius: 9px;
+}
+
+:root[data-tab-layout="top"] .tab-close,
+:root[data-tab-layout="horizontal"] .tab-close {
+  opacity: 1;
+}
+
+:root[data-tab-layout="top"] .tab-divider,
+:root[data-tab-layout="horizontal"] .tab-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  align-self: center;
+}
+
+/* Without spaces the plus follows the last tab as a round button, its
+   label gone; the private-tab row stays in the column layout. */
+:root[data-tab-layout="top"] .new-tab-slot,
+:root[data-tab-layout="horizontal"] .new-tab-slot {
+  padding: 0;
+  align-self: center;
+}
+
+:root[data-tab-layout="top"] .new-tab-slot + .new-tab-slot,
+:root[data-tab-layout="horizontal"] .new-tab-slot + .new-tab-slot {
+  display: none;
+}
+
+:root[data-tab-layout="top"] .new-tab,
+:root[data-tab-layout="horizontal"] .new-tab {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 999px;
+}
+
+:root[data-tab-layout="top"] .browser-sidebar .new-tab > span:last-child,
+:root[data-tab-layout="horizontal"] .browser-sidebar .new-tab > span:last-child {
+  display: none;
 }
 
 :root[data-tab-layout="top"] .content-pane,
@@ -403,4 +576,54 @@
 
 .shell:has(> .browser-sidebar:is([data-hidden], [data-leaving])) .stage-column > main {
   padding: 0;
+}
+
+/* Settings keeps its navigation column: the top strip is for tabs, and
+   squeezing the settings sheet into it clipped the panel to a floating
+   card and pushed the page under the strip. */
+:root[data-tab-layout="top"] .shell[data-basunanda-surface="settings"],
+:root[data-tab-layout="horizontal"] .shell[data-basunanda-surface="settings"] {
+  flex-direction: row;
+}
+
+:root[data-tab-layout="top"] .shell[data-basunanda-surface="settings"] .browser-sidebar,
+:root[data-tab-layout="horizontal"] .shell[data-basunanda-surface="settings"] .browser-sidebar {
+  width: var(--sidebar-width);
+  height: auto;
+  min-height: 0;
+  flex: none;
+}
+
+:root[data-tab-layout="top"] .shell[data-basunanda-surface="settings"] .stage-column,
+:root[data-tab-layout="horizontal"] .shell[data-basunanda-surface="settings"] .stage-column {
+  padding-top: 0;
+}
+
+:root[data-tab-layout="top"] .shell[data-basunanda-surface="settings"] .sidebar-mode-body,
+:root[data-tab-layout="horizontal"] .shell[data-basunanda-surface="settings"] .sidebar-mode-body {
+  flex-direction: column;
+  align-items: stretch;
+  overflow: visible;
+}
+
+:root[data-tab-layout="top"]
+  .shell[data-basunanda-surface="settings"]
+  .browser-sidebar[data-hidden],
+:root[data-tab-layout="horizontal"]
+  .shell[data-basunanda-surface="settings"]
+  .browser-sidebar[data-hidden] {
+  inset-block: 8px;
+  inset-inline: 8px auto;
+  width: var(--sidebar-width);
+  height: auto;
+  translate: calc(-100% - 24px) 0;
+}
+
+:root[data-tab-layout="top"]
+  .shell[data-basunanda-surface="settings"]
+  .browser-sidebar[data-hidden][data-peek],
+:root[data-tab-layout="horizontal"]
+  .shell[data-basunanda-surface="settings"]
+  .browser-sidebar[data-hidden][data-peek] {
+  translate: 0 0;
 }
