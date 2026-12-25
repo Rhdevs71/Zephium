@@ -729,6 +729,12 @@ impl EngineHost {
         let site_scope =
             super::content_styles::ViewSiteScope::new(site_preferences, navigation, url);
         #[cfg(any(target_os = "macos", target_os = "windows"))]
+        if native_popup {
+            if let Some(opener) = self.native_tab_popup_opener.take() {
+                site_scope.set_popup_opener(opener);
+            }
+        }
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
         let popup_policy = Rc::new(super::popup_sites::ViewPopupPolicy::new(
             self.popup_sites_for(partition.profile()),
         ));

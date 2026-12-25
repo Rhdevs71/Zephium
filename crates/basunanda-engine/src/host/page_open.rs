@@ -203,6 +203,15 @@ impl EngineHost {
                     site: super::construction::committed_origin(&view.navigation),
                     opened_by_click: clicked,
                 });
+        self.native_tab_popup_opener = if url == "about:blank" {
+            self.views.get(&source).and_then(|view| {
+                view.navigation
+                    .committed_snapshot()
+                    .map(|(_, committed)| committed)
+            })
+        } else {
+            None
+        };
         let built = self.build_view(
             Rc::new(Cell::new(child)),
             partition,
@@ -212,6 +221,7 @@ impl EngineHost {
             NativeViewPurpose::NativeTab(features.opener),
         );
         self.native_tab_download_ask = None;
+        self.native_tab_popup_opener = None;
         let Some(view) = built else {
             self.native_open_authority.release_failed(child, &active);
             return NewWindowResponse::Deny;

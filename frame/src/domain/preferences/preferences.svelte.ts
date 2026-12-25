@@ -91,7 +91,8 @@ const defaults = {
   "ui.cursor": "system",
   "ui.loading": "cat",
   "ui.mascot": "auto",
-  "ui.window-inset": "true",
+  "ui.window-inset": "false",
+  "ui.window-inset-default-v2": "false",
   "ui.window-inset-margin": "8",
   "ui.window-inset-radius": "16",
   "ui.address-position": "sidebar",
@@ -207,7 +208,27 @@ async function initialize(generation: number, signal: AbortSignal) {
   }
   const workers = IS_MAC || IS_WINDOWS ? reads.length : WEBKITGTK_STARTUP_CONCURRENCY;
   await Promise.all(Array.from({ length: workers }, read));
-  if (generation === epoch) initialized = true;
+  if (generation === epoch) {
+    initialized = true;
+    // One-time migration: the floating inset used to default on, leaving a
+    // gap around every page. A stored "true" from before the new default is
+    // turned off once; the marker keeps a later deliberate choice from
+    // being undone on the next start. Never block startup on these writes
+    // or route them through set(): its readback loop waits on the store.
+    if (values["ui.window-inset-default-v2"] !== "true" && values["ui.window-inset"] === "true") {
+      void (async () => {
+        await commands.settingSet("ui.window-inset", "false");
+        await commands.settingSet("ui.window-inset-default-v2", "true");
+        if (generation === epoch) {
+          apply("ui.window-inset", "false");
+          apply("ui.window-inset-default-v2", "true");
+        }
+      })().catch(() => {
+        // A refused migration write retries on the next start; the stored
+        // value stays authoritative for this session.
+      });
+    }
+  }
 }
 
 export function init(): Promise<void> {
@@ -305,6 +326,16 @@ export async function set(key: PreferenceKey, next: string) {
       await pause(Math.min(100, Math.max(0, deadline - performance.now())), signal);
     }
     if (!observed) throw new Error("readback unavailable");
+    // A deliberate inset choice after the one-time default migration must
+    // survive the next start, so record the marker beside it.
+    if (
+      key === "ui.window-inset" &&
+      next === "true" &&
+      values["ui.window-inset-default-v2"] !== "true"
+    ) {
+      await commands.settingSet("ui.window-inset-default-v2", "true");
+      if (generation === epoch) apply("ui.window-inset-default-v2", "true");
+    }
   } catch {
     if (generation === epoch) failed = true;
   } finally {

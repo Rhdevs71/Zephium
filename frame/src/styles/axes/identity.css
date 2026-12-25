@@ -394,3 +394,13 @@
   right: auto;
   left: calc(var(--window-inset-margin) + 20px);
 }
+
+/* Sidebar hidden, the page is edge to edge (core layout agrees): the pane
+   the frame draws for it keeps no radius and no gutter of its own. */
+.shell:has(> .browser-sidebar:is([data-hidden], [data-leaving])) .content-pane {
+  border-radius: 0;
+}
+
+.shell:has(> .browser-sidebar:is([data-hidden], [data-leaving])) .stage-column > main {
+  padding: 0;
+}

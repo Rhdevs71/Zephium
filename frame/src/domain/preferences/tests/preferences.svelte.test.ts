@@ -59,6 +59,18 @@ describe("preference observation lifecycle", () => {
       preferences.dispose();
     },
   );
+  it("migrates a stored floating inset off once without blocking startup", async () => {
+    native.get.mockImplementation(async (key: string) =>
+      key === "ui.window-inset" ? "true" : null,
+    );
+    const preferences = await import("../preferences.svelte");
+    await preferences.init();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(native.set).toHaveBeenCalledWith("ui.window-inset", "false");
+    expect(native.set).toHaveBeenCalledWith("ui.window-inset-default-v2", "true");
+    expect(preferences.value("ui.window-inset")).toBe("false");
+    preferences.dispose();
+  });
   it("initializes once and keeps a live update ahead of an older startup read", async () => {
     const preferences = await import("../preferences.svelte");
     let finish!: (value: string) => void;

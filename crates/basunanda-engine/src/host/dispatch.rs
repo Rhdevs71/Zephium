@@ -469,6 +469,8 @@ pub(crate) fn install(
             #[cfg(any(target_os = "macos", target_os = "windows"))]
             native_tab_download_ask: None,
             #[cfg(any(target_os = "macos", target_os = "windows"))]
+            native_tab_popup_opener: None,
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
             certificate_exceptions: HashMap::new(),
             page_styles: HashMap::new(),
             cursor_style: Arc::from(""),

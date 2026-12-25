@@ -209,12 +209,21 @@ fn sidebar(win: Size, m: Metrics, _content_present: bool) -> Layout {
         i
     };
     let chrome = Rect::new(chrome_x, i, chrome_width, (win.height - 2.0 * i).max(0.0));
-    let content = if m.sidebar_right {
-        let right = if m.sidebar_hidden {
-            win.width - i - p
-        } else {
-            win.width - i - p - m.sidebar_width - m.gap
+    // Hidden, the page is edge to edge inside the floating margin alone:
+    // no gutter remains where the column used to stand.
+    if m.sidebar_hidden {
+        return Layout {
+            chrome,
+            content: Some(Rect::new(
+                i,
+                i,
+                (win.width - 2.0 * i).max(0.0),
+                (win.height - 2.0 * i).max(0.0),
+            )),
         };
+    }
+    let content = if m.sidebar_right {
+        let right = win.width - i - p - m.sidebar_width - m.gap;
         Rect::new(
             i + p,
             i + p + m.caption,
@@ -222,11 +231,7 @@ fn sidebar(win: Size, m: Metrics, _content_present: bool) -> Layout {
             (inner_h - m.caption).max(0.0),
         )
     } else {
-        let content_x = if m.sidebar_hidden {
-            i + p
-        } else {
-            i + p + m.sidebar_width + m.gap
-        };
+        let content_x = i + p + m.sidebar_width + m.gap;
         Rect::new(
             content_x,
             i + p + m.caption,
@@ -248,17 +253,23 @@ fn top(win: Size, m: Metrics) -> Layout {
     let i = effective_inset(win, m);
     let strip = strip_height(m);
     let chrome = Rect::new(i, i, (win.width - 2.0 * i).max(0.0), strip);
-    let content_y = if m.sidebar_hidden {
-        i + p
+    let content = if m.sidebar_hidden {
+        // Edge to edge inside the floating margin alone, as in sidebar mode.
+        Rect::new(
+            i,
+            i,
+            (win.width - 2.0 * i).max(0.0),
+            (win.height - 2.0 * i).max(0.0),
+        )
     } else {
-        i + strip + m.gap
+        let content_y = i + strip + m.gap;
+        Rect::new(
+            i + p,
+            content_y,
+            (win.width - 2.0 * i - 2.0 * p).max(0.0),
+            (win.height - i - p - content_y).max(0.0),
+        )
     };
-    let content = Rect::new(
-        i + p,
-        content_y,
-        (win.width - 2.0 * i - 2.0 * p).max(0.0),
-        (win.height - i - p - content_y).max(0.0),
-    );
     Layout {
         chrome,
         content: Some(content),
@@ -313,7 +324,7 @@ mod tests {
             ..M
         };
         let l = compute(Size::new(1200.0, 800.0), Mode::Sidebar, m, true);
-        assert_eq!(l.content, Some(Rect::new(8.0, 8.0, 1184.0, 784.0)));
+        assert_eq!(l.content, Some(Rect::new(0.0, 0.0, 1200.0, 800.0)));
         assert_eq!(
             l.chrome,
             Rect::new(0.0, 0.0, 248.0 + HIDDEN_SHADOW_REACH, 800.0)
@@ -434,7 +445,7 @@ mod tests {
             ..M
         };
         let l = compute(win, Mode::Top, hidden, true);
-        assert_eq!(l.content, Some(Rect::new(8.0, 8.0, 1184.0, 784.0)));
+        assert_eq!(l.content, Some(Rect::new(0.0, 0.0, 1200.0, 800.0)));
         assert_eq!(l.chrome.height, TOP_STRIP_HEIGHT);
         let card = hidden_card(win, Mode::Top, hidden);
         assert_eq!(card, Rect::new(8.0, 8.0, 1184.0, TOP_STRIP_HEIGHT));
