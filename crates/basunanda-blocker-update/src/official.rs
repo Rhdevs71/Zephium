@@ -41,8 +41,19 @@ struct State {
     operation: u64,
     repairs: u8,
 }
+
+/// Which lists one refresh checks. `QuickFixesOnly` is the emergency path:
+/// uBO's quick fixes are rechecked at once, whatever their schedule says,
+/// while every other list keeps its verified copy untouched (a list with no
+/// verified copy yet is still fetched, so the staged package stays whole).
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum RefreshScope {
+    All,
+    QuickFixesOnly,
+}
+
 enum Command {
-    Refresh(u64),
+    Refresh(u64, RefreshScope),
     Commit(
         CatalogIdentity,
         Box<dyn FnOnce(CandidateCommitOutcome) + Send>,
@@ -188,7 +199,7 @@ impl OfficialWorker {
                         break;
                     }
                     match command {
-                        Command::Refresh(operation) => {
+                        Command::Refresh(operation, scope) => {
                             let mut next = store.record.clone();
                             next.attempted = Some(now());
                             next.due = now()
@@ -202,6 +213,7 @@ impl OfficialWorker {
                                         &client,
                                         &mut cancelled,
                                         false,
+                                        scope,
                                     ))
                                 });
                             match result {
@@ -211,6 +223,7 @@ impl OfficialWorker {
                                     &worker_shared,
                                     operation,
                                     fetched,
+                                    scope,
                                 ),
                                 Err((failure, retry)) => failed_refresh(
                                     &mut store,
@@ -219,6 +232,7 @@ impl OfficialWorker {
                                     operation,
                                     failure,
                                     retry,
+                                    scope,
                                 ),
                             }
                         }
@@ -354,6 +368,7 @@ impl OfficialWorker {
                                         &client,
                                         &mut cancelled,
                                         true,
+                                        RefreshScope::All,
                                     )) {
                                         Ok(fetched)
                                             if same_sources(&original, &fetched.sources) =>
@@ -444,16 +459,30 @@ impl OfficialWorker {
         )
     }
     pub(crate) fn request_refresh(&self) -> RefreshAdmission {
+        self.admit_refresh(RefreshScope::All)
+    }
+
+    /// One emergency quick-fixes check, admitted beside the same
+    /// single-flight worker as every refresh. It is not held back by the
+    /// routine refresh's minute since the last attempt: the caller owns the
+    /// far longer cooldown for this path, and a routine check that just ran
+    /// may not have included quick fixes at all.
+    pub(crate) fn request_quick_fixes_refresh(&self) -> RefreshAdmission {
+        self.admit_refresh(RefreshScope::QuickFixesOnly)
+    }
+
+    fn admit_refresh(&self, scope: RefreshScope) -> RefreshAdmission {
         let mut state = self.shared.lock();
         if state.sealed {
             return RefreshAdmission::Shutdown;
         }
         if state.busy
             || state.candidate_identity.is_some()
-            || state
-                .snapshot
-                .last_refresh_attempt_unix
-                .is_some_and(|last| now() < last.saturating_add(60))
+            || (scope == RefreshScope::All
+                && state
+                    .snapshot
+                    .last_refresh_attempt_unix
+                    .is_some_and(|last| now() < last.saturating_add(60)))
         {
             return RefreshAdmission::Busy;
         }
@@ -464,7 +493,7 @@ impl OfficialWorker {
         if self
             .sender
             .as_ref()
-            .is_none_or(|s| s.try_send(Command::Refresh(operation)).is_err())
+            .is_none_or(|s| s.try_send(Command::Refresh(operation, scope)).is_err())
         {
             return RefreshAdmission::Busy;
         }
@@ -589,7 +618,7 @@ impl Drop for OfficialWorker {
 
 fn abandon(command: Command) {
     match command {
-        Command::Refresh(_) => {}
+        Command::Refresh(..) => {}
         Command::Commit(_, done) => done(CandidateCommitOutcome::Failed(FailureKind::Internal)),
         Command::Reject(_, _, done) => done(CandidateRejectOutcome::Failed(FailureKind::Internal)),
         Command::Repair(_, done) => done(CandidateRepairOutcome::Failed(FailureKind::Internal)),
@@ -731,6 +760,7 @@ async fn fetch_official_sources(
     client: &OfficialFilterClient,
     cancelled: &mut watch::Receiver<bool>,
     force: bool,
+    scope: RefreshScope,
 ) -> Result<Fetched, (FailureKind, Option<u64>)> {
     let mut fetch = |source,
                      validators: Option<
@@ -739,17 +769,21 @@ async fn fetch_official_sources(
         let client = client.clone();
         async move { client.fetch(source, validators.as_ref()).await }
     };
-    fetch_sources(store, &mut fetch, cancelled, force).await
+    fetch_sources(store, &mut fetch, cancelled, force, scope).await
 }
 
 /// Checks every list that is due (all of them when none is, as for a manual
 /// refresh, or with `force`). A list that is not due, or whose check fails,
 /// keeps its last verified copy; one with no such copy fails the refresh.
+/// In `QuickFixesOnly` scope quick fixes are due by definition and every
+/// other list with a verified copy is kept without a check, so an emergency
+/// recheck costs one conditional request, not a full refresh.
 async fn fetch_sources<F, Fut>(
     store: &OfficialStore,
     fetch: &mut F,
     cancelled: &mut watch::Receiver<bool>,
     force: bool,
+    scope: RefreshScope,
 ) -> Result<Fetched, (FailureKind, Option<u64>)>
 where
     F: FnMut(
@@ -785,7 +819,15 @@ where
             old.and_then(|source| store.cached_bytes(source).ok())
         };
         let due = !any_due || store.record.schedule[index].due <= checked_at;
-        if let (Some(old), Some(_), false) = (old, &cached, due) {
+        // Outside the emergency list, a verified copy is kept unchecked;
+        // only a list with no such copy is fetched, to keep the package
+        // whole on a first or migrated install. Quick fixes themselves are
+        // always checked in that scope, due or not.
+        let keep_unchecked = match scope {
+            RefreshScope::All => !due,
+            RefreshScope::QuickFixesOnly => filter != OfficialFilter::UblockQuickFixes,
+        };
+        if let (Some(old), Some(_), true) = (old, &cached, keep_unchecked) {
             fetched.sources.push(old.clone());
             continue;
         }
@@ -934,6 +976,7 @@ fn finish_refresh(
     shared: &Shared,
     operation: u64,
     fetched: Fetched,
+    scope: RefreshScope,
 ) {
     if store
         .record
@@ -944,7 +987,15 @@ fn finish_refresh(
         let mut next = store.record.clone();
         keep_current(&mut next, fetched, now());
         if store.persist(next).is_err() {
-            failed_refresh(store, seed, shared, operation, FailureKind::Storage, None);
+            failed_refresh(
+                store,
+                seed,
+                shared,
+                operation,
+                FailureKind::Storage,
+                None,
+                scope,
+            );
             return;
         }
         shared.publish(
@@ -969,18 +1020,33 @@ fn finish_refresh(
                 },
             );
         }
-        Err(_) => failed_refresh(store, seed, shared, operation, FailureKind::Storage, None),
+        Err(_) => failed_refresh(
+            store,
+            seed,
+            shared,
+            operation,
+            FailureKind::Storage,
+            None,
+            scope,
+        ),
     }
 }
 /// A refresh that checked no list backs off the lists it tried, each on its
 /// own schedule, such as one whose only due list served its rejected copy;
-/// lists it did not try keep their own times.
-fn back_off(next: &mut Record, retry: Option<u64>, now: u64) {
+/// lists it did not try keep their own times. An emergency quick-fixes
+/// check tried that list alone, so only its schedule backs off, even when
+/// other lists happened to be due.
+fn back_off(next: &mut Record, retry: Option<u64>, now: u64, scope: RefreshScope) {
     next.failure_streak = next.failure_streak.saturating_add(1).min(8);
     let started = next.attempted.unwrap_or(now);
     let any_due = next.schedule.iter().any(|schedule| schedule.due <= started);
-    for schedule in &mut next.schedule {
-        if any_due && schedule.due > started {
+    for (index, schedule) in next.schedule.iter_mut().enumerate() {
+        if scope == RefreshScope::QuickFixesOnly
+            && OfficialFilter::ALL[index] != OfficialFilter::UblockQuickFixes
+        {
+            continue;
+        }
+        if scope == RefreshScope::All && any_due && schedule.due > started {
             continue;
         }
         schedule.failure_streak = schedule.failure_streak.saturating_add(1).min(8);
@@ -999,9 +1065,10 @@ fn failed_refresh(
     operation: u64,
     failure: FailureKind,
     retry: Option<u64>,
+    scope: RefreshScope,
 ) {
     let mut next = store.record.clone();
-    back_off(&mut next, retry, now());
+    back_off(&mut next, retry, now(), scope);
     let failure = if store.persist(next).is_err() {
         FailureKind::Storage
     } else {
@@ -1149,7 +1216,13 @@ mod tests {
             std::future::ready(Ok(FilterResponse::NotModified))
         };
         let result = runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         assert!(same_sources(&package, &result.sources));
         assert_eq!(
@@ -1186,7 +1259,13 @@ mod tests {
         };
         let (_sender, mut cancelled) = watch::channel(false);
         let result = runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         assert!(same_sources(&package, &result.sources));
         let mut expected = vec![false, false];
@@ -1210,7 +1289,13 @@ mod tests {
         };
         let (_sender, mut cancelled) = watch::channel(false);
         assert!(matches!(
-            runtime().block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false)),
+            runtime().block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All
+            )),
             Err((FailureKind::Target, None))
         ));
         // Each list keeps its copy and fails; none was checked, so the refresh fails.
@@ -1230,7 +1315,8 @@ mod tests {
                 tokio::time::sleep(Duration::from_millis(10)).await;
                 let _ = sender.send(true);
             });
-            let result = fetch_sources(&store, &mut fetch, &mut cancelled, false).await;
+            let result =
+                fetch_sources(&store, &mut fetch, &mut cancelled, false, RefreshScope::All).await;
             stop.await.unwrap();
             result
         });
@@ -1315,11 +1401,143 @@ mod tests {
             std::future::ready(Ok(FilterResponse::NotModified))
         };
         let result = runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         assert_eq!(calls, [OfficialFilter::UblockQuickFixes]);
         assert_eq!(result.checked, [3]);
         assert!(same_sources(&package, &result.sources));
+    }
+
+    #[test]
+    fn an_emergency_check_touches_quick_fixes_alone() {
+        let (_dir, mut store, package) = fixture();
+        // Quick fixes are not due and another list is: the emergency check
+        // still rechecks quick fixes, and nothing else.
+        due_only(&mut store, OfficialFilter::EasyList);
+        let mut changed = test_list(OfficialFilter::UblockQuickFixes);
+        changed.extend_from_slice(b"www.youtube.com##+js(json-prune, adPlacements)\n");
+        let (_sender, mut cancelled) = watch::channel(false);
+        let mut calls = Vec::new();
+        let mut fetch = |filter, validators: Option<FilterValidators>| {
+            calls.push((filter, validators.and_then(|v| v.etag)));
+            let changed = changed.clone();
+            std::future::ready(Ok(FilterResponse::Modified {
+                bytes: changed,
+                validators: FilterValidators::default(),
+            }))
+        };
+        let result = runtime()
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::QuickFixesOnly,
+            ))
+            .unwrap();
+        assert_eq!(
+            calls,
+            [(OfficialFilter::UblockQuickFixes, Some("\"stable\"".into()))]
+        );
+        assert_eq!(result.checked, [3]);
+        assert!(result.failed.is_empty());
+        for (index, source) in result.sources.iter().enumerate() {
+            if index == 3 {
+                assert_ne!(source.sha256, package.sources[index].sha256);
+            } else {
+                assert_eq!(source, &package.sources[index], "source {index}");
+            }
+        }
+        // Rescheduling moves only the checked list.
+        let mut next = store.record.clone();
+        let at = now();
+        reschedule(&mut next, &result, at);
+        assert_eq!(next.schedule[3].due, at + 8 * 3600);
+        assert_eq!(next.schedule[3].checked, Some(at));
+        assert_eq!(next.schedule[0].checked, store.record.schedule[0].checked);
+    }
+
+    #[test]
+    fn a_failed_emergency_check_backs_off_quick_fixes_alone() {
+        let (_dir, mut store, _package) = fixture();
+        due_only(&mut store, OfficialFilter::EasyList);
+        let (_sender, mut cancelled) = watch::channel(false);
+        let mut calls = Vec::new();
+        let mut fetch = |filter, _: Option<FilterValidators>| {
+            calls.push(filter);
+            std::future::ready(Err(FilterFetchFailure {
+                retry_after_seconds: None,
+            }))
+        };
+        let Err(failure) = runtime().block_on(fetch_sources(
+            &store,
+            &mut fetch,
+            &mut cancelled,
+            false,
+            RefreshScope::QuickFixesOnly,
+        )) else {
+            panic!("a failed emergency check succeeded");
+        };
+        assert_eq!(failure, (FailureKind::Transport, None));
+        assert_eq!(calls, [OfficialFilter::UblockQuickFixes]);
+        let started = now();
+        let mut next = store.record.clone();
+        next.attempted = Some(started);
+        let before: Vec<_> = next
+            .schedule
+            .iter()
+            .map(|s| (s.due, s.failure_streak))
+            .collect();
+        back_off(&mut next, failure.1, started, RefreshScope::QuickFixesOnly);
+        for (index, schedule) in next.schedule.iter().enumerate() {
+            if index == 3 {
+                assert_eq!(schedule.failure_streak, before[index].1 + 1);
+                assert_eq!(schedule.due, started + BACKOFF[0]);
+            } else {
+                assert_eq!(
+                    (schedule.due, schedule.failure_streak),
+                    before[index],
+                    "schedule {index}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn an_emergency_check_on_a_fresh_install_still_stages_a_whole_package() {
+        let dir = tempfile::tempdir_in(std::env::current_dir().unwrap()).unwrap();
+        let store = OfficialStore::open(dir.path().join("official"), 100, now()).unwrap();
+        let (_sender, mut cancelled) = watch::channel(false);
+        let mut calls = Vec::new();
+        let mut fetch = |filter, _: Option<FilterValidators>| {
+            calls.push(filter);
+            std::future::ready(Ok(FilterResponse::Modified {
+                bytes: test_list(filter),
+                validators: FilterValidators::default(),
+            }))
+        };
+        let result = runtime()
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::QuickFixesOnly,
+            ))
+            .unwrap();
+        // No verified copy exists yet, so every list is fetched once.
+        assert_eq!(calls, OfficialFilter::ALL);
+        assert_eq!(result.sources.len(), OfficialFilter::ALL.len());
+        assert_eq!(
+            result.checked,
+            (0..OfficialFilter::ALL.len()).collect::<Vec<_>>()
+        );
     }
 
     #[test]
@@ -1336,7 +1554,13 @@ mod tests {
             })
         };
         let result = runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         assert!(same_sources(&package, &result.sources));
         assert_eq!(
@@ -1376,7 +1600,13 @@ mod tests {
             })
         };
         assert!(matches!(
-            runtime().block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false)),
+            runtime().block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All
+            )),
             Err((FailureKind::Transport, None))
         ));
     }
@@ -1402,7 +1632,13 @@ mod tests {
             }))
         };
         let result = runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         assert_eq!(
             calls,
@@ -1434,7 +1670,13 @@ mod tests {
             }))
         };
         let fetched = runtime()
-            .block_on(fetch_sources(store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         let mut next = store.record.clone();
         reschedule(&mut next, &fetched, now());
@@ -1519,7 +1761,13 @@ mod tests {
             }))
         };
         let fetched = runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         assert_eq!(fetched.sources[0], package.sources[0]);
         assert_eq!(fetched.failed, [(0, (FailureKind::Target, None))]);
@@ -1580,7 +1828,13 @@ mod tests {
         let (_sender, mut cancelled) = watch::channel(false);
         let mut fetch = serve_bad_easylist_and(&bad, Some(&newer));
         let fetched = runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         stage(&mut store, fetched).unwrap();
         let mut next = store.record.clone();
@@ -1590,7 +1844,13 @@ mod tests {
 
         let mut fetch = serve_bad_easylist_and(&bad, Some(&newer));
         let fetched = runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         assert_eq!(fetched.failed, [(0, (FailureKind::Target, None))]);
         assert_eq!(
@@ -1617,14 +1877,18 @@ mod tests {
         store.persist(next).unwrap();
         let (_sender, mut cancelled) = watch::channel(false);
         let mut fetch = serve_bad_easylist_and(&bad, None);
-        let Err(failure) =
-            runtime().block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
-        else {
+        let Err(failure) = runtime().block_on(fetch_sources(
+            &store,
+            &mut fetch,
+            &mut cancelled,
+            false,
+            RefreshScope::All,
+        )) else {
             panic!("a refresh that checked no list succeeded");
         };
         assert_eq!(failure, (FailureKind::Target, None));
         let mut next = store.record.clone();
-        back_off(&mut next, failure.1, started);
+        back_off(&mut next, failure.1, started, RefreshScope::All);
         assert_eq!(next.schedule[0].due, started + BACKOFF[2]);
         assert_eq!(next.schedule[0].failure_streak, 3);
         assert_eq!(next.schedule[1].due, started + 1_800);
@@ -1654,7 +1918,13 @@ mod tests {
             std::future::ready(Ok(FilterResponse::NotModified))
         };
         runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         assert_eq!(calls, [OfficialFilter::EasyList]);
     }
@@ -1704,7 +1974,13 @@ mod tests {
                 }))
             };
             let fetched = runtime()
-                .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+                .block_on(fetch_sources(
+                    &store,
+                    &mut fetch,
+                    &mut cancelled,
+                    false,
+                    RefreshScope::All,
+                ))
                 .unwrap();
             assert_eq!(fetched.sources, package.sources, "check {check}");
             assert_eq!(fetched.failed, [(3, (FailureKind::Target, None))]);
@@ -1757,7 +2033,13 @@ mod tests {
         let (_sender, mut cancelled) = watch::channel(false);
         let mut fetch = serve_bad_easylist_and(&bad, None);
         let fetched = runtime()
-            .block_on(fetch_sources(&store, &mut fetch, &mut cancelled, false))
+            .block_on(fetch_sources(
+                &store,
+                &mut fetch,
+                &mut cancelled,
+                false,
+                RefreshScope::All,
+            ))
             .unwrap();
         assert_eq!(fetched.sources[0], package.sources[0]);
         assert_eq!(fetched.failed, [(0, (FailureKind::Target, None))]);

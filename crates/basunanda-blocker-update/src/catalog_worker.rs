@@ -58,6 +58,18 @@ impl CatalogUpdateWorker {
             Worker::Official(worker) => worker.request_refresh(),
         }
     }
+    /// Attempts one emergency recheck of uBlock Origin's quick fixes alone,
+    /// through the same single-flight worker. Only official HTTPS mode has
+    /// that list; the coordinator admits this there and nowhere else, so a
+    /// signed repository answers `Busy` rather than fetching anything.
+    #[cfg(feature = "official-https")]
+    pub fn force_refresh_quick_fixes(&self) -> RefreshAdmission {
+        match &self.0 {
+            #[cfg(feature = "tuf")]
+            Worker::Tuf(_) => RefreshAdmission::Busy,
+            Worker::Official(worker) => worker.request_quick_fixes_refresh(),
+        }
+    }
     /// Current revisioned worker status without filesystem I/O.
     pub fn status(&self) -> StatusSnapshot {
         match &self.0 {
