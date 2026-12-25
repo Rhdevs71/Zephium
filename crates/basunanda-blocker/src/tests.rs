@@ -1597,7 +1597,7 @@ fn the_built_in_marker_runs_beside_the_quick_fixes_edits() {
         };
         let marked = program(true, &edits).unwrap();
         assert!(
-            marked.contains(r#"basunandaPlayerMarker("lactmilli channel yahi inline", "#),
+            marked.contains(r#"basunandaPlayerMarker("lactmilli eafg channel yahi inline", "#),
             "{target:?}"
         );
         assert!(marked.contains(r#"baseUrl*=reloadxhr", "onSnackbarMessage")"#));
@@ -1606,7 +1606,7 @@ fn the_built_in_marker_runs_beside_the_quick_fixes_edits() {
             .is_none_or(|script| !script.contains("basunandaPlayerMarker(\"")));
         let marked = program(true, &edits_now).unwrap();
         assert!(
-            marked.contains(r#"basunandaPlayerMarker("oaeb channel yahi inline", "#),
+            marked.contains(r#"basunandaPlayerMarker("oaeb eafg channel yahi inline", "#),
             "{target:?}"
         );
     }

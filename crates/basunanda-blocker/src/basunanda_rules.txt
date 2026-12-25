@@ -59,7 +59,7 @@
 ! 16.5 to 18.3 s); oaeb comes next, so either list's working marker is first.
 ! With it, 18 of 18 videos played on oaeb with no other marker tried, the
 ! first one after a consent answer with no hold.
-www.youtube.com##+js(basunanda-player-marker, lactmilli oaeb channel yahi inline, buffer_health_seconds=0.00 s|resolution=0x0, debug_info^=SSAP\, AD, 1000, ytInitialData.topbar.desktopTopbarRenderer.logo.topbarLogoRenderer.iconImage.iconType=YOUTUBE_PREMIUM_LOGO, support.google.com/youtube/answer/3037019, playbackTracking.videostatsPlaybackUrl.baseUrl*=reloadxhr, onSnackbarMessage)
+www.youtube.com##+js(basunanda-player-marker, lactmilli oaeb eafg channel yahi inline, buffer_health_seconds=0.00 s|resolution=0x0, debug_info^=SSAP\, AD, 1000, ytInitialData.topbar.desktopTopbarRenderer.logo.topbarLogoRenderer.iconImage.iconType=YOUTUBE_PREMIUM_LOGO, 3037019, playbackTracking.videostatsPlaybackUrl.baseUrl*=reloadxhr, onSnackbarMessage)
 
 ! YouTube keeps cinema mode in the `wide` session cookie, which dies with
 ! the browser process, so the choice reset on every restart. The scriptlet
