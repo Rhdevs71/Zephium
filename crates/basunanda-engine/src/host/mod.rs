@@ -56,6 +56,8 @@ mod page_permissions;
 ))]
 pub(crate) mod page_reader;
 mod permits;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+mod player_markers;
 mod popup_sites;
 mod profiles;
 mod resources;
@@ -309,6 +311,8 @@ struct ObservedView {
     find: Option<crate::platform::imp::FindSession>,
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     store_button: store_button::StoreButtonSlot,
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    player_markers: player_markers::PlayerMarkersSlot,
     // Before `view`: the Ask panel's reader removes its scripts and
     // handlers from the view's controller while the view lives.
     #[cfg(all(

@@ -392,6 +392,8 @@ impl EngineHost {
         for event in navigation_observation_events(id, previous, Some(&url), history) {
             event_permit.emit(&self.sink, event);
         }
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        self.player_markers_document_committed(id);
         if became_presentable || same_document_url_changed {
             // The URL event above enters the shell's ordered critical band
             // before this exact acknowledgement token. The shell presents as
