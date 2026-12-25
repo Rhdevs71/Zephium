@@ -684,7 +684,8 @@ const playerText = () => JSON.stringify({
   page.at(4600);
   assert.equal(page.player.loads.length, 2);
   page.fire('yt-navigate-finish');
-  // Every marker held: the list starts over once, then the page is left unmarked.
+  // Every marker held: the list starts over once, then the page is left
+  // unmarked and the video asked for once more that way.
   for (const [ms, marker] of [[4000, 'yahi'], [5000, 'inline'], [6000, 'channel'], [7000, 'lactmilli'], [8000, 'yahi'], [9000, 'inline']]) {
     page.at(ms);
     page.at(ms + 1000);
@@ -693,7 +694,7 @@ const playerText = () => JSON.stringify({
   page.at(10000);
   page.at(11000);
   assert.equal(page.agent(), AGENT);
-  assert.equal(page.player.loads.length, 8);
+  assert.equal(page.player.loads.length, 9);
   assert.ok(!page.watching());
   page.fire('yt-navigate-finish');
   assert.ok(!page.watching());
@@ -787,13 +788,15 @@ const playerText = () => JSON.stringify({
 
   // A refusal carrying nothing that changes between requests, as one with
   // no playback tracking, still rotates through every marker and ends
-  // unmarked instead of leaving the video unavailable forever.
+  // unmarked instead of leaving the video unavailable forever. The last
+  // load is the unmarked ask itself: unmarking without it would leave the
+  // refused response on screen.
   const stuck = youtube();
   stuck.player.loadVideoById = function (id, start) { this.loads.push([id, start]); };
   stuck.player.response = { playabilityStatus: { status: 'UNPLAYABLE', reason: 'support.google.com/youtube/answer/3037019' } };
   for (let ms = 0; ms <= 30000; ms += 250) { stuck.at(ms); }
   assert.equal(stuck.agent(), AGENT);
-  assert.equal(stuck.player.loads.length, 7);
+  assert.equal(stuck.player.loads.length, 8);
   assert.ok(!stuck.watching());
 
   // Once the reloaded player has started, a stop and a new request to play
