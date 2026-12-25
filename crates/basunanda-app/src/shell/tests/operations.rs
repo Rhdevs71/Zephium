@@ -1305,7 +1305,8 @@ fn a_hidden_sidebar_gives_the_page_the_window_and_comes_over_it_on_request() {
         .last()
         .copied()
         .flatten();
-    assert_eq!(region.map(|region| region.x), Some(8.0));
+    // Edge to edge: no gutter remains where the column used to stand.
+    assert_eq!(region.map(|region| region.x), Some(0.0));
 
     shell.handle(Command::PeekSidebar {
         peek: true,
