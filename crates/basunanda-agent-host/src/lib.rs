@@ -916,6 +916,17 @@ impl AgentHost {
                 if let Some(limit) = job.timeout {
                     if job.started.elapsed() > limit {
                         let _ = job.child.kill();
+                        let _ = job.child.wait();
+                        // Drain what the reader threads captured before the
+                        // kill, as the exit path does; stderr written just
+                        // before the deadline must not be lost.
+                        let grace = Instant::now() + Duration::from_millis(200);
+                        while let Some(left) = grace.checked_duration_since(Instant::now()) {
+                            match job.rx.recv_timeout(left) {
+                                Ok(chunk) => job.chunks.push(chunk),
+                                Err(_) => break,
+                            }
+                        }
                         job.status = JobStatus::TimedOut;
                     }
                 }
