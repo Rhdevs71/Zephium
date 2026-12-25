@@ -81,7 +81,8 @@ fn engine_events_fold_into_projection() {
         .unwrap();
     assert_eq!(tab.title, "Example");
     assert!(!tab.loading);
-    assert_eq!(engine.warm_spare_calls(), 1);
+    // A single live page warms no spare renderer beside it.
+    assert_eq!(engine.warm_spare_calls(), 0);
 }
 
 #[test]
@@ -375,6 +376,10 @@ fn a_warm_spare_goes_after_quiet_browsing_and_the_next_load_warms_another() {
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
+    shell.handle(Command::OpenUrl {
+        input: "example.org".into(),
+        new_tab: true,
+    });
     shell.handle(Command::Navigate {
         id,
         input: "example.com".into(),
@@ -403,6 +408,10 @@ fn browsing_keeps_a_warm_spare_and_memory_pressure_hands_it_to_the_engine() {
     let (mut shell, engine, screen) = setup();
     shell.handle(Command::Bootstrap);
     let id = active_id(&screen);
+    shell.handle(Command::OpenUrl {
+        input: "example.org".into(),
+        new_tab: true,
+    });
     shell.handle(Command::Navigate {
         id,
         input: "example.com".into(),
@@ -427,6 +436,40 @@ fn browsing_keeps_a_warm_spare_and_memory_pressure_hands_it_to_the_engine() {
     assert!(shell.residency.spare_activity.is_none());
     shell.handle(Command::Tick);
     assert_eq!(engine.release_spare_calls(), 0);
+}
+
+#[test]
+fn one_live_page_warms_no_spare_and_dropping_back_to_one_releases_it() {
+    let (mut shell, engine, screen) = setup();
+    shell.handle(Command::Bootstrap);
+    let id = active_id(&screen);
+    shell.handle(Command::Navigate {
+        id,
+        input: "example.com".into(),
+    });
+    finish_load(&mut shell, id);
+    assert_eq!(engine.warm_spare_calls(), 0, "one tab, no spare process");
+
+    shell.handle(Command::OpenUrl {
+        input: "example.org".into(),
+        new_tab: true,
+    });
+    let second = shell
+        .items
+        .view_ids()
+        .into_iter()
+        .find(|view| *view != id)
+        .expect("second live page");
+    finish_load(&mut shell, id);
+    assert_eq!(engine.warm_spare_calls(), 1, "multi-tab browsing warms one");
+
+    shell.handle(Command::Close(second));
+    shell.handle(Command::Tick);
+    assert_eq!(
+        engine.release_spare_calls(),
+        1,
+        "back to one page, the spare goes at once"
+    );
 }
 
 #[test]
