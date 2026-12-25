@@ -58,6 +58,74 @@ const FAILURE_BACKOFF: [Duration; 4] = [
 ];
 const EXPIRY_REFRESH_LEAD: Duration = Duration::from_secs(24 * 60 * 60);
 const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(1);
+/// Shortest gap between admitted emergency quick-fixes rechecks. The signal
+/// that asks for one comes from a page, so this bounds how often pages can
+/// make the browser touch the network, however many of them ask.
+const QUICK_FIXES_COOLDOWN: Duration = Duration::from_secs(30 * 60);
+
+/// Admission answer for [`ManagedBlocker::force_refresh_quick_fixes`].
+#[must_use]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum QuickFixesRefreshDispatch {
+    /// The recheck was admitted to the sole update worker; a changed list
+    /// then compiles and swaps in through the ordinary candidate path.
+    Accepted {
+        /// The worker operation that owns the recheck.
+        operation: u64,
+    },
+    /// A refresh, candidate or earlier emergency recheck is still running.
+    Busy,
+    /// An emergency recheck was admitted recently; ask again after this.
+    Cooldown {
+        /// Time until the next emergency recheck can be admitted.
+        retry_after: Duration,
+    },
+    /// This build's supply has no quick-fixes list to recheck.
+    Unsupported,
+    /// The updater is explicitly unavailable.
+    Unavailable(BlockerCatalogUnavailable),
+    /// Shutdown or a terminal catalog failure sealed admission.
+    Terminal,
+}
+
+/// Cooldown and single-flight memory for emergency quick-fixes rechecks.
+/// Only an admitted recheck starts the cooldown; a refused one leaves the
+/// gate exactly as it was, so a busy worker never eats the caller's turn.
+#[derive(Default)]
+struct QuickFixesGate {
+    last_admitted: Option<Instant>,
+    in_flight: Option<u64>,
+}
+
+impl QuickFixesGate {
+    /// Forgets the in-flight operation once the published snapshot no
+    /// longer shows it refreshing (ready, failed or superseded).
+    fn observe(&mut self, snapshot: &BlockerCatalogSnapshot) {
+        if self.in_flight.is_some_and(|operation| {
+            snapshot.refresh_operation != Some(operation)
+                || snapshot.phase != BlockerCatalogPhase::Refreshing
+        }) {
+            self.in_flight = None;
+        }
+    }
+
+    /// `Some(answer)` when this ask must be refused before the worker.
+    fn refuse(&self, now: Instant) -> Option<QuickFixesRefreshDispatch> {
+        if self.in_flight.is_some() {
+            return Some(QuickFixesRefreshDispatch::Busy);
+        }
+        let last = self.last_admitted?;
+        let elapsed = now.saturating_duration_since(last);
+        (elapsed < QUICK_FIXES_COOLDOWN).then_some(QuickFixesRefreshDispatch::Cooldown {
+            retry_after: QUICK_FIXES_COOLDOWN - elapsed,
+        })
+    }
+
+    fn admitted(&mut self, now: Instant, operation: u64) {
+        self.last_admitted = Some(now);
+        self.in_flight = Some(operation);
+    }
+}
 
 /// Compiler plus optional authenticated catalog updater.
 ///
@@ -84,6 +152,7 @@ pub struct ManagedBlocker {
     source_material_signal: Arc<SourceMaterialSignal>,
     transition_completion: Arc<Mutex<Option<CatalogTransitionCompletion>>>,
     maintenance_serial: Mutex<()>,
+    quick_fixes_gate: Mutex<QuickFixesGate>,
     shutdown_serial: Mutex<()>,
     shutdown_result: Mutex<Option<BlockerShutdownOutcome>>,
     sealed: AtomicBool,
@@ -299,6 +368,7 @@ impl ManagedBlocker {
             source_material_signal: Arc::new(SourceMaterialSignal::new()),
             transition_completion: Arc::new(Mutex::new(None)),
             maintenance_serial: Mutex::new(()),
+            quick_fixes_gate: Mutex::new(QuickFixesGate::default()),
             shutdown_serial: Mutex::new(()),
             shutdown_result: Mutex::new(None),
             sealed: AtomicBool::new(false),
@@ -352,6 +422,7 @@ impl ManagedBlocker {
             source_material_signal: Arc::new(SourceMaterialSignal::new()),
             transition_completion: Arc::new(Mutex::new(None)),
             maintenance_serial: Mutex::new(()),
+            quick_fixes_gate: Mutex::new(QuickFixesGate::default()),
             shutdown_serial: Mutex::new(()),
             shutdown_result: Mutex::new(None),
             sealed: AtomicBool::new(false),
@@ -444,6 +515,7 @@ impl ManagedBlocker {
             source_material_signal: Arc::new(SourceMaterialSignal::new()),
             transition_completion: Arc::new(Mutex::new(None)),
             maintenance_serial: Mutex::new(()),
+            quick_fixes_gate: Mutex::new(QuickFixesGate::default()),
             shutdown_serial: Mutex::new(()),
             shutdown_result: Mutex::new(None),
             sealed: AtomicBool::new(false),
@@ -514,6 +586,7 @@ impl ManagedBlocker {
             source_material_signal: Arc::new(SourceMaterialSignal::new()),
             transition_completion: Arc::new(Mutex::new(None)),
             maintenance_serial: Mutex::new(()),
+            quick_fixes_gate: Mutex::new(QuickFixesGate::default()),
             shutdown_serial: Mutex::new(()),
             shutdown_result: Mutex::new(None),
             sealed: AtomicBool::new(false),
@@ -534,6 +607,93 @@ impl ManagedBlocker {
         self.updater
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Emergency recheck of uBlock Origin's quick fixes alone, for the
+    /// moment a page reports that every marker the current list edits for
+    /// has failed. Admission is serialized with ordinary maintenance, at
+    /// most one recheck runs at a time, and admitted rechecks are at least
+    /// [`QUICK_FIXES_COOLDOWN`] apart however often pages ask. A changed
+    /// list compiles and swaps in through the ordinary candidate path; no
+    /// open page is reloaded by the host. Nonblocking.
+    pub fn force_refresh_quick_fixes(&self) -> QuickFixesRefreshDispatch {
+        self.force_refresh_quick_fixes_at(Instant::now())
+    }
+
+    fn force_refresh_quick_fixes_at(&self, now: Instant) -> QuickFixesRefreshDispatch {
+        let _serial = self
+            .maintenance_serial
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let snapshot = self.drive_locked(false);
+        if self.sealed.load(Ordering::Acquire) || self.lock_state().terminal_failure.is_some() {
+            return QuickFixesRefreshDispatch::Terminal;
+        }
+        if self.supply == SupplyMode::ReleaseSeed {
+            return QuickFixesRefreshDispatch::Unsupported;
+        }
+        {
+            let mut gate = self
+                .quick_fixes_gate
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            gate.observe(&snapshot);
+            if let Some(refusal) = gate.refuse(now) {
+                return refusal;
+            }
+        }
+        if snapshot.activation_pending {
+            return QuickFixesRefreshDispatch::Busy;
+        }
+        let admission = match self.admit_quick_fixes() {
+            Ok(admission) => admission,
+            Err(refusal) => return refusal,
+        };
+        match admission {
+            RefreshAdmission::Accepted(operation) => {
+                self.quick_fixes_gate
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .admitted(now, operation);
+                // Publish the Refreshing transition in this same serialized
+                // admission call, as an ordinary refresh does.
+                let _ = self.drive_locked(false);
+                QuickFixesRefreshDispatch::Accepted { operation }
+            }
+            RefreshAdmission::Busy => QuickFixesRefreshDispatch::Busy,
+            RefreshAdmission::Unavailable(reason) => {
+                QuickFixesRefreshDispatch::Unavailable(map_unavailable(reason))
+            }
+            RefreshAdmission::Shutdown => QuickFixesRefreshDispatch::Terminal,
+        }
+    }
+
+    /// The worker admission for an emergency recheck, or the refusal that
+    /// answers instead. Only official HTTPS supply holds quick fixes.
+    #[cfg(feature = "official-https")]
+    fn admit_quick_fixes(&self) -> Result<RefreshAdmission, QuickFixesRefreshDispatch> {
+        let updater = self.lock_updater();
+        let Some(updater) = updater.as_ref() else {
+            return Err(QuickFixesRefreshDispatch::Unavailable(
+                BlockerCatalogUnavailable::NotConfigured,
+            ));
+        };
+        if matches!(self.supply, SupplyMode::OfficialHttps { .. }) {
+            Ok(updater.force_refresh_quick_fixes())
+        } else {
+            Err(QuickFixesRefreshDispatch::Unsupported)
+        }
+    }
+
+    #[cfg(not(feature = "official-https"))]
+    fn admit_quick_fixes(&self) -> Result<RefreshAdmission, QuickFixesRefreshDispatch> {
+        if self.lock_updater().is_none() {
+            Err(QuickFixesRefreshDispatch::Unavailable(
+                BlockerCatalogUnavailable::NotConfigured,
+            ))
+        } else {
+            Err(QuickFixesRefreshDispatch::Unsupported)
+        }
     }
 
     fn drive_locked(&self, automatic_refresh: bool) -> BlockerCatalogSnapshot {
@@ -1936,6 +2096,25 @@ impl BlockerCatalog for ManagedBlocker {
             RefreshAdmission::Shutdown => BlockerCatalogRefreshDispatch::Terminal,
         }
     }
+
+    fn force_refresh_quick_fixes(&self) -> BlockerCatalogRefreshDispatch {
+        // The inherent method owns admission (single-flight, 30-minute
+        // cooldown); the port answer folds its cooldown into Busy, since
+        // the shell only needs to know whether a recheck is coming.
+        match ManagedBlocker::force_refresh_quick_fixes(self) {
+            QuickFixesRefreshDispatch::Accepted { operation } => {
+                BlockerCatalogRefreshDispatch::Accepted { operation }
+            }
+            QuickFixesRefreshDispatch::Busy | QuickFixesRefreshDispatch::Cooldown { .. } => {
+                BlockerCatalogRefreshDispatch::Busy
+            }
+            QuickFixesRefreshDispatch::Unsupported => BlockerCatalogRefreshDispatch::Unsupported,
+            QuickFixesRefreshDispatch::Unavailable(reason) => {
+                BlockerCatalogRefreshDispatch::Unavailable(reason)
+            }
+            QuickFixesRefreshDispatch::Terminal => BlockerCatalogRefreshDispatch::Terminal,
+        }
+    }
 }
 
 impl BlockerCompiler for ManagedBlocker {
@@ -2439,6 +2618,76 @@ mod tests {
         assert_eq!(
             service.shutdown_until(Instant::now() + Duration::from_secs(2)),
             BlockerShutdownOutcome::Clean
+        );
+    }
+
+    #[test]
+    fn quick_fixes_gate_is_single_flight_then_cools_down() {
+        let start = Instant::now();
+        let mut gate = QuickFixesGate::default();
+        assert_eq!(gate.refuse(start), None);
+        gate.admitted(start, 7);
+        // While the admitted recheck runs, every later ask is Busy, even
+        // past the cooldown: single-flight outranks the clock.
+        assert_eq!(
+            gate.refuse(start + Duration::from_secs(60)),
+            Some(QuickFixesRefreshDispatch::Busy)
+        );
+        assert_eq!(
+            gate.refuse(start + QUICK_FIXES_COOLDOWN + Duration::from_secs(60)),
+            Some(QuickFixesRefreshDispatch::Busy)
+        );
+        // The snapshot still shows operation 7 refreshing: still in flight.
+        let mut snapshot = BlockerCatalogSnapshot::not_configured();
+        snapshot.phase = BlockerCatalogPhase::Refreshing;
+        snapshot.refresh_operation = Some(7);
+        gate.observe(&snapshot);
+        assert_eq!(gate.refuse(start), Some(QuickFixesRefreshDispatch::Busy));
+        // It finished; the cooldown from admission still applies.
+        snapshot.phase = BlockerCatalogPhase::Fresh;
+        snapshot.refresh_operation = None;
+        gate.observe(&snapshot);
+        assert_eq!(
+            gate.refuse(start + Duration::from_secs(60)),
+            Some(QuickFixesRefreshDispatch::Cooldown {
+                retry_after: QUICK_FIXES_COOLDOWN - Duration::from_secs(60),
+            })
+        );
+        assert_eq!(
+            gate.refuse(start + QUICK_FIXES_COOLDOWN - Duration::from_millis(1)),
+            Some(QuickFixesRefreshDispatch::Cooldown {
+                retry_after: Duration::from_millis(1),
+            })
+        );
+        assert_eq!(gate.refuse(start + QUICK_FIXES_COOLDOWN), None);
+        // A failed operation also clears the flight, by its own number.
+        gate.admitted(start + QUICK_FIXES_COOLDOWN, 8);
+        snapshot.phase = BlockerCatalogPhase::Failed(BlockerCatalogFailure::Transport);
+        snapshot.refresh_operation = Some(8);
+        gate.observe(&snapshot);
+        assert_eq!(
+            gate.refuse(start + QUICK_FIXES_COOLDOWN),
+            Some(QuickFixesRefreshDispatch::Cooldown {
+                retry_after: QUICK_FIXES_COOLDOWN,
+            })
+        );
+    }
+
+    #[test]
+    fn quick_fixes_recheck_without_official_supply_fetches_nothing() {
+        let (_cache_root, cache) = cache();
+        let service = ManagedBlocker::unconfigured(cache).unwrap();
+        assert_eq!(
+            service.force_refresh_quick_fixes(),
+            QuickFixesRefreshDispatch::Unavailable(BlockerCatalogUnavailable::NotConfigured)
+        );
+        assert_eq!(
+            service.shutdown_until(Instant::now() + Duration::from_secs(2)),
+            BlockerShutdownOutcome::Clean
+        );
+        assert_eq!(
+            service.force_refresh_quick_fixes(),
+            QuickFixesRefreshDispatch::Terminal
         );
     }
 
