@@ -435,7 +435,7 @@
   background: var(--color-surface);
   box-shadow:
     var(--row-rim),
-    0 1px 4px rgb(0 0 0 / 18%);
+    0 1px 3px rgb(0 0 0 / 18%);
 }
 
 :root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .tab-open {
