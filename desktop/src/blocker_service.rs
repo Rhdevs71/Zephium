@@ -173,15 +173,15 @@ mod tests {
     fn exact_production_release_seed_is_admitted_by_the_runtime_loader() {
         let seed = bundled_release_seed().unwrap();
         let identity = seed.identity();
-        assert_eq!(identity.revision, 202_612_230_615);
+        assert_eq!(identity.revision, 202_612_250_801);
         assert_eq!(identity.source_count, 23);
-        assert_eq!(identity.source_bytes, 9_377_720);
+        assert_eq!(identity.source_bytes, 9_398_073);
         assert_eq!(
             identity.manifest_sha256,
             [
-                0xe9, 0xb3, 0x2f, 0x33, 0x58, 0xca, 0xad, 0x13, 0xeb, 0x97, 0x65, 0xd9, 0x84, 0xc8,
-                0xa8, 0x9d, 0x1d, 0xb1, 0x27, 0x04, 0xa9, 0xd0, 0x00, 0x6a, 0x4b, 0xb7, 0xee, 0xb7,
-                0xf8, 0xf5, 0xed, 0xfb
+                0xdd, 0x71, 0x14, 0xe5, 0x21, 0x54, 0x78, 0xce, 0x98, 0xc4, 0x18, 0xd7, 0x4f, 0xa9,
+                0xe7, 0x72, 0xd6, 0x2a, 0x7e, 0xfc, 0x85, 0x36, 0x7e, 0x97, 0xdc, 0x70, 0xa3, 0x8d,
+                0x17, 0x3a, 0xa3, 0x81
             ]
         );
     }
@@ -209,7 +209,7 @@ mod tests {
 
         assert_eq!(snapshot.phase, BlockerCatalogPhase::Fresh);
         assert_eq!(snapshot.package_stale, Some(false));
-        assert_eq!(snapshot.package_revision, Some(202_612_230_615));
+        assert_eq!(snapshot.package_revision, Some(202_612_250_801));
         assert_eq!(
             snapshot.package_provenance,
             Some(BlockerCatalogProvenance::ReleaseBundle)
