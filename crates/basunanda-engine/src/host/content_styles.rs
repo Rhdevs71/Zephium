@@ -133,14 +133,16 @@ impl ViewSiteScope {
         // An about:blank popup child reaching its real target is still a
         // popup of its opener: judged as Popup or Document against the
         // opener, once, instead of as a first-party document of itself.
-        if !frame && url != "about:blank" {
+        if !frame && url == "about:blank" {
+            // The blank itself is not a target and is never judged; a popup
+            // child keeps its opener for the first real navigation.
+            return None;
+        }
+        if !frame {
             if let Some(opener) = self.popup_opener.borrow_mut().take() {
-                let refused = self
+                return self
                     .judge(url, &opener, NetworkResourceType::Popup, true)
                     .or_else(|| self.judge(url, &opener, NetworkResourceType::Document, true));
-                if refused.is_some() {
-                    return refused;
-                }
             }
         }
         let page = self.target.borrow().clone();
