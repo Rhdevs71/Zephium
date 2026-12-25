@@ -2076,6 +2076,16 @@ pub enum EngineEvent {
         id: ItemId,
         extension: String,
     },
+    /// The player-marker scriptlet on the `www.youtube.com` page `id` has
+    /// committed reported that every marker the current quick-fixes list
+    /// edits for held twice. The event carries no page data; the engine
+    /// admits it only for that exact committed origin, at most once a
+    /// minute per view. The shell answers with one emergency quick-fixes
+    /// recheck and, if a newer policy is applied for the profile, one
+    /// reload of this view.
+    PlayerMarkersExhausted {
+        id: ItemId,
+    },
     SplitChanged {
         window: WindowId,
         tree: Pane,
