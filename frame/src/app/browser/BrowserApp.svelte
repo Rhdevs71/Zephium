@@ -105,9 +105,12 @@
         : 0;
     const layout = {
       sidebarRight: preferences.value("sidebar.position") === "right",
+      // Settings keeps its navigation column, so native geometry must
+      // not reserve the top strip while it is open.
       topTabs:
-        preferences.value("ui.tab-layout") === "top" ||
-        preferences.value("ui.tab-layout") === "horizontal",
+        browserPage.currentPage() !== "settings" &&
+        (preferences.value("ui.tab-layout") === "top" ||
+          preferences.value("ui.tab-layout") === "horizontal"),
       inset,
     };
     const key = JSON.stringify(layout);
