@@ -155,6 +155,7 @@ pub(crate) fn site_install_app(
     #[cfg(not(target_os = "windows"))]
     {
         let _ = name;
+        let _ = url;
         SiteInstallOutcome::Unsupported
     }
 }
