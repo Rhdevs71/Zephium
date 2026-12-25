@@ -12,9 +12,6 @@
 
   $effect(() => {
     if (variant !== "cat" && variant !== "dog") return;
-    // Only the corner mascot ambles through its poses. The loading pet is
-    // running the whole time, so cycling scratch/lick/sleep under the run
-    // only fought the leg swing and read as a glitch.
     if (!mascot) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
@@ -41,36 +38,134 @@
       aria-label={label}
       onclick={pet}
     >
-      {@render petFigure()}
+      {@render sittingFigure()}
     </button>
   {:else}
-    <div class="pet stage" data-pose={pose} data-variant={variant} role="status" aria-label={label}>
+    <div class="pet stage" data-variant={variant} role="status" aria-label={label}>
       <span class="runner">
-        {@render petFigure()}
+        <span class="flipper">
+          {@render runningFigure()}
+        </span>
         <span class="shadow"></span>
       </span>
       <span class="ground"></span>
       <span class="loadbar"><i></i></span>
     </div>
   {/if}
-  {#snippet petFigure()}
+
+  <!-- Side profile, quadruped: spine, shoulder and hip joints, two-segment
+       legs (upper + cannon + paw) trotting in diagonal pairs. The old
+       front-facing figure jogged sideways with straight stick legs
+       rotating around a point between them, which read as a glitch. -->
+  {#snippet runningFigure()}
+    <svg class="run-svg" viewBox="0 0 150 104" width="118" height="82" aria-hidden="true">
+      <g class="spine">
+        <path
+          class="tail"
+          d="M34 46 Q12 42 8 22"
+          fill="none"
+          stroke-width="6.5"
+          stroke-linecap="round"
+        />
+        <!-- far legs, darker, behind the body -->
+        <g class="leg far hind-far">
+          <path class="upper" d="M44 58 L40 76" />
+          <g class="lower" style="transform-origin: 40px 76px">
+            <path d="M40 76 L44 92" />
+            <ellipse class="paw" cx="47" cy="93" rx="5" ry="3" />
+          </g>
+        </g>
+        <g class="leg far front-far">
+          <path class="upper" d="M104 58 L102 76" />
+          <g class="lower" style="transform-origin: 102px 76px">
+            <path d="M102 76 L100 92" />
+            <ellipse class="paw" cx="103" cy="93" rx="5" ry="3" />
+          </g>
+        </g>
+        <ellipse class="body" cx="72" cy="52" rx="38" ry="19" />
+        <ellipse class="belly" cx="74" cy="62" rx="24" ry="8" />
+        <!-- near legs -->
+        <g class="leg near hind-near">
+          <path class="thigh" d="M40 50 Q30 62 38 74 Q44 80 44 76 L50 58 Q46 48 40 50 Z" />
+          <g class="lower" style="transform-origin: 42px 76px">
+            <path d="M42 76 L40 92" />
+            <ellipse class="paw" cx="43" cy="93" rx="5.5" ry="3.2" />
+          </g>
+        </g>
+        <g class="leg near front-near">
+          <path class="upper" d="M108 56 L110 76" />
+          <g class="lower" style="transform-origin: 110px 76px">
+            <path d="M110 76 L112 92" />
+            <ellipse class="paw" cx="115" cy="93" rx="5.5" ry="3.2" />
+          </g>
+        </g>
+        <g class="head-run">
+          {#if variant === "cat"}
+            <path class="ear-shape" d="M104 30 L100 12 L116 22 Z" />
+            <path class="ear-shape" d="M120 28 L124 11 L132 24 Z" />
+            <path class="inner-ear" d="M106 27 L104 17 L113 23 Z" />
+          {:else}
+            <ellipse class="floppy" cx="106" cy="36" rx="7" ry="15" />
+          {/if}
+          <circle class="face" cx="118" cy="38" r="17" />
+          <ellipse class="muzzle" cx="131" cy="45" rx="9" ry="6.5" />
+          <g class="eyes-run">
+            <circle class="eye" cx="124" cy="36" r="2.6" />
+            <circle class="glint" cx="125" cy="35" r="0.9" />
+          </g>
+          <path class="nose" d="M136 42 q3 -1 4 1 q-1 3 -4 2 q-2 -1 0 -3" />
+          <path
+            class="mouth"
+            d="M134 48 q-3 3 -7 2"
+            fill="none"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          />
+          {#if variant === "cat"}
+            <path
+              class="whisker"
+              d="M130 44 L143 41 M130 48 L142 50"
+              fill="none"
+              stroke-width="1.3"
+              stroke-linecap="round"
+            />
+          {:else}
+            <path
+              class="collar"
+              d="M104 50 q10 6 20 2"
+              fill="none"
+              stroke-width="4"
+              stroke-linecap="round"
+            />
+            <circle class="bell" cx="114" cy="56" r="3" />
+          {/if}
+        </g>
+      </g>
+    </svg>
+  {/snippet}
+
+  <!-- Sitting front view for the corner mascot: haunches at the sides,
+       front legs planted with paws attached, one foreleg that can lift
+       to the cheek (scratch) or mouth (lick) around its shoulder. -->
+  {#snippet sittingFigure()}
     <svg viewBox="0 0 120 110" width="92" height="84" aria-hidden="true">
       <g class="whole">
         <path
           class="tail"
-          d="M84 92 Q112 88 108 62"
+          d="M86 96 Q112 94 106 70"
           fill="none"
           stroke-width="7"
           stroke-linecap="round"
         />
-        <ellipse class="body" cx="60" cy="78" rx="27" ry="24" />
-        <ellipse class="belly" cx="60" cy="86" rx="15" ry="14" />
-        <path class="hind" d="M34 98 q-8 6 4 7 l14 0 q6 -6 -4 -9 Z" />
-        <path class="hind" d="M86 98 q8 6 -4 7 l-14 0 q-6 -6 4 -9 Z" />
-        <path class="front-leg" d="M50 84 L49 103" stroke-width="8" stroke-linecap="round" />
-        <g class="raised-paw">
-          <path d="M70 84 L74 103" stroke-width="8" stroke-linecap="round" fill="none" />
-          <circle class="paw-pad" cx="74" cy="104" r="4.5" />
+        <ellipse class="haunch" cx="36" cy="88" rx="13" ry="16" />
+        <ellipse class="haunch" cx="84" cy="88" rx="13" ry="16" />
+        <ellipse class="body" cx="60" cy="76" rx="26" ry="25" />
+        <ellipse class="belly" cx="60" cy="84" rx="14" ry="15" />
+        <ellipse class="foot" cx="34" cy="104" rx="10" ry="4.5" />
+        <ellipse class="foot" cx="86" cy="104" rx="10" ry="4.5" />
+        <g class="foreleg">
+          <path d="M50 82 L49 100" stroke-width="8" stroke-linecap="round" fill="none" />
+          <ellipse class="paw" cx="49" cy="103" rx="6" ry="4" />
         </g>
         <g class="head">
           {#if variant === "cat"}
@@ -128,6 +223,11 @@
             <circle class="bell" cx="60" cy="68" r="3.4" />
           {/if}
         </g>
+        <g class="raised-paw">
+          <path d="M70 82 L71 100" stroke-width="8" stroke-linecap="round" fill="none" />
+          <ellipse class="paw" cx="71" cy="103" rx="6" ry="4" />
+          <circle class="paw-pad" cx="71" cy="103" r="3" />
+        </g>
         <text class="zzz z1" x="88" y="26">Z</text>
         <text class="zzz z2" x="97" y="17">Z</text>
       </g>
@@ -155,6 +255,10 @@
     overflow: visible;
   }
 
+  .pet svg * {
+    transform-box: view-box;
+  }
+
   button.pet {
     pointer-events: auto;
     padding: 0;
@@ -163,9 +267,6 @@
     cursor: pointer;
   }
 
-  /* Loading, per the approved mockup: the mascot runs back and forth over
-     a dashed ground that scrolls under it, with the load bar beneath, so
-     the wait reads as a journey instead of a pet jogging on the spot. */
   .pet.stage {
     right: 18px;
     bottom: 12px;
@@ -181,18 +282,37 @@
     animation: run-across 3.2s ease-in-out infinite alternate;
   }
 
+  /* Face the way it travels: flip on the return leg, in sync with
+     run-across (3.2s each way, 6.4s full cycle). */
+  .flipper {
+    display: block;
+    animation: flip-dir 6.4s steps(1, end) infinite;
+  }
+
+  @keyframes flip-dir {
+    0%,
+    49.9% {
+      scale: 1 1;
+    }
+
+    50%,
+    100% {
+      scale: -1 1;
+    }
+  }
+
   .runner svg {
     display: block;
   }
 
   .shadow {
     display: block;
-    width: 58px;
+    width: 72px;
     height: 9px;
-    margin: -7px auto 0;
+    margin: -6px auto 0;
     border-radius: 50%;
     background: color-mix(in srgb, var(--color-text) 22%, transparent);
-    animation: shadow-pulse 0.36s ease-in-out infinite alternate;
+    animation: shadow-pulse 0.42s ease-in-out infinite alternate;
   }
 
   .ground {
@@ -232,12 +352,10 @@
   @keyframes run-across {
     from {
       left: 2px;
-      rotate: -2deg;
     }
 
     to {
-      left: calc(100% - 96px);
-      rotate: 2deg;
+      left: calc(100% - 122px);
     }
   }
 
@@ -254,7 +372,7 @@
     }
 
     to {
-      scale: 0.78 0.8;
+      scale: 0.8 0.8;
       opacity: 0.5;
     }
   }
@@ -276,7 +394,10 @@
   .body,
   .face,
   .ear-shape,
-  .hind {
+  .haunch,
+  .foot,
+  .thigh,
+  .paw {
     fill: currentcolor;
   }
 
@@ -292,25 +413,23 @@
   .floppy {
     fill: currentcolor;
     opacity: 0.72;
-    transform-origin: 60px 28px;
   }
 
   .tail {
     stroke: currentcolor;
-    transform-origin: 84px 92px;
-    animation: tail-sway 1.6s ease-in-out infinite alternate;
   }
 
-  [data-variant="dog"] .tail {
-    animation: tail-wag 0.28s ease-in-out infinite alternate;
-  }
-
-  .front-leg {
-    stroke: currentcolor;
-  }
-
+  .leg path,
+  .foreleg path,
   .raised-paw path {
     stroke: currentcolor;
+    stroke-width: 7.5;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  .leg.far {
+    opacity: 0.55;
   }
 
   .paw-pad {
@@ -319,7 +438,7 @@
   }
 
   .raised-paw {
-    transform-origin: 70px 84px;
+    transform-origin: 70px 82px;
     transition: transform 0.45s ease-in-out;
   }
 
@@ -390,9 +509,169 @@
     opacity: 0;
   }
 
-  /* Pose: garuk kepala — kaki depan naik ke telinga, kepala miring, kaki bergetar */
+  /* ---- Trot: diagonal pairs (hind-near + front-far, hind-far +
+     front-near) swing opposite; knees fold while the leg swings
+     forward and extend as it pushes back. ---- */
+  .spine {
+    transform-origin: 72px 52px;
+    animation: spine-flex 0.42s ease-in-out infinite alternate;
+  }
+
+  .leg {
+    animation: leg-swing 0.84s ease-in-out infinite;
+  }
+
+  .hind-near,
+  .front-far {
+    animation-delay: 0s;
+  }
+
+  .hind-far,
+  .front-near {
+    animation-delay: -0.42s;
+  }
+
+  .hind-near {
+    transform-origin: 44px 56px;
+  }
+
+  .hind-far {
+    transform-origin: 44px 58px;
+  }
+
+  .front-near {
+    transform-origin: 108px 56px;
+  }
+
+  .front-far {
+    transform-origin: 104px 58px;
+  }
+
+  .leg .lower {
+    animation: knee-fold 0.84s ease-in-out infinite;
+  }
+
+  .hind-near .lower,
+  .front-far .lower {
+    animation-delay: 0s;
+  }
+
+  .hind-far .lower,
+  .front-near .lower {
+    animation-delay: -0.42s;
+  }
+
+  .head-run {
+    transform-origin: 106px 48px;
+    animation: head-run-bob 0.42s ease-in-out infinite alternate;
+  }
+
+  .run-svg .tail {
+    transform-origin: 34px 46px;
+    animation: tail-flow 0.42s ease-in-out infinite alternate;
+  }
+
+  [data-variant="dog"] .run-svg .tail {
+    animation-duration: 0.21s;
+  }
+
+  .run-svg .ear-shape,
+  .run-svg .floppy {
+    transform-origin: 112px 26px;
+    animation: ear-flap 0.42s ease-in-out infinite alternate-reverse;
+  }
+
+  .eyes-run {
+    transform-origin: 124px 36px;
+    animation: blink 3.4s ease-in-out infinite;
+  }
+
+  @keyframes leg-swing {
+    0%,
+    100% {
+      rotate: 24deg;
+    }
+
+    50% {
+      rotate: -26deg;
+    }
+  }
+
+  @keyframes knee-fold {
+    0%,
+    100% {
+      rotate: -6deg;
+    }
+
+    25% {
+      rotate: 34deg;
+    }
+
+    50% {
+      rotate: 4deg;
+    }
+
+    75% {
+      rotate: -14deg;
+    }
+  }
+
+  @keyframes spine-flex {
+    from {
+      translate: 0 1px;
+      rotate: 1.2deg;
+    }
+
+    to {
+      translate: 0 -2.5px;
+      rotate: -1.2deg;
+    }
+  }
+
+  @keyframes head-run-bob {
+    from {
+      rotate: 2deg;
+      translate: 0 0.5px;
+    }
+
+    to {
+      rotate: -2.5deg;
+      translate: 1px -1px;
+    }
+  }
+
+  @keyframes tail-flow {
+    from {
+      rotate: -6deg;
+    }
+
+    to {
+      rotate: 8deg;
+    }
+  }
+
+  @keyframes ear-flap {
+    from {
+      rotate: -4deg;
+    }
+
+    to {
+      rotate: 5deg;
+    }
+  }
+
+  /* ---- Sitting poses ---- */
+  .pet.mascot .tail {
+    transform-origin: 86px 96px;
+    animation: tail-sway 1.6s ease-in-out infinite alternate;
+  }
+
+  [data-variant="dog"].pet.mascot .tail {
+    animation: tail-wag 0.28s ease-in-out infinite alternate;
+  }
+
   [data-pose="scratch"] .raised-paw {
-    animation: scratch 0.22s ease-in-out infinite alternate;
+    animation: scratch 0.2s ease-in-out infinite alternate;
   }
 
   [data-pose="scratch"] .paw-pad {
@@ -400,12 +679,11 @@
   }
 
   [data-pose="scratch"] .head {
-    transform: rotate(9deg);
+    transform: rotate(10deg) translateX(2px);
   }
 
-  /* Pose: jilat kaki — kaki naik ke mulut, lidah keluar, kepala menunduk */
   [data-pose="lick"] .raised-paw {
-    transform: rotate(-118deg);
+    transform: rotate(-168deg);
   }
 
   [data-pose="lick"] .paw-pad {
@@ -413,14 +691,13 @@
   }
 
   [data-pose="lick"] .head {
-    transform: rotate(-7deg) translateY(3px);
+    transform: rotate(-6deg) translateY(3px);
   }
 
   [data-pose="lick"] .tongue {
     animation: lick 0.45s ease-in-out infinite alternate;
   }
 
-  /* Pose: menguap — mulut terbuka lebar, mata terpejam, kepala mendongak */
   [data-pose="yawn"] .yawn-mouth {
     transform: scale(1);
   }
@@ -438,20 +715,14 @@
     transform: rotate(-6deg) translateY(-2px);
   }
 
-  /* Pose: melompat — seluruh badan naik, kaki menekuk, ekor tegak */
   [data-pose="jump"] .whole {
     animation: jump 0.62s ease-in-out infinite;
   }
 
-  [data-pose="jump"] .tail {
-    animation: tail-up 0.62s ease-in-out infinite alternate;
-  }
-
   [data-pose="jump"] .raised-paw {
-    transform: rotate(-38deg);
+    transform: rotate(42deg);
   }
 
-  /* Pose: tidur — mata terpejam, kepala mengangguk pelan, Z melayang */
   [data-pose="sleep"] .eyes {
     animation: none;
     transform: scaleY(0.1);
@@ -471,82 +742,6 @@
 
   [data-pose="sleep"] .z2 {
     animation-delay: 0.7s;
-  }
-
-  /* Loading, the pet runs: body bobbing, legs swinging, tail up. The
-     corner mascot keeps its slower poses instead. */
-  .pet:not(.mascot) .whole {
-    animation: run-bob 0.36s ease-in-out infinite alternate;
-  }
-
-  .pet:not(.mascot) .front-leg,
-  .pet:not(.mascot) .raised-paw {
-    transform-origin: 60px 84px;
-    animation: run-leg 0.36s ease-in-out infinite alternate;
-  }
-
-  .pet:not(.mascot) .raised-paw {
-    animation-direction: alternate-reverse;
-  }
-
-  .pet:not(.mascot) .hind {
-    animation: run-bob 0.36s ease-in-out infinite alternate-reverse;
-  }
-
-  .pet.stage svg {
-    width: 104px;
-    height: auto;
-  }
-
-  /* Ears and floppy dog ears flap against the bob, a beat behind it. */
-  .pet:not(.mascot) .ear-shape,
-  .pet:not(.mascot) .floppy {
-    transform-origin: 60px 30px;
-    animation: ear-flap 0.36s ease-in-out infinite alternate-reverse;
-  }
-
-  .pet:not(.mascot) .head {
-    animation: head-bob 0.72s ease-in-out infinite alternate;
-  }
-
-  @keyframes ear-flap {
-    from {
-      rotate: -3deg;
-    }
-
-    to {
-      rotate: 4deg;
-    }
-  }
-
-  @keyframes head-bob {
-    from {
-      rotate: -2deg;
-    }
-
-    to {
-      rotate: 2.5deg;
-    }
-  }
-
-  @keyframes run-bob {
-    from {
-      translate: 0 0;
-    }
-
-    to {
-      translate: 0 -3px;
-    }
-  }
-
-  @keyframes run-leg {
-    from {
-      rotate: -14deg;
-    }
-
-    to {
-      rotate: 16deg;
-    }
   }
 
   @keyframes breathe {
@@ -591,23 +786,13 @@
     }
   }
 
-  @keyframes tail-up {
-    from {
-      transform: rotate(0deg);
-    }
-
-    to {
-      transform: rotate(22deg);
-    }
-  }
-
   @keyframes scratch {
     from {
-      transform: rotate(-128deg);
+      transform: rotate(-136deg);
     }
 
     to {
-      transform: rotate(-112deg);
+      transform: rotate(-150deg);
     }
   }
 
@@ -725,13 +910,12 @@
 
   @keyframes loading-hop {
     from {
-      transform: translateY(0);
-      opacity: 0.5;
+      transform: rotate(0deg);
     }
 
     to {
-      transform: translateY(-8px);
-      opacity: 1;
+      transform: rotate(0deg);
+      translate: 0 -8px;
     }
   }
 
@@ -763,7 +947,6 @@
       animation: none;
     }
 
-    /* Reduced motion swaps the running mascot for the bar alone. */
     .pet.stage {
       height: 20px;
     }
