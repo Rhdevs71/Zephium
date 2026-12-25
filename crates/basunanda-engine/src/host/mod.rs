@@ -619,6 +619,10 @@ pub(crate) struct EngineHost {
     /// download that tab starts at once is asked about on its opener.
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     native_tab_download_ask: Option<downloads::SiteAsk>,
+    /// Handed from an about:blank native new-tab request to the view it
+    /// builds: the opener its first real navigation is judged against.
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
+    native_tab_popup_opener: Option<String>,
     /// Certificates people chose to continue past, per profile, until quit.
     #[cfg(any(target_os = "macos", target_os = "windows"))]
     certificate_exceptions: HashMap<ProfileId, certificates::SharedExceptions>,

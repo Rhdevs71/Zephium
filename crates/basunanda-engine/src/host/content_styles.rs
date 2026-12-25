@@ -57,6 +57,10 @@ pub(super) struct ViewSiteScope {
     preferences: SitePreferencesSlot,
     navigation: NavigationSlot,
     target: RefCell<String>,
+    /// The opener of an `about:blank` popup child, until its first real
+    /// navigation: that navigation is the popup's target, however the
+    /// child reaches it, and is judged against the opener.
+    popup_opener: RefCell<Option<String>>,
     pub(super) pause: crate::platform::content_pause::ContentPause,
     pub(super) protection: crate::platform::content_protection::ViewProtection,
     pub(super) top_document: crate::platform::top_document::TopDocument,
@@ -72,12 +76,17 @@ impl ViewSiteScope {
             preferences,
             navigation,
             target: RefCell::new(url.to_owned()),
+            popup_opener: RefCell::new(None),
             pause: Default::default(),
             protection: Default::default(),
             top_document: Default::default(),
         });
         scope.refresh();
         scope
+    }
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+    pub(super) fn set_popup_opener(&self, opener: String) {
+        self.popup_opener.replace(Some(opener));
     }
     pub(super) fn navigating(&self, url: &str) {
         self.target.replace(url.to_owned());
@@ -121,6 +130,19 @@ impl ViewSiteScope {
         url: &str,
         frame: bool,
     ) -> Option<NavigationBlockReason> {
+        // An about:blank popup child reaching its real target is still a
+        // popup of its opener: judged as Popup or Document against the
+        // opener, once, instead of as a first-party document of itself.
+        if !frame && url != "about:blank" {
+            if let Some(opener) = self.popup_opener.borrow_mut().take() {
+                let refused = self
+                    .judge(url, &opener, NetworkResourceType::Popup, true)
+                    .or_else(|| self.judge(url, &opener, NetworkResourceType::Document, true));
+                if refused.is_some() {
+                    return refused;
+                }
+            }
+        }
         let page = self.target.borrow().clone();
         let (source, kind) = if frame {
             (page.as_str(), NetworkResourceType::Subdocument)
@@ -141,7 +163,10 @@ impl ViewSiteScope {
     ) -> Option<NavigationBlockReason> {
         let page = self.target.borrow().clone();
         let source = opener.unwrap_or(page.as_str());
+        // Popup or Document: $popup and $document rules both name targets
+        // a new tab must not reach from this opener.
         self.judge(url, source, NetworkResourceType::Popup, true)
+            .or_else(|| self.judge(url, source, NetworkResourceType::Document, true))
     }
     fn judge(
         &self,
@@ -987,6 +1012,39 @@ mod tests {
         let seen = policy.0.lock().unwrap();
         assert_eq!(seen[0].2, NetworkResourceType::Popup);
         assert_eq!(seen[0].1.as_deref(), Some("https://news.example/story"));
+    }
+
+    #[test]
+    fn an_about_blank_popup_child_is_judged_against_its_opener_once() {
+        let preferences: SitePreferencesSlot = Rc::new(RefCell::new(
+            basunanda_core::blocker::PreparedBlockerSites::new(1, std::iter::empty()),
+        ));
+        let navigation: NavigationSlot = Rc::default();
+        let scope = ViewSiteScope::new(preferences, navigation.clone(), "about:blank");
+        let policy = Arc::new(Refuses(Mutex::default()));
+        navigation.borrow_mut().lists = Some(policy.clone());
+        scope.set_popup_opener("https://news.example/story".to_owned());
+        // The blank itself is not the target; the first real navigation is,
+        // judged as a popup of the opener, not a document of itself.
+        assert_eq!(scope.blocks_navigation("about:blank", false), None);
+        assert_eq!(
+            scope.blocks_navigation("https://scam.example/landing", false),
+            Some(NavigationBlockReason::FilterLists)
+        );
+        {
+            let seen = policy.0.lock().unwrap();
+            assert_eq!(seen[0].1.as_deref(), Some("https://news.example/story"));
+            assert_eq!(seen[0].2, NetworkResourceType::Popup);
+        }
+        // Consumed: a later navigation is an ordinary document again.
+        assert_eq!(
+            scope.blocks_navigation("https://fine.example/", false),
+            None
+        );
+        let seen = policy.0.lock().unwrap();
+        let last = seen.last().unwrap();
+        assert_eq!(last.1.as_deref(), Some("https://fine.example/"));
+        assert_eq!(last.2, NetworkResourceType::Document);
     }
 
     #[test]
