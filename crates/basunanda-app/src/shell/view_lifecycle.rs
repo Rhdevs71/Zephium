@@ -425,6 +425,13 @@ impl Shell {
         if self.residency.preferred_limits.0 == 0 {
             return;
         }
+        // One live page has shown no intent to open another: a spare
+        // renderer beside a single tab is a whole extra process (tens of
+        // MB) bought for a tab that may never come. The second live page
+        // proves multi-tab browsing, and loads warm a spare from there.
+        if self.items.view_ids().len() < 2 {
+            return;
+        }
         self.engine.warm_spare(self.partition_of(id));
         self.residency.spare_activity = Some(std::time::Instant::now());
     }
@@ -435,12 +442,15 @@ impl Shell {
         }
     }
 
-    /// Lets a waiting spare go once browsing has been quiet for SPARE_IDLE.
+    /// Lets a waiting spare go once browsing has been quiet for SPARE_IDLE,
+    /// or at once when browsing is back to a single live page.
     pub(super) fn release_idle_spare(&mut self) {
-        if self
-            .residency
-            .spare_activity
-            .is_some_and(|at| at.elapsed() >= SPARE_IDLE)
+        if self.residency.spare_activity.is_some()
+            && (self.items.view_ids().len() < 2
+                || self
+                    .residency
+                    .spare_activity
+                    .is_some_and(|at| at.elapsed() >= SPARE_IDLE))
         {
             self.residency.spare_activity = None;
             self.engine.release_spare();
