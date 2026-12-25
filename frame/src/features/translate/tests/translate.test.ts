@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { detectPageLanguage, translateOffer } from "../lib/detect";
-import { batchSegments, translateSegments } from "../lib/provider";
+import { boundSegments, translateSegments } from "../lib/provider";
 
 const ENGLISH =
   "The quick brown fox and the dog are in the house with you and this is for the people of the town";
@@ -76,7 +76,7 @@ describe("translateOffer", () => {
 });
 
 describe("provider consent and bounds", () => {
-  it("refuses without consent before any fetch", async () => {
+  it("refuses without consent before asking the host", async () => {
     let called = false;
     await expect(
       translateSegments({
@@ -84,7 +84,7 @@ describe("provider consent and bounds", () => {
         segments: [{ id: 0, text: "Hello" }],
         from: "en",
         to: "id",
-        fetchImpl: async () => {
+        invokeImpl: async () => {
           called = true;
           throw new Error("unreachable");
         },
@@ -92,20 +92,27 @@ describe("provider consent and bounds", () => {
     ).rejects.toThrow("consent");
     expect(called).toBe(false);
   });
-  it("translates with consent and bounds batches", async () => {
+  it("translates through the host command with consent and bounds segments", async () => {
     const results = await translateSegments({
       consent: true,
       segments: [{ id: 0, text: "Hello" }],
       from: "en",
       to: "id",
-      fetchImpl: async () => ({
-        ok: true,
-        json: async () => ({ responseData: { translatedText: "Halo" } }),
-      }),
+      invokeImpl: async () => [{ id: 0, text: "Halo" }],
     });
     expect(results.get(0)).toBe("Halo");
     const many = Array.from({ length: 500 }, (_, id) => ({ id, text: "x".repeat(100) }));
-    const total = batchSegments(many).flat().length;
-    expect(total).toBeLessThanOrEqual(200);
+    expect(boundSegments(many).length).toBeLessThanOrEqual(200);
+  });
+  it("surfaces a host/provider failure instead of a partial claim", async () => {
+    await expect(
+      translateSegments({
+        consent: true,
+        segments: [{ id: 0, text: "Hello" }],
+        from: "en",
+        to: "id",
+        invokeImpl: async () => null,
+      }),
+    ).rejects.toThrow("unavailable");
   });
 });
