@@ -2905,6 +2905,7 @@ mod tests {
         (27, 0x6c555aa33142ef81),
         (28, 0xdce79131820ba8c9),
         (29, 0xe7926065f4d26c22),
+        (30, 0xb99f2b28dad584ac),
     ];
     const PROFILE_SCHEMA_FINGERPRINTS: &[(i64, u64)] = &[
         (1, 0x10b8_b7a3_094f_23d7),
