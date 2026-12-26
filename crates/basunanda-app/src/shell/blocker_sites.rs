@@ -289,19 +289,29 @@ impl Shell {
                 .remove(&profile);
             self.consume_blocker_compile_result(profile);
             // A site override can be the only reason a policy must exist
-            // (global Off). Compile it now that preferences are published.
-            if let Some(entry) = self.blocker.profiles.get_mut(&profile) {
-                let needs_policy = entry.config.config.enabled()
-                    || entry
-                        .sites
-                        .value
-                        .as_ref()
-                        .is_some_and(|value| value.any_override_enabled());
-                if needs_policy && !entry.applied_needs_policy {
-                    entry.background_target = Some(entry.config.config);
+            // (global Off). Compile it now that preferences are published,
+            // unless startup has not begun: start_uninitialized owns the
+            // provisional allow-all sequence and reads the overrides itself.
+            let started = self.blocker.profiles.get(&profile).is_some_and(|entry| {
+                !matches!(
+                    entry.state,
+                    ProfileContentPolicyState::Uninitialized | ProfileContentPolicyState::Retired
+                )
+            });
+            if started {
+                if let Some(entry) = self.blocker.profiles.get_mut(&profile) {
+                    let needs_policy = entry.config.config.enabled()
+                        || entry
+                            .sites
+                            .value
+                            .as_ref()
+                            .is_some_and(|value| value.any_override_enabled());
+                    if needs_policy && !entry.applied_needs_policy {
+                        entry.background_target = Some(entry.config.config);
+                    }
                 }
+                self.drive_blocker_native_target(profile);
             }
-            self.drive_blocker_native_target(profile);
             (self.emit)(Projection::BlockerStatus(
                 self.focused_blocker_status_view(),
             ));

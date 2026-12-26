@@ -614,6 +614,14 @@ impl BlockerCoordinator {
             return true;
         }
         let target = entry.config.config;
+        // A per-site override can need a policy even when the global mode
+        // is Off; it gets the same provisional-then-real startup sequence.
+        let needs_policy = target.enabled()
+            || entry
+                .sites
+                .value
+                .as_ref()
+                .is_some_and(|value| value.any_override_enabled());
         // Browsing must not wait for source parsing or native compilation.
         // Deliver an explicit, allocation-small allow-all artifact locally,
         // then use the ordinary exact native settlement before starting the
@@ -625,13 +633,13 @@ impl BlockerCoordinator {
             .profiles
             .get_mut(&profile)
             .expect("profile was checked above");
-        entry.startup_provisional = target.enabled();
-        entry.startup_hold = target.enabled().then_some(generation.get());
+        entry.startup_provisional = needs_policy;
+        entry.startup_hold = needs_policy.then_some(generation.get());
         entry.desired_config = BlockerConfig {
             mode: basunanda_core::blocker::BlockerMode::Off,
         };
         entry.desired_needs_policy = false;
-        entry.background_target = target.enabled().then_some(target);
+        entry.background_target = needs_policy.then_some(target);
         entry.state = BlockerProfileState::Compiling {
             desired: generation,
             retained: None,
