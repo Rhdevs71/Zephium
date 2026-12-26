@@ -469,7 +469,12 @@ impl CosmeticPolicy {
         if verified.is_none() {
             policy.styles()?;
         }
-        set_live_policy(&policy);
+        // An empty policy (a network-only compile such as the aggressive
+        // layer) must not evict the live cosmetic policy a profile is
+        // still using; there is nothing in it to reuse.
+        if policy.report.accepted > 0 || policy.scriptlet_program().is_some() {
+            set_live_policy(&policy);
+        }
         Ok(policy)
     }
 }

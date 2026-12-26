@@ -84,6 +84,7 @@ mod tests {
         assert!(!super::AGGRESSIVE_RULES.contains(".test^"));
     }
 
+    #[cfg(all(feature = "runtime", feature = "webkit"))]
     #[test]
     fn aggressive_layer_compiles_whole_for_both_targets() {
         for target in [crate::CompileTarget::Runtime, crate::CompileTarget::WebKit] {

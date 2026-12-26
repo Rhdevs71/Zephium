@@ -306,7 +306,7 @@ impl Shell {
                             .value
                             .as_ref()
                             .is_some_and(|value| value.any_override_enabled());
-                    if needs_policy && !entry.applied_needs_policy {
+                    if needs_policy != entry.applied_needs_policy {
                         entry.background_target = Some(entry.config.config);
                     }
                 }

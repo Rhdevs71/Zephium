@@ -1432,7 +1432,7 @@ impl Shell {
         let mut drive = Vec::new();
         if let Some(revision) = newly_installed {
             for (profile, entry) in &mut self.blocker.profiles {
-                if !entry.desired_config.enabled()
+                if !entry.desired_needs_policy
                     || matches!(
                         entry.state,
                         BlockerProfileState::Uninitialized | BlockerProfileState::Retired
@@ -2212,6 +2212,8 @@ impl Shell {
                         entry.background_target = Some(authoritative.config);
                     }
                 }
+                self.engine
+                    .set_blocker_global_mode(profile, authoritative.config.mode);
                 if matching_request {
                     self.drive_blocker_native_target(profile);
                 } else {
@@ -2292,6 +2294,8 @@ impl Shell {
                     entry.preference = BlockerPreferenceAuthority::Authoritative;
                     entry.background_target = Some(authoritative.config);
                 }
+                self.engine
+                    .set_blocker_global_mode(profile, authoritative.config.mode);
                 self.drive_blocker_native_target(profile);
             }
             BlockerConfigLoadOutcome::NotRegistered => {
@@ -2341,13 +2345,17 @@ impl Shell {
                 .as_ref()
                 .is_some_and(|value| value.any_override_enabled());
         match entry.state {
-            // Turning protection off replaces an enabled compile still in
-            // flight instead of waiting for it.
+            // A needs-policy change replaces a compile still in flight
+            // instead of waiting for it: turning protection off, or an
+            // override appearing under a global Off allow-all compile.
             BlockerProfileState::Compiling { .. }
-                if !target_needs_policy && entry.desired_config != target => {}
+                if entry.desired_config != target
+                    || entry.desired_needs_policy != target_needs_policy => {}
             BlockerProfileState::Compiling { desired, .. }
             | BlockerProfileState::Installing { desired, .. } => {
-                if entry.desired_config == target {
+                if entry.desired_config == target
+                    && entry.desired_needs_policy == target_needs_policy
+                {
                     if let Some(pending) = self
                         .blocker
                         .profiles
@@ -2565,7 +2573,7 @@ impl Shell {
 
     pub(super) fn consume_blocker_compile_result(&mut self, profile: ProfileId) {
         if let Some(entry) = self.blocker.profiles.get_mut(&profile) {
-            if entry.desired_config.enabled() && !entry.sites.native_ready {
+            if entry.desired_needs_policy && !entry.sites.native_ready {
                 if entry.sites.failed {
                     if let BlockerProfileState::Compiling {
                         desired,
@@ -3498,7 +3506,7 @@ fn source_material_retry_ready(entry: &BlockerProfile, catalog: BlockerCatalogSn
         return false;
     };
     let repaired = catalog_installed_identity(catalog).ok().flatten();
-    entry.desired_config.enabled()
+    entry.desired_needs_policy
         && !catalog.source_material_repair_pending
         && !catalog.source_material_repair_retry_pending
         && entry.compiling_catalog.is_some_and(|attempt| {
