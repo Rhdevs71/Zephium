@@ -562,7 +562,7 @@ impl EngineHost {
         if current.global_mode() == mode {
             return true;
         }
-        slot.replace(Some(Arc::new(current.with_global(mode))));
+        slot.replace(Some(current.with_global(mode)));
         for (id, view) in &self.views {
             if self
                 .partitions

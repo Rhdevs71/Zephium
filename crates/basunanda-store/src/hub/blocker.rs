@@ -170,14 +170,15 @@ impl Hub {
             .ok_or_else(|| invalid_data("profile blocker revision cannot advance"))?;
         let changed = tx.execute(
             "UPDATE profile_blocker_settings
-             SET revision = ?3, enabled = ?4
+             SET revision = ?3, enabled = ?4, mode = ?5
              WHERE profile_id = ?1 AND revision = ?2",
             params![
                 profile.to_string(),
                 i64::try_from(expected.get())
                     .map_err(|_| invalid_data("profile blocker revision overflow"))?,
                 revision.1,
-                i64::from(next.enabled())
+                i64::from(next.enabled()),
+                next.mode.as_i64()
             ],
         )?;
         if changed != 1 {

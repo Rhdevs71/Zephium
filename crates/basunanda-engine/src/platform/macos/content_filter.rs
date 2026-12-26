@@ -503,6 +503,7 @@ pub(crate) fn compile(
         inner: inner.clone(),
     };
     let cache_owned = cache.to_owned();
+    let second_cache = cache_owned.clone();
     let done = Cell::new(Some(done));
     let first = compile_one(&cache_owned, encoded, artifact_digest, move |result| {
         let Some(done) = done.take() else { return };
@@ -516,7 +517,7 @@ pub(crate) fn compile(
         if cancelled.get() {
             return done(Err(ContentRuleApplyFailure::NativeCompilation));
         }
-        let second = compile_one(&cache_owned, encoded, digest, move |result| {
+        let second = compile_one(&second_cache, encoded, digest, move |result| {
             done(match (base, result) {
                 (
                     NativeContentPolicy::Declarative {

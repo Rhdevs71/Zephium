@@ -560,6 +560,7 @@ where
     let first = compile_one(&cache_owned, encoded, artifact_digest, {
         let cancelled = cancelled.clone();
         let inner = inner.clone();
+        let second_cache = cache_owned.clone();
         move |result| {
             let Some(done) = done.take() else { return };
             let base = match result {
@@ -572,7 +573,7 @@ where
             if cancelled.get() {
                 return done(Err(ContentRuleApplyFailure::NativeCompilation));
             }
-            let second = compile_one(&cache_owned, encoded, digest, move |result| {
+            let second = compile_one(&second_cache, encoded, digest, move |result| {
                 done(match (base, result) {
                     (NativeContentPolicy::Declarative { digest, filter, .. }, Ok(layer)) => {
                         Ok(NativeContentPolicy::Declarative {
