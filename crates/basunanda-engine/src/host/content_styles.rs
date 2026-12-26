@@ -1172,10 +1172,64 @@ mod tests {
             Some(NavigationBlockReason::FilterLists)
         );
         let seen = policy.0.lock().unwrap();
-        assert!(seen.iter().all(|judged| judged.1.as_deref()
-            == Some("https://news.example/story")
-            || judged.1.as_deref() == Some("https://scam.example/landing")));
-        assert_eq!(seen[0].2, NetworkResourceType::Popup);
+        // Every hop is judged as a popup and as a document against the
+        // opener before the ordinary exact document judgment against the
+        // destination itself. The final hop stops at the opener popup
+        // judgment because that already refuses it.
+        let judged: Vec<_> = seen
+            .iter()
+            .map(|judged| (judged.0.as_str(), judged.1.as_deref(), judged.2, judged.3))
+            .collect();
+        let opener = Some("https://news.example/story");
+        let approximate = basunanda_core::blocker::NetworkAttribution::TopLevelApproximation;
+        let exact = basunanda_core::blocker::NetworkAttribution::Exact;
+        assert_eq!(
+            judged,
+            vec![
+                (
+                    "https://redirector.example/go",
+                    opener,
+                    NetworkResourceType::Popup,
+                    approximate,
+                ),
+                (
+                    "https://redirector.example/go",
+                    opener,
+                    NetworkResourceType::Document,
+                    approximate,
+                ),
+                (
+                    "https://redirector.example/go",
+                    Some("https://redirector.example/go"),
+                    NetworkResourceType::Document,
+                    exact,
+                ),
+                (
+                    "https://hop.example/next",
+                    opener,
+                    NetworkResourceType::Popup,
+                    approximate,
+                ),
+                (
+                    "https://hop.example/next",
+                    opener,
+                    NetworkResourceType::Document,
+                    approximate,
+                ),
+                (
+                    "https://hop.example/next",
+                    Some("https://hop.example/next"),
+                    NetworkResourceType::Document,
+                    exact,
+                ),
+                (
+                    "https://scam.example/landing",
+                    opener,
+                    NetworkResourceType::Popup,
+                    approximate,
+                ),
+            ]
+        );
     }
 
     #[test]
