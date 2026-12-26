@@ -103,6 +103,7 @@ impl ViewPopupPolicy {
 
     /// Whether the person clicked for the request, rather than an allowed
     /// site's document opening it by itself.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
     pub(super) fn allows_site(&self, committed: Option<&str>) -> bool {
         committed.is_some_and(|url| self.sites.allows(url))
     }
@@ -143,6 +144,7 @@ fn clicked(user_initiated: bool, automatic: bool) -> bool {
 /// Whether `target` is on the opener's site: same host, or a subdomain of
 /// it, or it is a subdomain of the target. Deliberately host-based, not a
 /// public-suffix guess.
+#[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub(super) fn same_site(opener: Option<&str>, target: &str) -> bool {
     let host = |url: &str| {
         url::Url::parse(url).ok().and_then(|url| {

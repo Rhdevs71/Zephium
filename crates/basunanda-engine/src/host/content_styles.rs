@@ -112,6 +112,7 @@ impl ViewSiteScope {
     }
     /// The opener a nested popup inherits: a popup opened from a tainted
     /// child is judged against the original opener, not the redirector.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
     pub(super) fn popup_chain_opener(&self) -> Option<String> {
         self.popup_chain
             .borrow()

@@ -168,7 +168,7 @@ pub(crate) fn install_scoped_on_view(
         .register_mode(move |paused, aggressive| unsafe {
             let want = (!paused, !paused && aggressive);
             let (base_added, aggressive_added) = added.get();
-            let apply = |filter: &Rc<UserContentFilter>, add: bool| {
+            let apply = |filter: &Rc<UserContentFilter>, add: bool| unsafe {
                 if add {
                     webkit2gtk::ffi::webkit_user_content_manager_add_filter(
                         callback_manager.to_glib_none().0,
