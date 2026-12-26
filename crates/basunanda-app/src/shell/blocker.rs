@@ -1074,6 +1074,7 @@ impl BlockerCoordinator {
             entry.sites = Default::default();
             entry.held_effects.clear();
             entry.applied_config = None;
+            entry.applied_needs_policy = false;
             entry.pending_coverage = None;
             entry.applied_coverage = None;
             entry.pending_runtime_policy = None;
@@ -1864,7 +1865,13 @@ impl Shell {
                 OperationReason::InvalidScope,
             ));
         }
-        if mode.enabled()
+        let needs_policy = mode.enabled()
+            || entry
+                .sites
+                .value
+                .as_ref()
+                .is_some_and(|value| value.any_override_enabled());
+        if needs_policy
             && (self.blocker.compiler_terminal
                 || !catalog_has_compiler_policy(self.blocker.catalog))
         {
@@ -2369,18 +2376,28 @@ impl Shell {
                 }
                 return;
             }
+            // Standard and Aggressive share one compiled policy with the
+            // layer toggled per view, so an enabled-to-enabled switch is
+            // already applied once the mode is published to the engine.
             BlockerProfileState::Ready { applied: _ }
-                if entry.applied_config == Some(target)
-                    && entry.desired_config == target
+                if entry.applied_config.is_some_and(|applied| {
+                    applied == target || (applied.enabled() && target.enabled())
+                }) && (entry.desired_config == target
+                    || (entry.desired_config.enabled() && target.enabled()))
                     && entry.applied_needs_policy == target_needs_policy
                     && (!target_needs_policy || entry.pending_catalog_revision.is_none()) =>
             {
+                let outcome = entry
+                    .pending_mutation
+                    .as_ref()
+                    .map(|pending| pending.success_outcome)
+                    .unwrap_or(OperationOutcome::Applied);
+                if let Some(entry) = self.blocker.profiles.get_mut(&profile) {
+                    entry.applied_config = Some(target);
+                    entry.desired_config = target;
+                    entry.desired_needs_policy = target_needs_policy;
+                }
                 if operation_target.is_some() {
-                    let outcome = entry
-                        .pending_mutation
-                        .as_ref()
-                        .map(|pending| pending.success_outcome)
-                        .unwrap_or(OperationOutcome::Applied);
                     self.finish_blocker_operation(
                         profile,
                         outcome,
@@ -2417,7 +2434,18 @@ impl Shell {
             }
         });
         if let Some(entry) = self.blocker.profiles.get_mut(&profile) {
-            entry.background_target = None;
+            // A compile refused only because another generation is in
+            // flight keeps its target; settlement drives it again.
+            let refused_in_flight = !admitted
+                && matches!(
+                    entry.state,
+                    BlockerProfileState::Compiling { .. } | BlockerProfileState::Installing { .. }
+                )
+                && (entry.desired_config != target
+                    || entry.desired_needs_policy != target_needs_policy);
+            if !refused_in_flight {
+                entry.background_target = None;
+            }
             if let Some(pending) = entry.pending_mutation.as_mut() {
                 pending.phase = PendingMutationPhase::Native { generation };
             }

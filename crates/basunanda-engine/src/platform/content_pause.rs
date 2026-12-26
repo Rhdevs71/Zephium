@@ -55,7 +55,7 @@ impl ContentPause {
         self.0.aggressive.clone()
     }
 
-    #[cfg(any(target_os = "windows", test))]
+    #[cfg(test)]
     pub(crate) fn set(&self, paused: bool) {
         self.set_mode(paused, self.aggressive());
     }
