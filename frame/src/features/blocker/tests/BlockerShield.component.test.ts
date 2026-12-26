@@ -190,8 +190,7 @@ test("a row the keyboard is on has a ring", async () => {
   const rows = [...screen.container.querySelectorAll<HTMLElement>("button.row")];
   // Four mode rows, Hide elements, and the hidden-elements row.
   expect(rows).toHaveLength(6);
-  for (const row of rows.slice(4))
-    expect(row.querySelector(".ui-menu-icon svg")).not.toBeNull();
+  for (const row of rows.slice(4)) expect(row.querySelector(".ui-menu-icon svg")).not.toBeNull();
 
   const hide = screen.getByRole("button", { name: "Hide elements…" });
   hide.element().focus({ focusVisible: true } as FocusOptions);
