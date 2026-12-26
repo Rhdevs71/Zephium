@@ -2529,7 +2529,9 @@ impl Engine for WebviewEngine {
         mode: basunanda_core::blocker::BlockerMode,
     ) -> bool {
         self.run(move || {
-            let _ = host::try_with(move |host| host.set_blocker_global_mode(profile, mode));
+            let _ = host::try_with(move |host| {
+                host.set_blocker_global_mode(profile, mode);
+            });
         })
     }
     #[cfg(target_os = "macos")]
