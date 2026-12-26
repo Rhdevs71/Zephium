@@ -804,6 +804,8 @@ impl EngineHost {
                 .emit_for(event_token, EngineEvent::NavigationFailed { id, request });
             return;
         }
+        // The person chose this document; a popup chain ends here.
+        view.site_scope.clear_popup_chain();
         let Some(epoch) = view.navigation.begin_request(url, request) else {
             eprintln!("engine: could not establish navigation epoch");
             self.sink

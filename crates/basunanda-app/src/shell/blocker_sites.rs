@@ -151,7 +151,17 @@ impl Shell {
         token: u64,
         value: Arc<BlockerSitePreferences>,
     ) {
-        let Some(prepared) = self.blocker.service.prepare_site_preferences(&value) else {
+        let global_mode = self
+            .blocker
+            .profiles
+            .get(&profile)
+            .map(|entry| entry.config.config.mode)
+            .unwrap_or_default();
+        let Some(prepared) = self
+            .blocker
+            .service
+            .prepare_site_preferences(&value, global_mode)
+        else {
             publish(
                 &self.blocker.inbox,
                 profile,
@@ -278,6 +288,30 @@ impl Shell {
                 .site_results
                 .remove(&profile);
             self.consume_blocker_compile_result(profile);
+            // A site override can be the only reason a policy must exist
+            // (global Off). Compile it now that preferences are published,
+            // unless startup has not begun: start_uninitialized owns the
+            // provisional allow-all sequence and reads the overrides itself.
+            let started = self.blocker.profiles.get(&profile).is_some_and(|entry| {
+                !matches!(
+                    entry.state,
+                    ProfileContentPolicyState::Uninitialized | ProfileContentPolicyState::Retired
+                )
+            });
+            if started {
+                if let Some(entry) = self.blocker.profiles.get_mut(&profile) {
+                    let needs_policy = entry.config.config.enabled()
+                        || entry
+                            .sites
+                            .value
+                            .as_ref()
+                            .is_some_and(|value| value.any_override_enabled());
+                    if needs_policy != entry.applied_needs_policy {
+                        entry.background_target = Some(entry.config.config);
+                    }
+                }
+                self.drive_blocker_native_target(profile);
+            }
             (self.emit)(Projection::BlockerStatus(
                 self.focused_blocker_status_view(),
             ));
@@ -294,8 +328,10 @@ impl Shell {
         }
         let tab = self.items.tab(id)?;
         let site = BlockerSite::from_url(tab.url.as_ref()?.as_str())?;
-        let state = &self.blocker.profiles.get(&window.profile)?.sites;
+        let entry = self.blocker.profiles.get(&window.profile)?;
+        let state = &entry.sites;
         let value = state.value.as_ref()?;
+        let global_mode = entry.config.config.mode;
         Some(BlockerSiteView {
             context: BlockerSiteContext {
                 profile: window.profile.to_string(),
@@ -304,6 +340,9 @@ impl Shell {
                 revision: format!("{:016x}", value.revision()),
             },
             paused: value.paused(&site),
+            global_mode: super::blocker::mode_view(global_mode),
+            mode_override: value.mode_override(&site).map(super::blocker::mode_view),
+            effective_mode: super::blocker::mode_view(value.effective_mode(global_mode, &site)),
             private_session: self.profiles.get(window.profile)?.kind == ProfileKind::Incognito,
             ready: state.native_ready
                 && !state.failed
@@ -397,6 +436,18 @@ impl Shell {
                 site: site.clone(),
                 paused: *paused,
             },
+            BlockerSiteAction::SetMode { mode } => SitePreferenceChange::SetMode {
+                site: site.clone(),
+                mode: mode.map(|mode| match mode {
+                    basunanda_ipc::BlockerMode::Off => basunanda_core::blocker::BlockerMode::Off,
+                    basunanda_ipc::BlockerMode::Standard => {
+                        basunanda_core::blocker::BlockerMode::Standard
+                    }
+                    basunanda_ipc::BlockerMode::Aggressive => {
+                        basunanda_core::blocker::BlockerMode::Aggressive
+                    }
+                }),
+            },
             BlockerSiteAction::SetHideEnabled { id, enabled } => {
                 let Some(id) = rule_id(id) else {
                     return reject(OperationReason::InvalidScope);
@@ -436,10 +487,16 @@ impl Shell {
                 OperationReason::StateUnchanged,
             ));
         }
+        let global_mode = self
+            .blocker
+            .profiles
+            .get(&profile)
+            .map(|entry| entry.config.config.mode)
+            .unwrap_or_default();
         if self
             .blocker
             .service
-            .prepare_site_preferences(&next)
+            .prepare_site_preferences(&next, global_mode)
             .is_none()
         {
             return Some(operation_result(

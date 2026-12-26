@@ -1854,6 +1854,17 @@ pub static META: &[Migration] = &[
             )
         },
     },
+    Migration {
+        version: 30,
+        up: |tx| {
+            // enabled=true was Standard, enabled=false was Off. The enabled
+            // column stays as the exact projection of mode for older readers.
+            tx.execute_batch(
+                "ALTER TABLE profile_blocker_settings ADD COLUMN mode INTEGER NOT NULL DEFAULT 1 CHECK (mode IN (0, 1, 2));
+                 UPDATE profile_blocker_settings SET mode = enabled;",
+            )
+        },
+    },
 ];
 
 fn record_media(tx: &Transaction) -> rusqlite::Result<()> {
@@ -2894,6 +2905,7 @@ mod tests {
         (27, 0x6c555aa33142ef81),
         (28, 0xdce79131820ba8c9),
         (29, 0xe7926065f4d26c22),
+        (30, 0xb99f2b28dad584ac),
     ];
     const PROFILE_SCHEMA_FINGERPRINTS: &[(i64, u64)] = &[
         (1, 0x10b8_b7a3_094f_23d7),
@@ -3583,9 +3595,19 @@ mod tests {
         };
         assert_eq!(settings(&conn, off), (1, 8));
         assert_eq!(settings(&conn, on), (1, 9));
+        // enabled=true migrated to Standard (mode 1) for both.
+        assert_eq!(
+            conn.query_row(
+                "SELECT count(*) FROM profile_blocker_settings WHERE mode=1",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+            2
+        );
         assert_eq!(conn.query_row("SELECT count(*) FROM profile_blocker_sites WHERE revision=5 AND payload='unchanged-site-preferences'", [], |r| r.get::<_,i64>(0)).unwrap(), 2);
         conn.execute(
-            "UPDATE profile_blocker_settings SET enabled=0,revision=9 WHERE profile_id=?1",
+            "UPDATE profile_blocker_settings SET enabled=0,mode=0,revision=9 WHERE profile_id=?1",
             [off],
         )
         .unwrap();

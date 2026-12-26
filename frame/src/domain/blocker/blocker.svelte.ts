@@ -169,6 +169,9 @@ export async function settleMutation(
 export const setEnabled = (enabled: boolean) =>
   settleMutation(() => commands.blockerSetEnabled(enabled));
 
+export const setMode = (mode: import("$shared/ipc/bindings").BlockerMode) =>
+  settleMutation(() => commands.blockerSetMode(mode));
+
 export const retry = (failedGeneration: string) =>
   settleMutation(() => commands.blockerRetry(failedGeneration));
 

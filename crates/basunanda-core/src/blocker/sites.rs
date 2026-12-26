@@ -7,6 +7,8 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use super::BlockerMode;
+
 pub const MAX_PAUSED_BLOCKER_SITES: usize = 256;
 pub const MAX_PERSONAL_HIDES: usize = 256;
 pub const MAX_PERSONAL_RULE_BYTES: usize = 512 * 1024;
@@ -15,19 +17,29 @@ pub const MAX_PERSONAL_RULE_BYTES: usize = 512 * 1024;
 /// personal/private policy must never enter the public subscription cache.
 pub struct PreparedBlockerSites {
     revision: u64,
+    global_mode: BlockerMode,
     entries: BTreeMap<BlockerSite, PreparedBlockerSite>,
 }
 
+#[derive(Clone)]
 pub struct PreparedBlockerSite {
-    pub paused: bool,
+    /// Per-site override; `None` follows the profile's global mode.
+    pub mode: Option<BlockerMode>,
     pub css: Arc<str>,
     pub fingerprint: super::ContentRuleDigest,
+}
+
+impl PreparedBlockerSite {
+    pub fn paused(&self) -> bool {
+        self.mode == Some(BlockerMode::Off)
+    }
 }
 
 impl std::fmt::Debug for PreparedBlockerSites {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("PreparedBlockerSites")
             .field("revision", &self.revision)
+            .field("global_mode", &self.global_mode)
             .field("site_count", &self.entries.len())
             .finish()
     }
@@ -40,12 +52,26 @@ impl PreparedBlockerSites {
         revision: u64,
         entries: impl IntoIterator<Item = (BlockerSite, bool, Arc<str>)>,
     ) -> Option<Arc<Self>> {
+        Self::with_global_mode(
+            revision,
+            BlockerMode::Standard,
+            entries
+                .into_iter()
+                .map(|(site, paused, css)| (site, paused.then_some(BlockerMode::Off), css)),
+        )
+    }
+
+    pub fn with_global_mode(
+        revision: u64,
+        global_mode: BlockerMode,
+        entries: impl IntoIterator<Item = (BlockerSite, Option<BlockerMode>, Arc<str>)>,
+    ) -> Option<Arc<Self>> {
         if revision == 0 || revision > i64::MAX as u64 {
             return None;
         }
         let mut output = BTreeMap::new();
         let mut bytes = 0usize;
-        for (site, paused, css) in entries {
+        for (site, mode, css) in entries {
             bytes = bytes.checked_add(site.0.len() + css.len())?;
             if bytes > 1024 * 1024 || output.len() >= MAX_PAUSED_BLOCKER_SITES + MAX_PERSONAL_HIDES
             {
@@ -59,7 +85,7 @@ impl PreparedBlockerSites {
                 .insert(
                     site,
                     PreparedBlockerSite {
-                        paused,
+                        mode,
                         css,
                         fingerprint,
                     },
@@ -71,6 +97,7 @@ impl PreparedBlockerSites {
         }
         Some(Arc::new(Self {
             revision,
+            global_mode,
             entries: output,
         }))
     }
@@ -80,17 +107,44 @@ impl PreparedBlockerSites {
     pub fn get(&self, site: &BlockerSite) -> Option<&PreparedBlockerSite> {
         self.entries.get(site)
     }
+    pub fn global_mode(&self) -> BlockerMode {
+        self.global_mode
+    }
+    pub fn effective_mode(&self, site: &BlockerSite) -> BlockerMode {
+        self.entries
+            .get(site)
+            .and_then(|entry| entry.mode)
+            .unwrap_or(self.global_mode)
+    }
     pub fn paused_sites(&self) -> impl Iterator<Item = &BlockerSite> {
         self.entries
             .iter()
-            .filter(|(_, entry)| entry.paused)
+            .filter(|(_, entry)| entry.paused())
             .map(|(site, _)| site)
     }
+    /// Sites whose effective mode is `mode`, considering the global mode.
+    /// For `Off` this also covers every site when the global mode is Off;
+    /// callers that need that case check `global_mode` separately.
+    pub fn mode_overrides(&self) -> impl Iterator<Item = (&BlockerSite, BlockerMode)> {
+        self.entries
+            .iter()
+            .filter_map(|(site, entry)| entry.mode.map(|mode| (site, mode)))
+    }
+    /// The same overrides under a new global mode, for a global switch that
+    /// must not wait for the site preferences to be republished.
+    pub fn with_global(&self, global_mode: BlockerMode) -> Arc<Self> {
+        Arc::new(Self {
+            revision: self.revision,
+            global_mode,
+            entries: self.entries.clone(),
+        })
+    }
     pub fn same_content(&self, other: &Self) -> bool {
-        self.entries.len() == other.entries.len()
+        self.global_mode == other.global_mode
+            && self.entries.len() == other.entries.len()
             && self.entries.iter().all(|(site, value)| {
                 other.entries.get(site).is_some_and(|other| {
-                    value.paused == other.paused && value.fingerprint == other.fingerprint
+                    value.mode == other.mode && value.fingerprint == other.fingerprint
                 })
             })
     }
@@ -172,7 +226,10 @@ struct SitePreferencesWire {
     version: u32,
     revision: u64,
     next_hide_id: u64,
+    #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     paused: BTreeSet<BlockerSite>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    modes: BTreeMap<BlockerSite, BlockerMode>,
     hides: Vec<PersonalHide>,
 }
 
@@ -183,10 +240,11 @@ pub struct BlockerSitePreferences(SitePreferencesWire);
 impl Default for BlockerSitePreferences {
     fn default() -> Self {
         Self(SitePreferencesWire {
-            version: 1,
+            version: 2,
             revision: 1,
             next_hide_id: 1,
             paused: BTreeSet::new(),
+            modes: BTreeMap::new(),
             hides: Vec::new(),
         })
     }
@@ -196,7 +254,7 @@ impl std::fmt::Debug for BlockerSitePreferences {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("BlockerSitePreferences")
             .field("revision", &self.0.revision)
-            .field("paused_count", &self.0.paused.len())
+            .field("mode_override_count", &self.0.modes.len())
             .field("hide_count", &self.0.hides.len())
             .finish()
     }
@@ -204,10 +262,23 @@ impl std::fmt::Debug for BlockerSitePreferences {
 
 #[derive(Clone, Debug)]
 pub enum SitePreferenceChange {
-    Pause { site: BlockerSite, paused: bool },
+    Pause {
+        site: BlockerSite,
+        paused: bool,
+    },
+    /// `None` clears the override so the site follows the global mode.
+    SetMode {
+        site: BlockerSite,
+        mode: Option<BlockerMode>,
+    },
     AddHide(PersonalHide),
-    SetHideEnabled { id: u64, enabled: bool },
-    RemoveHide { id: u64 },
+    SetHideEnabled {
+        id: u64,
+        enabled: bool,
+    },
+    RemoveHide {
+        id: u64,
+    },
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -231,14 +302,30 @@ impl BlockerSitePreferences {
         self.0.revision
     }
     pub fn paused(&self, site: &BlockerSite) -> bool {
-        self.0.paused.contains(site)
+        self.mode_override(site) == Some(BlockerMode::Off)
+    }
+    pub fn mode_override(&self, site: &BlockerSite) -> Option<BlockerMode> {
+        self.0.modes.get(site).copied()
+    }
+    pub fn effective_mode(&self, global: BlockerMode, site: &BlockerSite) -> BlockerMode {
+        self.mode_override(site).unwrap_or(global)
+    }
+    pub fn mode_overrides(&self) -> impl Iterator<Item = (&BlockerSite, BlockerMode)> {
+        self.0.modes.iter().map(|(site, mode)| (site, *mode))
+    }
+    pub fn any_override_enabled(&self) -> bool {
+        self.0.modes.values().any(|mode| mode.enabled())
     }
     pub fn hides(&self) -> &[PersonalHide] {
         &self.0.hides
     }
 
     pub fn paused_sites(&self) -> impl Iterator<Item = &BlockerSite> {
-        self.0.paused.iter()
+        self.0
+            .modes
+            .iter()
+            .filter(|(_, mode)| **mode == BlockerMode::Off)
+            .map(|(site, _)| site)
     }
 
     /// The application validates selector grammar through the blocker before
@@ -248,13 +335,22 @@ impl BlockerSitePreferences {
         let mut next = self.clone();
         match change {
             SitePreferenceChange::Pause { site, paused } => {
-                if self.paused(&site) == paused {
+                return self.changed(SitePreferenceChange::SetMode {
+                    site,
+                    mode: paused.then_some(BlockerMode::Off),
+                });
+            }
+            SitePreferenceChange::SetMode { site, mode } => {
+                if self.mode_override(&site) == mode {
                     return Ok(self.clone());
                 }
-                if paused {
-                    next.0.paused.insert(site);
-                } else {
-                    next.0.paused.remove(&site);
+                match mode {
+                    Some(mode) => {
+                        next.0.modes.insert(site, mode);
+                    }
+                    None => {
+                        next.0.modes.remove(&site);
+                    }
                 }
             }
             SitePreferenceChange::AddHide(mut hide) => {
@@ -312,19 +408,36 @@ impl BlockerSitePreferences {
 
 impl TryFrom<SitePreferencesWire> for BlockerSitePreferences {
     type Error = SitePreferenceError;
-    fn try_from(wire: SitePreferencesWire) -> Result<Self, Self::Error> {
-        if wire.version != 1
+    fn try_from(mut wire: SitePreferencesWire) -> Result<Self, Self::Error> {
+        if !matches!(wire.version, 1 | 2)
             || wire.revision == 0
             || wire.revision > i64::MAX as u64
             || wire.next_hide_id == 0
         {
             return Err(SitePreferenceError::InvalidRule);
         }
-        if wire.paused.len() > MAX_PAUSED_BLOCKER_SITES || wire.hides.len() > MAX_PERSONAL_HIDES {
+        // v1 paused sites are exactly v2 Off overrides. A payload carrying
+        // both spellings for one site is ambiguous and refused.
+        if wire.version == 1 {
+            if !wire.modes.is_empty() {
+                return Err(SitePreferenceError::InvalidRule);
+            }
+            wire.modes = wire
+                .paused
+                .iter()
+                .cloned()
+                .map(|site| (site, BlockerMode::Off))
+                .collect();
+            wire.version = 2;
+        } else if !wire.paused.is_empty() {
+            return Err(SitePreferenceError::InvalidRule);
+        }
+        wire.paused.clear();
+        if wire.modes.len() > MAX_PAUSED_BLOCKER_SITES || wire.hides.len() > MAX_PERSONAL_HIDES {
             return Err(SitePreferenceError::ResourceLimit);
         }
         let mut ids = BTreeSet::new();
-        let mut bytes: usize = wire.paused.iter().map(|s| s.0.len()).sum();
+        let mut bytes: usize = wire.modes.keys().map(|s| s.0.len()).sum();
         for hide in &wire.hides {
             if hide.id == 0
                 || hide.id >= wire.next_hide_id
@@ -371,6 +484,39 @@ pub fn scriptlet_program_with_pauses<'a>(
     )
 }
 
+/// Standard scriptlets run unless the top site's effective mode is Off;
+/// `aggressive` runs only where the effective mode is Aggressive. Hosts are
+/// data, never code, and the top host is read the same way as pauses.
+pub fn scriptlet_program_for_modes<'a>(
+    standard: &str,
+    aggressive: &str,
+    global: BlockerMode,
+    overrides: impl IntoIterator<Item = (&'a BlockerSite, BlockerMode)>,
+) -> String {
+    let overrides: Vec<(String, &'static str)> = overrides
+        .into_iter()
+        .map(|(site, mode)| {
+            (
+                site.as_str().to_owned(),
+                match mode {
+                    BlockerMode::Off => "off",
+                    BlockerMode::Standard => "standard",
+                    BlockerMode::Aggressive => "aggressive",
+                },
+            )
+        })
+        .collect();
+    let global = match global {
+        BlockerMode::Off => "off",
+        BlockerMode::Standard => "standard",
+        BlockerMode::Aggressive => "aggressive",
+    };
+    let data = serde_json::to_string(&overrides).unwrap_or_else(|_| "[]".into());
+    format!(
+        "(() => {{\nconst origins = location.ancestorOrigins;\nlet top = location.hostname;\nif (origins && origins.length > 0) {{ try {{ top = new URL(origins[origins.length - 1]).hostname; }} catch (e) {{ return; }} }}\nconst mode = new Map({data}).get(top.replace(/\\.$/, '')) || '{global}';\nif (mode === 'off') {{ return; }}\n{standard}\nif (mode === 'aggressive') {{\n{aggressive}\n}}\n}})();\n"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -403,6 +549,82 @@ mod tests {
         assert!(!prefs.paused(&BlockerSite::from_url("https://notwww.example.com/").unwrap()));
         assert!(BlockerSite::try_from("example.com:8443".to_owned()).is_err());
         assert!(BlockerSite::from_url("file:///example.com/").is_none());
+    }
+
+    #[test]
+    fn modes_migrate_and_overrides_beat_the_global_mode() {
+        assert_eq!(BlockerMode::from_enabled(true), BlockerMode::Standard);
+        assert_eq!(BlockerMode::from_enabled(false), BlockerMode::Off);
+        assert_eq!(BlockerMode::default(), BlockerMode::Standard);
+        // A v1 wire payload's paused sites become Off overrides.
+        let site = BlockerSite::from_url("https://paused.example/").unwrap();
+        let wire: SitePreferencesWire = serde_json::from_value(serde_json::json!({
+            "version": 1,
+            "revision": 3,
+            "next_hide_id": 1,
+            "paused": ["paused.example"],
+            "hides": []
+        }))
+        .unwrap();
+        let prefs = BlockerSitePreferences::try_from(wire).unwrap();
+        assert_eq!(prefs.mode_override(&site), Some(BlockerMode::Off));
+        assert_eq!(
+            prefs.effective_mode(BlockerMode::Aggressive, &site),
+            BlockerMode::Off
+        );
+        // Override beats global in both directions; clearing follows global.
+        let prefs = prefs
+            .changed(SitePreferenceChange::SetMode {
+                site: site.clone(),
+                mode: Some(BlockerMode::Aggressive),
+            })
+            .unwrap();
+        assert_eq!(
+            prefs.effective_mode(BlockerMode::Off, &site),
+            BlockerMode::Aggressive
+        );
+        assert!(prefs.any_override_enabled());
+        let prefs = prefs
+            .changed(SitePreferenceChange::SetMode {
+                site: site.clone(),
+                mode: None,
+            })
+            .unwrap();
+        assert_eq!(prefs.mode_override(&site), None);
+        assert_eq!(
+            prefs.effective_mode(BlockerMode::Off, &site),
+            BlockerMode::Off
+        );
+        // Ambiguous or unknown wire shapes are refused, not guessed.
+        for bad in [
+            serde_json::json!({"version": 2, "revision": 1, "next_hide_id": 1,
+                "paused": ["paused.example"], "modes": {}, "hides": []}),
+            serde_json::json!({"version": 3, "revision": 1, "next_hide_id": 1,
+                "paused": [], "modes": {}, "hides": []}),
+            serde_json::json!({"version": 2, "revision": 1, "next_hide_id": 1,
+                "paused": [], "modes": {"paused.example": "turbo"}, "hides": []}),
+        ] {
+            let wire: Result<SitePreferencesWire, _> = serde_json::from_value(bad);
+            assert!(wire
+                .and_then(|wire| BlockerSitePreferences::try_from(wire)
+                    .map_err(|_| { serde::de::Error::custom("refused") }))
+                .is_err());
+        }
+    }
+
+    #[test]
+    fn scriptlet_program_gates_by_effective_mode() {
+        let site = BlockerSite::from_url("https://quiet.example/").unwrap();
+        let program = scriptlet_program_for_modes(
+            "standard();",
+            "aggressive();",
+            BlockerMode::Aggressive,
+            [(&site, BlockerMode::Off)],
+        );
+        assert!(program.contains(r#"[["quiet.example","off"]]"#));
+        assert!(program.contains("'aggressive'"));
+        assert!(program.contains("standard();"));
+        assert!(program.contains("aggressive();"));
     }
 
     #[test]

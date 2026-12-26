@@ -2,10 +2,48 @@
 
 ## Status and release scope
 
-The desktop implements network blocking, static cosmetic hiding, per-site pause,
-and personal element hiding on macOS and Windows. The quick menu exposes site
-controls and the picker; Privacy settings owns the live profile toggle, source
-refresh, and retry. Rust owns durable state and exact operation settlement.
+The desktop implements network blocking, static cosmetic hiding, per-site mode
+overrides, and personal element hiding on macOS and Windows. The quick menu
+exposes site controls and the picker; Privacy settings owns the live profile
+mode, source refresh, and retry. Rust owns durable state and exact operation
+settlement.
+
+## Three modes
+
+Blocking has three modes, globally per profile and overridable per site from
+the shield menu (follow global, Off, Standard, Aggressive):
+
+- **Off** disables ad and tracker network blocking, cosmetics, scriptlets,
+  and popup-ad defense for that scope. Scam and malware navigation
+  protection is a separate safety layer and stays on, with its
+  Continue-anyway escape.
+- **Standard** (the default) is the maintained filter lists exactly as
+  before, including popup-chain judging: a popup child is judged against its
+  opener on every hop, so `about:blank -> clean redirector -> ads` is refused
+  in Standard, not only in Aggressive. The chain ends when the person takes
+  the tab over (address bar, bookmark, Continue anyway, or a link click after
+  a real document committed, except in Aggressive).
+- **Aggressive** is Standard plus a small reviewed Basunanda layer
+  (`basunanda_aggressive_rules.txt`) compiled beside the standard policy once
+  and toggled per view, so switching modes never recompiles the maintained
+  lists. It blocks identified first-party ads and trackers and the clear
+  ads/tracker hosts the maintained lists deliberately scope narrowly, refuses
+  cross-site new windows from sites the person has not allowed (a legitimate
+  external `target=_blank` needs that site allowed once, because the platform
+  does not say whether an anchor or a script asked), caps popup bursts at one
+  per second, and swallows the first click on a transparent full-viewport
+  overlay. Chat, push, marketing-form, and experiment widgets stop working
+  as third-party embeds in Aggressive; that is the stated trade of the mode.
+
+Core login, video, and API hosts are deliberately left reachable in every
+mode: `redirector.googlevideo.com`, `connect.facebook.net`,
+`graph.facebook.com`, `graph.instagram.com`, `i.instagram.com`, and
+`clientstream.launchdarkly.com`. Blocking them would trade a test score for
+broken login and playback.
+
+Migration: a profile that had blocking on becomes Standard, off becomes Off,
+and a paused site becomes an Off override. A global Off with an enabled site
+override still compiles the policy and pauses it everywhere else.
 
 macOS native fixtures and the isolated browser QA build have been exercised.
 Windows protection has been measured on physical hardware; the Windows engine
@@ -393,8 +431,9 @@ one the lists refuse:
   built: the view starts on a blank page under the blocked page, so no
   navigation is cancelled during construction. The address bar shows the
   refused address and the tab is titled with its host.
-- A site with protection paused is not judged. Site choices that have not
-  loaded yet pause nothing.
+- A site whose effective mode is Off is not judged by the ad lists, but the
+  badware list still judges it: Off is an ad-blocking choice, not a safety
+  opt-out. Site choices that have not loaded yet pause nothing here.
 
 Protection QA builds (`adblock-qa`) add `blocked-badware.test` and
 `blocked-ads.test`, one host per reason, so the page can be shown without any
@@ -409,7 +448,11 @@ exceptions are judged against the view's main document, like every rule there
 (see above); before a view's first HTTP(S) commit they do not apply, as no
 site-scoped exception does there. It never blocks (a test enforces this):
 it holds exceptions for breakage the downloaded lists do not fix yet, and
-calls to Basunanda's own scriptlets. Each rule has a comment naming its site, the evidence and the date, and is
+calls to Basunanda's own scriptlets. The aggressive layer is a separate file,
+`basunanda_aggressive_rules.txt`, which does add blocks; it is compiled beside
+the standard policy, enabled per view only in Aggressive mode, and never
+changes what Standard blocks. No maintained list rule is removed or weakened
+by either file. Each rule has a comment naming its site, the evidence and the date, and is
 reported upstream when it applies there.
 
 - Ad recovery: some sites (allrecipes, simplyrecipes, people, bild, mirror,

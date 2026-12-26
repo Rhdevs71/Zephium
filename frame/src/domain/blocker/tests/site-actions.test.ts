@@ -29,7 +29,7 @@ vi.mock("$shared/ipc/bindings", async () => {
   });
 });
 
-const { setProtected } = await import("../site-actions");
+const { setProtected, setSiteMode } = await import("../site-actions");
 
 beforeEach(() => {
   native.site = true;
@@ -63,4 +63,10 @@ it("has nothing to change without a site in front", async () => {
   native.site = false;
   expect(await setProtected(false)).toBe(false);
   expect(native.change).not.toHaveBeenCalled();
+});
+
+it("sets and clears a per-site mode override", async () => {
+  expect(await setSiteMode("aggressive")).toBe(true);
+  expect(await setSiteMode(null)).toBe(true);
+  expect(native.reload).toHaveBeenCalledTimes(2);
 });

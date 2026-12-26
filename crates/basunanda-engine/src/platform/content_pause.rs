@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 type ApplyPause = Rc<dyn Fn(bool)>;
+type ApplyMode = Rc<dyn Fn(bool, bool)>;
 
 #[derive(Clone, Default)]
 pub(crate) struct ContentPause(Rc<Inner>);
@@ -15,13 +16,16 @@ pub(crate) struct ContentPause(Rc<Inner>);
 #[derive(Default)]
 struct Inner {
     paused: Arc<AtomicBool>,
+    aggressive: Arc<AtomicBool>,
     statistics: std::cell::OnceCell<basunanda_core::blocker::BlockedLoadCounter>,
     callbacks: RefCell<Vec<ApplyPause>>,
+    mode_callbacks: RefCell<Vec<ApplyMode>>,
 }
 
 pub(crate) struct PauseRegistration {
     owner: Weak<Inner>,
-    callback: ApplyPause,
+    callback: Option<ApplyPause>,
+    mode_callback: Option<ApplyMode>,
     alive: Rc<Cell<bool>>,
 }
 
@@ -42,17 +46,43 @@ impl ContentPause {
         self.0.paused.load(Ordering::Relaxed)
     }
 
+    pub(crate) fn aggressive(&self) -> bool {
+        self.0.aggressive.load(Ordering::Relaxed)
+    }
+
+    #[cfg(target_os = "windows")]
+    pub(crate) fn aggressive_signal(&self) -> Arc<AtomicBool> {
+        self.0.aggressive.clone()
+    }
+
+    #[cfg(test)]
     pub(crate) fn set(&self, paused: bool) {
-        if self.0.paused.swap(paused, Ordering::Relaxed) == paused {
+        self.set_mode(paused, self.aggressive());
+    }
+
+    /// Publishes the view's effective mode: paused is Off, aggressive is
+    /// Aggressive, neither is Standard.
+    pub(crate) fn set_mode(&self, paused: bool, aggressive: bool) {
+        let paused_changed = self.0.paused.swap(paused, Ordering::Relaxed) != paused;
+        let aggressive_changed =
+            self.0.aggressive.swap(aggressive, Ordering::Relaxed) != aggressive;
+        if !paused_changed && !aggressive_changed {
             return;
         }
         // No RefCell borrow is held through a native mutation/re-entry.
-        let callbacks = self.0.callbacks.borrow().clone();
+        if paused_changed {
+            let callbacks = self.0.callbacks.borrow().clone();
+            for callback in callbacks {
+                callback(self.paused());
+            }
+        }
+        let callbacks = self.0.mode_callbacks.borrow().clone();
         for callback in callbacks {
-            callback(self.paused());
+            callback(self.paused(), self.aggressive());
         }
     }
 
+    #[cfg(any(target_os = "windows", test))]
     pub(crate) fn register(&self, callback: impl Fn(bool) + 'static) -> Option<PauseRegistration> {
         let alive = Rc::new(Cell::new(true));
         let active = alive.clone();
@@ -71,7 +101,36 @@ impl ContentPause {
         callback(self.paused());
         Some(PauseRegistration {
             owner: Rc::downgrade(&self.0),
-            callback,
+            callback: Some(callback),
+            mode_callback: None,
+            alive,
+        })
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    pub(crate) fn register_mode(
+        &self,
+        callback: impl Fn(bool, bool) + 'static,
+    ) -> Option<PauseRegistration> {
+        let alive = Rc::new(Cell::new(true));
+        let active = alive.clone();
+        let callback: ApplyMode = Rc::new(move |paused, aggressive| {
+            if active.get() {
+                callback(paused, aggressive);
+            }
+        });
+        {
+            let mut callbacks = self.0.mode_callbacks.borrow_mut();
+            if callbacks.len() >= 4 {
+                return None;
+            }
+            callbacks.push(callback.clone());
+        }
+        callback(self.paused(), self.aggressive());
+        Some(PauseRegistration {
+            owner: Rc::downgrade(&self.0),
+            callback: None,
+            mode_callback: Some(callback),
             alive,
         })
     }
@@ -81,10 +140,18 @@ impl Drop for PauseRegistration {
     fn drop(&mut self) {
         self.alive.set(false);
         if let Some(owner) = self.owner.upgrade() {
-            owner
-                .callbacks
-                .borrow_mut()
-                .retain(|entry| !Rc::ptr_eq(entry, &self.callback));
+            if let Some(callback) = &self.callback {
+                owner
+                    .callbacks
+                    .borrow_mut()
+                    .retain(|entry| !Rc::ptr_eq(entry, callback));
+            }
+            if let Some(callback) = &self.mode_callback {
+                owner
+                    .mode_callbacks
+                    .borrow_mut()
+                    .retain(|entry| !Rc::ptr_eq(entry, callback));
+            }
         }
     }
 }

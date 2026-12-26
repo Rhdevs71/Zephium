@@ -1116,7 +1116,9 @@ fn blocker_preference_update_is_durable_monotonic_compare_and_swap() {
     assert!(store.update_profile_blocker_config(
         profile,
         BlockerConfigRevision::INITIAL,
-        BlockerConfig { enabled: true },
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
         Box::new(move |outcome| {
             updated_tx.send(outcome).unwrap();
         }),
@@ -1125,7 +1127,9 @@ fn blocker_preference_update_is_durable_monotonic_compare_and_swap() {
     let updated = ProfileBlockerConfig {
         profile,
         revision,
-        config: BlockerConfig { enabled: true },
+        config: BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard,
+        },
     };
     assert_eq!(
         updated_rx.recv_timeout(REPLY_TIMEOUT).unwrap(),
@@ -1147,7 +1151,9 @@ fn blocker_preference_update_is_durable_monotonic_compare_and_swap() {
     assert!(store.update_profile_blocker_config(
         profile,
         BlockerConfigRevision::INITIAL,
-        BlockerConfig { enabled: false },
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
         Box::new(move |outcome| {
             conflict_tx.send(outcome).unwrap();
         }),
@@ -1172,7 +1178,9 @@ fn blocker_preference_update_survives_a_clean_process_boundary() {
         assert!(store.update_profile_blocker_config(
             profile,
             BlockerConfigRevision::INITIAL,
-            BlockerConfig { enabled: false },
+            BlockerConfig {
+                mode: basunanda_core::blocker::BlockerMode::Off
+            },
             Box::new(move |outcome| {
                 done.send(outcome).unwrap();
             }),
@@ -1195,7 +1203,9 @@ fn blocker_preference_update_survives_a_clean_process_boundary() {
             blocker_configs: vec![ProfileBlockerConfig {
                 profile,
                 revision,
-                config: BlockerConfig { enabled: false },
+                config: BlockerConfig {
+                    mode: basunanda_core::blocker::BlockerMode::Off
+                },
             }],
         }
     );
@@ -1211,7 +1221,9 @@ fn blocker_preference_update_rejects_unknown_profiles_and_terminal_admission() {
     assert!(store.update_profile_blocker_config(
         ProfileId::from(999),
         BlockerConfigRevision::INITIAL,
-        BlockerConfig { enabled: true },
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
         Box::new(move |outcome| {
             unknown_tx.send(outcome).unwrap();
         }),
@@ -1227,7 +1239,9 @@ fn blocker_preference_update_rejects_unknown_profiles_and_terminal_admission() {
     assert!(!store.update_profile_blocker_config(
         ProfileId::from(1),
         BlockerConfigRevision::INITIAL,
-        BlockerConfig { enabled: true },
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
         Box::new(move |_| {
             callback_completions.fetch_add(1, Ordering::Relaxed);
         }),
@@ -1307,7 +1321,9 @@ fn blocker_preference_update_reports_queue_non_admission_without_a_callback() {
     assert!(!store.update_profile_blocker_config(
         ProfileId::from(1),
         BlockerConfigRevision::INITIAL,
-        BlockerConfig { enabled: true },
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
         Box::new(move |_| {
             callback_completions.fetch_add(1, Ordering::Relaxed);
         }),
@@ -1325,7 +1341,9 @@ fn session_commit_preserves_survivors_and_defaults_only_new_profiles() {
         .update_profile_blocker_config(
             first_profile,
             BlockerConfigRevision::INITIAL,
-            BlockerConfig { enabled: false },
+            BlockerConfig {
+                mode: basunanda_core::blocker::BlockerMode::Off,
+            },
         )
         .unwrap();
     let BlockerConfigUpdateOutcome::Updated(updated) = updated else {

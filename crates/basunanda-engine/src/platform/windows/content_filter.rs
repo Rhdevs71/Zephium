@@ -82,6 +82,7 @@ pub(crate) enum NativeContentPolicy {
     Runtime {
         digest: ContentRuleDigest,
         policy: Arc<dyn NetworkRequestPolicy>,
+        aggressive: Option<Arc<dyn NetworkRequestPolicy>>,
     },
 }
 
@@ -241,6 +242,9 @@ pub(crate) fn prepare(
         ContentRulesPayload::Runtime(policy) => Ok(NativeContentPolicy::Runtime {
             digest: rules.digest(),
             policy: policy.clone(),
+            aggressive: rules
+                .aggressive()
+                .and_then(|layer| layer.runtime_policy().cloned()),
         }),
         ContentRulesPayload::Declarative { .. } => {
             Err(ContentRuleApplyFailure::UnsupportedArtifact)
@@ -275,7 +279,10 @@ pub(crate) fn install_scoped_on_view(
     protection: &crate::platform::content_protection::ViewProtection,
     top_document: &crate::platform::top_document::TopDocument,
 ) -> Result<ContentPolicyRegistration, ContentRuleApplyFailure> {
-    let NativeContentPolicy::Runtime { policy, .. } = policy else {
+    let NativeContentPolicy::Runtime {
+        policy, aggressive, ..
+    } = policy
+    else {
         let mut registration = ContentPolicyRegistration::allow_all();
         let filters = unsafe { view.controller().CoreWebView2() }
             .ok()
@@ -292,6 +299,7 @@ pub(crate) fn install_scoped_on_view(
         .cast::<ICoreWebView2_22>()
         .map_err(|_| ContentRuleApplyFailure::NativeInstallation)?;
     let callback_policy = policy.clone();
+    let callback_aggressive = aggressive.clone();
     // Empty, immutable and stream-free: the same response can be installed on
     // every blocked request in this apartment. Construct it transactionally
     // before registering the cohort, rather than allocating a COM response and
@@ -328,6 +336,7 @@ pub(crate) fn install_scoped_on_view(
     }
     .map_err(|_| ContentRuleApplyFailure::NativeInstallation)?;
     let paused = pause.signal();
+    let aggressive_signal = pause.aggressive_signal();
     let statistics = pause.statistics().cloned();
     let top_document = top_document.clone();
     let handler = WebResourceRequestedEventHandler::create(Box::new(move |_sender, args| {
@@ -347,16 +356,22 @@ pub(crate) fn install_scoped_on_view(
             let Some(args) = args else {
                 return Ok(());
             };
-            let resource_type =
-                match decide_observed_request(&args, callback_policy.as_ref(), &top_document) {
-                    Some((NetworkDecision::Block, resource_type)) => resource_type,
-                    Some((NetworkDecision::Allow, _)) => {
-                        #[cfg(test)]
-                        sample.outcome("allowed");
-                        return Ok(());
-                    }
-                    None => return Ok(()),
-                };
+            let resource_type = match decide_observed_request(
+                &args,
+                callback_policy.as_ref(),
+                callback_aggressive
+                    .as_deref()
+                    .filter(|_| aggressive_signal.load(std::sync::atomic::Ordering::Relaxed)),
+                &top_document,
+            ) {
+                Some((NetworkDecision::Block, resource_type)) => resource_type,
+                Some((NetworkDecision::Allow, _)) => {
+                    #[cfg(test)]
+                    sample.outcome("allowed");
+                    return Ok(());
+                }
+                None => return Ok(()),
+            };
             if paused.load(std::sync::atomic::Ordering::Relaxed) {
                 return Ok(());
             }
@@ -711,6 +726,7 @@ const fn cancel_like(resource_type: NetworkResourceType) -> bool {
 fn decide_observed_request(
     args: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2WebResourceRequestedEventArgs,
     policy: &dyn NetworkRequestPolicy,
+    aggressive: Option<&dyn NetworkRequestPolicy>,
     top_document: &crate::platform::top_document::TopDocument,
 ) -> Option<(NetworkDecision, NetworkResourceType)> {
     REQUEST_BUFFERS
@@ -741,7 +757,12 @@ fn decide_observed_request(
             }?;
             #[cfg(test)]
             let started = std::time::Instant::now();
-            let decision = policy.decide(&request);
+            let decision = match policy.decide(&request) {
+                NetworkDecision::Block => NetworkDecision::Block,
+                NetworkDecision::Allow => aggressive
+                    .map(|layer| layer.decide(&request))
+                    .unwrap_or(NetworkDecision::Allow),
+            };
             #[cfg(test)]
             qualification::record_matcher(started.elapsed());
             Some((decision, resource_type))

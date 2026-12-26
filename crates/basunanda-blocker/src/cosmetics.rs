@@ -466,10 +466,15 @@ impl CosmeticPolicy {
             })),
             scriptlets,
         });
-        if verified.is_none() {
-            policy.styles()?;
+        // An empty policy (a network-only compile such as the aggressive
+        // layer) has no styles to build and must not evict the live
+        // cosmetic policy a profile is still using.
+        if policy.report.accepted > 0 || policy.scriptlet_program().is_some() {
+            if verified.is_none() {
+                policy.styles()?;
+            }
+            set_live_policy(&policy);
         }
-        set_live_policy(&policy);
         Ok(policy)
     }
 }
@@ -860,11 +865,17 @@ pub fn validate_personal_selector(selector: &str) -> Option<String> {
 /// silently filtered subset. This operation performs no I/O.
 pub fn prepare_site_preferences(
     preferences: &basunanda_core::blocker::BlockerSitePreferences,
+    global_mode: basunanda_core::blocker::BlockerMode,
 ) -> Option<Arc<basunanda_core::blocker::PreparedBlockerSites>> {
-    let mut entries: BTreeMap<basunanda_core::blocker::BlockerSite, (bool, BTreeSet<String>)> =
-        BTreeMap::new();
-    for site in preferences.paused_sites() {
-        entries.entry(site.clone()).or_default().0 = true;
+    let mut entries: BTreeMap<
+        basunanda_core::blocker::BlockerSite,
+        (
+            Option<basunanda_core::blocker::BlockerMode>,
+            BTreeSet<String>,
+        ),
+    > = BTreeMap::new();
+    for (site, mode) in preferences.mode_overrides() {
+        entries.entry(site.clone()).or_default().0 = Some(mode);
     }
     for hide in preferences.hides() {
         let selector = validate_personal_selector(&hide.selector)?;
@@ -876,15 +887,19 @@ pub fn prepare_site_preferences(
                 .insert(selector);
         }
     }
-    let entries = entries.into_iter().map(|(site, (paused, selectors))| {
+    let entries = entries.into_iter().map(|(site, (mode, selectors))| {
         let mut css = String::new();
         for selector in selectors {
             css.push_str(&selector);
             css.push_str("{display:none!important}\n");
         }
-        (site, paused, Arc::from(css))
+        (site, mode, Arc::from(css))
     });
-    basunanda_core::blocker::PreparedBlockerSites::new(preferences.revision(), entries)
+    basunanda_core::blocker::PreparedBlockerSites::with_global_mode(
+        preferences.revision(),
+        global_mode,
+        entries,
+    )
 }
 
 fn parse_rule(line: &str) -> Result<Rule, CosmeticError> {

@@ -397,7 +397,10 @@ pub(super) fn use_release_lists() -> Result<(), ProbeFailure> {
     let _ = blocker.compile(
         basunanda_core::ids::ProfileId::generate(),
         basunanda_core::blocker::ContentPolicyGeneration::new(1).ok_or(ProbeFailure::Authority)?,
-        basunanda_core::blocker::BlockerConfig { enabled: true },
+        basunanda_core::blocker::BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard,
+        },
+        true,
         Box::new(move |outcome| {
             let _ = tx.send(outcome);
         }),

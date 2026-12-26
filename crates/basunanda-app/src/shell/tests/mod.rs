@@ -92,6 +92,7 @@ impl BlockerCompiler for ImmediateAllowAllCompiler {
     fn prepare_site_preferences(
         &self,
         preferences: &basunanda_core::blocker::BlockerSitePreferences,
+        global_mode: basunanda_core::blocker::BlockerMode,
     ) -> Option<Arc<basunanda_core::blocker::PreparedBlockerSites>> {
         if preferences
             .hides()
@@ -100,11 +101,12 @@ impl BlockerCompiler for ImmediateAllowAllCompiler {
         {
             return None;
         }
-        basunanda_core::blocker::PreparedBlockerSites::new(
+        basunanda_core::blocker::PreparedBlockerSites::with_global_mode(
             preferences.revision(),
+            global_mode,
             preferences
-                .paused_sites()
-                .map(|site| (site.clone(), true, Arc::from(""))),
+                .mode_overrides()
+                .map(|(site, mode)| (site.clone(), Some(mode), Arc::from(""))),
         )
     }
 
@@ -112,10 +114,11 @@ impl BlockerCompiler for ImmediateAllowAllCompiler {
         &self,
         _profile: ProfileId,
         _generation: ContentPolicyGeneration,
-        config: BlockerConfig,
+        _config: BlockerConfig,
+        needs_policy: bool,
         done: Box<dyn FnOnce(BlockerCompileOutcome) + Send>,
     ) -> BlockerDispatch {
-        let rules = if config.enabled {
+        let rules = if needs_policy {
             ContentRules::runtime(
                 ContentRuleDigest::from_bytes([1; 32]),
                 ContentRuleCoverage {

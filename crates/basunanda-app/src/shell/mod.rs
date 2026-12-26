@@ -834,9 +834,9 @@ impl Shell {
                     }
                     return;
                 }
-                if let Command::SetFocusedContentBlockerEnabled(enabled) = &command {
+                if let Command::SetFocusedContentBlockerMode(mode) = &command {
                     if let Some(mut completion) =
-                        self.begin_focused_blocker_mutation(operation_id.clone(), *enabled)
+                        self.begin_focused_blocker_mutation(operation_id.clone(), *mode)
                     {
                         completion.operation_id = operation_id;
                         (self.emit)(Projection::OperationProcessed(completion));
@@ -1506,7 +1506,7 @@ impl Shell {
             // so every foreground request has one truthful terminal identity.
             Command::DeleteProfile(_)
             | Command::RetryContentPolicy { .. }
-            | Command::SetFocusedContentBlockerEnabled(_)
+            | Command::SetFocusedContentBlockerMode(_)
             | Command::ChangeBlockerSite { .. }
             | Command::RetryFocusedContentPolicy { .. }
             | Command::RefreshContentBlockerSources => {}

@@ -1552,6 +1552,15 @@ pub struct RuntimeSecurityAdvisory {
     pub update_target: RuntimeSecurityUpdateTarget,
 }
 
+/// Ad-blocking strength for a profile or one site.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum BlockerMode {
+    Off,
+    Standard,
+    Aggressive,
+}
+
 /// Effective protection for the focused profile's exact native policy.
 /// This is derived in Rust from both desired and retained state. Privileged
 /// chrome must not infer protection from a pending preference and accidentally
@@ -1777,6 +1786,9 @@ pub struct PersonalHideView {
 pub struct BlockerSiteView {
     pub context: BlockerSiteContext,
     pub paused: bool,
+    pub global_mode: BlockerMode,
+    pub mode_override: Option<BlockerMode>,
+    pub effective_mode: BlockerMode,
     pub private_session: bool,
     pub ready: bool,
     pub busy: bool,
@@ -1789,6 +1801,7 @@ pub enum BlockerSiteAction {
     SaveSelection { session: String, selection: String },
     Retry,
     Pause { paused: bool },
+    SetMode { mode: Option<BlockerMode> },
     SetHideEnabled { id: String, enabled: bool },
     RemoveHide { id: String },
 }
@@ -1803,6 +1816,8 @@ pub struct BlockerStatusView {
     pub config_revision: Option<String>,
     pub desired_enabled: Option<bool>,
     pub applied_enabled: Option<bool>,
+    pub desired_mode: Option<BlockerMode>,
+    pub applied_mode: Option<BlockerMode>,
     pub desired_generation: Option<String>,
     pub retained_generation: Option<String>,
     pub failure: Option<BlockerFailure>,
@@ -1854,6 +1869,8 @@ impl BlockerStatusView {
             config_revision: None,
             desired_enabled: None,
             applied_enabled: None,
+            desired_mode: None,
+            applied_mode: None,
             desired_generation: None,
             retained_generation: None,
             failure: None,

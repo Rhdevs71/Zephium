@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use basunanda_core::blocker::{
-    BlockerSite, ContentRuleDigest, NetworkDecision, NetworkRequest, NetworkRequestPolicy,
-    NetworkRequestSourceKind, NetworkResourceType,
+    BlockerMode, BlockerSite, ContentRuleDigest, NetworkDecision, NetworkRequest,
+    NetworkRequestPolicy, NetworkRequestSourceKind, NetworkResourceType,
 };
 use basunanda_core::ids::{ItemId, ProfileId};
 use basunanda_core::ports::engine::NavigationBlockReason;
@@ -24,7 +24,7 @@ pub(super) type SitePreferencesSlot =
 pub(super) type NavigationSlot = Rc<RefCell<NavigationGuard>>;
 /// Whether a view refuses a page, or a frame (`true`), before it loads.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(super) type NavigationJudge = dyn Fn(&str, bool) -> bool;
+pub(super) type NavigationJudge = dyn Fn(&str, bool, bool) -> bool;
 type Policy = Arc<dyn NetworkRequestPolicy>;
 
 #[derive(Default)]
@@ -34,6 +34,9 @@ pub(super) struct NavigationGuard {
     /// The lists' own `$document` rules, where the engine does not apply
     /// them itself (WebView2; WebKit's content rules do).
     pub(super) lists: Option<Policy>,
+    /// The aggressive-only layer's `$document`/`$popup` rules, judged only
+    /// when the source's effective mode is Aggressive.
+    pub(super) aggressive: Option<Policy>,
     /// Hosts the person opened anyway, until the app quits.
     pub(super) allowed: std::collections::HashSet<String>,
 }
@@ -53,14 +56,29 @@ pub(super) fn first_navigation(
     }
 }
 
+struct PopupChain {
+    opener: String,
+    /// A real (non-blank) document has committed in the child.
+    committed: bool,
+    hops: u8,
+}
+
+/// Redirect chains longer than this are judged as ordinary documents again;
+/// no legitimate popup redirect chain needs more hops, and an unbounded
+/// chain would judge a long-lived tab against its opener forever.
+const MAX_POPUP_CHAIN_HOPS: u8 = 16;
+
 pub(super) struct ViewSiteScope {
     preferences: SitePreferencesSlot,
     navigation: NavigationSlot,
     target: RefCell<String>,
-    /// The opener of an `about:blank` popup child, until its first real
-    /// navigation: that navigation is the popup's target, however the
-    /// child reaches it, and is judged against the opener.
-    popup_opener: RefCell<Option<String>>,
+    /// A popup child's chain back to its opener. Every top-level hop is
+    /// judged against the opener until the person takes the tab over
+    /// (host navigation, or a link click after a real document committed),
+    /// so `about:blank -> clean redirector -> ads` cannot launder itself
+    /// through the first clean hop. This is Standard behavior, not only
+    /// Aggressive.
+    popup_chain: RefCell<Option<PopupChain>>,
     pub(super) pause: crate::platform::content_pause::ContentPause,
     pub(super) protection: crate::platform::content_protection::ViewProtection,
     pub(super) top_document: crate::platform::top_document::TopDocument,
@@ -76,7 +94,7 @@ impl ViewSiteScope {
             preferences,
             navigation,
             target: RefCell::new(url.to_owned()),
-            popup_opener: RefCell::new(None),
+            popup_chain: RefCell::new(None),
             pause: Default::default(),
             protection: Default::default(),
             top_document: Default::default(),
@@ -86,7 +104,25 @@ impl ViewSiteScope {
     }
     #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
     pub(super) fn set_popup_opener(&self, opener: String) {
-        self.popup_opener.replace(Some(opener));
+        self.popup_chain.replace(Some(PopupChain {
+            opener,
+            committed: false,
+            hops: 0,
+        }));
+    }
+    /// The opener a nested popup inherits: a popup opened from a tainted
+    /// child is judged against the original opener, not the redirector.
+    #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
+    pub(super) fn popup_chain_opener(&self) -> Option<String> {
+        self.popup_chain
+            .borrow()
+            .as_ref()
+            .map(|chain| chain.opener.clone())
+    }
+    /// The person chose this tab's next document themselves (address bar,
+    /// bookmark, Continue anyway): the popup chain ends.
+    pub(super) fn clear_popup_chain(&self) {
+        self.popup_chain.replace(None);
     }
     pub(super) fn navigating(&self, url: &str) {
         self.target.replace(url.to_owned());
@@ -95,31 +131,37 @@ impl ViewSiteScope {
     /// Only Windows judges requests against the main document; WebKit names
     /// each request's own frame.
     pub(super) fn committed(&self, url: &str) {
+        if url != "about:blank" {
+            if let Some(chain) = self.popup_chain.borrow_mut().as_mut() {
+                chain.committed = true;
+            }
+        }
         #[cfg(target_os = "windows")]
         self.top_document.committed(url);
         #[cfg(not(target_os = "windows"))]
         let _ = url;
     }
     pub(super) fn refresh(&self) {
-        let paused = self.paused_at(&self.target.borrow());
-        self.pause.set(paused);
+        let mode = self.mode_at(&self.target.borrow());
+        self.pause
+            .set_mode(mode == BlockerMode::Off, mode == BlockerMode::Aggressive);
     }
-    fn explicitly_paused_at(&self, url: &str) -> bool {
-        self.preferences
-            .borrow()
-            .as_ref()
-            .is_some_and(|preferences| {
-                BlockerSite::from_url(url)
-                    .and_then(|site| preferences.get(&site))
-                    .is_some_and(|entry| entry.paused)
-            })
-    }
-    fn paused_at(&self, url: &str) -> bool {
+    /// The effective mode for a document URL. Preferences that have not
+    /// loaded yet pause network blocking (Off) but navigation judging
+    /// treats the site as Standard, so a scam page is refused even before
+    /// the person's choices arrive.
+    pub(super) fn mode_at(&self, url: &str) -> BlockerMode {
         match self.preferences.borrow().as_ref() {
-            None => true,
+            None => BlockerMode::Off,
             Some(preferences) => BlockerSite::from_url(url)
-                .and_then(|site| preferences.get(&site))
-                .is_some_and(|entry| entry.paused),
+                .map(|site| preferences.effective_mode(&site))
+                .unwrap_or_else(|| preferences.global_mode()),
+        }
+    }
+    fn judge_mode_at(&self, url: &str) -> BlockerMode {
+        match self.preferences.borrow().as_ref() {
+            None => BlockerMode::Standard,
+            Some(_) => self.mode_at(url),
         }
     }
     /// Why the lists refuse a page, or a frame of the view's page, before it
@@ -130,19 +172,52 @@ impl ViewSiteScope {
         url: &str,
         frame: bool,
     ) -> Option<NavigationBlockReason> {
-        // An about:blank popup child reaching its real target is still a
-        // popup of its opener: judged as Popup or Document against the
-        // opener, once, instead of as a first-party document of itself.
+        self.blocks_navigation_with_gesture(url, frame, false)
+    }
+
+    /// `user_gesture` is a platform-proven link activation, never a value
+    /// the page can report. It only ends a popup chain after a real
+    /// document committed in the child, and that navigation is still
+    /// judged against the opener first.
+    pub(super) fn blocks_navigation_with_gesture(
+        &self,
+        url: &str,
+        frame: bool,
+        user_gesture: bool,
+    ) -> Option<NavigationBlockReason> {
         if !frame && url == "about:blank" {
             // The blank itself is not a target and is never judged; a popup
-            // child keeps its opener for the first real navigation.
+            // child keeps its chain for the real navigation that follows.
             return None;
         }
         if !frame {
-            if let Some(opener) = self.popup_opener.borrow_mut().take() {
-                return self
+            let chain = {
+                let mut slot = self.popup_chain.borrow_mut();
+                match slot.as_mut() {
+                    Some(chain) if chain.hops < MAX_POPUP_CHAIN_HOPS => {
+                        chain.hops += 1;
+                        Some((chain.opener.clone(), chain.committed))
+                    }
+                    Some(_) => {
+                        *slot = None;
+                        None
+                    }
+                    None => None,
+                }
+            };
+            if let Some((opener, committed)) = chain {
+                let refused = self
                     .judge(url, &opener, NetworkResourceType::Popup, true)
-                    .or_else(|| self.judge(url, &opener, NetworkResourceType::Document, true));
+                    .or_else(|| self.judge(url, &opener, NetworkResourceType::Document, true))
+                    .or_else(|| self.judge(url, url, NetworkResourceType::Document, false));
+                if refused.is_none()
+                    && user_gesture
+                    && committed
+                    && self.judge_mode_at(&opener) != BlockerMode::Aggressive
+                {
+                    self.clear_popup_chain();
+                }
+                return refused;
             }
         }
         let page = self.target.borrow().clone();
@@ -177,7 +252,7 @@ impl ViewSiteScope {
         kind: NetworkResourceType,
         approximate: bool,
     ) -> Option<NavigationBlockReason> {
-        let (badware, lists) = {
+        let (badware, lists, aggressive) = {
             let guard = self.navigation.borrow();
             if url::Url::parse(url)
                 .ok()
@@ -186,16 +261,19 @@ impl ViewSiteScope {
             {
                 return None;
             }
-            (guard.badware.clone(), guard.lists.clone())
+            (
+                guard.badware.clone(),
+                guard.lists.clone(),
+                guard.aggressive.clone(),
+            )
         };
-        if badware.is_none() && lists.is_none() {
+        if badware.is_none() && lists.is_none() && aggressive.is_none() {
             return None;
         }
-        // Unlike page styles, unknown site preferences pause nothing here: a
-        // scam page is refused even before the person's choices have loaded.
-        if self.explicitly_paused_at(source) {
-            return None;
-        }
+        // Off turns ad blocking off for the site; it does not turn off
+        // scam/malware navigation protection, which is a separate safety
+        // layer with its own Continue-anyway escape.
+        let mode = self.judge_mode_at(source);
         // A frame or popup is judged against the top page, which need not be
         // the document that asked: that is an approximation, never exact.
         let request = if approximate {
@@ -216,7 +294,9 @@ impl ViewSiteScope {
         };
         if refuses(&badware) {
             Some(NavigationBlockReason::Badware)
-        } else if refuses(&lists) {
+        } else if (mode != BlockerMode::Off && refuses(&lists))
+            || (mode == BlockerMode::Aggressive && refuses(&aggressive))
+        {
             Some(NavigationBlockReason::FilterLists)
         } else {
             None
@@ -464,6 +544,47 @@ impl EngineHost {
         self.refresh_profile_scriptlets(profile);
         true
     }
+    pub(crate) fn set_blocker_global_mode(
+        &mut self,
+        profile: ProfileId,
+        mode: BlockerMode,
+    ) -> bool {
+        if self.erasure_tombstones.contains(&profile) {
+            return false;
+        }
+        let Some(slot) = self.blocker_sites.get(&profile) else {
+            // Site preferences have not loaded; their publish carries the
+            // current global mode, and views stay paused until then.
+            return true;
+        };
+        let Some(current) = slot.borrow().clone() else {
+            return true;
+        };
+        if current.global_mode() == mode {
+            return true;
+        }
+        slot.replace(Some(current.with_global(mode)));
+        for (id, view) in &self.views {
+            if self
+                .partitions
+                .get(id)
+                .is_some_and(|partition| partition.profile() == profile)
+            {
+                view.site_scope.refresh();
+            }
+        }
+        if let Some(spare) = self
+            .spare
+            .as_ref()
+            .filter(|spare| spare.partition.profile() == profile)
+        {
+            spare.view.site_scope.refresh();
+        }
+        self.refresh_profile_document_styles(profile);
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        self.refresh_profile_scriptlets(profile);
+        true
+    }
     pub(super) fn refresh_profile_document_styles(&mut self, profile: ProfileId) {
         let ids: Vec<_> = self
             .partitions
@@ -523,7 +644,8 @@ impl EngineHost {
             return;
         };
         let site_policy = sites.get(&site);
-        let paused = site_policy.is_some_and(|p| p.paused);
+        // Off silences subscription cosmetics and personal hides alike.
+        let paused = sites.effective_mode(&site) == BlockerMode::Off;
         let provider = self
             .content_policies
             .get(&profile)
@@ -560,9 +682,13 @@ impl EngineHost {
                 }
             }
         }
-        let personal = site_policy
-            .map(|p| p.css.clone())
-            .unwrap_or_else(|| Arc::from(""));
+        let personal = if paused {
+            Arc::from("")
+        } else {
+            site_policy
+                .map(|p| p.css.clone())
+                .unwrap_or_else(|| Arc::from(""))
+        };
         let sequence = {
             let status = state.lock();
             if (paused || provider.is_none())
@@ -962,10 +1088,11 @@ mod tests {
             ]
         );
         scope.navigating("https://paused.example/");
-        // A paused page loads any frame; leaving it is judged as usual.
+        // Off is an ad-blocking choice, not a safety opt-out: the badware
+        // list still judges frames and documents from a paused site.
         assert_eq!(
             scope.blocks_navigation("https://scam.example/ad", true),
-            None
+            badware
         );
         assert_eq!(
             scope.blocks_navigation("https://scam.example/", false),
@@ -973,7 +1100,7 @@ mod tests {
         );
         assert_eq!(
             scope.blocks_navigation("https://paused.example/scam", false),
-            None
+            badware
         );
         scope.allow_navigation("https://SCAM.example/elsewhere");
         assert_eq!(
@@ -1017,7 +1144,7 @@ mod tests {
     }
 
     #[test]
-    fn an_about_blank_popup_child_is_judged_against_its_opener_once() {
+    fn a_popup_chain_is_judged_against_its_opener_on_every_hop_in_standard() {
         let preferences: SitePreferencesSlot = Rc::new(RefCell::new(
             basunanda_core::blocker::PreparedBlockerSites::new(1, std::iter::empty()),
         ));
@@ -1026,27 +1153,125 @@ mod tests {
         let policy = Arc::new(Refuses(Mutex::default()));
         navigation.borrow_mut().lists = Some(policy.clone());
         scope.set_popup_opener("https://news.example/story".to_owned());
-        // The blank itself is not the target; the first real navigation is,
-        // judged as a popup of the opener, not a document of itself.
+        // The blank itself is not the target.
         assert_eq!(scope.blocks_navigation("about:blank", false), None);
+        // A clean redirector hop does not launder the chain.
+        assert_eq!(
+            scope.blocks_navigation("https://redirector.example/go", false),
+            None
+        );
+        scope.committed("https://redirector.example/go");
+        assert_eq!(
+            scope.blocks_navigation("https://hop.example/next", false),
+            None
+        );
+        // The ads destination several hops later is still a popup of the
+        // opener, in Standard.
         assert_eq!(
             scope.blocks_navigation("https://scam.example/landing", false),
             Some(NavigationBlockReason::FilterLists)
         );
-        {
-            let seen = policy.0.lock().unwrap();
-            assert_eq!(seen[0].1.as_deref(), Some("https://news.example/story"));
-            assert_eq!(seen[0].2, NetworkResourceType::Popup);
-        }
-        // Consumed: a later navigation is an ordinary document again.
+        let seen = policy.0.lock().unwrap();
+        // Every hop is judged as a popup and as a document against the
+        // opener before the ordinary exact document judgment against the
+        // destination itself. The final hop stops at the opener popup
+        // judgment because that already refuses it.
+        let judged: Vec<_> = seen
+            .iter()
+            .map(|judged| (judged.0.as_str(), judged.1.as_deref(), judged.2, judged.3))
+            .collect();
+        let opener = Some("https://news.example/story");
+        let approximate = basunanda_core::blocker::NetworkAttribution::TopLevelApproximation;
+        let exact = basunanda_core::blocker::NetworkAttribution::Exact;
+        assert_eq!(
+            judged,
+            vec![
+                (
+                    "https://redirector.example/go",
+                    opener,
+                    NetworkResourceType::Popup,
+                    approximate,
+                ),
+                (
+                    "https://redirector.example/go",
+                    opener,
+                    NetworkResourceType::Document,
+                    approximate,
+                ),
+                (
+                    "https://redirector.example/go",
+                    Some("https://redirector.example/go"),
+                    NetworkResourceType::Document,
+                    exact,
+                ),
+                (
+                    "https://hop.example/next",
+                    opener,
+                    NetworkResourceType::Popup,
+                    approximate,
+                ),
+                (
+                    "https://hop.example/next",
+                    opener,
+                    NetworkResourceType::Document,
+                    approximate,
+                ),
+                (
+                    "https://hop.example/next",
+                    Some("https://hop.example/next"),
+                    NetworkResourceType::Document,
+                    exact,
+                ),
+                (
+                    "https://scam.example/landing",
+                    opener,
+                    NetworkResourceType::Popup,
+                    approximate,
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_user_chosen_document_ends_the_popup_chain() {
+        let preferences: SitePreferencesSlot = Rc::new(RefCell::new(
+            basunanda_core::blocker::PreparedBlockerSites::new(1, std::iter::empty()),
+        ));
+        let navigation: NavigationSlot = Rc::default();
+        let scope = ViewSiteScope::new(preferences, navigation.clone(), "about:blank");
+        navigation.borrow_mut().lists = Some(Arc::new(Refuses(Mutex::default())));
+        scope.set_popup_opener("https://news.example/story".to_owned());
+        assert_eq!(scope.blocks_navigation("about:blank", false), None);
+        // Address-bar navigation: the host clears the chain first, so a
+        // document the person chose is judged as itself, not as a popup.
+        scope.clear_popup_chain();
         assert_eq!(
             scope.blocks_navigation("https://fine.example/", false),
             None
         );
-        let seen = policy.0.lock().unwrap();
-        let last = seen.last().unwrap();
-        assert_eq!(last.1.as_deref(), Some("https://fine.example/"));
-        assert_eq!(last.2, NetworkResourceType::Document);
+        // A link click after a real document committed also ends it, after
+        // that navigation itself is judged against the opener.
+        scope.set_popup_opener("https://news.example/story".to_owned());
+        assert_eq!(
+            scope.blocks_navigation("https://redirector.example/go", false),
+            None
+        );
+        scope.committed("https://redirector.example/go");
+        assert_eq!(
+            scope.blocks_navigation_with_gesture("https://fine.example/", false, true),
+            None
+        );
+        assert_eq!(scope.popup_chain_opener(), None);
+        // But a gesture before any document committed cannot launder it.
+        scope.set_popup_opener("https://news.example/story".to_owned());
+        assert_eq!(
+            scope.blocks_navigation_with_gesture("https://redirector.example/go", false, true),
+            None
+        );
+        assert_eq!(
+            scope.blocks_navigation("https://scam.example/landing", false),
+            Some(NavigationBlockReason::FilterLists)
+        );
     }
 
     #[test]

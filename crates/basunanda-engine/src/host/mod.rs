@@ -483,6 +483,7 @@ struct CompilingContentPolicy {
     cosmetics: Option<Arc<dyn basunanda_core::blocker::DocumentStyleProvider>>,
     navigation: Option<Arc<dyn basunanda_core::blocker::NetworkRequestPolicy>>,
     lists: Option<Arc<dyn basunanda_core::blocker::NetworkRequestPolicy>>,
+    aggressive_lists: Option<Arc<dyn basunanda_core::blocker::NetworkRequestPolicy>>,
     superseded: bool,
 }
 
@@ -494,7 +495,12 @@ struct QueuedContentPolicy {
 #[cfg(not(target_os = "windows"))]
 struct DeclarativeContentPolicyJob {
     digest: [u8; 32],
+    artifact_digest: [u8; 32],
     encoded: Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
+    aggressive: Option<(
+        Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
+        [u8; 32],
+    )>,
     encoded_bytes: usize,
 }
 

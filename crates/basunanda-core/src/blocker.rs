@@ -21,10 +21,66 @@ mod cosmetics;
 pub use cosmetics::{DocumentStyleFailure, DocumentStylePlan, DocumentStyleProvider};
 mod sites;
 pub use sites::{
-    scriptlet_program_with_pauses, BlockerSite, BlockerSitePreferences, PersonalHide,
-    PreparedBlockerSite, PreparedBlockerSites, SitePreferenceChange, SitePreferenceError,
-    MAX_PAUSED_BLOCKER_SITES, MAX_PERSONAL_HIDES, MAX_PERSONAL_RULE_BYTES,
+    scriptlet_program_for_modes, scriptlet_program_with_pauses, BlockerSite,
+    BlockerSitePreferences, PersonalHide, PreparedBlockerSite, PreparedBlockerSites,
+    SitePreferenceChange, SitePreferenceError, MAX_PAUSED_BLOCKER_SITES, MAX_PERSONAL_HIDES,
+    MAX_PERSONAL_RULE_BYTES,
 };
+
+/// How hard one profile, or one site in it, blocks ads and trackers.
+///
+/// `Standard` is the maintained filter lists as shipped. `Aggressive` adds
+/// Basunanda's reviewed first-party and clear ad/tracker-host layer plus
+/// harder popup defence; it never removes a standard rule. `Off` disables
+/// adblocking only, never the browser's other protections.
+#[derive(
+    Clone,
+    Copy,
+    Debug,
+    Default,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    serde::Serialize,
+    serde::Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum BlockerMode {
+    Off,
+    #[default]
+    Standard,
+    Aggressive,
+}
+
+impl BlockerMode {
+    pub const fn enabled(self) -> bool {
+        !matches!(self, Self::Off)
+    }
+    pub const fn from_enabled(enabled: bool) -> Self {
+        if enabled {
+            Self::Standard
+        } else {
+            Self::Off
+        }
+    }
+    pub const fn as_i64(self) -> i64 {
+        match self {
+            Self::Off => 0,
+            Self::Standard => 1,
+            Self::Aggressive => 2,
+        }
+    }
+    pub const fn from_i64(value: i64) -> Option<Self> {
+        match value {
+            0 => Some(Self::Off),
+            1 => Some(Self::Standard),
+            2 => Some(Self::Aggressive),
+            _ => None,
+        }
+    }
+}
 
 /// Upper bound for one native declarative policy crossing the application to
 /// engine boundary. WebKit compilation has substantially higher temporary
@@ -92,16 +148,16 @@ impl ContentPolicyGeneration {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct BlockerConfig {
-    /// Desired protection. Readiness is reported separately until a concrete
+    /// Desired global mode. Readiness is reported separately until a concrete
     /// bundled or validated updated policy has been installed.
-    pub enabled: bool,
+    pub mode: BlockerMode,
 }
 
-impl Default for BlockerConfig {
-    fn default() -> Self {
-        Self { enabled: true }
+impl BlockerConfig {
+    pub const fn enabled(self) -> bool {
+        self.mode.enabled()
     }
 }
 
@@ -581,6 +637,7 @@ pub struct ContentRules {
     payload: ContentRulesPayload,
     cosmetics: Option<Arc<dyn DocumentStyleProvider>>,
     navigation: Option<NavigationPolicy>,
+    aggressive: Option<Arc<ContentRules>>,
 }
 
 #[derive(Clone)]
@@ -600,6 +657,7 @@ impl ContentRules {
             payload: ContentRulesPayload::AllowAll,
             cosmetics: None,
             navigation: None,
+            aggressive: None,
         })
     }
 
@@ -615,6 +673,7 @@ impl ContentRules {
                 payload: ContentRulesPayload::Runtime(policy),
                 cosmetics: None,
                 navigation: None,
+                aggressive: None,
             })
         })
     }
@@ -643,6 +702,7 @@ impl ContentRules {
             },
             cosmetics: None,
             navigation: None,
+            aggressive: None,
         }))
     }
 
@@ -673,6 +733,7 @@ impl ContentRules {
             },
             cosmetics: None,
             navigation: None,
+            aggressive: None,
         }))
     }
 
@@ -703,6 +764,28 @@ impl ContentRules {
             rules.navigation = Some(NavigationPolicy(policy));
         }
         self
+    }
+
+    /// Attaches the small aggressive-only layer. It is compiled beside the
+    /// standard policy once, then enabled per view by effective mode, so a
+    /// Standard/Aggressive switch never recompiles the maintained lists.
+    pub fn with_aggressive(mut self: Arc<Self>, aggressive: Arc<ContentRules>) -> Arc<Self> {
+        if self.enabled() && aggressive.enabled() && aggressive.aggressive.is_none() {
+            let rules = Arc::make_mut(&mut self);
+            // Bind the layer into the policy identity so a native artifact
+            // compiled without it is never mistaken for this policy.
+            let mut digest = rules.digest.0;
+            for (index, byte) in digest.iter_mut().enumerate() {
+                *byte ^= aggressive.digest.0[index].rotate_left(1) ^ 0xa5;
+            }
+            rules.digest = ContentRuleDigest(digest);
+            rules.aggressive = Some(aggressive);
+        }
+        self
+    }
+
+    pub fn aggressive(&self) -> Option<&Arc<ContentRules>> {
+        self.aggressive.as_ref()
     }
 
     /// uBlock Origin's badware list alone, which judges each page and frame
@@ -840,6 +923,13 @@ pub struct ProfileContentPolicyStatus {
     /// `applied_config`. A failed replacement retains both values from the
     /// prior known-good generation; loss of native authority clears both.
     pub applied_coverage: Option<ContentRuleCoverage>,
+    /// Whether the desired generation needs a blocking policy at all: the
+    /// global mode is enabled, or a per-site override enables one site while
+    /// the global mode is Off.
+    pub desired_needs_policy: bool,
+    /// Whether the applied native generation is a blocking policy, as
+    /// opposed to the explicit allow-all.
+    pub applied_needs_policy: bool,
     pub state: ProfileContentPolicyState,
 }
 

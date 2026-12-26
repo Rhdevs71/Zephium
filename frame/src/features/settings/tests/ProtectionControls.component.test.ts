@@ -23,13 +23,15 @@ vi.mock("$domain/blocker", () => ({
       protection: "disabled",
       preference: "authoritative",
       desired_enabled: false,
+      desired_mode: "off",
+      applied_mode: "off",
       can_enable: true,
       can_refresh_sources: true,
       source_phase: "fresh",
       retryable: false,
     })),
     refresh: vi.fn().mockResolvedValue(undefined),
-    setEnabled: vi.fn(),
+    setMode: vi.fn(),
     refreshSources: vi.fn(),
   },
 }));
@@ -39,26 +41,28 @@ afterEach(() => {
   copy.localized = false;
 });
 
-test("the real toggle dispatches intent and never invents applied protection", async () => {
+test("the mode control dispatches intent and never invents applied protection", async () => {
   let complete!: (result: blocker.BlockerMutationResult) => void;
-  vi.mocked(blocker.setEnabled).mockImplementationOnce(
+  vi.mocked(blocker.setMode).mockImplementationOnce(
     () =>
       new Promise((resolve) => {
         complete = resolve;
       }),
   );
   const screen = await render(ProtectionControls);
-  const toggle = screen.getByRole("switch", { name: "Block ads and trackers" });
-  await toggle.click();
-  expect(blocker.setEnabled).toHaveBeenCalledExactlyOnceWith(true);
-  await expect.element(toggle).toBeDisabled();
+  const aggressive = screen.getByRole("radio", { name: "Aggressive" });
+  await aggressive.click();
+  expect(blocker.setMode).toHaveBeenCalledExactlyOnceWith("aggressive");
   expect(screen.container.textContent).toContain("Protection is off for this profile.");
   complete({ state: "unavailable" });
   await expect
     .element(screen.getByRole("status"))
     .toHaveTextContent("Could not confirm this change");
-  await expect.element(toggle).toBeEnabled();
   expect(screen.container.textContent).not.toContain("Protection is active.");
+  // The failed choice does not stick: Off is authoritative again.
+  await expect
+    .element(screen.getByRole("radio", { name: "Off" }))
+    .toHaveAttribute("aria-checked", "true");
 });
 
 test("filter refresh uses the real updater and reports pending settlement", async () => {
@@ -90,7 +94,10 @@ test.each([
     key,
     "settings_protection",
     "settings_protection_help",
-    "settings_protection_enabled",
+    "settings_protection_mode",
+    "settings_protection_mode_off",
+    "settings_protection_mode_standard",
+    "settings_protection_mode_aggressive",
     "settings_protection_lists",
     "settings_protection_lists_help",
     "settings_protection_check_updates",
@@ -101,7 +108,7 @@ test.each([
     expect(screen.container.textContent).toContain(`localized ${message}`);
   }
   await expect
-    .element(screen.getByRole("switch", { name: "localized settings_protection_enabled" }))
+    .element(screen.getByRole("radiogroup", { name: "localized settings_protection_mode" }))
     .toBeInTheDocument();
 });
 

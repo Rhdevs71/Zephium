@@ -22,6 +22,8 @@ vi.mock("$domain/blocker", () => ({
       protection: "disabled",
       preference: "authoritative",
       desired_enabled: false,
+      desired_mode: "standard",
+      applied_mode: "standard",
       can_enable: true,
       can_refresh_sources: true,
       source_phase: "fresh",

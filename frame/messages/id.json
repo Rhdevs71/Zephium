@@ -200,6 +200,13 @@
   "settings_protection_change_pending": "Perubahan masih diterapkan.",
   "settings_protection_change_failed": "Perubahan ini tidak dapat dikonfirmasi. Periksa statusnya atau coba lagi.",
   "settings_protection_enabled": "Blokir iklan dan pelacak",
+  "settings_protection_mode": "Mode pemblokiran",
+  "settings_protection_mode_off": "Mati",
+  "settings_protection_mode_standard": "Standar",
+  "settings_protection_mode_aggressive": "Agresif",
+  "settings_protection_mode_off_help": "Tidak ada pemblokiran iklan atau pelacak. Perlindungan halaman penipuan dan malware tetap aktif.",
+  "settings_protection_mode_standard_help": "Daftar filter terawat memblokir iklan, pelacak, dan rantai popup yang berakhir ke iklan.",
+  "settings_protection_mode_aggressive_help": "Standar ditambah iklan dan pelacak pihak pertama, pertahanan popup lebih ketat, dan widget yang melacak Anda. Sebagian fitur situs bisa rusak.",
   "settings_protection_lists": "Daftar filter",
   "settings_protection_lists_help": "EasyList, EasyPrivacy, serta filter dan perbaikan cepat uBlock Origin dari penerbit HTTPS resminya. Pembaruan divalidasi sebelum diaktifkan, dengan cadangan offline bawaan.",
   "settings_protection_updating": "Memperbarui…",
@@ -671,6 +678,9 @@
   "site_info_permissions_partial": "Sebagian izin tidak dapat dibaca saat ini.",
   "site_info_in_use": "Sedang digunakan",
   "site_info_blocking": "Blokir di situs ini",
+  "site_info_blocking_mode": "Pemblokiran di situs ini",
+  "site_info_blocking_follow": "Ikuti global",
+  "site_info_blocking_follow_mode": "Ikuti global · {mode}",
   "site_info_blocking_off": "Dimatikan di Pengaturan",
   "site_info_blocking_starting": "Memulai perlindungan…",
   "site_info_blocking_attention": "Perlindungan butuh perhatian",
@@ -1424,5 +1434,6 @@
   "look_mascot": "Maskot",
   "look_mascot_desc": "Kucing atau anjing di pojok jendela. Klik untuk mengelusnya. Otomatis mengikuti gaya Senja Oren dan Gerimis Cokelat.",
   "mascot_auto": "Otomatis",
-  "mascot_pet": "Elus maskot"
+  "mascot_pet": "Elus maskot",
+  "tray_blocking_everywhere": "Blokir iklan dan pelacak"
 }

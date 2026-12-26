@@ -462,7 +462,9 @@ fn await_ready(
                 .desired_enabled
                 .is_some_and(|enabled| enabled != protection)
         {
-            let command = Command::SetFocusedContentBlockerEnabled(protection);
+            let command = Command::SetFocusedContentBlockerMode(
+                basunanda_core::blocker::BlockerMode::from_enabled(protection),
+            );
             if !crate::dispatch_operation(app, &shell, command).accepted {
                 return Err("the protection change was not admitted".into());
             }

@@ -240,7 +240,10 @@ mod tests {
             service.compile(
                 ProfileId::from(1),
                 ContentPolicyGeneration::new(1).unwrap(),
-                BlockerConfig { enabled: true },
+                BlockerConfig {
+                    mode: basunanda_core::blocker::BlockerMode::Standard
+                },
+                true,
                 Box::new(move |outcome| completed.send(outcome).unwrap()),
             ),
             BlockerDispatch::Scheduled
