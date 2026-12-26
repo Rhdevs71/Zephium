@@ -97,6 +97,12 @@ mod tests {
                 "every aggressive rule must be accepted for {target:?}"
             );
             assert!(report.accepted_rules() >= 70);
+            assert!(
+                report.native_blocking_rule_entries() <= report.accepted_rules(),
+                "the layer must adapt to a policy for {target:?}: {} entries from {} rules",
+                report.native_blocking_rule_entries(),
+                report.accepted_rules()
+            );
         }
     }
 

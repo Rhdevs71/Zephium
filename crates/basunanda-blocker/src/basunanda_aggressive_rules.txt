@@ -99,9 +99,9 @@
 
 ! Category B, video hosts: only the ad and stats paths, never the host, so
 ! playback and the player itself keep working.
-||s.youtube.com/api/stats^
+||s.youtube.com/api/stats/*
 ||dai.google.com/ondemand/dash/content/*/time-events.json^
 ||ssl.p.jwpcdn.com/player/v/*/vast.js^$script
 ||ssl.p.jwpcdn.com/player/v/*/freewheel.js^$script
 ||ssl.p.jwpcdn.com/player/v/*/googima.js^$script
-||vid.connatix.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other,~media
+||vid.connatix.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,font,websocket,ping,other
