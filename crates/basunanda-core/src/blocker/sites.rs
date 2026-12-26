@@ -130,12 +130,6 @@ impl PreparedBlockerSites {
             .iter()
             .filter_map(|(site, entry)| entry.mode.map(|mode| (site, mode)))
     }
-    pub fn override_sites(&self, mode: BlockerMode) -> impl Iterator<Item = &BlockerSite> {
-        self.entries
-            .iter()
-            .filter(move |(_, entry)| entry.mode == Some(mode))
-            .map(|(site, _)| site)
-    }
     /// The same overrides under a new global mode, for a global switch that
     /// must not wait for the site preferences to be republished.
     pub fn with_global(&self, global_mode: BlockerMode) -> Arc<Self> {
