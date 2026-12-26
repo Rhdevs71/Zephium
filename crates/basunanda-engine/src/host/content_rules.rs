@@ -2511,6 +2511,6 @@ mod tests {
             .expect("content-rules production/test boundary disappeared")
             .0;
         assert!(!production.contains(&["Sha256::digest", "(encoded"].concat()));
-        assert!(production.contains("let digest = *artifact_digest.as_bytes();"));
+        assert!(production.contains("let digest = *rules.digest().as_bytes();"));
     }
 }

@@ -50,11 +50,12 @@ impl ContentPause {
         self.0.aggressive.load(Ordering::Relaxed)
     }
 
-    #[cfg(any(target_os = "windows", test))]
+    #[cfg(target_os = "windows")]
     pub(crate) fn aggressive_signal(&self) -> Arc<AtomicBool> {
         self.0.aggressive.clone()
     }
 
+    #[cfg(any(target_os = "windows", test))]
     pub(crate) fn set(&self, paused: bool) {
         self.set_mode(paused, self.aggressive());
     }
@@ -81,6 +82,7 @@ impl ContentPause {
         }
     }
 
+    #[cfg(any(target_os = "windows", test))]
     pub(crate) fn register(&self, callback: impl Fn(bool) + 'static) -> Option<PauseRegistration> {
         let alive = Rc::new(Cell::new(true));
         let active = alive.clone();
@@ -105,6 +107,7 @@ impl ContentPause {
         })
     }
 
+    #[cfg(not(target_os = "windows"))]
     pub(crate) fn register_mode(
         &self,
         callback: impl Fn(bool, bool) + 'static,
