@@ -1282,7 +1282,12 @@ impl ArtifactCache {
             match cache.load(cache_key, target, compiler.limits()) {
                 Ok(Some(loaded)) => {
                     let cosmetics = loaded.cosmetics().map(|cosmetics| cosmetics.policy.clone());
-                    if let Some(rules) = adapt_loaded_rules(loaded) {
+                    // The cache keeps the base policy; the aggressive layer
+                    // is recompiled and reattached so a warm hit carries
+                    // the same identity as a fresh compile.
+                    let loaded_rules = adapt_loaded_rules(loaded)
+                        .and_then(|rules| attach_aggressive(rules, compiler, target).ok());
+                    if let Some(rules) = loaded_rules {
                         #[cfg(test)]
                         {
                             self.persistent_hits += 1;
@@ -1333,7 +1338,7 @@ impl ArtifactCache {
                                 .store(
                                     cache_key,
                                     &policy.lists,
-                                    &policy.rules,
+                                    &policy.base_rules,
                                     policy
                                         .navigation
                                         .as_deref()
@@ -1371,8 +1376,28 @@ impl ArtifactCache {
 /// matcher and the navigation check's.
 struct CompiledPolicy {
     rules: Arc<ContentRules>,
+    /// The policy before the aggressive layer is bound into its digest.
+    /// The persistent cache keeps this form; the layer is small and is
+    /// recompiled and reattached on load, and the cache key already binds
+    /// the layer's source through the builtin fingerprint.
+    base_rules: Arc<ContentRules>,
     lists: CompiledRules,
     navigation: Option<Arc<RuntimePolicyArtifact>>,
+}
+
+/// Compiles the aggressive layer beside `rules` and binds it in. Its
+/// failure fails the generation: silently shipping Standard under an
+/// Aggressive label would be a lie.
+fn attach_aggressive(
+    rules: Arc<ContentRules>,
+    compiler: Compiler,
+    target: CompileTarget,
+) -> Result<Arc<ContentRules>, BlockerCompileFailure> {
+    let aggressive_lists = compiler
+        .compile(target, vec![crate::builtin::aggressive_source()])
+        .map_err(|error| map_compile_error(&error))?;
+    let aggressive = adapt_rules_with(aggressive_lists, None)?;
+    Ok(rules.with_aggressive(aggressive))
 }
 
 fn compile_policy(
@@ -1393,18 +1418,14 @@ fn compile_policy(
     let lists = compiler
         .compile(target, with_own_rules(catalog.instantiate(), target))
         .map_err(|error| map_compile_error(&error))?;
-    let rules = adapt_rules_with(lists.clone(), badware)?;
+    let base_rules = adapt_rules_with(lists.clone(), badware)?;
     // The aggressive layer is small and reviewed; compiling it beside the
     // standard policy once lets a mode switch toggle it per view instead of
-    // recompiling the maintained lists. Its failure fails the generation:
-    // silently shipping Standard under an Aggressive label would be a lie.
-    let aggressive_lists = compiler
-        .compile(target, vec![crate::builtin::aggressive_source()])
-        .map_err(|error| map_compile_error(&error))?;
-    let aggressive = adapt_rules_with(aggressive_lists, None)?;
-    let rules = rules.with_aggressive(aggressive);
+    // recompiling the maintained lists.
+    let rules = attach_aggressive(base_rules.clone(), compiler, target)?;
     Ok(CompiledPolicy {
         rules: with_navigation(rules, navigation.clone()),
+        base_rules,
         lists,
         navigation,
     })
@@ -2418,7 +2439,7 @@ mod tests {
             .store(
                 key,
                 &policy.lists,
-                &policy.rules,
+                &policy.base_rules,
                 policy
                     .navigation
                     .as_deref()
@@ -2430,7 +2451,11 @@ mod tests {
             .unwrap()
             .and_then(adapt_loaded_rules)
             .expect("the split policy loads");
+        let loaded =
+            attach_aggressive(loaded, Compiler::default(), CompileTarget::Runtime).unwrap();
         assert_eq!(loaded.coverage(), policy.rules.coverage());
+        assert_eq!(loaded.digest(), policy.rules.digest());
+        assert!(loaded.aggressive().is_some());
         loaded
     }
 
