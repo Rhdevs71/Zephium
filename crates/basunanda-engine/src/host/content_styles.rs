@@ -294,9 +294,9 @@ impl ViewSiteScope {
         };
         if refuses(&badware) {
             Some(NavigationBlockReason::Badware)
-        } else if mode != BlockerMode::Off && refuses(&lists) {
-            Some(NavigationBlockReason::FilterLists)
-        } else if mode == BlockerMode::Aggressive && refuses(&aggressive) {
+        } else if (mode != BlockerMode::Off && refuses(&lists))
+            || (mode == BlockerMode::Aggressive && refuses(&aggressive))
+        {
             Some(NavigationBlockReason::FilterLists)
         } else {
             None
