@@ -13,9 +13,10 @@ impl BlockerCompiler for ActorExitBlocker {
         profile: ProfileId,
         generation: ContentPolicyGeneration,
         config: BlockerConfig,
+        needs_policy: bool,
         done: Box<dyn FnOnce(BlockerCompileOutcome) + Send>,
     ) -> BlockerDispatch {
-        ImmediateAllowAllCompiler.compile(profile, generation, config, done)
+        ImmediateAllowAllCompiler.compile(profile, generation, config, needs_policy, done)
     }
 
     fn retire_profile(

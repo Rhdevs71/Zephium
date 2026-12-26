@@ -2154,6 +2154,7 @@ fn specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             blocker_status,
             blocker_stats,
             blocker_set_enabled,
+            blocker_set_mode,
             blocker_site_change,
             blocker_picker,
             translate_page,
@@ -3078,7 +3079,32 @@ fn blocker_set_enabled(
     dispatch_operation(
         caller.app_handle(),
         &shell,
-        Command::SetFocusedContentBlockerEnabled(enabled),
+        Command::SetFocusedContentBlockerMode(basunanda_core::blocker::BlockerMode::from_enabled(
+            enabled,
+        )),
+    )
+}
+
+#[tauri::command]
+#[specta::specta]
+fn blocker_set_mode(
+    caller: WebviewWindow,
+    shell: State<'_, Handle>,
+    mode: basunanda_ipc::BlockerMode,
+) -> basunanda_ipc::OperationAdmission {
+    if !authorize(&caller, CallerPolicy::Main, "blocker_set_mode") {
+        return rejected_operation();
+    }
+    dispatch_operation(
+        caller.app_handle(),
+        &shell,
+        Command::SetFocusedContentBlockerMode(match mode {
+            basunanda_ipc::BlockerMode::Off => basunanda_core::blocker::BlockerMode::Off,
+            basunanda_ipc::BlockerMode::Standard => basunanda_core::blocker::BlockerMode::Standard,
+            basunanda_ipc::BlockerMode::Aggressive => {
+                basunanda_core::blocker::BlockerMode::Aggressive
+            }
+        }),
     )
 }
 
@@ -3177,6 +3203,7 @@ fn blocker_site_change(
                 session.len() != 16 || selection.len() != 64
             }
             basunanda_ipc::BlockerSiteAction::Pause { .. }
+            | basunanda_ipc::BlockerSiteAction::SetMode { .. }
             | basunanda_ipc::BlockerSiteAction::Retry => false,
             basunanda_ipc::BlockerSiteAction::SetHideEnabled { id, .. }
             | basunanda_ipc::BlockerSiteAction::RemoveHide { id } => id.len() != 16,
@@ -11759,6 +11786,7 @@ mod tests {
 
         for command_name in [
             "blocker_set_enabled",
+            "blocker_set_mode",
             "blocker_retry",
             "blocker_refresh_sources",
         ] {

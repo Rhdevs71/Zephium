@@ -122,6 +122,7 @@ struct CompileRequest {
     profile: ProfileId,
     generation: ContentPolicyGeneration,
     config: BlockerConfig,
+    needs_policy: bool,
     done: CompileCallback,
 }
 
@@ -147,6 +148,10 @@ impl ControlledCompiler {
         let requests = self.requests.lock().unwrap();
         let request = &requests[index];
         (request.profile, request.generation, request.config)
+    }
+
+    fn request_needs_policy(&self, index: usize) -> bool {
+        self.requests.lock().unwrap()[index].needs_policy
     }
 
     fn complete_next(&self, outcome: BlockerCompileOutcome) -> ContentPolicyGeneration {
@@ -196,12 +201,13 @@ impl BlockerCompiler for ControlledCompiler {
         profile: ProfileId,
         generation: ContentPolicyGeneration,
         config: BlockerConfig,
+        needs_policy: bool,
         done: CompileCallback,
     ) -> BlockerDispatch {
         if self.terminal.load(std::sync::atomic::Ordering::Acquire) {
             return BlockerDispatch::Terminal;
         }
-        if config.enabled
+        if needs_policy
             && self
                 .enabled_terminal
                 .load(std::sync::atomic::Ordering::Acquire)
@@ -219,6 +225,7 @@ impl BlockerCompiler for ControlledCompiler {
             profile,
             generation,
             config,
+            needs_policy,
             done,
         });
         BlockerDispatch::Scheduled
@@ -335,7 +342,9 @@ pub(super) fn opted_out_store() -> Arc<FakeStore> {
             .map(|p| ProfileBlockerConfig {
                 profile: p.id,
                 revision: BlockerConfigRevision::INITIAL,
-                config: BlockerConfig { enabled: false },
+                config: BlockerConfig {
+                    mode: basunanda_core::blocker::BlockerMode::Off,
+                },
             })
             .collect(),
     );
@@ -433,7 +442,9 @@ fn initial_installation(shell: &Shell, profile: ProfileId) -> ContentPolicyGener
 fn blocker_operation(operation_id: &str, enabled: bool) -> Command {
     Command::Operation {
         operation_id: operation_id.into(),
-        command: Box::new(Command::SetFocusedContentBlockerEnabled(enabled)),
+        command: Box::new(Command::SetFocusedContentBlockerMode(
+            basunanda_core::blocker::BlockerMode::from_enabled(enabled),
+        )),
     }
 }
 
@@ -660,9 +671,13 @@ fn inline_compile_completion_has_one_prompt_wake_and_no_duplicate_native_effect(
     let callback = CallbackHandle {
         queue: Arc::downgrade(&queue.inner),
     };
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, Some(callback),));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        Some(callback),
+    ));
     assert!(matches!(
         shell.blocker.profiles[&profile].state,
         BlockerProfileState::Compiling { .. }
@@ -734,7 +749,10 @@ fn exhausted_current_material_repair_blocks_enable_without_background_polling() 
     assert!(!status.source_material_repair_pending);
     assert!(status.source_material_repair_retry_pending);
     assert_eq!(
-        shell.begin_focused_blocker_mutation("enable-broken-material".into(), true),
+        shell.begin_focused_blocker_mutation(
+            "enable-broken-material".into(),
+            basunanda_core::blocker::BlockerMode::Standard
+        ),
         Some(OperationDisposition {
             operation_id: String::new(),
             outcome: OperationOutcome::Rejected,
@@ -1251,9 +1269,13 @@ fn enabled_policy_terminal_short_circuits_only_enabled_compilation() {
     compiler.set_catalog(terminal);
     shell.handle(Command::Tick);
 
-    assert!(!shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None));
+    assert!(!shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None
+    ));
     assert!(compiler.requests.lock().unwrap().is_empty());
     assert!(matches!(
         shell.blocker.profiles[&profile].state,
@@ -1263,10 +1285,15 @@ fn enabled_policy_terminal_short_circuits_only_enabled_compilation() {
         }
     ));
 
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
-    assert!(!compiler.request(0).2.enabled);
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
+    assert!(!compiler.request(0).2.enabled());
+    assert!(!compiler.request_needs_policy(0));
 }
 
 #[test]
@@ -1287,9 +1314,13 @@ fn racing_enabled_terminal_dispatch_does_not_seal_allow_all_compilation() {
     compiler
         .enabled_terminal
         .store(true, std::sync::atomic::Ordering::Release);
-    assert!(!shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None));
+    assert!(!shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None
+    ));
     assert!(matches!(
         shell.blocker.profiles[&profile].state,
         BlockerProfileState::Failed {
@@ -1301,10 +1332,14 @@ fn racing_enabled_terminal_dispatch_does_not_seal_allow_all_compilation() {
     compiler
         .enabled_terminal
         .store(false, std::sync::atomic::Ordering::Release);
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
-    assert!(!compiler.request(0).2.enabled);
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
+    assert!(!compiler.request(0).2.enabled());
 }
 
 #[test]
@@ -1321,7 +1356,9 @@ fn durable_toggle_is_not_completed_or_projected_before_the_exact_store_callback(
     assert!(operations.lock().unwrap().is_empty());
     assert_eq!(
         shell.blocker.profiles[&profile].config.config,
-        BlockerConfig { enabled: false }
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        }
     );
     assert_eq!(
         shell.focused_blocker_status_view().preference,
@@ -1341,7 +1378,9 @@ fn durable_toggle_is_not_completed_or_projected_before_the_exact_store_callback(
     store.complete_blocker_update(BlockerConfigUpdateOutcome::Updated(ProfileBlockerConfig {
         profile,
         revision: BlockerConfigRevision::INITIAL.next().unwrap(),
-        config: BlockerConfig { enabled: true },
+        config: BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard,
+        },
     }));
     // Model a saturated command queue: Tick must recover the retained result.
     shell.handle(Command::Tick);
@@ -1391,7 +1430,9 @@ fn indeterminate_store_outcome_self_heals_without_guessing_the_preference() {
     store.complete_blocker_load(BlockerConfigLoadOutcome::Loaded(ProfileBlockerConfig {
         profile,
         revision: BlockerConfigRevision::INITIAL.next().unwrap(),
-        config: BlockerConfig { enabled: true },
+        config: BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard,
+        },
     }));
     shell.handle(Command::Tick);
     let reconciled = shell.focused_blocker_status_view();
@@ -1415,7 +1456,9 @@ fn conflicting_toggle_reconciles_returned_authority_and_rejects_the_operation() 
         .push_back(BlockerConfigUpdateOutcome::Conflict(ProfileBlockerConfig {
             profile,
             revision: BlockerConfigRevision::INITIAL.next().unwrap(),
-            config: BlockerConfig { enabled: false },
+            config: BlockerConfig {
+                mode: basunanda_core::blocker::BlockerMode::Off,
+            },
         }));
 
     shell.handle(blocker_operation("enable-conflict", true));
@@ -1453,7 +1496,9 @@ fn matching_store_conflict_completes_noop_only_after_native_reconciliation() {
         .push_back(BlockerConfigUpdateOutcome::Conflict(ProfileBlockerConfig {
             profile,
             revision: BlockerConfigRevision::INITIAL.next().unwrap(),
-            config: BlockerConfig { enabled: true },
+            config: BlockerConfig {
+                mode: basunanda_core::blocker::BlockerMode::Standard,
+            },
         }));
 
     shell.handle(blocker_operation("enable-conflict-match", true));
@@ -1526,7 +1571,7 @@ fn disabling_does_not_wait_behind_an_enabled_compile_in_flight() {
         },
     }));
     assert_eq!(compiler.requests.lock().unwrap().len(), 1);
-    assert!(compiler.request(0).2.enabled);
+    assert!(compiler.request(0).2.enabled());
 
     shell.handle(blocker_operation("disable", false));
     assert_eq!(
@@ -1684,7 +1729,7 @@ fn enabled_source_terminal_does_not_seal_the_allow_all_disable_path() {
 
     shell.handle(blocker_operation("disable-after-terminal", false));
     let (_, disabled, config) = compiler.request(0);
-    assert!(!config.enabled);
+    assert!(!config.enabled());
     assert_eq!(operations.lock().unwrap().len(), 1);
     assert_eq!(compiler.complete_next(allow_all()), disabled);
     shell.handle(Command::BlockerReady(profile));
@@ -1730,7 +1775,9 @@ fn restored_enabled_profile_holds_views_for_its_enabled_policy() {
     *store.blocker_configs.lock().unwrap() = Some(vec![ProfileBlockerConfig {
         profile,
         revision: BlockerConfigRevision::INITIAL,
-        config: BlockerConfig { enabled: true },
+        config: BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard,
+        },
     }]);
     shell.handle(Command::Bootstrap);
     assert!(
@@ -1757,7 +1804,7 @@ fn restored_enabled_profile_holds_views_for_its_enabled_policy() {
     }));
     assert!(shell.blocker.native_policy_available(profile));
     let (_, enabled, config) = compiler.request(0);
-    assert!(config.enabled);
+    assert!(config.enabled());
     assert!(enabled > provisional);
     assert_eq!(
         shell.focused_blocker_status_view().protection,
@@ -1810,7 +1857,7 @@ fn restored_enabled_profile_holds_views_for_its_enabled_policy() {
     );
     assert!(created(&engine), "{:?}", engine.calls());
     assert_eq!(shell.blocker.startup_unprotected_views, 0);
-    assert!(shell.blocker.profiles[&profile].config.config.enabled);
+    assert!(shell.blocker.profiles[&profile].config.config.enabled());
 }
 
 #[test]
@@ -1942,7 +1989,7 @@ fn fresh_profile_defaults_on_and_its_first_page_waits_for_protection() {
     store.blocker_configs.lock().unwrap().take();
     shell.handle(Command::Bootstrap);
     let profile = shell.windows.focused().unwrap().profile;
-    assert!(shell.blocker.profiles[&profile].config.config.enabled);
+    assert!(shell.blocker.profiles[&profile].config.config.enabled());
     let provisional = initial_installation(&shell, profile);
     assert!(compiler.requests.lock().unwrap().is_empty());
     shell.handle(Command::Navigate {
@@ -1966,7 +2013,7 @@ fn fresh_profile_defaults_on_and_its_first_page_waits_for_protection() {
     assert!(!opened(&engine));
     assert!(!shell.blocker.profiles[&profile].held_effects.is_empty());
     assert_eq!(compiler.requests.lock().unwrap().len(), 1);
-    assert!(compiler.request(0).2.enabled);
+    assert!(compiler.request(0).2.enabled());
     let generation = compiler.complete_next(enabled_rules());
     shell.handle(Command::BlockerReady(profile));
     shell.handle(Command::Engine(EngineEvent::ContentRulesSettled {
@@ -2113,9 +2160,13 @@ fn an_inflight_policy_generation_cannot_be_displaced_before_exact_settlement() {
     let profile = shell.windows.focused().unwrap().profile;
     let first = initial_installation(&shell, profile);
 
-    assert!(!shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None));
+    assert!(!shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None
+    ));
     assert!(compiler.requests.lock().unwrap().is_empty());
     assert_eq!(
         shell.blocker.profiles[&profile].state,
@@ -2127,9 +2178,13 @@ fn an_inflight_policy_generation_cannot_be_displaced_before_exact_settlement() {
     );
 
     shell.handle(Command::BlockerReady(profile));
-    assert!(!shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None));
+    assert!(!shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None
+    ));
     assert!(compiler.requests.lock().unwrap().is_empty());
     assert_eq!(
         shell.blocker.profiles[&profile].state,
@@ -2151,7 +2206,9 @@ fn an_inflight_policy_generation_cannot_be_displaced_before_exact_settlement() {
     );
     assert_eq!(
         shell.blocker.status(profile).unwrap().applied_config,
-        Some(BlockerConfig { enabled: false })
+        Some(BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        })
     );
     assert_eq!(
         shell.blocker.status(profile).unwrap().applied_coverage,
@@ -2185,9 +2242,13 @@ fn focused_status_reports_only_exact_applied_coverage_and_retained_protection() 
         Some(Box::new(BlockerRuleCoverage::default()))
     );
 
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None
+    ));
     let enabled_generation = compiler.complete_next(enabled_rules());
     shell.consume_blocker_compile_result(profile);
     let (reply, result) = std::sync::mpsc::sync_channel(1);
@@ -2224,9 +2285,13 @@ fn focused_status_reports_only_exact_applied_coverage_and_retained_protection() 
         }))
     );
 
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None
+    ));
     let replacement = compiler.complete_next(enabled_rules());
     shell.consume_blocker_compile_result(profile);
     shell.handle(Command::Engine(EngineEvent::ContentRulesSettled {
@@ -2310,9 +2375,13 @@ fn exact_explicit_retry_recovers_initial_native_failure_without_releasing_the_ga
             basunanda_core::blocker::ProfileContentPolicyStatus {
                 profile,
                 config_revision: BlockerConfigRevision::INITIAL,
-                desired_config: BlockerConfig { enabled: false },
+                desired_config: BlockerConfig {
+                    mode: basunanda_core::blocker::BlockerMode::Off
+                },
                 applied_config: None,
                 applied_coverage: None,
+                desired_needs_policy: false,
+                applied_needs_policy: false,
                 state: BlockerProfileState::Failed {
                     desired: failed,
                     retained: None,
@@ -2465,9 +2534,13 @@ fn source_unavailable_retry_waits_for_exact_material_epoch_advance() {
             generation: initial,
         },
     }));
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None,));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None,
+    ));
     let failed = compiler.complete_next(BlockerCompileOutcome::Failed(
         BlockerCompileFailure::SourceUnavailable,
     ));
@@ -2517,7 +2590,9 @@ fn delayed_second_profile_source_failure_retries_after_existing_epoch_advance() 
     }));
     let second = add_inactive_named_profile(&mut shell, 40_500);
     let entry = shell.blocker.profiles.get_mut(&second).unwrap();
-    entry.config.config = BlockerConfig { enabled: false };
+    entry.config.config = BlockerConfig {
+        mode: basunanda_core::blocker::BlockerMode::Off,
+    };
     assert!(shell.start_blocker_profile(second));
     let second_initial = initial_installation(&shell, second);
     shell.handle(Command::BlockerReady(second));
@@ -2528,12 +2603,20 @@ fn delayed_second_profile_source_failure_retries_after_existing_epoch_advance() 
             generation: second_initial,
         },
     }));
-    assert!(shell
-        .blocker
-        .start_compile(first, BlockerConfig { enabled: true }, None,));
-    assert!(shell
-        .blocker
-        .start_compile(second, BlockerConfig { enabled: true }, None,));
+    assert!(shell.blocker.start_compile(
+        first,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None,
+    ));
+    assert!(shell.blocker.start_compile(
+        second,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None,
+    ));
     assert_eq!(compiler.requests.lock().unwrap().len(), 2);
 
     compiler.complete_next(BlockerCompileOutcome::Failed(
@@ -2573,9 +2656,13 @@ fn rejected_compiler_admission_is_typed_and_can_be_explicitly_retried() {
         .store(true, std::sync::atomic::Ordering::Release);
     shell.handle(Command::Bootstrap);
     let profile = add_inactive_named_profile(&mut shell, 40_001);
-    assert!(!shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
+    assert!(!shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
     let BlockerProfileState::Failed {
         desired: failed,
         retained: None,
@@ -2615,9 +2702,13 @@ fn terminal_compiler_dispatch_is_global_typed_and_preserves_a_known_good_policy(
     compiler
         .terminal
         .store(true, std::sync::atomic::Ordering::Release);
-    assert!(!shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None));
+    assert!(!shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None
+    ));
     let status = shell.blocker.status(profile).unwrap();
     let BlockerProfileState::Failed { desired, .. } = status.state else {
         panic!("terminal compiler dispatch must fail the desired generation");
@@ -2633,7 +2724,9 @@ fn terminal_compiler_dispatch_is_global_typed_and_preserves_a_known_good_policy(
     );
     assert_eq!(
         status.applied_config,
-        Some(BlockerConfig { enabled: false })
+        Some(BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        })
     );
     assert!(shell.blocker.native_policy_available(profile));
     assert_eq!(shell.blocker.compiler_inbox_state(), (true, 0));
@@ -2651,9 +2744,13 @@ fn arbitrary_profile_retirement_churn_does_not_terminalize_the_compiler() {
     shell.handle(Command::Bootstrap);
     // Exercise worker lifetimes independently of the local startup artifact.
     let profile = add_inactive_named_profile(&mut shell, 40_001);
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
     let compiling = compiler.request(0).1;
 
     for offset in 0..=(basunanda_core::session::MAX_SESSION_PROFILES * 2) {
@@ -2699,9 +2796,13 @@ fn compiler_artifact_must_match_the_exact_enabled_preference() {
     shell.handle(Command::Bootstrap);
     // Exercise worker lifetimes independently of the local startup artifact.
     let profile = add_inactive_named_profile(&mut shell, 40_001);
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
     let generation = compiler.complete_next(enabled_rules());
     shell.handle(Command::BlockerReady(profile));
 
@@ -2774,9 +2875,13 @@ fn failed_replacement_retains_last_known_good_policy_and_view_admission() {
         settlement: ContentRuleSettlement::Applied { generation: first },
     }));
 
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None,));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None,
+    ));
     let replacement = compiler.complete_next(enabled_rules());
     shell.consume_blocker_compile_result(profile);
     shell.handle(Command::Engine(EngineEvent::ContentRulesSettled {
@@ -2799,10 +2904,17 @@ fn failed_replacement_retains_last_known_good_policy_and_view_admission() {
         }
     );
     let status = shell.blocker.status(profile).unwrap();
-    assert_eq!(status.desired_config, BlockerConfig { enabled: true });
+    assert_eq!(
+        status.desired_config,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        }
+    );
     assert_eq!(
         status.applied_config,
-        Some(BlockerConfig { enabled: false })
+        Some(BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        })
     );
 
     let creates_before = engine
@@ -2840,9 +2952,13 @@ fn native_cleanup_failure_never_treats_a_claimed_prior_generation_as_safe() {
         settlement: ContentRuleSettlement::Applied { generation: first },
     }));
 
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: true }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Standard
+        },
+        None
+    ));
     let replacement = compiler.complete_next(enabled_rules());
     shell.consume_blocker_compile_result(profile);
     shell.handle(Command::Engine(EngineEvent::ContentRulesSettled {
@@ -2883,7 +2999,9 @@ fn exact_blocker_config_cohort_is_required_before_compilation() {
     let config = |profile| ProfileBlockerConfig {
         profile,
         revision: BlockerConfigRevision::INITIAL,
-        config: BlockerConfig { enabled: false },
+        config: BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off,
+        },
     };
     assert!(!shell.initialize_blocker_cohort(vec![config(first)]));
     assert!(!shell.initialize_blocker_cohort(vec![config(first), config(first),]));
@@ -2891,7 +3009,7 @@ fn exact_blocker_config_cohort_is_required_before_compilation() {
     assert!(shell.initialize_blocker_cohort(vec![config(second), config(first)]));
     assert!(shell.initialize_blocker_cohort(vec![config(first), config(second)]));
     let mut changed = config(first);
-    changed.config.enabled = true;
+    changed.config.mode = basunanda_core::blocker::BlockerMode::Standard;
     assert!(!shell.initialize_blocker_cohort(vec![changed, config(second)]));
     assert!(compiler.requests.lock().unwrap().is_empty());
 }
@@ -2922,9 +3040,13 @@ fn retirement_suppresses_a_late_compiler_callback_and_drops_held_work() {
     shell.handle(Command::Bootstrap);
     // Exercise worker lifetimes independently of the local startup artifact.
     let profile = add_inactive_named_profile(&mut shell, 40_001);
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
     shell.blocker.retire_profile(profile);
     compiler.complete_next(allow_all());
     shell.handle(Command::BlockerReady(profile));
@@ -2946,9 +3068,13 @@ fn retirement_barrier_removes_a_late_result_even_when_its_wake_is_lost() {
     shell.handle(Command::Bootstrap);
     // Exercise worker lifetimes independently of the local startup artifact.
     let profile = add_inactive_named_profile(&mut shell, 40_001);
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
     shell.blocker.retire_profile(profile);
 
     // Model a callback which crossed delivery before retirement and then a
@@ -2983,9 +3109,13 @@ fn stale_result_from_a_retired_lifecycle_cannot_affect_recreated_same_id_profile
     shell.handle(Command::Bootstrap);
     // Exercise worker lifetimes independently of the local startup artifact.
     let profile = add_inactive_named_profile(&mut shell, 40_001);
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
     let old_generation = compiler.request(0).1;
 
     shell.blocker.discard_uncommitted_profile(profile);
@@ -2994,9 +3124,13 @@ fn stale_result_from_a_retired_lifecycle_cannot_affect_recreated_same_id_profile
     // callback; the production worker rejects that window. Exercising the
     // stronger adversarial ordering proves the app does not rely solely on
     // adapter quiescence.
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
     let new_generation = compiler.request(1).1;
     assert!(new_generation > old_generation);
 
@@ -3080,9 +3214,13 @@ fn profile_deletion_wins_over_a_stale_explicit_policy_retry() {
     }));
 
     let profile = add_inactive_named_profile(&mut shell, 42_000);
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
     let failed = compiler.complete_next(BlockerCompileOutcome::Failed(
         BlockerCompileFailure::Internal,
     ));
@@ -3154,9 +3292,13 @@ fn shutdown_makes_late_retry_completion_and_settlement_inert() {
     shell.handle(Command::Bootstrap);
     // Exercise worker lifetimes independently of the local startup artifact.
     let profile = add_inactive_named_profile(&mut shell, 40_001);
-    assert!(shell
-        .blocker
-        .start_compile(profile, BlockerConfig { enabled: false }, None));
+    assert!(shell.blocker.start_compile(
+        profile,
+        BlockerConfig {
+            mode: basunanda_core::blocker::BlockerMode::Off
+        },
+        None
+    ));
     let failed = compiler.complete_next(BlockerCompileOutcome::Failed(
         BlockerCompileFailure::Internal,
     ));

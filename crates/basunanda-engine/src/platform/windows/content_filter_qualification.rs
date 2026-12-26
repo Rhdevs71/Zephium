@@ -330,7 +330,10 @@ fn policy() -> (Arc<WorkerBlocker>, Arc<ContentRules>) {
         worker.compile(
             basunanda_core::ids::ProfileId::generate(),
             ContentPolicyGeneration::new(1).unwrap(),
-            BlockerConfig { enabled: true },
+            BlockerConfig {
+                mode: basunanda_core::blocker::BlockerMode::Standard
+            },
+            true,
             Box::new(move |result| {
                 tx.send(result).unwrap();
             })

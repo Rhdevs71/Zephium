@@ -1342,7 +1342,7 @@ fn tracked_operation_command(command: &Command) -> bool {
             | Command::Focus(_)
             | Command::DeleteProfile(_)
             | Command::RetryContentPolicy { .. }
-            | Command::SetFocusedContentBlockerEnabled(_)
+            | Command::SetFocusedContentBlockerMode(_)
             | Command::ChangeBlockerSite { .. }
             | Command::RetryFocusedContentPolicy { .. }
             | Command::RefreshContentBlockerSources

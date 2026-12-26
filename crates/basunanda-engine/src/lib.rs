@@ -2523,6 +2523,15 @@ impl Engine for WebviewEngine {
             });
         });
     }
+    fn set_blocker_global_mode(
+        &self,
+        profile: ProfileId,
+        mode: basunanda_core::blocker::BlockerMode,
+    ) -> bool {
+        self.run(move || {
+            let _ = host::try_with(move |host| host.set_blocker_global_mode(profile, mode));
+        })
+    }
     #[cfg(target_os = "macos")]
     fn prepare_profile(&self, partition: Partition) {
         let _ = self.run(move || {

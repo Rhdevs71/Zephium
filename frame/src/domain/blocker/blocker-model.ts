@@ -22,6 +22,8 @@ export function initialBlockerStatus(): BlockerStatusView {
     config_revision: null,
     desired_enabled: null,
     applied_enabled: null,
+    desired_mode: null,
+    applied_mode: null,
     desired_generation: null,
     retained_generation: null,
     failure: null,
@@ -147,6 +149,6 @@ export function siteMenuState(status: BlockerStatusView): {
 } {
   const site = status.site;
   if (!site || status.protection === "unavailable") return { siteProtected: null, canHide: false };
-  const on = status.applied_enabled === true;
-  return { siteProtected: on && !site.paused, canHide: on && site.ready && !site.busy };
+  const on = status.applied_enabled === true && site.effective_mode !== "off";
+  return { siteProtected: on, canHide: on && site.ready && !site.busy };
 }

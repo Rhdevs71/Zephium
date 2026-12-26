@@ -40,6 +40,9 @@ vi.mock("$shared/ipc/bindings", async () => {
         site: {
           context: { profile: "p", tab: "github", site: "github.example", revision: "a" },
           paused: false,
+          global_mode: "standard",
+          mode_override: null,
+          effective_mode: "standard",
           private_session: false,
           ready: true,
           busy: false,
@@ -51,6 +54,8 @@ vi.mock("$shared/ipc/bindings", async () => {
         preference: "authoritative" as const,
         config_revision: null,
         desired_enabled: true,
+        desired_mode: "standard",
+        applied_mode: "standard",
         applied_enabled: true,
         desired_generation: null,
         retained_generation: null,

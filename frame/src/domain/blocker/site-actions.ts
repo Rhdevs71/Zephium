@@ -23,6 +23,20 @@ export async function setProtected(protect: boolean): Promise<boolean> {
   return done;
 }
 
+/**
+ * Sets this site's blocking mode, or clears it back to following the global
+ * mode with null. Reloads on success: requests already made stay made.
+ */
+export async function setSiteMode(
+  mode: import("$shared/ipc/bindings").BlockerMode | null,
+): Promise<boolean> {
+  const context = status().site?.context;
+  if (!context) return false;
+  const done = applied(await changeSite(context, { kind: "set_mode", mode }));
+  if (done) void commands.tabsReload(context.tab);
+  return done;
+}
+
 export async function picker(
   context: import("$shared/ipc/bindings").BlockerSiteContext,
   action: import("$shared/ipc/bindings").BlockerPickerAction,

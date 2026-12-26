@@ -7,8 +7,8 @@ import BlockerShieldHost from "./BlockerShieldHost.svelte";
 
 const native = vi.hoisted(() => ({
   refresh: vi.fn(async () => {}),
-  setProtected: vi.fn(async (_protect: boolean) => true),
-  setEnabled: vi.fn(async (_enabled: boolean) => ({
+  setSiteMode: vi.fn(async (_mode: string | null) => true),
+  setMode: vi.fn(async (_mode: string) => ({
     state: "processed",
     disposition: { outcome: "applied" },
   })),
@@ -26,8 +26,8 @@ const native = vi.hoisted(() => ({
 }));
 vi.mock("$domain/blocker", async (original) => ({
   ...(await original<typeof import("$domain/blocker")>()),
-  blocker: { status: () => native.status, refresh: native.refresh, setEnabled: native.setEnabled },
-  blockerSites: { setProtected: native.setProtected, changeSite: native.changeSite },
+  blocker: { status: () => native.status, refresh: native.refresh, setMode: native.setMode },
+  blockerSites: { setSiteMode: native.setSiteMode, changeSite: native.changeSite },
   hiding: { start: native.hide, isActive: native.hidingActive },
 }));
 vi.mock("$shared/ipc/bindings", async () => {
@@ -45,11 +45,16 @@ function blocking(
     protection: "active",
     applied_enabled: true,
     desired_enabled: true,
+    desired_mode: "standard",
+    applied_mode: "standard",
     can_enable: true,
     preference: "authoritative",
     site: {
       context: CONTEXT,
       paused: false,
+      global_mode: "standard",
+      mode_override: null,
+      effective_mode: "standard",
       private_session: false,
       ready: true,
       busy: false,
@@ -65,8 +70,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.clearAllMocks());
 
-const switchOf = (screen: Awaited<ReturnType<typeof render>>) =>
-  screen.getByRole("switch", { name: "Block on this site" });
+const followOf = (screen: Awaited<ReturnType<typeof render>>) =>
+  screen.getByRole("radio", { name: /Follow global/u });
 
 const shield = (props: { open: boolean; headed?: boolean }) => render(BlockerShieldHost, props);
 
@@ -74,65 +79,66 @@ test("closed, it reads nothing and draws no controls, only the row that is the p
   const screen = await shield({ open: false });
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(native.refresh).not.toHaveBeenCalled();
-  await expect.element(screen.getByRole("switch")).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("radio")).not.toBeInTheDocument();
   await expect.element(screen.getByText("Block on this site")).toBeVisible();
 });
 
 test("opening reads the standing, and it reads again at every opening", async () => {
   const screen = await shield({ open: true });
-  await expect.element(switchOf(screen)).toBeVisible();
+  await expect.element(followOf(screen)).toBeVisible();
   expect(native.refresh).toHaveBeenCalledTimes(1);
   await screen.rerender({ open: false });
   await screen.rerender({ open: true });
   await expect.poll(() => native.refresh.mock.calls.length).toBe(2);
 });
 
-test("blocking is one row, the name and the switch, with no count and nothing read for one", async () => {
+test("the site follows the global mode until an override is picked", async () => {
   const screen = await shield({ open: true });
-  await expect.element(switchOf(screen)).toBeChecked();
+  await expect.element(followOf(screen)).toHaveAttribute("aria-checked", "true");
   expect(screen.container.querySelector(".head .name")!.textContent).toBe("Block on this site");
-  expect(screen.container.textContent).not.toMatch(/\d|blocked today/u);
-  expect(screen.container.querySelector(".standing")).toBeNull();
   expect(native.stats).not.toHaveBeenCalled();
-  await switchOf(screen).click();
-  expect(native.setProtected).toHaveBeenCalledExactlyOnceWith(false);
+  await screen.getByRole("radio", { name: "Aggressive" }).click();
+  expect(native.setSiteMode).toHaveBeenCalledExactlyOnceWith("aggressive");
 });
 
-test("a paused site is told by its switch, and the switch resumes it", async () => {
-  native.status = blocking({}, { paused: true });
+test("an Off override is checked, and Follow global clears it", async () => {
+  native.status = blocking({}, { paused: true, mode_override: "off", effective_mode: "off" });
   const screen = await shield({ open: true });
-  await expect.element(switchOf(screen)).not.toBeChecked();
-  expect(screen.container.querySelector(".standing")).toBeNull();
-  await switchOf(screen).click();
-  expect(native.setProtected).toHaveBeenCalledExactlyOnceWith(true);
+  await expect
+    .element(screen.getByRole("radio", { name: "Off" }))
+    .toHaveAttribute("aria-checked", "true");
+  await followOf(screen).click();
+  expect(native.setSiteMode).toHaveBeenCalledExactlyOnceWith(null);
 });
 
-test("a switch that did not go through says so", async () => {
-  native.setProtected.mockResolvedValueOnce(false);
+test("a mode change that did not go through says so", async () => {
+  native.setSiteMode.mockResolvedValueOnce(false);
   const screen = await shield({ open: true });
-  await switchOf(screen).click();
+  await screen.getByRole("radio", { name: "Off" }).click();
   await expect.element(screen.getByRole("status")).toHaveTextContent("Couldn't change blocking.");
 });
 
-test("blocking that is off has no switch, and offers to turn it on", async () => {
-  native.status = blocking({
-    protection: "disabled",
-    applied_enabled: false,
-    desired_enabled: false,
-  });
+test("global Off still offers a per-site override", async () => {
+  native.status = blocking(
+    {
+      protection: "disabled",
+      applied_enabled: false,
+      desired_enabled: false,
+      desired_mode: "off",
+      applied_mode: "off",
+    },
+    { global_mode: "off", effective_mode: "off" },
+  );
   const screen = await shield({ open: true });
-  await expect.element(screen.getByText("Turned off in Settings")).toBeVisible();
-  await expect.element(screen.getByRole("switch")).not.toBeInTheDocument();
-  expect(screen.container.querySelector(".standing")!.classList.contains("headed")).toBe(true);
-  await screen.getByRole("button", { name: "Turn on blocking" }).click();
-  expect(native.setEnabled).toHaveBeenCalledExactlyOnceWith(true);
+  await screen.getByRole("radio", { name: "Standard" }).click();
+  expect(native.setSiteMode).toHaveBeenCalledExactlyOnceWith("standard");
 });
 
 test("absent blocking leaves the page's row without a name, and nothing else", async () => {
   native.status = blocking({ protection: "unavailable", applied_enabled: null });
   const screen = await shield({ open: true });
   await expect.element(screen.getByText("Block on this site")).not.toBeInTheDocument();
-  await expect.element(screen.getByRole("switch")).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("radio")).not.toBeInTheDocument();
   expect(screen.container.querySelector(".head")).not.toBeNull();
   expect(screen.container.querySelectorAll("button")).toHaveLength(0);
 });
@@ -145,28 +151,19 @@ test("a page with no site of its own, a new tab, has no section while blocking i
   expect(native.stats).not.toHaveBeenCalled();
 });
 
-test("with no page, blocking everywhere is one row with a switch that says when it is off", async () => {
+test("with no page, blocking everywhere is the global three-mode control", async () => {
   native.status = blocking({
     protection: "disabled",
     applied_enabled: false,
     desired_enabled: false,
+    desired_mode: "off",
+    applied_mode: "off",
     site: null,
   });
   const screen = await shield({ open: true, headed: false });
   await expect.element(screen.getByText("Turned off in Settings")).toBeVisible();
-  const everywhere = screen.getByRole("switch", { name: "Block ads and trackers" });
-  await expect.element(everywhere).not.toBeChecked();
-  await everywhere.click();
-  expect(native.setEnabled).toHaveBeenCalledExactlyOnceWith(true);
-});
-
-test("with no page, blocking that is on turns off everywhere from its switch", async () => {
-  native.status = blocking({ site: null });
-  const screen = await shield({ open: true, headed: false });
-  const everywhere = screen.getByRole("switch", { name: "Block ads and trackers" });
-  await expect.element(everywhere).toBeChecked();
-  await everywhere.click();
-  expect(native.setEnabled).toHaveBeenCalledExactlyOnceWith(false);
+  await screen.getByRole("radio", { name: "Aggressive" }).click();
+  expect(native.setMode).toHaveBeenCalledExactlyOnceWith("aggressive");
 });
 
 test("Hide elements starts the picker for this page and leaves the panel", async () => {
@@ -189,10 +186,12 @@ test("Hide elements while hiding is on leaves the picking session alone", async 
 test("a row the keyboard is on has a ring", async () => {
   native.status = blocking({}, { hides: [{ id: "a", label: "Cookie banner" }] });
   const screen = await shield({ open: true });
-  await expect.element(switchOf(screen)).toBeVisible();
+  await expect.element(followOf(screen)).toBeVisible();
   const rows = [...screen.container.querySelectorAll<HTMLElement>("button.row")];
-  expect(rows).toHaveLength(2);
-  for (const row of rows) expect(row.querySelector(".ui-menu-icon svg")).not.toBeNull();
+  // Four mode rows, Hide elements, and the hidden-elements row.
+  expect(rows).toHaveLength(6);
+  for (const row of rows.slice(4))
+    expect(row.querySelector(".ui-menu-icon svg")).not.toBeNull();
 
   const hide = screen.getByRole("button", { name: "Hide elements…" });
   hide.element().focus({ focusVisible: true } as FocusOptions);
@@ -229,7 +228,6 @@ test("what was hidden is counted, listed on request, and shown again one by one 
 test("a page whose controls are not ready offers to retry them", async () => {
   native.status = blocking({}, { ready: false });
   const screen = await shield({ open: true });
-  await expect.element(screen.getByRole("switch")).not.toBeInTheDocument();
   await screen.getByRole("button", { name: "Retry site controls" }).click();
   expect(native.changeSite).toHaveBeenCalledExactlyOnceWith(CONTEXT, { kind: "retry" });
 });

@@ -158,8 +158,10 @@ impl EngineHost {
         self.declarative_content_policy_queue
             .push_back(DeclarativeContentPolicyJob {
                 digest,
+                artifact_digest: digest,
                 encoded_bytes,
                 encoded,
+                aggressive: None,
             });
         true
     }
@@ -264,6 +266,10 @@ impl EngineHost {
                     cosmetics: queued.rules.cosmetics().cloned(),
                     navigation: queued.rules.navigation_policy().cloned(),
                     lists: queued.rules.runtime_policy().cloned(),
+                    aggressive_lists: queued
+                        .rules
+                        .aggressive()
+                        .and_then(|layer| layer.runtime_policy().cloned()),
                     superseded: false,
                 });
                 Next::Queued(queued)
@@ -313,7 +319,18 @@ impl EngineHost {
                     );
                     return;
                 }
-                let digest = *artifact_digest.as_bytes();
+                // The cache key binds the aggressive layer too: the same
+                // standard lists with a changed aggressive layer are a
+                // different native policy.
+                let digest = *rules.digest().as_bytes();
+                let aggressive = rules.aggressive().and_then(|layer| match layer.payload() {
+                    ContentRulesPayload::Declarative {
+                        artifact_digest,
+                        encoded,
+                        ..
+                    } => Some((encoded.clone(), *artifact_digest.as_bytes())),
+                    _ => None,
+                });
                 self.declarative_content_policy_cache
                     .retain(|_, cached| cached.strong_count() != 0);
                 if let Some(cached) = self
@@ -357,7 +374,11 @@ impl EngineHost {
                     }
                     return;
                 }
-                let encoded_bytes = encoded.len();
+                let encoded_bytes = encoded.len()
+                    + aggressive
+                        .as_ref()
+                        .map(|(encoded, _)| encoded.len())
+                        .unwrap_or(0);
                 let Some(total_bytes) = self
                     .declarative_content_policy_bytes
                     .checked_add(encoded_bytes)
@@ -386,8 +407,10 @@ impl EngineHost {
                 self.declarative_content_policy_queue
                     .push_back(DeclarativeContentPolicyJob {
                         digest,
+                        artifact_digest: *artifact_digest.as_bytes(),
                         encoded_bytes,
                         encoded: encoded.clone(),
+                        aggressive,
                     });
                 self.start_next_declarative_content_policy_compilation();
             }
@@ -497,14 +520,16 @@ impl EngineHost {
         let cancellation = crate::platform::imp::compile_content_policy(
             &self.content_rule_cache,
             job.encoded,
-            digest,
+            job.artifact_digest,
+            job.aggressive,
             callback,
         );
         #[cfg(all(unix, not(target_os = "macos")))]
         let cancellation = crate::platform::imp::compile_content_policy(
             &self.content_rule_cache,
             job.encoded,
-            digest,
+            job.artifact_digest,
+            job.aggressive,
             callback,
         );
         if let Some(active) = self
@@ -1092,7 +1117,11 @@ impl EngineHost {
             let Some(state) = self.content_policies.get_mut(&profile) else {
                 return;
             };
-            let navigation = (compiling.navigation.clone(), compiling.lists.clone());
+            let navigation = (
+                compiling.navigation.clone(),
+                compiling.lists.clone(),
+                compiling.aggressive_lists.clone(),
+            );
             state.applied = Some(AppliedContentPolicy {
                 generation,
                 cosmetics: compiling.cosmetics,
@@ -1336,7 +1365,11 @@ impl EngineHost {
                 native_digest,
             );
         }
-        let navigation = (compiling.navigation.clone(), compiling.lists.clone());
+        let navigation = (
+            compiling.navigation.clone(),
+            compiling.lists.clone(),
+            compiling.aggressive_lists.clone(),
+        );
         state.applied = Some(AppliedContentPolicy {
             generation,
             cosmetics: compiling.cosmetics,
@@ -1452,12 +1485,17 @@ impl EngineHost {
     fn set_profile_navigation(
         &mut self,
         profile: ProfileId,
-        (badware, lists): (Option<NavigationPolicy>, Option<NavigationPolicy>),
+        (badware, lists, aggressive): (
+            Option<NavigationPolicy>,
+            Option<NavigationPolicy>,
+            Option<NavigationPolicy>,
+        ),
     ) {
         let slot = self.blocker_navigation.entry(profile).or_default();
         let mut guard = slot.borrow_mut();
         guard.badware = badware;
         guard.lists = lists;
+        guard.aggressive = aggressive;
     }
 
     /// The person opened a refused page anyway; its host stays open in the
@@ -1806,6 +1844,7 @@ mod tests {
                 cosmetics: None,
                 navigation: None,
                 lists: None,
+                aggressive_lists: None,
                 superseded: false,
             }),
             queued: None,
@@ -1851,6 +1890,7 @@ mod tests {
                 cosmetics: None,
                 navigation: None,
                 lists: None,
+                aggressive_lists: None,
                 superseded: true,
             }),
             queued: Some(QueuedContentPolicy {

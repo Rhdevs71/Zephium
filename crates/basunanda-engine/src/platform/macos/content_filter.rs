@@ -20,6 +20,7 @@ pub(crate) enum NativeContentPolicy {
         digest: [u8; 32],
         identifier: Arc<str>,
         list: Retained<WKContentRuleList>,
+        aggressive: Option<Box<NativeContentPolicy>>,
     },
 }
 
@@ -44,6 +45,7 @@ pub(crate) fn content_policy_digest(policy: &NativeContentPolicy) -> Option<[u8;
 pub(crate) struct ContentPolicyRegistration {
     manager: Option<Retained<WKUserContentController>>,
     list: Option<Retained<WKContentRuleList>>,
+    aggressive_list: Option<Retained<WKContentRuleList>>,
     _pause: Option<crate::platform::content_pause::PauseRegistration>,
 }
 
@@ -52,6 +54,7 @@ impl ContentPolicyRegistration {
         Self {
             manager: None,
             list: None,
+            aggressive_list: None,
             _pause: None,
         }
     }
@@ -65,21 +68,30 @@ impl ContentPolicyRegistration {
 impl Drop for ContentPolicyRegistration {
     fn drop(&mut self) {
         self._pause.take();
-        if let (Some(manager), Some(list)) = (&self.manager, &self.list) {
-            // Remove only the exact Basunanda-owned object. `removeAll...`
+        if let Some(manager) = &self.manager {
+            // Remove only the exact Basunanda-owned objects. `removeAll...`
             // would erase future extension/user-script policy sharing this
             // controller.
-            unsafe { manager.removeContentRuleList(list) };
+            if let Some(list) = &self.list {
+                unsafe { manager.removeContentRuleList(list) };
+            }
+            if let Some(list) = &self.aggressive_list {
+                unsafe { manager.removeContentRuleList(list) };
+            }
         }
     }
 }
 
 pub(crate) struct ContentPolicyCompilationCancellation {
     cancelled: Rc<Cell<bool>>,
+    inner: Rc<Cell<Option<Box<ContentPolicyCompilationCancellation>>>>,
 }
 
 impl ContentPolicyCompilationCancellation {
     pub(crate) fn cancel(&self) {
+        if let Some(inner) = self.inner.take() {
+            inner.cancel();
+        }
         // WKContentRuleListStore exposes no native cancellation handle. This
         // advisory flag prevents a completed lookup/removal from starting the
         // next native phase after timeout. The host still retains the physical
@@ -135,6 +147,7 @@ pub(crate) fn install_on_view(
             Ok(ContentPolicyRegistration {
                 manager: Some(manager),
                 list: Some(list.clone()),
+                aggressive_list: None,
                 _pause: None,
             })
         }
@@ -152,7 +165,10 @@ pub(crate) fn install_scoped_on_view(
     // A content rule list is on the view whole, or the install fails with it.
     protection.settle(false);
     let NativeContentPolicy::Declarative {
-        identifier, list, ..
+        identifier,
+        list,
+        aggressive,
+        ..
     } = policy
     else {
         return Ok(ContentPolicyRegistration::allow_all());
@@ -163,21 +179,45 @@ pub(crate) fn install_scoped_on_view(
     if unsafe { list.identifier() }.to_string() != identifier.as_ref() {
         return Err(ContentRuleApplyFailure::NativeInstallation);
     }
+    let aggressive_list = match aggressive.as_deref() {
+        Some(NativeContentPolicy::Declarative {
+            identifier, list, ..
+        }) => {
+            if unsafe { list.identifier() }.to_string() != identifier.as_ref() {
+                return Err(ContentRuleApplyFailure::NativeInstallation);
+            }
+            Some(list.clone())
+        }
+        _ => None,
+    };
     let manager = view.manager();
     let callback_manager = manager.clone();
     let callback_list = list.clone();
+    let callback_aggressive = aggressive_list.clone();
+    let added = Rc::new(Cell::new((false, false)));
     let registration = pause
-        .register(move |paused| unsafe {
-            if paused {
-                callback_manager.removeContentRuleList(&callback_list);
-            } else {
+        .register_mode(move |paused, aggressive| unsafe {
+            let want = (!paused, !paused && aggressive);
+            let (base_added, aggressive_added) = added.get();
+            if want.0 && !base_added {
                 callback_manager.addContentRuleList(&callback_list);
+            } else if !want.0 && base_added {
+                callback_manager.removeContentRuleList(&callback_list);
             }
+            if let Some(list) = &callback_aggressive {
+                if want.1 && !aggressive_added {
+                    callback_manager.addContentRuleList(list);
+                } else if !want.1 && aggressive_added {
+                    callback_manager.removeContentRuleList(list);
+                }
+            }
+            added.set(want);
         })
         .ok_or(ContentRuleApplyFailure::NativeInstallation)?;
     Ok(ContentPolicyRegistration {
         manager: Some(manager),
         list: Some(list.clone()),
+        aggressive_list,
         _pause: Some(registration),
     })
 }
@@ -449,11 +489,69 @@ pub(crate) fn compile(
     cache: &Path,
     encoded: Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
     artifact_digest: [u8; 32],
+    aggressive: Option<(
+        Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
+        [u8; 32],
+    )>,
+    done: impl FnOnce(Result<NativeContentPolicy, ContentRuleApplyFailure>) + 'static,
+) -> ContentPolicyCompilationCancellation {
+    let cancelled = Rc::new(Cell::new(false));
+    let inner: Rc<Cell<Option<Box<ContentPolicyCompilationCancellation>>>> =
+        Rc::new(Cell::new(None));
+    let cancellation = ContentPolicyCompilationCancellation {
+        cancelled: cancelled.clone(),
+        inner: inner.clone(),
+    };
+    let cache_owned = cache.to_owned();
+    let done = Cell::new(Some(done));
+    let first = compile_one(&cache_owned, encoded, artifact_digest, move |result| {
+        let Some(done) = done.take() else { return };
+        let base = match result {
+            Ok(base) => base,
+            Err(error) => return done(Err(error)),
+        };
+        let Some((encoded, digest)) = aggressive else {
+            return done(Ok(base));
+        };
+        if cancelled.get() {
+            return done(Err(ContentRuleApplyFailure::NativeCompilation));
+        }
+        let second = compile_one(&cache_owned, encoded, digest, move |result| {
+            done(match (base, result) {
+                (
+                    NativeContentPolicy::Declarative {
+                        digest,
+                        identifier,
+                        list,
+                        ..
+                    },
+                    Ok(layer),
+                ) => Ok(NativeContentPolicy::Declarative {
+                    digest,
+                    identifier,
+                    list,
+                    aggressive: Some(Box::new(layer)),
+                }),
+                (_, Err(error)) => Err(error),
+                _ => Err(ContentRuleApplyFailure::NativeCompilation),
+            });
+        });
+        inner.set(Some(Box::new(second)));
+    });
+    cancellation.inner.set(Some(Box::new(first)));
+    cancellation
+}
+
+fn compile_one(
+    cache: &Path,
+    encoded: Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
+    artifact_digest: [u8; 32],
     done: impl FnOnce(Result<NativeContentPolicy, ContentRuleApplyFailure>) + 'static,
 ) -> ContentPolicyCompilationCancellation {
     let cancelled = Rc::new(Cell::new(false));
     let cancellation = ContentPolicyCompilationCancellation {
         cancelled: cancelled.clone(),
+        inner: Rc::new(Cell::new(None)),
     };
     let Some(mtm) = MainThreadMarker::new() else {
         done(Err(ContentRuleApplyFailure::NativeCompilation));
@@ -743,6 +841,7 @@ fn validated_policy(
         digest,
         identifier: expected_identifier.clone(),
         list,
+        aggressive: None,
     })
 }
 

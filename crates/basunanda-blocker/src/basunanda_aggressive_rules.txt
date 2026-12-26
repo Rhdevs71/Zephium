@@ -1,0 +1,107 @@
+! Basunanda's aggressive-only layer, reviewed and shipped with the app.
+! It compiles beside the standard policy and is enabled per view only when
+! the effective mode is Aggressive; Standard never sees these rules, and no
+! maintained list rule is removed or weakened. See docs/adblock.md.
+!
+! The hosts below come from the reachable remainder of the ad-block test the
+! user ran on 2026-12-25 (401/482 blocked in Standard, 81 reachable).
+! Category A hosts exist only to serve ads, pixels, or telemetry ingestion,
+! so they are blocked at host level, first-party included. Category B hosts
+! also serve a corporate site, a dashboard, a redirect a person clicked, or
+! a functional widget, so they are blocked only as third-party subresources
+! and never as the document a person chose. Category C is deliberately left
+! reachable and has no rule here: redirector.googlevideo.com (YouTube
+! playback), connect.facebook.net and graph.facebook.com (Facebook
+! login/share and Graph API), graph.instagram.com and i.instagram.com
+! (Instagram API and media), clientstream.launchdarkly.com (feature-flag
+! streaming, not ads). Blocking those trades a test score for broken
+! login, video, and apps.
+
+! Category A: ads, pixel, and telemetry-ingestion hosts.
+||analyticsengine.s3.amazonaws.com^
+||m.doubleclick.net^
+||mediavisor.doubleclick.net^
+||cdn.indexexchange.com^
+||udcm.yahoo.com^
+||analytics.query.yahoo.com^
+||partnerads.ysm.yahoo.com^
+||log.fc.yahoo.com^
+||adtech.yahooinc.com^
+||click.googleanalytics.com^
+||us.i.posthog.com^
+||tr.facebook.com^
+||sc-analytics.appspot.com^
+||snap.licdn.com^
+||d.reddit.com^
+||pixel.quora.com^
+||qevents.quora.com^
+||iot-eu-logser.realme.com^
+||iot-logser.realme.com^
+||ngfts.lge.com^
+||s.skimresources.com^
+||api.viglink.com^
+||g.jwpsrv.com^
+||prd.jwpltx.com^
+||bea4.v.fwmrm.net^
+||2975c.v.fwmrm.net^
+
+! Category B: corporate, dashboard, ads-API, and widget hosts, blocked only
+! as third-party subresources. Chat, push, marketing-form, and experiment
+! widgets stop working on third-party pages in Aggressive; that is the
+! stated trade of the mode, and Standard keeps them.
+||indexexchange.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||advertising.yahoo.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||gemini.yahoo.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||metrika.yandex.ru^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||appmetrica.yandex.ru^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||advertising.yandex.ru^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||inmobi.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||ironsource.mobi^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||pangleglobal.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||tagmanager.google.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||quantserve.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||quantcast.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||app.posthog.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||eu.posthog.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||rudderstack.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||snowplowanalytics.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||fingerprintjs.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||adjust.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||juicyads.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||ads-api.twitter.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||ads-api.x.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||analytics.x.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||ads.x.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||ads.tiktok.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||ads.vk.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||ads.huawei.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||smartclip.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||widgets.pinterest.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||cdn.viglink.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||cdn.optimizely.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||api.optimizely.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||cdn.dynamicyield.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||st.dynamicyield.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||widget.intercom.io^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||js.driftt.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||cdn.onesignal.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||api.onesignal.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||static.klaviyo.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||a.klaviyo.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+
+! Category B, redirect and deep-link hosts: subresources and popups only, so
+! a link in mail or a message that a person clicks still arrives.
+||bnc.lt^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||go.skimresources.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||redirector.skimresources.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||redirect.viglink.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+||click.mailchimp.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other
+
+! Category B, video hosts: only the ad and stats paths, never the host, so
+! playback and the player itself keep working.
+||s.youtube.com/api/stats^
+||dai.google.com/ondemand/dash/content/*/time-events.json^
+||ssl.p.jwpcdn.com/player/v/*/vast.js^$script
+||ssl.p.jwpcdn.com/player/v/*/freewheel.js^$script
+||ssl.p.jwpcdn.com/player/v/*/googima.js^$script
+||vid.connatix.com^$third-party,script,image,stylesheet,xmlhttprequest,subdocument,media,font,websocket,ping,other,~media

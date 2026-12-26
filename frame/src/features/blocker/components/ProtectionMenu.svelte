@@ -11,9 +11,9 @@
   } from "@hugeicons/core-free-icons";
   import * as m from "$shared/i18n/messages";
   import { blocker, blockerSites, hiding, shieldPresentation } from "$domain/blocker";
-  import type { BlockerSiteAction } from "$shared/ipc/bindings";
+  import type { BlockerMode, BlockerSiteAction } from "$shared/ipc/bindings";
   import Icon from "$shared/ui/Icon";
-  import Switch from "$shared/ui/Switch";
+  import SegmentedControl from "$shared/ui/SegmentedControl";
 
   /** What blocking says and does for the page in front. `head` draws the first
    *  row; see BlockerShield. */
@@ -22,6 +22,38 @@
   let shield = $derived(shieldPresentation(status));
   let site = $derived(status.site);
   let on = $derived(status.applied_enabled === true);
+  let modeLabel = (mode: BlockerMode) =>
+    mode === "off"
+      ? m.settings_protection_mode_off()
+      : mode === "aggressive"
+        ? m.settings_protection_mode_aggressive()
+        : m.settings_protection_mode_standard();
+  let siteChoices = $derived(
+    site
+      ? [
+          {
+            value: "follow",
+            label: m.site_info_blocking_follow_mode({ mode: modeLabel(site.global_mode) }),
+            checked: site.mode_override === null,
+          },
+          {
+            value: "off",
+            label: m.settings_protection_mode_off(),
+            checked: site.mode_override === "off",
+          },
+          {
+            value: "standard",
+            label: m.settings_protection_mode_standard(),
+            checked: site.mode_override === "standard",
+          },
+          {
+            value: "aggressive",
+            label: m.settings_protection_mode_aggressive(),
+            checked: site.mode_override === "aggressive",
+          },
+        ]
+      : [],
+  );
   let busy = $state(false);
   let managing = $state(false);
   let failure = $state("");
@@ -85,19 +117,41 @@
     }
   }
 
-  const setProtected = (protect: boolean) =>
+  const setSiteMode = (value: string) =>
     run(async () => {
-      if (!(await blockerSites.setProtected(protect))) failure = m.site_info_blocking_failed();
+      const mode = value === "follow" ? null : (value as BlockerMode);
+      if (!(await blockerSites.setSiteMode(mode))) failure = m.site_info_blocking_failed();
     });
-
-  const enable = () =>
+  const setEverywhere = (value: string) =>
     run(async () => {
-      if (!ok(await blocker.setEnabled(true))) failure = m.site_info_blocking_enable_failed();
+      if (!ok(await blocker.setMode(value as BlockerMode))) failure = m.site_info_blocking_failed();
     });
-  const setEverywhere = (value: boolean) =>
-    run(async () => {
-      if (!ok(await blocker.setEnabled(value))) failure = m.site_info_blocking_failed();
-    });
+  // Radio rows: one tab stop, arrows move and choose, like SegmentedControl.
+  function modeKeydown(event: KeyboardEvent) {
+    const step =
+      event.key === "ArrowDown" || event.key === "ArrowRight"
+        ? 1
+        : event.key === "ArrowUp" || event.key === "ArrowLeft"
+          ? -1
+          : null;
+    if (step === null && event.key !== "Home" && event.key !== "End") return;
+    const rows = Array.from(
+      (event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        '[role="radio"]:not(:disabled)',
+      ),
+    );
+    if (rows.length === 0) return;
+    event.preventDefault();
+    const at = rows.indexOf(document.activeElement as HTMLButtonElement);
+    const next =
+      event.key === "Home"
+        ? rows[0]
+        : event.key === "End"
+          ? rows.at(-1)
+          : rows[(at + step! + rows.length) % rows.length];
+    next?.focus();
+    next?.click();
+  }
 
   const showAgain = (ids: string[]) =>
     run(async () => {
@@ -112,17 +166,7 @@
   }
 </script>
 
-{#snippet control()}
-  {#if on && site?.ready}
-    <Switch
-      label={m.site_info_blocking()}
-      labelHidden
-      checked={!site.paused}
-      disabled={busy || site.busy}
-      onchange={(value) => void setProtected(value)}
-    />
-  {/if}
-{/snippet}
+{#snippet control()}{/snippet}
 
 {#if present && everywhere}
   <section class="protection" data-tray-tools>
@@ -143,13 +187,24 @@
             class:warning={shield.tone === "warning"}>{standing}</span
           >{/if}
       </span>
-      <Switch
-        label={m.tray_blocking_everywhere()}
-        labelHidden
-        checked={status.desired_enabled === true}
-        disabled={busy ||
-          status.preference !== "authoritative" ||
-          (status.desired_enabled !== true && !status.can_enable)}
+      <SegmentedControl
+        label={m.settings_protection_mode()}
+        size="compact"
+        value={status.desired_mode ?? "standard"}
+        disabled={busy || status.preference !== "authoritative"}
+        options={[
+          { value: "off", label: m.settings_protection_mode_off() },
+          {
+            value: "standard",
+            label: m.settings_protection_mode_standard(),
+            disabled: !status.can_enable && status.desired_mode === "off",
+          },
+          {
+            value: "aggressive",
+            label: m.settings_protection_mode_aggressive(),
+            disabled: !status.can_enable && status.desired_mode === "off",
+          },
+        ]}
         onchange={(value) => void setEverywhere(value)}
       />
     </div>
@@ -169,19 +224,33 @@
       </p>
     {/if}
 
-    {#if status.desired_enabled !== true}
-      <button
-        type="button"
-        class="ui-menu-item row"
-        disabled={busy || !status.can_enable || status.preference !== "authoritative"}
-        onclick={() => void enable()}
+    {#if site}
+      <div
+        class="modes"
+        role="radiogroup"
+        aria-label={m.site_info_blocking_mode()}
+        tabindex="-1"
+        onkeydown={modeKeydown}
       >
-        <span class="ui-menu-icon" aria-hidden="true"><Icon icon={ShieldBanIcon} size={16} /></span>
-        <span class="label">{m.site_info_blocking_enable()}</span>
-      </button>
+        {#each siteChoices as choice (choice.value)}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={choice.checked}
+            tabindex={choice.checked ? 0 : -1}
+            class="ui-menu-item row mode-row"
+            disabled={busy || site.busy || !site.ready}
+            onclick={() => void setSiteMode(choice.value)}
+          >
+            <span class="mode-mark" data-checked={choice.checked || undefined} aria-hidden="true"
+            ></span>
+            <span class="label">{choice.label}</span>
+          </button>
+        {/each}
+      </div>
     {/if}
 
-    {#if site && on}
+    {#if site && on && site.effective_mode !== "off"}
       {#if site.ready}
         <button
           type="button"
@@ -445,6 +514,29 @@
 
   .all:hover:not(:disabled) {
     color: var(--color-text);
+  }
+
+  .modes {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .mode-mark {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    margin-inline: 1px;
+    border: 1.5px solid var(--color-faint);
+    border-radius: 50%;
+  }
+
+  .mode-mark[data-checked] {
+    border-color: var(--color-accent, var(--color-text));
+    background: radial-gradient(
+      circle,
+      var(--color-accent, var(--color-text)) 0 4px,
+      transparent 5px
+    );
   }
 
   .failure {

@@ -203,15 +203,16 @@ impl EngineHost {
                     site: super::construction::committed_origin(&view.navigation),
                     opened_by_click: clicked,
                 });
-        self.native_tab_popup_opener = if url == "about:blank" {
-            self.views.get(&source).and_then(|view| {
+        // Every native popup child carries its chain: a clean first target
+        // or redirector must not launder the hops that follow. A popup from
+        // a tainted child inherits the original opener.
+        self.native_tab_popup_opener = self.views.get(&source).and_then(|view| {
+            view.site_scope.popup_chain_opener().or_else(|| {
                 view.navigation
                     .committed_snapshot()
                     .map(|(_, committed)| committed)
             })
-        } else {
-            None
-        };
+        });
         let built = self.build_view(
             Rc::new(Cell::new(child)),
             partition,

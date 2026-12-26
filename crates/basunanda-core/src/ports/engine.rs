@@ -828,6 +828,15 @@ pub trait Engine {
     ) {
         completion.finish(false);
     }
+    /// Publishes a new global ad-block mode to a profile's views. Site
+    /// overrides already published keep winning over it.
+    fn set_blocker_global_mode(
+        &self,
+        _profile: ProfileId,
+        _mode: crate::blocker::BlockerMode,
+    ) -> bool {
+        true
+    }
     /// Names the storage of a profile's views before the first one exists,
     /// so native state made ahead of them, such as the profile's scriptlet
     /// context, is made where those views will look for it. Call it before

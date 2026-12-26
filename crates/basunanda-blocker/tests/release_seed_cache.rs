@@ -165,7 +165,10 @@ fn compile(worker: &WorkerBlocker, profile: u128) -> Arc<ContentRules> {
         worker.compile(
             ProfileId::from(profile),
             ContentPolicyGeneration::new(1).unwrap(),
-            BlockerConfig { enabled: true },
+            BlockerConfig {
+                mode: basunanda_core::blocker::BlockerMode::Standard
+            },
+            true,
             Box::new(move |outcome| send.send(outcome).unwrap()),
         ),
         BlockerDispatch::Scheduled

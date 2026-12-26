@@ -11,9 +11,10 @@ impl BlockerCompiler for OrderedShutdownBlocker {
         profile: ProfileId,
         generation: ContentPolicyGeneration,
         config: BlockerConfig,
+        needs_policy: bool,
         done: Box<dyn FnOnce(BlockerCompileOutcome) + Send>,
     ) -> BlockerDispatch {
-        ImmediateAllowAllCompiler.compile(profile, generation, config, done)
+        ImmediateAllowAllCompiler.compile(profile, generation, config, needs_policy, done)
     }
 
     fn retire_profile(
@@ -103,7 +104,9 @@ fn assert_terminal_store_callback_cannot_reenter_store(
     let operation_id = format!("shutdown-late-store-result-{case}");
     shell.handle(Command::Operation {
         operation_id: operation_id.clone(),
-        command: Box::new(Command::SetFocusedContentBlockerEnabled(true)),
+        command: Box::new(Command::SetFocusedContentBlockerMode(
+            basunanda_core::blocker::BlockerMode::Standard,
+        )),
     });
     assert_eq!(store.held_blocker_updates.lock().unwrap().len(), 1);
     *store.blocker_update_on_shutdown.lock().unwrap() = Some(outcome(profile));
@@ -147,14 +150,18 @@ fn terminal_store_callbacks_cannot_reenter_store_after_shutdown() {
         BlockerConfigUpdateOutcome::Updated(ProfileBlockerConfig {
             profile,
             revision: BlockerConfigRevision::INITIAL,
-            config: BlockerConfig { enabled: true },
+            config: BlockerConfig {
+                mode: basunanda_core::blocker::BlockerMode::Standard,
+            },
         })
     });
     assert_terminal_store_callback_cannot_reenter_store("malformed-conflict", |profile| {
         BlockerConfigUpdateOutcome::Conflict(ProfileBlockerConfig {
             profile,
             revision: BlockerConfigRevision::INITIAL,
-            config: BlockerConfig { enabled: true },
+            config: BlockerConfig {
+                mode: basunanda_core::blocker::BlockerMode::Standard,
+            },
         })
     });
 }
@@ -169,7 +176,9 @@ fn pre_terminal_store_result_reconciles_before_store_shutdown() {
     shell.handle(Command::Bootstrap);
     shell.handle(Command::Operation {
         operation_id: "shutdown-pre-store-result".into(),
-        command: Box::new(Command::SetFocusedContentBlockerEnabled(true)),
+        command: Box::new(Command::SetFocusedContentBlockerMode(
+            basunanda_core::blocker::BlockerMode::Standard,
+        )),
     });
     store.complete_blocker_update(BlockerConfigUpdateOutcome::OutcomeUnknown);
 

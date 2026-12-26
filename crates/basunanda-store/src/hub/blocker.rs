@@ -2,7 +2,9 @@
 
 use super::*;
 use basunanda_core::blocker::BlockerSitePreferences;
-use basunanda_core::blocker::{BlockerConfig, BlockerConfigRevision, ProfileBlockerConfig};
+use basunanda_core::blocker::{
+    BlockerConfig, BlockerConfigRevision, BlockerMode, ProfileBlockerConfig,
+};
 use basunanda_core::ports::store::{BlockerConfigLoadOutcome, BlockerConfigUpdateOutcome};
 use basunanda_core::ports::store::{BlockerSiteLoadOutcome, BlockerSiteUpdateOutcome};
 use rusqlite::Transaction;
@@ -10,6 +12,7 @@ use std::sync::Arc;
 
 const INITIAL_REVISION: i64 = BlockerConfigRevision::INITIAL.get() as i64;
 const DEFAULT_ENABLED: i64 = 1;
+const DEFAULT_MODE: i64 = 1;
 
 impl Hub {
     pub(crate) fn profile_blocker_sites(
@@ -132,9 +135,9 @@ impl Hub {
                 .map_err(|_| invalid_data("cannot encode default blocker site preferences"))?],
         )?;
         tx.execute(
-            "INSERT OR IGNORE INTO profile_blocker_settings(profile_id, revision, enabled)
-             SELECT id, ?1, ?2 FROM profiles",
-            params![INITIAL_REVISION, DEFAULT_ENABLED],
+            "INSERT OR IGNORE INTO profile_blocker_settings(profile_id, revision, enabled, mode)
+             SELECT id, ?1, ?2, ?3 FROM profiles",
+            params![INITIAL_REVISION, DEFAULT_ENABLED, DEFAULT_MODE],
         )?;
         load_profile_blocker_configs(tx, next_registry).map(|_| ())
     }
@@ -174,7 +177,7 @@ impl Hub {
                 i64::try_from(expected.get())
                     .map_err(|_| invalid_data("profile blocker revision overflow"))?,
                 revision.1,
-                i64::from(next.enabled)
+                i64::from(next.enabled())
             ],
         )?;
         if changed != 1 {
@@ -263,7 +266,8 @@ fn load_profile_blocker_configs(
         "SELECT
              CASE WHEN length(CAST(profile_id AS BLOB)) <= 26 THEN profile_id END,
              revision,
-             enabled
+             enabled,
+             mode
          FROM profile_blocker_settings
          ORDER BY profile_id",
     )?;
@@ -272,12 +276,13 @@ fn load_profile_blocker_configs(
             row.get::<_, Option<String>>(0)?,
             row.get::<_, i64>(1)?,
             row.get::<_, i64>(2)?,
+            row.get::<_, i64>(3)?,
         ))
     })?;
     let mut loaded = HashSet::with_capacity(count as usize);
     let mut configs = Vec::with_capacity(count as usize);
     for row in rows {
-        let (raw_profile, raw_revision, raw_enabled) = row?;
+        let (raw_profile, raw_revision, raw_enabled, raw_mode) = row?;
         let raw_profile =
             raw_profile.ok_or_else(|| invalid_data("profile blocker id exceeds limit"))?;
         let profile = ProfileId::parse(&raw_profile)
@@ -301,10 +306,17 @@ fn load_profile_blocker_configs(
                 ))
             }
         };
+        let mode = BlockerMode::from_i64(raw_mode)
+            .ok_or_else(|| invalid_data("profile blocker settings contain an invalid mode"))?;
+        if mode.enabled() != enabled {
+            return Err(invalid_data(
+                "profile blocker settings mode contradicts enabled state",
+            ));
+        }
         configs.push(ProfileBlockerConfig {
             profile,
             revision,
-            config: BlockerConfig { enabled },
+            config: BlockerConfig { mode },
         });
     }
     if loaded.len() != count as usize {

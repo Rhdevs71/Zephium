@@ -103,6 +103,10 @@ impl ViewPopupPolicy {
 
     /// Whether the person clicked for the request, rather than an allowed
     /// site's document opening it by itself.
+    pub(super) fn allows_site(&self, committed: Option<&str>) -> bool {
+        committed.is_some_and(|url| self.sites.allows(url))
+    }
+
     pub(super) fn clicked(&self, user_initiated: bool) -> bool {
         clicked(user_initiated, self.automatic())
     }
@@ -134,6 +138,24 @@ fn admits(user_initiated: bool, site_allowed: bool, automatic: bool) -> bool {
 
 fn clicked(user_initiated: bool, automatic: bool) -> bool {
     user_initiated && !automatic
+}
+
+/// Whether `target` is on the opener's site: same host, or a subdomain of
+/// it, or it is a subdomain of the target. Deliberately host-based, not a
+/// public-suffix guess.
+pub(super) fn same_site(opener: Option<&str>, target: &str) -> bool {
+    let host = |url: &str| {
+        url::Url::parse(url).ok().and_then(|url| {
+            url.host_str()
+                .map(|host| host.trim_end_matches('.').to_ascii_lowercase())
+        })
+    };
+    let (Some(opener), Some(target)) = (opener.and_then(host), host(target)) else {
+        return false;
+    };
+    opener == target
+        || opener.ends_with(&format!(".{target}"))
+        || target.ends_with(&format!(".{opener}"))
 }
 
 /// WebKit reports `window.open()` and `window.open('')` with an empty URL.

@@ -892,8 +892,9 @@ impl EngineHost {
             let sink = self.sink.clone();
             let item = id.clone();
             let refused_navigation = navigation.clone();
-            Rc::new(move |target: &str, frame: bool| {
-                let Some(reason) = scope.blocks_navigation(target, frame) else {
+            Rc::new(move |target: &str, frame: bool, gesture: bool| {
+                let Some(reason) = scope.blocks_navigation_with_gesture(target, frame, gesture)
+                else {
                     return false;
                 };
                 if !frame {
@@ -1268,7 +1269,7 @@ impl EngineHost {
                     return false;
                 }
                 #[cfg(target_os = "windows")]
-                if admitted && top_refused(target.as_str(), false) {
+                if admitted && top_refused(target.as_str(), false, false) {
                     return false;
                 }
                 #[cfg(target_os = "windows")]
@@ -1427,7 +1428,7 @@ impl EngineHost {
                 // opens, which shows the explanation; the opener stays as it is.
                 if admitted
                     && action.target_is_main_frame.is_some()
-                    && action_refused(&target, action.target_is_main_frame == Some(false))
+                    && action_refused(&target, action.target_is_main_frame == Some(false), gesture)
                 {
                     return false;
                 }
@@ -1549,6 +1550,26 @@ impl EngineHost {
                     report_blocked();
                     return wry::NewWindowResponse::Deny;
                 }
+                // Aggressive: a cross-site new window from a site the person
+                // has not allowed is refused even with a borrowed click.
+                // The platform does not say whether an anchor or a script
+                // asked, so a legitimate external target=_blank needs the
+                // site allowed once; the blocked card offers that. Same-site
+                // windows and about:blank chains (judged hop by hop in
+                // Standard) still open.
+                let committed = tracker
+                    .committed_snapshot()
+                    .as_ref()
+                    .map(|(_, committed)| committed.clone());
+                if popup_scope.mode_at(committed.as_deref().unwrap_or(""))
+                    == basunanda_core::blocker::BlockerMode::Aggressive
+                    && url != "about:blank"
+                    && !popup_policy.allows_site(committed.as_deref())
+                    && !super::popup_sites::same_site(committed.as_deref(), &url)
+                {
+                    report_blocked();
+                    return wry::NewWindowResponse::Deny;
+                }
                 let (started, count) = burst.get();
                 let (started, count) =
                     if now.duration_since(started) >= std::time::Duration::from_secs(1) {
@@ -1556,7 +1577,14 @@ impl EngineHost {
                     } else {
                         (started, count)
                     };
-                if !features.user_initiated || count >= 8 {
+                let burst_cap = if popup_scope.mode_at(committed.as_deref().unwrap_or(""))
+                    == basunanda_core::blocker::BlockerMode::Aggressive
+                {
+                    1
+                } else {
+                    8
+                };
+                if !features.user_initiated || count >= burst_cap {
                     report_blocked();
                     return wry::NewWindowResponse::Deny;
                 }

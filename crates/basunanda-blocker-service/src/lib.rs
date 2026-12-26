@@ -2121,8 +2121,9 @@ impl BlockerCompiler for ManagedBlocker {
     fn prepare_site_preferences(
         &self,
         preferences: &basunanda_core::blocker::BlockerSitePreferences,
+        global_mode: basunanda_core::blocker::BlockerMode,
     ) -> Option<Arc<basunanda_core::blocker::PreparedBlockerSites>> {
-        basunanda_blocker::prepare_site_preferences(preferences)
+        basunanda_blocker::prepare_site_preferences(preferences, global_mode)
     }
     fn validate_personal_selector(&self, selector: &str) -> Option<String> {
         basunanda_blocker::validate_personal_selector(selector)
@@ -2132,14 +2133,15 @@ impl BlockerCompiler for ManagedBlocker {
         profile: ProfileId,
         generation: ContentPolicyGeneration,
         config: BlockerConfig,
+        needs_policy: bool,
         done: Box<dyn FnOnce(BlockerCompileOutcome) + Send>,
     ) -> BlockerDispatch {
         if self.sealed.load(Ordering::Acquire) {
             BlockerDispatch::Terminal
-        } else if config.enabled && self.lock_state().enabled_policy_terminal {
+        } else if needs_policy && self.lock_state().enabled_policy_terminal {
             BlockerDispatch::EnabledPolicyTerminal
         } else {
-            let installed = if config.enabled {
+            let installed = if needs_policy {
                 self.lock_state().installed.clone()
             } else {
                 None
@@ -2148,12 +2150,13 @@ impl BlockerCompiler for ManagedBlocker {
             let profile_compiled = self
                 .startup_candidate_yield
                 .as_ref()
-                .filter(|_| config.enabled)
+                .filter(|_| needs_policy)
                 .map(|(_, compiled)| Arc::clone(compiled));
             self.compiler.compile(
                 profile,
                 generation,
                 config,
+                needs_policy,
                 Box::new(move |outcome| {
                     if let Some(compiled) = profile_compiled {
                         compiled.store(true, Ordering::Release);
@@ -2732,7 +2735,10 @@ mod tests {
             service.compile(
                 profile,
                 enabled_generation,
-                BlockerConfig { enabled: true },
+                BlockerConfig {
+                    mode: basunanda_core::blocker::BlockerMode::Standard
+                },
+                true,
                 Box::new(|_| panic!("terminal enabled policy must not own completion")),
             ),
             BlockerDispatch::EnabledPolicyTerminal
@@ -2743,7 +2749,10 @@ mod tests {
             service.compile(
                 profile,
                 ContentPolicyGeneration::new(2).unwrap(),
-                BlockerConfig { enabled: false },
+                BlockerConfig {
+                    mode: basunanda_core::blocker::BlockerMode::Off
+                },
+                false,
                 Box::new(move |outcome| done_tx.send(outcome).unwrap()),
             ),
             BlockerDispatch::Scheduled

@@ -284,15 +284,17 @@ pub trait BlockerCompiler {
     fn prepare_site_preferences(
         &self,
         preferences: &crate::blocker::BlockerSitePreferences,
+        global_mode: crate::blocker::BlockerMode,
     ) -> Option<Arc<crate::blocker::PreparedBlockerSites>> {
         if !preferences.hides().is_empty() {
             return None;
         }
-        crate::blocker::PreparedBlockerSites::new(
+        crate::blocker::PreparedBlockerSites::with_global_mode(
             preferences.revision(),
+            global_mode,
             preferences
-                .paused_sites()
-                .map(|site| (site.clone(), true, Arc::from(""))),
+                .mode_overrides()
+                .map(|(site, mode)| (site.clone(), Some(mode), Arc::from(""))),
         )
     }
     /// Bounded, I/O-free validation for an explicit personal hide. Returning
@@ -300,11 +302,15 @@ pub trait BlockerCompiler {
     fn validate_personal_selector(&self, _selector: &str) -> Option<String> {
         None
     }
+    /// `needs_policy` is true when the global mode or any per-site override
+    /// enables blocking. A global Off with an enabled site override still
+    /// compiles the policy; the engine pauses it everywhere else.
     fn compile(
         &self,
         profile: ProfileId,
         generation: ContentPolicyGeneration,
         config: BlockerConfig,
+        needs_policy: bool,
         done: Box<dyn FnOnce(BlockerCompileOutcome) + Send>,
     ) -> BlockerDispatch;
 

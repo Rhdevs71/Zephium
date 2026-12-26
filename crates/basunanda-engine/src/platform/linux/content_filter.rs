@@ -1,3 +1,4 @@
+use std::cell::Cell;
 use std::ffi::{CStr, CString};
 use std::path::Path;
 use std::ptr::NonNull;
@@ -34,6 +35,7 @@ pub(crate) enum NativeContentPolicy {
     Declarative {
         digest: [u8; 32],
         filter: Rc<UserContentFilter>,
+        aggressive: Option<Box<NativeContentPolicy>>,
     },
 }
 
@@ -58,14 +60,25 @@ pub(crate) fn content_policy_digest(policy: &NativeContentPolicy) -> Option<[u8;
 pub(crate) struct ContentPolicyRegistration {
     manager: Option<webkit2gtk::UserContentManager>,
     filter: Option<Rc<UserContentFilter>>,
+    aggressive_filter: Option<Rc<UserContentFilter>>,
     _pause: Option<crate::platform::content_pause::PauseRegistration>,
 }
 
-pub(crate) struct ContentPolicyCompilationCancellation(webkit2gtk::gio::Cancellable);
+pub(crate) struct ContentPolicyCompilationCancellation {
+    cancellable: Option<webkit2gtk::gio::Cancellable>,
+    inner: Rc<Cell<Option<Box<ContentPolicyCompilationCancellation>>>>,
+    cancelled: Rc<Cell<bool>>,
+}
 
 impl ContentPolicyCompilationCancellation {
     pub(crate) fn cancel(&self) {
-        self.0.cancel();
+        self.cancelled.set(true);
+        if let Some(cancellable) = &self.cancellable {
+            cancellable.cancel();
+        }
+        if let Some(inner) = self.inner.take() {
+            inner.cancel();
+        }
     }
 }
 
@@ -93,6 +106,7 @@ impl ContentPolicyRegistration {
         Self {
             manager: None,
             filter: None,
+            aggressive_filter: None,
             _pause: None,
         }
     }
@@ -106,12 +120,17 @@ impl ContentPolicyRegistration {
 impl Drop for ContentPolicyRegistration {
     fn drop(&mut self) {
         self._pause.take();
-        if let (Some(manager), Some(filter)) = (&self.manager, &self.filter) {
-            unsafe {
-                webkit2gtk::ffi::webkit_user_content_manager_remove_filter(
-                    manager.to_glib_none().0,
-                    filter.0.as_ptr(),
-                );
+        if let Some(manager) = &self.manager {
+            for filter in [&self.filter, &self.aggressive_filter]
+                .into_iter()
+                .flatten()
+            {
+                unsafe {
+                    webkit2gtk::ffi::webkit_user_content_manager_remove_filter(
+                        manager.to_glib_none().0,
+                        filter.0.as_ptr(),
+                    );
+                }
             }
         }
     }
@@ -127,8 +146,15 @@ pub(crate) fn install_scoped_on_view(
 ) -> Result<ContentPolicyRegistration, ContentRuleApplyFailure> {
     // A content rule list is on the view whole, or the install fails with it.
     protection.settle(false);
-    let NativeContentPolicy::Declarative { filter, .. } = policy else {
+    let NativeContentPolicy::Declarative {
+        filter, aggressive, ..
+    } = policy
+    else {
         return Ok(ContentPolicyRegistration::allow_all());
+    };
+    let aggressive_filter = match aggressive.as_deref() {
+        Some(NativeContentPolicy::Declarative { filter, .. }) => Some(filter.clone()),
+        _ => None,
     };
     let manager = view
         .webview()
@@ -136,24 +162,40 @@ pub(crate) fn install_scoped_on_view(
         .ok_or(ContentRuleApplyFailure::NativeInstallation)?;
     let callback_manager = manager.clone();
     let callback_filter = filter.clone();
+    let callback_aggressive = aggressive_filter.clone();
+    let added = Rc::new(Cell::new((false, false)));
     let registration = pause
-        .register(move |paused| unsafe {
-            if paused {
-                webkit2gtk::ffi::webkit_user_content_manager_remove_filter(
-                    callback_manager.to_glib_none().0,
-                    callback_filter.0.as_ptr(),
-                );
-            } else {
-                webkit2gtk::ffi::webkit_user_content_manager_add_filter(
-                    callback_manager.to_glib_none().0,
-                    callback_filter.0.as_ptr(),
-                );
+        .register_mode(move |paused, aggressive| unsafe {
+            let want = (!paused, !paused && aggressive);
+            let (base_added, aggressive_added) = added.get();
+            let apply = |filter: &Rc<UserContentFilter>, add: bool| {
+                if add {
+                    webkit2gtk::ffi::webkit_user_content_manager_add_filter(
+                        callback_manager.to_glib_none().0,
+                        filter.0.as_ptr(),
+                    );
+                } else {
+                    webkit2gtk::ffi::webkit_user_content_manager_remove_filter(
+                        callback_manager.to_glib_none().0,
+                        filter.0.as_ptr(),
+                    );
+                }
+            };
+            if want.0 != base_added {
+                apply(&callback_filter, want.0);
             }
+            if let Some(filter) = &callback_aggressive {
+                if want.1 != aggressive_added {
+                    apply(filter, want.1);
+                }
+            }
+            added.set(want);
         })
         .ok_or(ContentRuleApplyFailure::NativeInstallation)?;
     Ok(ContentPolicyRegistration {
         manager: Some(manager),
         filter: Some(filter.clone()),
+        aggressive_filter,
         _pause: Some(registration),
     })
 }
@@ -501,13 +543,76 @@ pub(crate) fn compile<F>(
     cache: &Path,
     encoded: Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
     artifact_digest: [u8; 32],
+    aggressive: Option<(
+        Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
+        [u8; 32],
+    )>,
+    done: F,
+) -> ContentPolicyCompilationCancellation
+where
+    F: FnOnce(Result<NativeContentPolicy, ContentRuleApplyFailure>) + 'static,
+{
+    let cancelled = Rc::new(Cell::new(false));
+    let inner: Rc<Cell<Option<Box<ContentPolicyCompilationCancellation>>>> =
+        Rc::new(Cell::new(None));
+    let cache_owned = cache.to_owned();
+    let done = Cell::new(Some(done));
+    let first = compile_one(&cache_owned, encoded, artifact_digest, {
+        let cancelled = cancelled.clone();
+        let inner = inner.clone();
+        move |result| {
+            let Some(done) = done.take() else { return };
+            let base = match result {
+                Ok(base) => base,
+                Err(error) => return done(Err(error)),
+            };
+            let Some((encoded, digest)) = aggressive else {
+                return done(Ok(base));
+            };
+            if cancelled.get() {
+                return done(Err(ContentRuleApplyFailure::NativeCompilation));
+            }
+            let second = compile_one(&cache_owned, encoded, digest, move |result| {
+                done(match (base, result) {
+                    (NativeContentPolicy::Declarative { digest, filter, .. }, Ok(layer)) => {
+                        Ok(NativeContentPolicy::Declarative {
+                            digest,
+                            filter,
+                            aggressive: Some(Box::new(layer)),
+                        })
+                    }
+                    (_, Err(error)) => Err(error),
+                    _ => Err(ContentRuleApplyFailure::NativeCompilation),
+                });
+            });
+            inner.set(Some(Box::new(second)));
+        }
+    });
+    ContentPolicyCompilationCancellation {
+        cancellable: None,
+        inner: {
+            inner.set(Some(Box::new(first)));
+            inner
+        },
+        cancelled,
+    }
+}
+
+fn compile_one<F>(
+    cache: &Path,
+    encoded: Arc<dyn basunanda_core::blocker::DeclarativeRuleText>,
+    artifact_digest: [u8; 32],
     done: F,
 ) -> ContentPolicyCompilationCancellation
 where
     F: FnOnce(Result<NativeContentPolicy, ContentRuleApplyFailure>) + 'static,
 {
     let cancellation = webkit2gtk::gio::Cancellable::new();
-    let cancellation_handle = ContentPolicyCompilationCancellation(cancellation.clone());
+    let cancellation_handle = ContentPolicyCompilationCancellation {
+        cancellable: Some(cancellation.clone()),
+        inner: Rc::new(Cell::new(None)),
+        cancelled: Rc::new(Cell::new(false)),
+    };
     let owner_context = glib::MainContext::ref_thread_default();
     if !owner_context.is_owner() {
         done(Err(ContentRuleApplyFailure::NativeCompilation));
@@ -748,7 +853,11 @@ fn validated_policy(
     if !valid {
         return Err(ContentRuleApplyFailure::NativeCompilation);
     }
-    Ok(NativeContentPolicy::Declarative { digest, filter })
+    Ok(NativeContentPolicy::Declarative {
+        digest,
+        filter,
+        aggressive: None,
+    })
 }
 
 fn is_cache_miss(error: *mut glib::ffi::GError) -> bool {

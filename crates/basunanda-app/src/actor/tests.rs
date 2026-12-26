@@ -350,7 +350,7 @@ fn exact_content_policy_retry_is_a_tracked_operation() {
         }
     ));
     assert!(tracked_operation_command(
-        &Command::SetFocusedContentBlockerEnabled(true)
+        &Command::SetFocusedContentBlockerMode(basunanda_core::blocker::BlockerMode::Standard)
     ));
     assert!(tracked_operation_command(
         &Command::RefreshContentBlockerSources

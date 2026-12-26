@@ -437,6 +437,7 @@ export const commands = {
 	blockerStatus: () => typedError<BlockerStatusView, null>(__TAURI_INVOKE("blocker_status")),
 	blockerStats: (profile: string) => typedError<BlockerStatsView, null>(__TAURI_INVOKE("blocker_stats", { profile })),
 	blockerSetEnabled: (enabled: boolean) => __TAURI_INVOKE<OperationAdmission>("blocker_set_enabled", { enabled }),
+	blockerSetMode: (mode: BlockerMode) => __TAURI_INVOKE<OperationAdmission>("blocker_set_mode", { mode }),
 	blockerSiteChange: (context: BlockerSiteContext, action: BlockerSiteAction) => __TAURI_INVOKE<OperationAdmission>("blocker_site_change", { context, action }),
 	blockerPicker: (context: BlockerSiteContext, action: BlockerPickerAction) => typedError<{
 	session: string,
@@ -1069,6 +1070,9 @@ export type AccountV1 = {
  */
 export type BlockerFailure = "site_preferences_unavailable" | "generation_exhausted" | "compiler_dispatch_rejected" | "compiler_unavailable" | "compile_source_unavailable" | "compile_invalid_source" | "compile_resource_limit" | "compile_internal" | "compiled_artifact_mismatch" | "native_dispatch_rejected" | "native_unsupported" | "native_unsupported_artifact" | "native_invalid_artifact" | "native_compilation" | "native_installation" | "native_cleanup" | "native_superseded" | "contradictory_native_settlement";
 
+/**  Ad-blocking strength for a profile or one site. */
+export type BlockerMode = "off" | "standard" | "aggressive";
+
 export type BlockerPhase = "unavailable" | "uninitialized" | "compiling" | "installing" | "ready" | "failed" | "retired";
 
 /**  Host-initiated picker controls, available only to privileged main chrome. */
@@ -1135,7 +1139,7 @@ export type BlockerSelectionView = {
 	positional: boolean,
 };
 
-export type BlockerSiteAction = { kind: "save_selection"; session: string; selection: string } | { kind: "retry" } | { kind: "pause"; paused: boolean } | { kind: "set_hide_enabled"; id: string; enabled: boolean } | { kind: "remove_hide"; id: string };
+export type BlockerSiteAction = { kind: "save_selection"; session: string; selection: string } | { kind: "retry" } | { kind: "pause"; paused: boolean } | { kind: "set_mode"; mode: BlockerMode | null } | { kind: "set_hide_enabled"; id: string; enabled: boolean } | { kind: "remove_hide"; id: string };
 
 /**  Exact privileged site-control context; never accepted from ordinary page IPC. */
 export type BlockerSiteContext = {
@@ -1148,6 +1152,9 @@ export type BlockerSiteContext = {
 export type BlockerSiteView = {
 	context: BlockerSiteContext,
 	paused: boolean,
+	global_mode: BlockerMode,
+	mode_override: BlockerMode | null,
+	effective_mode: BlockerMode,
 	private_session: boolean,
 	ready: boolean,
 	busy: boolean,
@@ -1195,6 +1202,8 @@ export type BlockerStatusView = {
 	config_revision: string | null,
 	desired_enabled: boolean | null,
 	applied_enabled: boolean | null,
+	desired_mode: BlockerMode | null,
+	applied_mode: BlockerMode | null,
 	desired_generation: string | null,
 	retained_generation: string | null,
 	failure: BlockerFailure | null,

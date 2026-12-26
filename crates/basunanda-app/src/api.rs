@@ -792,7 +792,7 @@ pub enum Command {
     /// Changes only the actor-selected focused profile. The operation remains
     /// pending until both the exact durable CAS and native policy generation
     /// settle.
-    SetFocusedContentBlockerEnabled(bool),
+    SetFocusedContentBlockerMode(basunanda_core::blocker::BlockerMode),
     ElementPicker {
         context: Box<basunanda_ipc::BlockerSiteContext>,
         action: basunanda_ipc::BlockerPickerAction,
