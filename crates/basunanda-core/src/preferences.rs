@@ -18,7 +18,6 @@ pub const KEYS: &[&str] = &[
     "ui.shell-mode",
     "ui.cursor",
     "ui.loading",
-    "ui.mascot",
     "ui.window-inset",
     "ui.window-inset-default-v2",
     "ui.window-inset-margin",
@@ -192,6 +191,25 @@ pub fn migrations(stored: impl Fn(&str) -> Option<String>) -> Vec<(&'static str,
         }
         writes.push(("ui.accent", "graphite".to_owned()));
     }
+    // The animal style packs, loading figures and corner pet are retired.
+    // A profile that chose one lands on the house defaults, never on an
+    // empty or invalid value; the retired mascot key is simply no longer
+    // read, so its stored value is inert.
+    if matches!(stored("ui.style").as_deref(), Some("kucing" | "anjing")) {
+        writes.push(("ui.style", "basunanda".to_owned()));
+    }
+    if matches!(stored("ui.theme").as_deref(), Some("kucing" | "anjing")) {
+        writes.push(("ui.theme", crate::theme::DEFAULT.to_owned()));
+    }
+    if matches!(stored("ui.loading").as_deref(), Some("cat" | "dog")) {
+        writes.push(("ui.loading", "bar".to_owned()));
+    }
+    if matches!(
+        stored("ui.newtab-background").as_deref(),
+        Some("wallpaper-kucing" | "wallpaper-anjing")
+    ) {
+        writes.push(("ui.newtab-background", "wallpaper-basunanda".to_owned()));
+    }
     writes
 }
 
@@ -276,20 +294,11 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
         "sidebar.icon-size" => matches!(value, "small" | "medium" | "large"),
         "ui.style" => matches!(
             value,
-            "basunanda"
-                | "wayang"
-                | "batik"
-                | "senja"
-                | "samudra"
-                | "rimba"
-                | "kucing"
-                | "anjing"
-                | "minimal"
+            "basunanda" | "wayang" | "batik" | "senja" | "samudra" | "rimba" | "minimal"
         ),
         "ui.shell-mode" => matches!(value, "browser" | "app-full"),
         "ui.cursor" => matches!(value, "system" | "basunanda" | "paw" | "ring" | "dot"),
-        "ui.loading" => matches!(value, "cat" | "dog" | "bar" | "dots" | "ring" | "none"),
-        "ui.mascot" => matches!(value, "auto" | "cat" | "dog" | "none"),
+        "ui.loading" => matches!(value, "bar" | "dots" | "ring" | "none"),
         "ui.window-inset" | "ui.window-inset-default-v2" => matches!(value, "true" | "false"),
         "ui.window-inset-margin" => value
             .parse::<u16>()
@@ -333,8 +342,6 @@ pub fn value_allowed(key: &str, value: &str) -> bool {
                 | "wallpaper-samudra"
                 | "wallpaper-rimba"
                 | "wallpaper-batik"
-                | "wallpaper-kucing"
-                | "wallpaper-anjing"
                 | "wallpaper-wayang"
         ),
         // An admitted local blob, never a URL or a filesystem path. The media
@@ -909,6 +916,35 @@ mod tests {
         );
         assert!(carried(&[("ui.text-size", "default")]).is_empty());
         assert!(carried(&[]).is_empty());
+    }
+
+    #[test]
+    fn retired_animal_choices_land_on_house_defaults_once() {
+        let writes = carried(&[
+            ("ui.style", "kucing"),
+            ("ui.theme", "anjing"),
+            ("ui.loading", "cat"),
+            ("ui.newtab-background", "wallpaper-anjing"),
+            ("ui.mascot", "dog"),
+        ]);
+        assert_eq!(
+            writes,
+            vec![
+                ("ui.style", "basunanda".to_owned()),
+                ("ui.theme", "basunanda".to_owned()),
+                ("ui.loading", "bar".to_owned()),
+                ("ui.newtab-background", "wallpaper-basunanda".to_owned()),
+            ]
+        );
+        assert!(!KEYS.contains(&"ui.mascot"));
+        assert!(!value_allowed("ui.style", "kucing"));
+        assert!(!value_allowed("ui.loading", "dog"));
+        assert!(!value_allowed("ui.newtab-background", "wallpaper-kucing"));
+        // Cursor choices are untouched by the retirement.
+        for cursor in ["system", "basunanda", "paw", "ring", "dot"] {
+            assert!(value_allowed("ui.cursor", cursor), "{cursor}");
+            assert!(!cursor_css(cursor).is_empty() || cursor == "system");
+        }
     }
 
     #[test]

@@ -43,28 +43,25 @@
   --content-radius: 10px;
 }
 
-:root[data-style="kucing"] {
-  --radius-row: 18px;
-  --radius-control: 999px;
-  --radius-card: 26px;
-  --radius-panel: 30px;
-  --content-radius: 22px;
-}
-
-:root[data-style="anjing"] {
-  --radius-row: 14px;
-  --radius-control: 16px;
-  --radius-card: 20px;
-  --radius-panel: 24px;
-  --content-radius: 16px;
-}
-
 :root[data-style="minimal"] {
   --radius-row: 2px;
   --radius-control: 4px;
   --radius-card: 4px;
   --radius-panel: 6px;
   --content-radius: 4px;
+}
+
+/* One chrome ground: the column and the top strip stand on the same
+   token, with a clear rule where the page begins. Floating shapes keep
+   their own card and shadow instead of the rule. */
+[data-sidebar-shape="panel"] .browser-sidebar {
+  background: var(--color-chrome);
+  border-inline-end: 1px solid var(--color-border-strong);
+}
+
+[data-sidebar-shape="panel"]:where([data-sidebar-position="right"]) .browser-sidebar {
+  border-inline-end: 0;
+  border-inline-start: 1px solid var(--color-border-strong);
 }
 
 /* Sidebar shape. */
@@ -272,236 +269,6 @@
   order: -1;
 }
 
-/* Classic top tab strip (Brave/Firefox/Chrome) as a layout choice;
-   sidebar tabs stay the Basunanda default. Native gives the strip
-   --top-strip-height across the top and starts the page beneath it, so
-   the drawn strip keeps exactly that height less the shell gutter. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .shell {
-  flex-direction: column;
-}
-
-/* The aside carries an inline sidebar width; the strip spans the
-   window, so it wins over that inline width. Settings is exempt below. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .shell:not([data-basunanda-surface="settings"])
-  .browser-sidebar {
-  width: 100% !important;
-  max-width: none;
-  height: calc(var(--top-strip-height) - 8px);
-  min-height: 0;
-  flex: none;
-  margin: 0;
-  position: relative;
-  padding-inline: 8px;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .stage-column {
-  padding-top: 8px;
-  min-height: 0;
-}
-
-/* Brave order inside the strip: slim tabs on the first row, then one
-   address row carrying back/forward/reload on its leading edge. The
-   header that owns those buttons in the column is repositioned onto
-   the address row instead of hidden, so navigation never vanishes.
-   Everything else in the column (dock, notices, downloads, mode
-   switch) stays out of the strip. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .sidebar-head,
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .browser-sidebar .dock {
-  display: none;
-}
-
-/* Back/forward/reload stand on the address row, Brave-style. The shape
-   toggle, the spacer and home stay in the column layout only. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .shell:not([data-basunanda-surface="settings"])
-  .browser-sidebar
-  > header {
-  position: absolute;
-  inset-block-end: 10px;
-  inset-inline-start: 8px;
-  z-index: 2;
-  height: 36px !important;
-  padding-inline-start: 0 !important;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .browser-sidebar
-  > header
-  > button:first-child,
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .browser-sidebar
-  > header
-  > span[aria-hidden="true"],
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .browser-sidebar
-  > header
-  [role="group"]
-  > button:nth-child(4) {
-  display: none;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .sidebar-mode-body {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  overflow: hidden;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .sidebar-mode-body
-  > .space-stage {
-  order: -1;
-  flex: none;
-  height: 44px;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .sidebar-mode-body
-  > :not(.space-stage, .space-bar, form) {
-  display: none;
-}
-
-/* The space chip and its new-tab plus close the tab row on the right,
-   where Brave keeps the tab-list chevron and the plus. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .sidebar-mode-body > .space-bar {
-  position: absolute;
-  inset-block-start: 6px;
-  inset-inline-end: 8px;
-  z-index: 2;
-}
-
-/* The address row leaves room for the navigation buttons standing on
-   its leading edge; the field itself is one slim pill, text at the
-   start like every classic browser. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .sidebar-mode-body > form {
-  flex: none;
-  width: 100%;
-  padding-inline-start: 96px;
-  padding-block-end: 6px;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .address-field {
-  height: 36px;
-  border-radius: 999px;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .address-field
-  input[data-basunanda-address] {
-  text-align: start !important;
-  direction: ltr !important;
-  padding-inline-start: 8px !important;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .tab-scroller {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  gap: 2px;
-  height: 44px;
-  overflow: auto hidden;
-  padding-block: 6px 2px;
-  padding-inline-end: 150px;
-  scrollbar-width: none;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .tab-list {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  gap: 2px;
-  min-width: 0;
-}
-
-/* One slim tab: favicon, title, close. Inactive tabs are flat on the
-   strip with a hairline between neighbours; the active tab is the
-   bright pill, lifted like Brave's. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .browse-tab {
-  flex: 0 1 240px;
-  min-width: 124px;
-  height: 36px;
-  border-radius: 9px;
-  font-size: 13px;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .browse-tab:not([data-selected="true"]) {
-  box-shadow: inset -1px 0 0 var(--color-border);
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .browse-tab[data-selected="true"] {
-  background: var(--color-surface);
-  box-shadow:
-    var(--row-rim),
-    0 1px 3px rgb(0 0 0 / 18%);
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .tab-open {
-  gap: 8px;
-  padding-inline-start: 10px !important;
-  padding-inline-end: 26px;
-  border-radius: 9px;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .tab-close {
-  opacity: 1;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .tab-divider {
-  width: 1px;
-  height: 22px;
-  margin: 0 4px;
-  align-self: center;
-}
-
-/* Without spaces the plus follows the last tab as a round button, its
-   label gone; the private-tab row stays in the column layout. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .new-tab-slot {
-  padding: 0;
-  align-self: center;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .new-tab-slot + .new-tab-slot {
-  display: none;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .new-tab {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  justify-content: center;
-  border-radius: 999px;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .browser-sidebar
-  .new-tab
-  > span:last-child {
-  display: none;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .content-pane {
-  flex: 1;
-  min-height: 0;
-}
-
-/* Hidden in top mode, the strip is a card across the top that slides
-   down over the page, matching the native hidden card. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"]) .browser-sidebar[data-hidden] {
-  inset-block: 8px auto;
-  inset-inline: 8px;
-  width: auto;
-  height: var(--top-strip-height);
-  translate: 0 calc(-100% - 24px);
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .browser-sidebar[data-hidden][data-peek] {
-  translate: 0 0;
-}
-
 /* A right-hand sidebar: the page's own gutter moves to its right edge,
    where the column stands. */
 :root[data-sidebar-position="right"] .stage-column main {
@@ -539,23 +306,6 @@
   translate: 0 0;
 }
 
-/* Corner mascot: it stands opposite the sidebar so it never sits on the
-   column or its dock, and inside the floating margin when there is one. */
-:root[data-sidebar-position="right"] .pet {
-  right: auto;
-  left: 20px;
-}
-
-:root[data-window-inset="true"] .pet {
-  right: calc(var(--window-inset-margin) + 20px);
-  bottom: calc(var(--window-inset-margin) + 14px);
-}
-
-:root[data-window-inset="true"][data-sidebar-position="right"] .pet {
-  right: auto;
-  left: calc(var(--window-inset-margin) + 20px);
-}
-
 /* Sidebar hidden, the page is edge to edge (core layout agrees): the pane
    the frame draws for it keeps no radius and no gutter of its own. */
 .shell:has(> .browser-sidebar:is([data-hidden], [data-leaving])) .content-pane {
@@ -564,51 +314,4 @@
 
 .shell:has(> .browser-sidebar:is([data-hidden], [data-leaving])) .stage-column > main {
   padding: 0;
-}
-
-/* Settings keeps its navigation column: the top strip is for tabs, and
-   squeezing the settings sheet into it clipped the panel to a floating
-   card and pushed the page under the strip. */
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .shell[data-basunanda-surface="settings"] {
-  flex-direction: row;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .shell[data-basunanda-surface="settings"]
-  .browser-sidebar {
-  width: var(--sidebar-width);
-  height: auto;
-  min-height: 0;
-  flex: none;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .shell[data-basunanda-surface="settings"]
-  .stage-column {
-  padding-top: 0;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .shell[data-basunanda-surface="settings"]
-  .sidebar-mode-body {
-  flex-direction: column;
-  align-items: stretch;
-  overflow: visible;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .shell[data-basunanda-surface="settings"]
-  .browser-sidebar[data-hidden] {
-  inset-block: 8px;
-  inset-inline: 8px auto;
-  width: var(--sidebar-width);
-  height: auto;
-  translate: calc(-100% - 24px) 0;
-}
-
-:root:is([data-tab-layout="top"], [data-tab-layout="horizontal"])
-  .shell[data-basunanda-surface="settings"]
-  .browser-sidebar[data-hidden][data-peek] {
-  translate: 0 0;
 }

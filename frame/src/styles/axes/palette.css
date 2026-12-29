@@ -95,8 +95,10 @@
     --seed-accent: var(--seed-light-accent);
     --seed-on-accent: var(--seed-light-on-accent);
 
-    /* Elevation goes to white in light, and the chrome steps toward the ink. */
-    --color-chrome: color-mix(in oklab, var(--seed-fg) calc(4.5% * var(--seed-k)), var(--seed-bg));
+    /* Elevation goes to white in light, and the chrome steps toward
+       white too: a cream seed reads as warm paper beside a white page,
+       not a darker cream slab. Mirrors basunanda_core::theme::chrome. */
+    --color-chrome: color-mix(in oklab, #fff calc(70% - 25% * var(--seed-k)), var(--seed-bg));
     --color-surface: color-mix(in oklab, #fff calc(60% + 20% * var(--seed-k)), var(--seed-bg));
     --color-raised: var(--color-surface);
     --color-float: color-mix(in oklab, #fff calc(70% + 20% * var(--seed-k)), var(--seed-bg));

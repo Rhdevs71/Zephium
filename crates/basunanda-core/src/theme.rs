@@ -35,9 +35,12 @@ pub const MAX_CUSTOM_BYTES: usize = 320;
 const GRAPHITE_CHROME_LIGHT: Rgb = [230, 230, 233];
 const GRAPHITE_CHROME_DARK: Rgb = [31, 31, 34];
 
-/// How far the chrome rung sits from the ground toward the text, at the
-/// default contrast. Mirrors `--color-chrome` in `styles/axes/palette.css`.
-const CHROME_STEP_LIGHT: f64 = 0.045;
+/// How far the chrome rung sits from the ground, at the default
+/// contrast. Mirrors `--color-chrome` in `styles/axes/palette.css`.
+/// Dark steps toward the text; light steps toward white, so a cream
+/// theme's sidebar and top strip read as warm paper next to a white
+/// page instead of a darker cream slab, with the border rung carrying
+/// the separation.
 const CHROME_STEP_DARK: f64 = 0.029;
 
 const fn hex(value: u32) -> Rgb {
@@ -96,18 +99,6 @@ pub const PRESETS: &[Preset] = &[
         name: "Rimba",
         light: seeds(0xeef3e2, 0x1e2b16, 0x4d7c0f),
         dark: seeds(0x101c0d, 0xe4efdb, 0x9bc53d),
-    },
-    Preset {
-        id: "kucing",
-        name: "Senja Oren",
-        light: seeds(0xfdf0e6, 0x3b2416, 0xe07a2f),
-        dark: seeds(0x241610, 0xfce8d8, 0xf2a65a),
-    },
-    Preset {
-        id: "anjing",
-        name: "Gerimis Cokelat",
-        light: seeds(0xeef3e4, 0x2e2418, 0x8a5a2b),
-        dark: seeds(0x1a2013, 0xece5d3, 0xc98d4b),
     },
     Preset {
         id: "paper",
@@ -308,12 +299,20 @@ pub fn chrome(
             GRAPHITE_CHROME_DARK
         };
     };
-    let (seeds, step) = if light {
-        (theme.light, CHROME_STEP_LIGHT)
+    if light {
+        // Higher contrast keeps more of the seed ground in the chrome.
+        mix(
+            [255, 255, 255],
+            theme.light.bg,
+            0.70 - 0.25 * spread(contrast),
+        )
     } else {
-        (theme.dark, CHROME_STEP_DARK)
-    };
-    mix(seeds.fg, seeds.bg, step * spread(contrast))
+        mix(
+            theme.dark.fg,
+            theme.dark.bg,
+            CHROME_STEP_DARK * spread(contrast),
+        )
+    }
 }
 
 /// The rung multiplier, `--seed-k` in CSS: 0.5 at no contrast, 1.5 at full.
@@ -488,8 +487,8 @@ mod tests {
         assert!(dark[2] > dark[0], "a Nord ground stays blue: {dark:?}");
         let light = chrome("nord", None, D, false, true);
         assert!(
-            light[0] < 0xec,
-            "light chrome steps toward the text: {light:?}"
+            light[0] > 0xec,
+            "light chrome steps toward white: {light:?}"
         );
         let low = chrome("nord", None, 0, false, false);
         let high = chrome("nord", None, 100, false, false);
@@ -525,7 +524,7 @@ mod tests {
             .find(|e| e["id"] == "nord")
             .unwrap();
         assert_eq!(nord["dark"]["accent"], "#88c0d0");
-        assert!(json.as_array().unwrap().iter().any(|e| e["id"] == "kucing"));
-        assert!(json.as_array().unwrap().iter().any(|e| e["id"] == "anjing"));
+        assert!(!json.as_array().unwrap().iter().any(|e| e["id"] == "kucing"));
+        assert!(!json.as_array().unwrap().iter().any(|e| e["id"] == "anjing"));
     }
 }

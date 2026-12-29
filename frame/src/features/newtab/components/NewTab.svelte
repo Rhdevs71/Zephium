@@ -55,15 +55,36 @@
   let width = $state(0);
   let height = $state(0);
   // Wallpaper parallax: the layered gradient drifts a few pixels against
-  // the pointer, so its layers read at different depths.
+  // the pointer, so its layers read at different depths. Pointer moves
+  // arrive far faster than frames, so the drift is throttled to one
+  // update per animation frame and the layer only asks for its own
+  // compositor layer while it is actually moving; at rest it costs
+  // nothing.
   let parallax = $state({ x: 0, y: 0 });
+  let drifting = $state(false);
+  let driftFrame = 0;
+  let driftRest: ReturnType<typeof setTimeout> | undefined;
+  let driftPoint: { x: number; y: number } | null = null;
   function drift(event: PointerEvent) {
-    if (reducedMotion() || width === 0 || height === 0) return;
-    parallax = {
-      x: (event.clientX / width - 0.5) * -14,
-      y: (event.clientY / height - 0.5) * -10,
-    };
+    if (reducedMotion() || width === 0 || height === 0 || document.hidden) return;
+    driftPoint = { x: event.clientX, y: event.clientY };
+    if (driftFrame !== 0) return;
+    driftFrame = requestAnimationFrame(() => {
+      driftFrame = 0;
+      if (driftPoint === null || width === 0 || height === 0) return;
+      drifting = true;
+      parallax = {
+        x: (driftPoint.x / width - 0.5) * -14,
+        y: (driftPoint.y / height - 0.5) * -10,
+      };
+      clearTimeout(driftRest);
+      driftRest = setTimeout(() => (drifting = false), 400);
+    });
   }
+  onDestroy(() => {
+    if (driftFrame !== 0) cancelAnimationFrame(driftFrame);
+    clearTimeout(driftRest);
+  });
   let now = $state(new Date());
   let due = $state({ today: 0, overdue: 0 });
   let blocked = $state<number | null>(null);
@@ -145,8 +166,6 @@
       "wallpaper-samudra",
       "wallpaper-rimba",
       "wallpaper-batik",
-      "wallpaper-kucing",
-      "wallpaper-anjing",
       "wallpaper-wayang",
     ].includes(value)
       ? value === "wallpaper-basunanda"
@@ -451,6 +470,7 @@
       {:else if gradient}<div
           class="gradient-fill"
           data-gradient={gradient}
+          data-drifting={drifting || undefined}
           style:transform={`scale(1.05) translate(${parallax.x}px, ${parallax.y}px)`}
         ></div>
       {:else if useSky && width > 0 && height > 0}<div class="sky">
@@ -708,6 +728,11 @@
 
   .gradient-fill {
     transition: transform 0.35s ease-out;
+  }
+
+  /* Only while the pointer is moving it: a permanent will-change keeps a
+     full-screen layer alive on an idle new tab for nothing. */
+  .gradient-fill[data-drifting] {
     will-change: transform;
   }
 
@@ -764,14 +789,6 @@
 
   .gradient-fill[data-gradient="batik"] {
     background: var(--newtab-wallpaper-batik);
-  }
-
-  .gradient-fill[data-gradient="kucing"] {
-    background: var(--newtab-wallpaper-kucing);
-  }
-
-  .gradient-fill[data-gradient="anjing"] {
-    background: var(--newtab-wallpaper-anjing);
   }
 
   .gradient-fill[data-gradient="wayang"] {

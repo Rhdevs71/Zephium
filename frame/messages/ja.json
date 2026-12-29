@@ -4084,8 +4084,6 @@
   "style_senja": "Senja",
   "style_samudra": "Samudra",
   "style_rimba": "Rimba",
-  "style_kucing": "Senja Oren",
-  "style_anjing": "Gerimis Cokelat",
   "style_minimal": "Minimal",
   "look_shell_mode": "Window",
   "look_shell_mode_desc": "Normal keeps the tab bar and address bar in view. Full page gives the page the whole window; move the pointer to the edge to bring the controls back.",
@@ -4134,7 +4132,6 @@
   "cursor_dot": "Dot",
   "look_loading": "While a page loads",
   "look_loading_desc": "What you see in the corner until the page arrives.",
-  "loading_cat": "Cat",
   "loading_bar": "Bar",
   "loading_dots": "Dots",
   "loading_ring": "Ring",
@@ -4143,7 +4140,6 @@
   "ntp_wallpaper_samudra": "Samudra wallpaper",
   "ntp_wallpaper_rimba": "Rimba wallpaper",
   "ntp_wallpaper_batik": "Batik wallpaper",
-  "ntp_wallpaper_kucing": "Senja Oren wallpaper",
   "look_window_inset": "Floating window",
   "look_window_inset_desc": "Leave a gap around the window with rounded corners, like a window on the desktop.",
   "look_inset_margin": "Gap from the edge",
@@ -4171,11 +4167,5 @@
   "look_fullscreen_style_desc": "Fill the screen to the edges, or float with a gap and rounded corners. Applies to video too.",
   "fullscreen_full": "Fill the screen",
   "fullscreen_floating": "Float with a gap",
-  "loading_dog": "Dog",
-  "ntp_wallpaper_anjing": "Gerimis Cokelat wallpaper",
-  "ntp_wallpaper_wayang": "Wayang wallpaper",
-  "look_mascot": "Mascot",
-  "look_mascot_desc": "A cat or dog in the corner. Click it to pet it. Automatic follows the Senja Oren and Gerimis Cokelat styles.",
-  "mascot_auto": "Automatic",
-  "mascot_pet": "Pet the mascot"
+  "ntp_wallpaper_wayang": "Wayang wallpaper"
 }

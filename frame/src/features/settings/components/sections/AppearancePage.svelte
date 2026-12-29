@@ -109,8 +109,6 @@
         ["senja", m.style_senja],
         ["samudra", m.style_samudra],
         ["rimba", m.style_rimba],
-        ["kucing", m.style_kucing],
-        ["anjing", m.style_anjing],
         ["minimal", m.style_minimal],
       ],
     },
@@ -256,23 +254,9 @@
       title: m.look_loading,
       desc: m.look_loading_desc,
       options: [
-        ["cat", m.loading_cat],
-        ["dog", m.loading_dog],
         ["bar", m.loading_bar],
         ["dots", m.loading_dots],
         ["ring", m.loading_ring],
-        ["none", m.loading_none],
-      ],
-    },
-    {
-      id: "appearance.mascot",
-      key: "ui.mascot",
-      title: m.look_mascot,
-      desc: m.look_mascot_desc,
-      options: [
-        ["auto", m.mascot_auto],
-        ["cat", m.loading_cat],
-        ["dog", m.loading_dog],
         ["none", m.loading_none],
       ],
     },
@@ -368,20 +352,11 @@
         options={row.options.map(([value, label]) => ({ value, label: label() }))}
         onchange={(v) => {
           void preferences.set(row.key, v);
-          // A style pack with a matching theme wears it: Kucing and Anjing
-          // are whole looks, colours included, not only corner shapes.
+          // A style pack with a matching theme wears it as a whole look,
+          // colours included, not only corner shapes.
           if (
             row.key === "ui.style" &&
-            [
-              "basunanda",
-              "wayang",
-              "batik",
-              "senja",
-              "samudra",
-              "rimba",
-              "kucing",
-              "anjing",
-            ].includes(v)
+            ["basunanda", "wayang", "batik", "senja", "samudra", "rimba"].includes(v)
           )
             void preferences.set("ui.theme", v);
         }}

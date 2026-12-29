@@ -110,5 +110,23 @@ describe("theme storage", () => {
   it("sets ink on an accent that reads against it", () => {
     expect(onAccent("#0969da")).toBe("#ffffff");
     expect(onAccent(preset("nord")!.dark.accent)).not.toBe("#ffffff");
+    // Every preset accent, both modes, carries small text at 4.5:1 or
+    // better with the ink chosen for it.
+    const luminance = (hex: string) => {
+      const channels = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255);
+      const [r, g, b] = channels.map((c) =>
+        c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+      );
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    const contrast = (a: string, b: string) => {
+      const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+      return (hi! + 0.05) / (lo! + 0.05);
+    };
+    for (const entry of presets)
+      for (const mode of ["light", "dark"] as const)
+        expect(contrast(entry[mode].accent, onAccent(entry[mode].accent))).toBeGreaterThanOrEqual(
+          4.5,
+        );
   });
 });

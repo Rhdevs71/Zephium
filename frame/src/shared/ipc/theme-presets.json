@@ -7,7 +7,7 @@
     },
     "ground": {
       "dark": "#1c152a",
-      "light": "#ede5d6"
+      "light": "#fbf7ee"
     },
     "id": "basunanda",
     "light": {
@@ -25,7 +25,7 @@
     },
     "ground": {
       "dark": "#1f1f22",
-      "light": "#e6e6e8"
+      "light": "#f7f7f8"
     },
     "id": "grafit",
     "light": {
@@ -43,7 +43,7 @@
     },
     "ground": {
       "dark": "#221709",
-      "light": "#e9dbba"
+      "light": "#f8f1de"
     },
     "id": "wayang",
     "light": {
@@ -61,7 +61,7 @@
     },
     "ground": {
       "dark": "#251912",
-      "light": "#ece0ce"
+      "light": "#faf3ea"
     },
     "id": "batik",
     "light": {
@@ -79,7 +79,7 @@
     },
     "ground": {
       "dark": "#291523",
-      "light": "#f3e3d1"
+      "light": "#fef6eb"
     },
     "id": "senja",
     "light": {
@@ -97,7 +97,7 @@
     },
     "ground": {
       "dark": "#0b2730",
-      "light": "#dbe8e8"
+      "light": "#f1f8f8"
     },
     "id": "samudra",
     "light": {
@@ -115,7 +115,7 @@
     },
     "ground": {
       "dark": "#152112",
-      "light": "#e3e9d8"
+      "light": "#f6f8ef"
     },
     "id": "rimba",
     "light": {
@@ -127,49 +127,13 @@
   },
   {
     "dark": {
-      "accent": "#f2a65a",
-      "bg": "#241610",
-      "fg": "#fce8d8"
-    },
-    "ground": {
-      "dark": "#291b15",
-      "light": "#f3e6db"
-    },
-    "id": "kucing",
-    "light": {
-      "accent": "#e07a2f",
-      "bg": "#fdf0e6",
-      "fg": "#3b2416"
-    },
-    "name": "Senja Oren"
-  },
-  {
-    "dark": {
-      "accent": "#c98d4b",
-      "bg": "#1a2013",
-      "fg": "#ece5d3"
-    },
-    "ground": {
-      "dark": "#1f2517",
-      "light": "#e4e9da"
-    },
-    "id": "anjing",
-    "light": {
-      "accent": "#8a5a2b",
-      "bg": "#eef3e4",
-      "fg": "#2e2418"
-    },
-    "name": "Gerimis Cokelat"
-  },
-  {
-    "dark": {
       "accent": "#8fa8f2",
       "bg": "#1c1b19",
       "fg": "#eeebe4"
     },
     "ground": {
       "dark": "#21201e",
-      "light": "#ebe9e4"
+      "light": "#faf9f6"
     },
     "id": "paper",
     "light": {
@@ -187,7 +151,7 @@
     },
     "ground": {
       "dark": "#141827",
-      "light": "#e3e6ed"
+      "light": "#f6f7fb"
     },
     "id": "midnight",
     "light": {
@@ -205,7 +169,7 @@
     },
     "ground": {
       "dark": "#27231e",
-      "light": "#e5dfd4"
+      "light": "#f6f3ed"
     },
     "id": "sand",
     "light": {
@@ -223,7 +187,7 @@
     },
     "ground": {
       "dark": "#333945",
-      "light": "#e2e6eb"
+      "light": "#f5f6f9"
     },
     "id": "nord",
     "light": {
@@ -241,7 +205,7 @@
     },
     "ground": {
       "dark": "#222233",
-      "light": "#e7e9ee"
+      "light": "#f6f7f9"
     },
     "id": "catppuccin",
     "light": {
@@ -259,7 +223,7 @@
     },
     "ground": {
       "dark": "#2d2f3b",
-      "light": "#f4f0e1"
+      "light": "#fffdf4"
     },
     "id": "dracula",
     "light": {
@@ -277,7 +241,7 @@
     },
     "ground": {
       "dark": "#2d2c2c",
-      "light": "#f1e8c0"
+      "light": "#fdf7e1"
     },
     "id": "gruvbox",
     "light": {
@@ -295,7 +259,7 @@
     },
     "ground": {
       "dark": "#1e1c29",
-      "light": "#f2ece8"
+      "light": "#fcf9f5"
     },
     "id": "rose-pine",
     "light": {
@@ -303,7 +267,7 @@
       "bg": "#faf4ed",
       "fg": "#575279"
     },
-    "name": "Rosé Pine"
+    "name": "Ros\u00e9 Pine"
   },
   {
     "dark": {
@@ -313,7 +277,7 @@
     },
     "ground": {
       "dark": "#042e39",
-      "light": "#f5f0de"
+      "light": "#fefaf0"
     },
     "id": "solarized",
     "light": {
@@ -331,7 +295,7 @@
     },
     "ground": {
       "dark": "#1e1f2b",
-      "light": "#d8dae0"
+      "light": "#eeeff2"
     },
     "id": "tokyo-night",
     "light": {
@@ -349,7 +313,7 @@
     },
     "ground": {
       "dark": "#31393e",
-      "light": "#f5efde"
+      "light": "#fefaf0"
     },
     "id": "everforest",
     "light": {
@@ -367,7 +331,7 @@
     },
     "ground": {
       "dark": "#12161c",
-      "light": "#ebedef"
+      "light": "#fafbfc"
     },
     "id": "github",
     "light": {

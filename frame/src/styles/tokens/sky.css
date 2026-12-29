@@ -134,16 +134,6 @@
       transparent 18px 54px
     ),
     linear-gradient(160deg, #20140e 0%, #3d2415 55%, #5a3418 100%);
-  --newtab-wallpaper-kucing:
-    radial-gradient(45% 32% at 50% 38%, rgb(242 166 90 / 55%), transparent 64%),
-    radial-gradient(30% 22% at 18% 78%, rgb(224 122 47 / 40%), transparent 62%),
-    radial-gradient(30% 22% at 84% 80%, rgb(224 122 47 / 35%), transparent 62%),
-    linear-gradient(180deg, #241610 0%, #472a18 60%, #6b3d1e 100%);
-  --newtab-wallpaper-anjing:
-    radial-gradient(50% 34% at 72% 30%, rgb(214 164 110 / 55%), transparent 64%),
-    radial-gradient(36% 26% at 16% 82%, rgb(160 110 70 / 45%), transparent 62%),
-    radial-gradient(28% 20% at 88% 84%, rgb(190 60 50 / 30%), transparent 60%),
-    linear-gradient(180deg, #1c1410 0%, #3d2a1c 58%, #5c4028 100%);
   --newtab-wallpaper-wayang:
     radial-gradient(60% 42% at 50% 20%, rgb(224 168 60 / 50%), transparent 62%),
     radial-gradient(44% 34% at 12% 88%, rgb(179 39 30 / 42%), transparent 60%),

@@ -14,7 +14,8 @@
   import { undoReopensTab } from "$shared/lib/keyboard";
   import { newTabImage } from "$session/newtab-background.svelte";
   import SkyLight from "./SkyLight.svelte";
-  import LoadingCat from "./LoadingCat.svelte";
+  import LoadingIndicator from "./LoadingIndicator.svelte";
+  import TopChrome from "./TopChrome.svelte";
   import RenderBoundary from "$shared/ui/RenderBoundary";
   import { loadClearSiteData, loadSettings } from "$features/settings";
   import { EssentialIconPicker, EssentialTile } from "$features/essentials";
@@ -49,7 +50,7 @@
   import { events } from "$shared/ipc/native-events";
   import { handleNativeSection } from "$features/settings";
   import * as m from "$shared/i18n/messages";
-  import { surface as browserPage } from "$domain/surface";
+  import { holdChromeModal, surface as browserPage } from "$domain/surface";
   import { loadToolSlot } from "$features/tools";
   import * as toolHost from "$session/tools.svelte";
   import * as notices from "$session/notice.svelte";
@@ -256,14 +257,31 @@
   let toolPage = $derived(browserPage.toolPage());
   let besideRail = $derived(paneled || toolPage);
   let incognito = $derived(tabs.profile()?.kind === "incognito");
-  // Corner mascot: automatic follows the animal style packs, and a
-  // private window keeps no pet.
-  let mascotVariant = $derived.by(() => {
-    if (incognito) return "none";
-    const choice = preferences.value("ui.mascot");
-    if (choice !== "auto") return choice;
-    const style = preferences.value("ui.style");
-    return style === "kucing" ? "cat" : style === "anjing" ? "dog" : "none";
+  // The classic strip is its own chrome (TopChrome), shown instead of the
+  // sidebar column. Work keeps its rail: its canvas is the destination,
+  // not a page under a tab strip.
+  let topMode = $derived(
+    !inWork &&
+      (preferences.value("ui.tab-layout") === "top" ||
+        preferences.value("ui.tab-layout") === "horizontal"),
+  );
+  // In top mode a tool with a full page opens that page under the strip;
+  // the panel-only tools (bookmarks, the assistant) open as an overlay
+  // panel the chrome modal holds the page away for, since the strip's
+  // native height leaves no room beneath it to draw into.
+  const TOP_TOOL_PAGES = ["notes", "tasks", "time", "history", "downloads"] as const;
+  $effect(() => {
+    const tool = toolHost.activeTool();
+    if (!topMode || tool === null) return;
+    if ((TOP_TOOL_PAGES as readonly string[]).includes(tool)) {
+      untrack(() => {
+        toolHost.close();
+        void browserPage.open(tool as (typeof TOP_TOOL_PAGES)[number]);
+      });
+      return;
+    }
+    const release = holdChromeModal();
+    return release;
   });
   // The column's body settles in only when the environment changes, never on launch.
   let modeSwitched = $state(false);
@@ -511,10 +529,24 @@
         {compact}
       />{/await}{/if}{/snippet}
 
+{#snippet settingsNavigation()}<SettingsNavigation />{/snippet}
+{#snippet toolPanel(kind: toolHost.ToolKind)}<LazyView
+    loader={loadToolSlot}
+    loadingLabel={m.surface_loading()}
+    failureLabel={m.surface_render_failed()}
+    retryLabel={m.surface_retry()}
+    >{#snippet children(View)}<View
+        tool={kind}
+        profile={tabs.profile()?.id ?? "unbound"}
+        onclose={toolHost.close}
+      />{/snippet}</LazyView
+  >{/snippet}
+
 <!-- The chrome view starts at the window's corner in every shape and draws
      the gutter itself, which stays a place to drag the window by. -->
 <div
   class="shell flex h-screen w-screen p-2"
+  class:shell-top={topMode}
   data-tauri-drag-region
   class:pb-0={inWork}
   data-caption={IS_WINDOWS || undefined}
@@ -523,372 +555,437 @@
   data-private={incognito || undefined}
 >
   {#if !newTabImage()}<SkyLight shown={skyShown} />{/if}
-  {#if tabs.activeTab()?.loading && preferences.value("ui.loading") !== "none"}<LoadingCat
+  {#if tabs.activeTab()?.loading && preferences.value("ui.loading") !== "none"}<LoadingIndicator
       variant={preferences.value("ui.loading")}
-    />{:else if mascotVariant !== "none"}<LoadingCat
-      variant={mascotVariant}
-      mascot
-      label={m.mascot_pet()}
     />{/if}
   {#if iconPickerTab}<EssentialIconPicker
       tab={iconPickerTab}
       onclose={() => (iconPickerFor = null)}
     />{/if}
-  <Sidebar
-    >{#snippet browserBody(compact, sidebarVisible)}
-      {#if compact && (inWork || besideRail)}
-        {#if !inWork && !(toolPage && !paneled)}<AddressField {compact} /><StoreInstallRail />{/if}
-        {#if paneled && IS_WINDOWS}
-          {#if browserPage.currentPage() === "settings"}<ModeTabs compact standalone />{/if}
-          <div class="rail-search"><SidebarSearch /></div>
-        {:else if paneled}<ModeTabs compact standalone />{/if}
-      {:else if compact}<AddressField {compact} /><StoreInstallRail />
-      {:else if !incognito && preferences.enabled("work")}<div class="sidebar-head">
-          <ModeTabs />
-        </div>{/if}
-      <!-- One column in both environments: only what it lists changes, and the
+  {#if topMode}<TopChrome
+      pinned={tree.pinned}
+      today={tree.today}
+      {splitting}
+      onSelect={selectTab}
+      onSettings={openSettings}
+      onCancelSplit={() => finishSplit()}
+      {player}
+    />{:else}<Sidebar {settingsNavigation} {toolPanel}
+      >{#snippet browserBody(compact, sidebarVisible)}
+        {#if compact && (inWork || besideRail)}
+          {#if !inWork && !(toolPage && !paneled)}<AddressField {compact} /><StoreInstallRail
+            />{/if}
+          {#if paneled && IS_WINDOWS}
+            {#if browserPage.currentPage() === "settings"}<ModeTabs compact standalone />{/if}
+            <div class="rail-search"><SidebarSearch /></div>
+          {:else if paneled}<ModeTabs compact standalone />{/if}
+        {:else if compact}<AddressField {compact} /><StoreInstallRail />
+        {:else if !incognito && preferences.enabled("work")}<div class="sidebar-head">
+            <ModeTabs />
+          </div>{/if}
+        <!-- One column in both environments: only what it lists changes, and the
            new list settles in where the old one was. -->
-      {#key inWork}<div class="sidebar-mode-body" data-arriving={modeSwitched}>
-          {#if compact}
-            <TabRail
-              entries={besideRail && !inWork ? railCurrent : railTabs}
-              closable={railClosable}
-              onSelect={selectTab}
-              switcher={besideRail && !inWork ? openSwitcher : undefined}
-              spaces={!inWork}
-              roomy={besideRail || inWork}
-            />
-          {:else}
-            <!--
+        {#key inWork}<div class="sidebar-mode-body" data-arriving={modeSwitched}>
+            {#if compact}
+              <TabRail
+                entries={besideRail && !inWork ? railCurrent : railTabs}
+                closable={railClosable}
+                onSelect={selectTab}
+                switcher={besideRail && !inWork ? openSwitcher : undefined}
+                spaces={!inWork}
+                roomy={besideRail || inWork}
+              />
+            {:else}
+              <!--
             The switch sits above the address field because it governs the
             whole column, field included; the tray rides the field itself,
             because everything in it acts on the page the field names.
           -->
-            <AddressField {compact} {sidebarVisible}>
-              {#snippet trailing(page)}
-                <TranslateButton />
-                <UtilityTray
-                  label={page === null
-                    ? m.utilities()
-                    : page.warning
-                      ? m.site_info_label_status({ status: page.warning })
-                      : m.site_info_label()}
-                  warning={page?.warning}
-                >
-                  {#snippet children(open)}
-                    {#snippet siteHead(name: string | null, control?: Snippet)}
-                      <SiteHead {page} label={name}>{@render control?.()}</SiteHead>
+              <AddressField {compact} {sidebarVisible}>
+                {#snippet trailing(page)}
+                  <TranslateButton />
+                  <UtilityTray
+                    label={page === null
+                      ? m.utilities()
+                      : page.warning
+                        ? m.site_info_label_status({ status: page.warning })
+                        : m.site_info_label()}
+                    warning={page?.warning}
+                  >
+                    {#snippet children(open)}
+                      {#snippet siteHead(name: string | null, control?: Snippet)}
+                        <SiteHead {page} label={name}>{@render control?.()}</SiteHead>
+                      {/snippet}
+                      <BlockerShield {open} head={page ? siteHead : undefined} />
+                      <ExtensionsSection />
+                      <SiteDetails {page} {open} />
                     {/snippet}
-                    <BlockerShield {open} head={page ? siteHead : undefined} />
-                    <ExtensionsSection />
-                    <SiteDetails {page} {open} />
-                  {/snippet}
-                </UtilityTray>
-              {/snippet}
-            </AddressField>
-            <!-- Work floats its page over the whole window, sidebar included. -->
-            {#if !inWork}<SidebarPagePermission />{/if}
+                  </UtilityTray>
+                {/snippet}
+              </AddressField>
+              <!-- Work floats its page over the whole window, sidebar included. -->
+              {#if !inWork}<SidebarPagePermission />{/if}
 
-            <HidingBar />
-            {#if translate.barVisible()}
-              <TranslateBar
-                offer={translate.currentOffer()}
-                state={translate.currentState()}
-                target={translate.currentTarget()}
-                onaccept={() => void translate.accept()}
-                ondismiss={() => translate.dismiss()}
-                onrestore={() => void translate.restore()}
-              />
+              <HidingBar />
+              {#if translate.barVisible()}
+                <TranslateBar
+                  offer={translate.currentOffer()}
+                  state={translate.currentState()}
+                  target={translate.currentTarget()}
+                  onaccept={() => void translate.accept()}
+                  ondismiss={() => translate.dismiss()}
+                  onrestore={() => void translate.restore()}
+                />
+              {/if}
+              {#if splitting}<div class="flex shrink-0 items-center gap-1 px-3 pb-1">
+                  <p class="flex-1 text-[12px] text-accent" aria-live="polite">
+                    {m.choose_split()}
+                  </p>
+                  <Button variant="ghost" bind:ref={splitCancel} onclick={() => finishSplit()}
+                    >{m.action_cancel()}</Button
+                  >
+                </div>{/if}
+              <SidebarBody
+                bind:this={sidebarBody}
+                pinned={tree.pinned}
+                today={tree.today}
+                {splitting}
+                onSelect={selectTab}
+              >
+                {#snippet extras()}<PinnedExtensions />{/snippet}
+              </SidebarBody>
+              <!-- Brief notices and downloads sit at the foot of the column, by the dock. -->
+              <SidebarNotice />
+              {#if tabs.profile()?.id}<DownloadStatus
+                  profile={tabs.profile()!.id}
+                  onopen={() => toolHost.open("downloads")}
+                />{/if}
+              <UpdateNotice view="cards" />
+              <PrivateReturn />
+              {@render player(false)}
             {/if}
-            {#if splitting}<div class="flex shrink-0 items-center gap-1 px-3 pb-1">
-                <p class="flex-1 text-[12px] text-accent" aria-live="polite">{m.choose_split()}</p>
-                <Button variant="ghost" bind:ref={splitCancel} onclick={() => finishSplit()}
-                  >{m.action_cancel()}</Button
-                >
-              </div>{/if}
-            <SidebarBody
-              bind:this={sidebarBody}
-              pinned={tree.pinned}
-              today={tree.today}
-              {splitting}
-              onSelect={selectTab}
-            >
-              {#snippet extras()}<PinnedExtensions />{/snippet}
-            </SidebarBody>
-            <!-- Brief notices and downloads sit at the foot of the column, by the dock. -->
-            <SidebarNotice />
-            {#if tabs.profile()?.id}<DownloadStatus
-                profile={tabs.profile()!.id}
-                onopen={() => toolHost.open("downloads")}
-              />{/if}
-            <UpdateNotice view="cards" />
-            <PrivateReturn />
-            {@render player(false)}
-          {/if}
-        </div>{/key}
-    {/snippet}{#snippet dock(
-      compact,
-    )}{#snippet accountFoot()}{#await loadAccountButton() then { default: AccountButton }}<AccountButton
-            name={tabs.profile()?.name ?? ""}
-          />{/await}{/snippet}{#if compact && incognito}{@render player(true)}<PrivateBar
-          compact
-        />{:else if compact}{@render player(true)}{#if tabs.profile()?.id && !inWork}<DownloadPulse
-            profile={tabs.profile()?.id ?? ""}
-          />{/if}<PrivateReturn compact /><UpdateNotice view="glyph" onabout={openAbout} /><Dock
-          compact
-          roomy={besideRail}
-          tools={!inWork}
-          foot={inWork ? accountFoot : undefined}
-        >
-          {#snippet sites()}<EssentialsRail
-              entries={railEssentials}
-              onSelect={selectTab}
-            />{/snippet}
-        </Dock>{:else if incognito}
-        <!-- A private window keeps nothing, so it has no tools or kept sites;
-             its foot names the scope and closes it. -->
-        <PrivateBar />{:else}<Dock>
-          {#snippet above()}
-            <div
-              class="dock-sites"
-              data-essentials-drop
-              data-over={tabDrag.overEssentials()}
-              hidden={keptAbove.length === 0}
-            >
-              <TabList
-                entries={keptAbove}
-                section="favorites"
-                variant="essentials"
-                columns={dockColumns}
-                label={m.essentials()}
-                {splitting}
-                onSelect={selectEssential}
-                >{#snippet essentialTile(props)}<EssentialTile {...props} />{/snippet}</TabList
-              >
-            </div>
-          {/snippet}
-          {#snippet sites()}
-            <div
-              class="dock-sites"
-              bind:clientWidth={sitesWidth}
-              data-essentials-drop
-              data-over={tabDrag.overEssentials()}
-              data-empty={tree.favorites.length === 0}
-            >
-              {#if tree.favorites.length === 0}<span class="dock-sites-hint"
-                  >{m.essential_drop_hint()}</span
-                >{/if}
-              <TabList
-                entries={keptBeside}
-                section="favorites"
-                variant="essentials"
-                label={m.essentials()}
-                {splitting}
-                onSelect={selectEssential}
-                >{#snippet essentialTile(props)}<EssentialTile {...props} />{/snippet}</TabList
-              >
-            </div>
-            {#if tabDrag.moveFailed()}<p class="sidebar-move-error" role="alert">
-                {m.essential_move_failed()}
-              </p>{/if}
-          {/snippet}
-        </Dock>{/if}{/snippet}{#snippet settingsNavigation()}<SettingsNavigation
-      />{/snippet}{#snippet toolPanel(kind)}<LazyView
-        loader={loadToolSlot}
-        loadingLabel={m.surface_loading()}
-        failureLabel={m.surface_render_failed()}
-        retryLabel={m.surface_retry()}
-        >{#snippet children(View)}<View
-            tool={kind}
-            profile={tabs.profile()?.id ?? "unbound"}
-            onclose={toolHost.close}
-          />{/snippet}</LazyView
-      >{/snippet}</Sidebar
-  >
-  <div class="stage-column">
-    {#if browserPage.navigationFailed()}<div class="navigation-error" role="alert">
-        {m.browser_nav_failed()}
-      </div>{/if}
-    {#if focus.cover() !== null && browserPage.currentPage() === null}
-      <!-- Focus shuts the site this tab shows; native has taken the page off
-         the stage, so this stands where it was. -->
-      <main class="internal-stage">
-        <div class="stage-page">
-          <LazyView
-            loader={loadFocusCover}
-            loadingLabel={m.surface_loading()}
-            failureLabel={m.surface_render_failed()}
-            retryLabel={m.surface_retry()}
-            >{#snippet children(View)}<View
-                site={focus.cover() ?? ""}
-                profile={tabs.profile()?.id ?? "unbound"}
-              />{/snippet}</LazyView
+          </div>{/key}
+      {/snippet}{#snippet dock(
+        compact,
+      )}{#snippet accountFoot()}{#await loadAccountButton() then { default: AccountButton }}<AccountButton
+              name={tabs.profile()?.name ?? ""}
+            />{/await}{/snippet}{#if compact && incognito}{@render player(true)}<PrivateBar
+            compact
+          />{:else if compact}{@render player(
+            true,
+          )}{#if tabs.profile()?.id && !inWork}<DownloadPulse
+              profile={tabs.profile()?.id ?? ""}
+            />{/if}<PrivateReturn compact /><UpdateNotice view="glyph" onabout={openAbout} /><Dock
+            compact
+            roomy={besideRail}
+            tools={!inWork}
+            foot={inWork ? accountFoot : undefined}
           >
-        </div>
-      </main>
-    {:else if (tabs.activeTab()?.availability?.state === "waiting_for_capacity" || tabs.activeTab()?.availability?.state === "blocked_by_capacity") && browserPage.currentPage() === null}
-      {@const capacityTab = tabs.activeTab()}
-      <main class="internal-stage">
-        {#if capacityTab}<LazyView
-            loader={loadTabCapacityState}
-            loadingLabel={m.surface_loading()}
-            failureLabel={m.surface_render_failed()}
-            retryLabel={m.surface_retry()}
-            >{#snippet children(View)}<View tab={capacityTab} />{/snippet}</LazyView
-          >{/if}
-      </main>
-    {:else if tabs.activeTab() && failedPane(tabs.activeTab()!) && browserPage.currentPage() === null}
-      {@const failedTab = tabs.activeTab()}
-      {@const failure = failedTab?.failure}
-      <!-- A page that could not be shown: the pane says why instead of staying blank. -->
-      <main class="min-w-0 flex-1 ps-2">
-        <div class="content-pane h-full w-full overflow-hidden">
-          {#if failedTab && failure}<LazyView
-              loader={loadNavigationError}
+            {#snippet sites()}<EssentialsRail
+                entries={railEssentials}
+                onSelect={selectTab}
+              />{/snippet}
+          </Dock>{:else if incognito}
+          <!-- A private window keeps nothing, so it has no tools or kept sites;
+             its foot names the scope and closes it. -->
+          <PrivateBar />{:else}<Dock>
+            {#snippet above()}
+              <div
+                class="dock-sites"
+                data-essentials-drop
+                data-over={tabDrag.overEssentials()}
+                hidden={keptAbove.length === 0}
+              >
+                <TabList
+                  entries={keptAbove}
+                  section="favorites"
+                  variant="essentials"
+                  columns={dockColumns}
+                  label={m.essentials()}
+                  {splitting}
+                  onSelect={selectEssential}
+                  >{#snippet essentialTile(props)}<EssentialTile {...props} />{/snippet}</TabList
+                >
+              </div>
+            {/snippet}
+            {#snippet sites()}
+              <div
+                class="dock-sites"
+                bind:clientWidth={sitesWidth}
+                data-essentials-drop
+                data-over={tabDrag.overEssentials()}
+                data-empty={tree.favorites.length === 0}
+              >
+                {#if tree.favorites.length === 0}<span class="dock-sites-hint"
+                    >{m.essential_drop_hint()}</span
+                  >{/if}
+                <TabList
+                  entries={keptBeside}
+                  section="favorites"
+                  variant="essentials"
+                  label={m.essentials()}
+                  {splitting}
+                  onSelect={selectEssential}
+                  >{#snippet essentialTile(props)}<EssentialTile {...props} />{/snippet}</TabList
+                >
+              </div>
+              {#if tabDrag.moveFailed()}<p class="sidebar-move-error" role="alert">
+                  {m.essential_move_failed()}
+                </p>{/if}
+            {/snippet}
+          </Dock>{/if}{/snippet}</Sidebar
+    >{/if}
+  <div class="stage-row">
+    {#if topMode && browserPage.currentPage() === "settings"}
+      <nav class="top-settings-nav">{@render settingsNavigation()}</nav>
+    {/if}
+    <div class="stage-column">
+      {#if browserPage.navigationFailed()}<div class="navigation-error" role="alert">
+          {m.browser_nav_failed()}
+        </div>{/if}
+      {#if focus.cover() !== null && browserPage.currentPage() === null}
+        <!-- Focus shuts the site this tab shows; native has taken the page off
+         the stage, so this stands where it was. -->
+        <main class="internal-stage">
+          <div class="stage-page">
+            <LazyView
+              loader={loadFocusCover}
               loadingLabel={m.surface_loading()}
               failureLabel={m.surface_render_failed()}
               retryLabel={m.surface_retry()}
-              >{#snippet children(View)}<View tab={failedTab} {failure} />{/snippet}</LazyView
+              >{#snippet children(View)}<View
+                  site={focus.cover() ?? ""}
+                  profile={tabs.profile()?.id ?? "unbound"}
+                />{/snippet}</LazyView
+            >
+          </div>
+        </main>
+      {:else if (tabs.activeTab()?.availability?.state === "waiting_for_capacity" || tabs.activeTab()?.availability?.state === "blocked_by_capacity") && browserPage.currentPage() === null}
+        {@const capacityTab = tabs.activeTab()}
+        <main class="internal-stage">
+          {#if capacityTab}<LazyView
+              loader={loadTabCapacityState}
+              loadingLabel={m.surface_loading()}
+              failureLabel={m.surface_render_failed()}
+              retryLabel={m.surface_retry()}
+              >{#snippet children(View)}<View tab={capacityTab} />{/snippet}</LazyView
             >{/if}
-        </div>
-      </main>
-    {:else if newTabShown}
-      <!--
+        </main>
+      {:else if tabs.activeTab() && failedPane(tabs.activeTab()!) && browserPage.currentPage() === null}
+        {@const failedTab = tabs.activeTab()}
+        {@const failure = failedTab?.failure}
+        <!-- A page that could not be shown: the pane says why instead of staying blank. -->
+        <main class="min-w-0 flex-1 ps-2">
+          <div class="content-pane h-full w-full overflow-hidden">
+            {#if failedTab && failure}<LazyView
+                loader={loadNavigationError}
+                loadingLabel={m.surface_loading()}
+                failureLabel={m.surface_render_failed()}
+                retryLabel={m.surface_retry()}
+                >{#snippet children(View)}<View tab={failedTab} {failure} />{/snippet}</LazyView
+              >{/if}
+          </div>
+        </main>
+      {:else if newTabShown}
+        <!--
       A tab opened straight to an address is loading before it has a URL; it
       goes to its page rather than flashing the new tab first.
       Occupies exactly the rect a content WebView would, so moving between a
       page and the new tab never changes the window's shape. The inline start
       inset matches the core layout gap between chrome and content.
     -->
-      <main class="min-w-0 flex-1 ps-2" data-basunanda-new-tab>
-        <!-- New Tab paints its own ground, so its dock can open onto the frame. -->
-        <div class="content-pane h-full w-full overflow-hidden" data-ground="own">
-          <LazyView
-            loader={loadNewTab}
-            loadingLabel={m.surface_loading()}
-            failureLabel={m.surface_render_failed()}
-            retryLabel={m.surface_retry()}
-            >{#snippet children(NewTab)}<NewTab
-                oncustomize={openSettings}
-                ontasks={() => void browserPage.open("tasks")}
-                ontime={() => void browserPage.open("time")}
-                >{#snippet search()}{#key tabs.activeId()}<LazyView
-                      loader={loadNewTabSearch}
+        <main class="min-w-0 flex-1 ps-2" data-basunanda-new-tab>
+          <!-- New Tab paints its own ground, so its dock can open onto the frame. -->
+          <div class="content-pane h-full w-full overflow-hidden" data-ground="own">
+            <LazyView
+              loader={loadNewTab}
+              loadingLabel={m.surface_loading()}
+              failureLabel={m.surface_render_failed()}
+              retryLabel={m.surface_retry()}
+              >{#snippet children(NewTab)}<NewTab
+                  oncustomize={openSettings}
+                  ontasks={() => void browserPage.open("tasks")}
+                  ontime={() => void browserPage.open("time")}
+                  >{#snippet search()}{#key tabs.activeId()}<LazyView
+                        loader={loadNewTabSearch}
+                        loadingLabel={m.surface_loading()}
+                        failureLabel={m.surface_render_failed()}
+                        retryLabel={m.surface_retry()}
+                        >{#snippet children(Search)}<Search
+                            tabId={tabs.activeId()}
+                            {loadMenu}
+                            onsettings={openSearchSettings}
+                          />{/snippet}</LazyView
+                      >{/key}{/snippet}</NewTab
+                >{/snippet}</LazyView
+            >
+          </div>
+        </main>
+      {/if}
+      {#if browserPage.currentPage() !== null}
+        <main class="internal-stage">
+          <!-- Each destination arrives as its own page: the ground settles in
+           while its content rises onto it. -->
+          {#key browserPage.currentPage()}<div
+              class="stage-page"
+              data-page={browserPage.currentPage()}
+            >
+              <RenderBoundary title={m.surface_render_failed()} retryLabel={m.surface_retry()}>
+                {#if browserPage.currentPage() === "settings"}
+                  <LazyView
+                    loader={loadSettings}
+                    loadingLabel={m.surface_loading()}
+                    failureLabel={m.surface_render_failed()}
+                    retryLabel={m.surface_retry()}
+                    >{#snippet children(View)}<View />{/snippet}</LazyView
+                  >
+                {:else if browserPage.currentPage() === "extensions"}
+                  <LazyView
+                    loader={loadWebExtensionManager}
+                    loadingLabel={m.surface_loading()}
+                    failureLabel={m.surface_render_failed()}
+                    retryLabel={m.surface_retry()}
+                    >{#snippet children(View)}<View />{/snippet}</LazyView
+                  >
+                {:else if browserPage.currentPage() === "work"}
+                  {#key tabs.profile()?.id}<LazyView
+                      loader={loadWorkWorkspace}
                       loadingLabel={m.surface_loading()}
                       failureLabel={m.surface_render_failed()}
                       retryLabel={m.surface_retry()}
-                      >{#snippet children(Search)}<Search
-                          tabId={tabs.activeId()}
-                          {loadMenu}
-                          onsettings={openSearchSettings}
+                      >{#snippet children(View)}<View />{/snippet}</LazyView
+                    >{/key}
+                {:else if browserPage.currentPage() === "notes"}
+                  {#key tabs.profile()?.id}<LazyView
+                      loader={loadNotesPage}
+                      loadingLabel={m.surface_loading()}
+                      failureLabel={m.surface_render_failed()}
+                      retryLabel={m.surface_retry()}
+                      >{#snippet children(View)}<View
+                          profile={tabs.profile()?.id ?? ""}
+                          onclose={() => void browserPage.close()}
                         />{/snippet}</LazyView
-                    >{/key}{/snippet}</NewTab
-              >{/snippet}</LazyView
-          >
-        </div>
-      </main>
-    {/if}
-    {#if browserPage.currentPage() !== null}
-      <main class="internal-stage">
-        <!-- Each destination arrives as its own page: the ground settles in
-           while its content rises onto it. -->
-        {#key browserPage.currentPage()}<div
-            class="stage-page"
-            data-page={browserPage.currentPage()}
-          >
-            <RenderBoundary title={m.surface_render_failed()} retryLabel={m.surface_retry()}>
-              {#if browserPage.currentPage() === "settings"}
-                <LazyView
-                  loader={loadSettings}
-                  loadingLabel={m.surface_loading()}
-                  failureLabel={m.surface_render_failed()}
-                  retryLabel={m.surface_retry()}
-                  >{#snippet children(View)}<View />{/snippet}</LazyView
-                >
-              {:else if browserPage.currentPage() === "extensions"}
-                <LazyView
-                  loader={loadWebExtensionManager}
-                  loadingLabel={m.surface_loading()}
-                  failureLabel={m.surface_render_failed()}
-                  retryLabel={m.surface_retry()}
-                  >{#snippet children(View)}<View />{/snippet}</LazyView
-                >
-              {:else if browserPage.currentPage() === "work"}
-                {#key tabs.profile()?.id}<LazyView
-                    loader={loadWorkWorkspace}
+                    >{/key}
+                {:else if browserPage.currentPage() === "tasks"}
+                  <LazyView
+                    loader={loadTasksPage}
                     loadingLabel={m.surface_loading()}
                     failureLabel={m.surface_render_failed()}
                     retryLabel={m.surface_retry()}
                     >{#snippet children(View)}<View />{/snippet}</LazyView
-                  >{/key}
-              {:else if browserPage.currentPage() === "notes"}
-                {#key tabs.profile()?.id}<LazyView
-                    loader={loadNotesPage}
-                    loadingLabel={m.surface_loading()}
-                    failureLabel={m.surface_render_failed()}
-                    retryLabel={m.surface_retry()}
-                    >{#snippet children(View)}<View
-                        profile={tabs.profile()?.id ?? ""}
-                        onclose={() => void browserPage.close()}
-                      />{/snippet}</LazyView
-                  >{/key}
-              {:else if browserPage.currentPage() === "tasks"}
-                <LazyView
-                  loader={loadTasksPage}
-                  loadingLabel={m.surface_loading()}
-                  failureLabel={m.surface_render_failed()}
-                  retryLabel={m.surface_retry()}
-                  >{#snippet children(View)}<View />{/snippet}</LazyView
-                >
-              {:else if browserPage.currentPage() === "time"}
-                {#key tabs.profile()?.id}<LazyView
-                    loader={loadTimePage}
+                  >
+                {:else if browserPage.currentPage() === "time"}
+                  {#key tabs.profile()?.id}<LazyView
+                      loader={loadTimePage}
+                      loadingLabel={m.surface_loading()}
+                      failureLabel={m.surface_render_failed()}
+                      retryLabel={m.surface_retry()}
+                      >{#snippet children(View)}<View />{/snippet}</LazyView
+                    >{/key}
+                {:else if browserPage.currentPage() === "history"}
+                  <LazyView
+                    loader={loadHistoryPage}
                     loadingLabel={m.surface_loading()}
                     failureLabel={m.surface_render_failed()}
                     retryLabel={m.surface_retry()}
                     >{#snippet children(View)}<View />{/snippet}</LazyView
-                  >{/key}
-              {:else if browserPage.currentPage() === "history"}
-                <LazyView
-                  loader={loadHistoryPage}
-                  loadingLabel={m.surface_loading()}
-                  failureLabel={m.surface_render_failed()}
-                  retryLabel={m.surface_retry()}
-                  >{#snippet children(View)}<View />{/snippet}</LazyView
-                >
-              {:else if browserPage.currentPage() === "source"}
-                {#key tabs.activeId()}<LazyView
-                    loader={loadSourcePage}
+                  >
+                {:else if browserPage.currentPage() === "source"}
+                  {#key tabs.activeId()}<LazyView
+                      loader={loadSourcePage}
+                      loadingLabel={m.surface_loading()}
+                      failureLabel={m.surface_render_failed()}
+                      retryLabel={m.surface_retry()}
+                      >{#snippet children(View)}<View
+                          tab={tabs.activeId() ?? ""}
+                        />{/snippet}</LazyView
+                    >{/key}
+                {:else}
+                  <LazyView
+                    loader={loadLibraryPage}
                     loadingLabel={m.surface_loading()}
                     failureLabel={m.surface_render_failed()}
                     retryLabel={m.surface_retry()}
-                    >{#snippet children(View)}<View
-                        tab={tabs.activeId() ?? ""}
-                      />{/snippet}</LazyView
-                  >{/key}
-              {:else}
-                <LazyView
-                  loader={loadLibraryPage}
-                  loadingLabel={m.surface_loading()}
-                  failureLabel={m.surface_render_failed()}
-                  retryLabel={m.surface_retry()}
-                  >{#snippet children(View)}<View kind="downloads" />{/snippet}</LazyView
-                >{/if}
-            </RenderBoundary>
-          </div>{/key}
-      </main>
+                    >{#snippet children(View)}<View kind="downloads" />{/snippet}</LazyView
+                  >{/if}
+              </RenderBoundary>
+            </div>{/key}
+        </main>
+      {/if}
+    </div>
+    {#if topMode && toolHost.activeTool() !== null}
+      <div class="top-tool-backdrop" role="presentation" onclick={toolHost.close}></div>
+      <aside class="top-tool-panel">{@render toolPanel(toolHost.activeTool()!)}</aside>
     {/if}
   </div>
 </div>
 {#if ClearSiteData}<ClearSiteData />{/if}
 
 <style>
+  .stage-row {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
   .stage-column {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-width: 0;
     min-height: 0;
+  }
+
+  /* Across the top the shell is a column: the strip, then the stage.
+     The strip owns the window's top edge, so the shell gutter goes. */
+  .shell-top {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .shell-top .stage-row {
+    padding-block-end: 8px;
+  }
+
+  .shell-top .stage-column > :global(main) {
+    padding-inline: 8px;
+  }
+
+  /* Settings keeps its navigation under the strip, at the column width
+     it has beside the sidebar. */
+  .top-settings-nav {
+    flex: none;
+    width: 260px;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding-inline-start: 8px;
+    background: var(--color-chrome);
+    border-inline-end: 1px solid var(--color-border-strong);
+  }
+
+  .top-tool-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    background: color-mix(in oklab, var(--color-text) 24%, transparent);
+  }
+
+  .top-tool-panel {
+    position: absolute;
+    inset-block: 8px;
+    inset-inline-end: 8px;
+    z-index: 36;
+    width: min(400px, calc(100vw - 16px));
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-radius: var(--radius-panel);
+    background: var(--sidebar-card);
+    box-shadow: var(--shadow-overlay);
+    overflow: hidden;
   }
 
   .stage-column > :global(main) {

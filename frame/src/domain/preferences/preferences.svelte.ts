@@ -89,8 +89,7 @@ const defaults = {
   "ui.style": "basunanda",
   "ui.shell-mode": "browser",
   "ui.cursor": "system",
-  "ui.loading": "cat",
-  "ui.mascot": "auto",
+  "ui.loading": "bar",
   "ui.window-inset": "false",
   "ui.window-inset-default-v2": "false",
   "ui.window-inset-margin": "8",
@@ -153,8 +152,22 @@ export function commandOffered(command: string) {
   const feature = featureOf(command);
   return feature === null || (feature === "ai" ? aiEnabled() : enabled(feature));
 }
+/** Retired animal choices read back as the house defaults, so a profile
+ *  from before their removal never paints an empty style or loading
+ *  figure while native migration catches up. */
+function normalized(key: PreferenceKey, next: string): string {
+  if (key === "ui.style" && (next === "kucing" || next === "anjing")) return "basunanda";
+  if (key === "ui.theme" && (next === "kucing" || next === "anjing")) return "basunanda";
+  if (key === "ui.loading" && (next === "cat" || next === "dog")) return "bar";
+  if (
+    key === "ui.newtab-background" &&
+    (next === "wallpaper-kucing" || next === "wallpaper-anjing")
+  )
+    return "wallpaper-basunanda";
+  return next;
+}
 function apply(key: PreferenceKey, next: string) {
-  values[key] = next;
+  values[key] = normalized(key, next);
   versions[key] = (versions[key] ?? 0) + 1;
 }
 async function initialize(generation: number, signal: AbortSignal) {
