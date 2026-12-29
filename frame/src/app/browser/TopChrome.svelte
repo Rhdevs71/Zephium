@@ -7,13 +7,13 @@
     Download01Icon,
     EllipsisIcon,
     Refresh01Icon,
+    PuzzleIcon,
     Settings02Icon,
     ShieldCheckIcon,
-    SidebarLeftIcon,
   } from "@hugeicons/core-free-icons";
   import { commands } from "$shared/ipc/bindings";
   import { tabs } from "$domain/tabs";
-  import { preferences } from "$domain/preferences";
+  import { webext } from "$domain/webext";
   import { holdChromeModal } from "$domain/surface";
   import { IS_MAC, IS_WINDOWS } from "$shared/platform";
   import { fullscreen } from "$shared/lib/fullscreen.svelte";
@@ -178,7 +178,6 @@
                 <SiteHead {page} label={name}>{@render control?.()}</SiteHead>
               {/snippet}
               <BlockerShield {open} head={page ? siteHead : undefined} />
-              <ExtensionsSection />
               <SiteDetails {page} {open} />
             {/snippet}
           </UtilityTray>
@@ -210,14 +209,23 @@
       {#if tabs.profile()?.id}<DownloadPulse profile={tabs.profile()!.id} />{/if}
       <UpdateNotice view="glyph" />
       <PinnedExtensions />
-      <IconButton
-        icon={SidebarLeftIcon}
-        label={m.tab_layout_sidebar()}
-        shape="rounded"
-        buttonSize={32}
-        size={16}
-        onclick={() => void preferences.set("ui.tab-layout", "sidebar")}
-      />
+      <Disclosure
+        label={m.webext_page_title()}
+        align="end"
+        triggerClass="top-shield-trigger"
+        panelClass="top-shield-panel sidebar-softens"
+      >
+        {#snippet trigger()}<Icon icon={PuzzleIcon} size={16} />{/snippet}
+        <ExtensionsSection />
+        {#if !webext.isAvailable()}
+          <Button
+            variant="ghost"
+            class="top-ext-manage"
+            onclick={() => void commands.runCommand("extensions.manage").catch(() => {})}
+            >{m.webext_manage()}</Button
+          >
+        {/if}
+      </Disclosure>
       <Disclosure
         label={m.site_info_blocking()}
         align="end"
@@ -316,6 +324,7 @@
     height: 36px;
     border-radius: 999px;
     background: var(--color-chrome);
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
   }
 
   .top-address :global(.address-field input[data-basunanda-address]) {
@@ -342,7 +351,7 @@
     border: 0;
     border-radius: var(--radius-inset);
     background: transparent;
-    color: var(--color-label-secondary);
+    color: var(--color-text);
     cursor: default;
     outline: none;
   }
@@ -454,5 +463,48 @@
     top: calc(var(--top-strip-height) + 8px);
     inset-inline-end: 12px;
     z-index: 40;
+  }
+
+  /* Toolbar glyphs stand on the cream chrome at full ink: the shared
+     muted/faint ladder (62% alpha, disabled 42% at 45% opacity) sinks
+     into a light seed ground until back/forward vanish. Enabled icons
+     read at the text ink, disabled one step down with no extra fade,
+     hover/active keep their fill. */
+
+  .top-chrome :global(.icon-button),
+  .top-chrome :global(.chrome-button),
+  .top-address :global(.utilities-trigger),
+  .top-address :global(.translate-trigger),
+  .top-actions :global(.top-shield-trigger) {
+    color: var(--color-ink-strong);
+  }
+
+  .top-chrome :global(.icon-button:hover:not(:disabled)),
+  .top-chrome :global(.chrome-button:hover:not(:disabled)) {
+    color: var(--color-ink-strong);
+  }
+
+  .top-address :global(.translate-trigger:disabled) {
+    color: var(--color-label-secondary);
+    opacity: 1;
+  }
+
+  .top-chrome :global(.icon-button:disabled),
+  .top-chrome :global(.icon-button:disabled:hover) {
+    color: var(--color-label-secondary);
+    opacity: 1;
+  }
+
+  /* The placeholder is the only text in the pill on a new tab; the
+     faint step made it unreadable on cream. */
+  .top-chrome :global(.top-ext-manage) {
+    width: 100%;
+    justify-content: flex-start;
+    color: var(--color-ink-strong);
+  }
+
+  .top-address :global(.address-field input[data-basunanda-address]::placeholder) {
+    color: color-mix(in oklab, var(--color-ink-strong) 88%, var(--color-chrome));
+    opacity: 1;
   }
 </style>

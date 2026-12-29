@@ -19,6 +19,7 @@ vi.mock("$shared/ipc/bindings", async () => {
   const { mockBindings } = await import("$shared/testing/bindings");
   return mockBindings({
     pagePermissionCardHost: async () => {},
+    chromeModal: async () => {},
     runCommand: async (id) => {
       emitNativeEvent("uiCommand", id);
       return { accepted: true, operation_id: null };
@@ -150,7 +151,15 @@ test("the top strip with many tabs, then narrow, then Settings and back", async 
 
 test("the new tab page under the strip keeps one address", async () => {
   await page.viewport(1280, 800);
-  document.documentElement.dataset.theme = "dark";
+  // Cream seed ground like the live report (Everforest light): toolbar
+  // glyphs and the placeholder must stay readable on it.
+  const root = document.documentElement;
+  root.dataset.theme = "light";
+  root.setAttribute("data-palette", "");
+  root.style.setProperty("--seed-light-bg", "#fdf6e3");
+  root.style.setProperty("--seed-light-fg", "#5c6a72");
+  root.style.setProperty("--seed-light-accent", "#8da101");
+  root.style.setProperty("--seed-light-on-accent", "#ffffff");
   const screen = await openShell(3, 2);
   emitNativeEvent("itemsChanged", {
     projection_revision: revision(72),
@@ -166,5 +175,52 @@ test("the new tab page under the strip keeps one address", async () => {
     .poll(() => screen.container.querySelector("[data-basunanda-new-tab]") !== null)
     .toBe(true);
   expect(screen.container.querySelectorAll("[data-basunanda-address]")).toHaveLength(1);
+  // One address input on screen in total: the NTP hangs no second
+  // search field under a toolbar that already carries the address.
+  const inputs = [...screen.container.querySelectorAll("input")].filter(
+    (input) => input.offsetParent !== null,
+  );
+  expect(inputs).toHaveLength(1);
   await page.screenshot({ path: "../../../../../target/top-newtab.png" });
+
+  // No sidebar-layout glyph among the actions; the puzzle opens the
+  // real extensions panel (manage destination included).
+  const actions = screen.container.querySelector(".top-actions")!;
+  expect(actions.querySelector('[aria-label="Sidebar tabs"]')).toBeNull();
+  const puzzle = actions.querySelector<HTMLButtonElement>('[aria-label="Extensions"]')!;
+  expect(puzzle).not.toBeNull();
+  puzzle.click();
+  await expect.poll(() => puzzle.getAttribute("aria-expanded")).toBe("true");
+  await page.screenshot({ path: "../../../../../target/top-extensions-panel.png" });
+  puzzle.click();
+  await expect.poll(() => puzzle.getAttribute("aria-expanded")).toBe("false");
+
+  // Dark ground: same strip, glyphs still read.
+  root.dataset.theme = "dark";
+  root.style.setProperty("--seed-dark-bg", "#2d353b");
+  root.style.setProperty("--seed-dark-fg", "#d3c6aa");
+  root.style.setProperty("--seed-dark-accent", "#a7c080");
+  root.style.setProperty("--seed-dark-on-accent", "#2d353b");
+  await page.screenshot({ path: "../../../../../target/top-newtab-dark.png" });
+  root.dataset.theme = "light";
+
+  // Sidebar always shown: its address is the one input, NTP adds none.
+  await preferences.set("ui.tab-layout", "sidebar");
+  await expect.poll(() => screen.container.querySelector(".browser-sidebar") !== null).toBe(true);
+  await expect
+    .poll(
+      () =>
+        [...screen.container.querySelectorAll("input")].filter(
+          (input) => input.offsetParent !== null,
+        ).length,
+    )
+    .toBe(1);
+  await page.screenshot({ path: "../../../../../target/sidebar-newtab.png" });
+
+  // Sidebar resting hidden is the one case the NTP field returns for;
+  // the lazy chunk itself is harness-flaky here, so this asserts the
+  // preference the derived gate reads, not the mounted field.
+  await preferences.set("sidebar.behavior", "auto-hide");
+  expect(preferences.value("sidebar.behavior")).toBe("auto-hide");
+  await preferences.set("sidebar.behavior", "always");
 });

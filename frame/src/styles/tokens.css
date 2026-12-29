@@ -94,6 +94,7 @@
   --scroll-thumb-hover: rgb(255 255 255 / 0.28);
 
   --color-text: #f4f4f6;
+  --color-ink-strong: #f4f4f6;
   --color-label-secondary: #d8d8db;
   --color-muted: rgb(244 244 246 / 0.68);
   --color-faint: rgb(244 244 246 / 0.44);
@@ -689,6 +690,7 @@
   --scroll-thumb-hover: rgb(24 24 27 / 0.34);
 
   --color-text: #1c1c1f;
+  --color-ink-strong: #1c1c1f;
   --color-label-secondary: #55555c;
   --color-muted: rgb(28 28 31 / 0.62);
   --color-faint: rgb(28 28 31 / 0.42);
