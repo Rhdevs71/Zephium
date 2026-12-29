@@ -22,7 +22,14 @@ the shield menu (follow global, Off, Standard, Aggressive):
   opener on every hop, so `about:blank -> clean redirector -> ads` is refused
   in Standard, not only in Aggressive. The chain ends when the person takes
   the tab over (address bar, bookmark, Continue anyway, or a link click after
-  a real document committed, except in Aggressive).
+  a real document committed, except in Aggressive). Standard also carries a
+  page-side popunder defense, because the host cannot tell an anchor from a
+  script and a clean ad domain no list names yet would otherwise ride a
+  borrowed play click: a transparent full-viewport overlay or invisible
+  anchor is removed on first click, and a cross-site `window.open` borrowing
+  a click that was not on a link or button, or opening somewhere other than
+  the link clicked, is refused. Button-opened OAuth/payment windows, clicked
+  links, same-site windows, and `about:blank` chains still pass.
 - **Aggressive** is Standard plus a small reviewed Basunanda layer
   (`basunanda_aggressive_rules.txt`) compiled beside the standard policy once
   and toggled per view, so switching modes never recompiles the maintained
@@ -30,9 +37,8 @@ the shield menu (follow global, Off, Standard, Aggressive):
   ads/tracker hosts the maintained lists deliberately scope narrowly, refuses
   cross-site new windows from sites the person has not allowed (a legitimate
   external `target=_blank` needs that site allowed once, because the platform
-  does not say whether an anchor or a script asked), caps popup bursts at one
-  per second, and swallows the first click on a transparent full-viewport
-  overlay. Chat, push, marketing-form, and experiment widgets stop working
+  does not say whether an anchor or a script asked) and caps popup bursts at
+  one per second. Chat, push, marketing-form, and experiment widgets stop working
   as third-party embeds in Aggressive; that is the stated trade of the mode.
 
 Core login, video, and API hosts are deliberately left reachable in every
