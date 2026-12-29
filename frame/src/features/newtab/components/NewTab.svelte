@@ -38,12 +38,16 @@
 
   let {
     search,
+    showSearch = true,
     oncustomize,
     ontasks,
     ontime,
   }: {
     /** The field that hangs in the notch. */
     search: Snippet;
+    /** False when chrome already shows an address input (top toolbar,
+        always-shown sidebar): one address field on screen, never two. */
+    showSearch?: boolean;
     /** Opens this page's settings. */
     oncustomize?: () => void;
     /** Opens Tasks. */
@@ -543,14 +547,16 @@
     style:height={`${page.notch.height}px`}
   ></div>
 
-  <div
-    class="field"
-    style:width={`${fieldWidth}px`}
-    style:top={`${page.fieldTop}px`}
-    style:height={`${page.notch.height - page.fieldTop}px`}
-  >
-    {@render search()}
-  </div>
+  {#if showSearch}
+    <div
+      class="field"
+      style:width={`${fieldWidth}px`}
+      style:top={`${page.fieldTop}px`}
+      style:height={`${page.notch.height - page.fieldTop}px`}
+    >
+      {@render search()}
+    </div>
+  {/if}
 
   {#if showGreeting}
     <p class="greeting" style:bottom={`${height - page.mark.y + 18}px`}>

@@ -265,6 +265,10 @@
       (preferences.value("ui.tab-layout") === "top" ||
         preferences.value("ui.tab-layout") === "horizontal"),
   );
+  // One address input on screen: the toolbar (top) or the always-shown
+  // sidebar already carries it, so the new tab page only hangs its own
+  // field when the sidebar rests hidden (auto-hide, hover, hidden).
+  let ntpSearchShown = $derived(!topMode && preferences.value("sidebar.behavior") !== "always");
   // In top mode a tool with a full page opens that page under the strip;
   // the panel-only tools (bookmarks, the assistant) open as an overlay
   // panel the chrome modal holds the page away for, since the strip's
@@ -803,6 +807,7 @@
               failureLabel={m.surface_render_failed()}
               retryLabel={m.surface_retry()}
               >{#snippet children(NewTab)}<NewTab
+                  showSearch={ntpSearchShown}
                   oncustomize={openSettings}
                   ontasks={() => void browserPage.open("tasks")}
                   ontime={() => void browserPage.open("time")}

@@ -58,6 +58,10 @@
     --scroll-thumb: color-mix(in srgb, var(--seed-fg) 16%, transparent);
     --scroll-thumb-hover: color-mix(in srgb, var(--seed-fg) 28%, transparent);
     --color-text: var(--seed-fg);
+
+    /* Toolbar glyph ink: dark keeps the seed ink; light darkens a pale
+       slate seed toward black so controls read on cream chrome. */
+    --color-ink-strong: var(--seed-fg);
     --color-label-secondary: color-mix(in oklab, var(--seed-fg) 88.7%, var(--seed-bg));
     --color-muted: color-mix(in srgb, var(--seed-fg) calc(48% + 20% * var(--seed-k)), transparent);
     --color-faint: color-mix(in srgb, var(--seed-fg) calc(20% + 24% * var(--seed-k)), transparent);
@@ -140,6 +144,7 @@
       0 1px 3px color-mix(in srgb, var(--seed-fg) 10%, transparent);
     --scroll-thumb: color-mix(in srgb, var(--seed-fg) 20%, transparent);
     --scroll-thumb-hover: color-mix(in srgb, var(--seed-fg) 34%, transparent);
+    --color-ink-strong: color-mix(in oklab, var(--seed-fg) 68%, #000);
     --color-label-secondary: color-mix(in oklab, var(--seed-fg) 69%, var(--seed-bg));
     --color-muted: color-mix(in srgb, var(--seed-fg) calc(42% + 20% * var(--seed-k)), transparent);
     --color-faint: color-mix(in srgb, var(--seed-fg) calc(18% + 24% * var(--seed-k)), transparent);
