@@ -3,13 +3,13 @@
 // header. Drawn by WebKit at exact pixel sizes, so the art is the product's
 // own vector and picture, not a hand-made copy. Run with
 // `node scripts/render-installer-art.mjs` after changing the sky or the
-// wordmark (needs ffmpeg and sips).
+// wordmark (needs ffmpeg; sips on macOS, ffmpeg elsewhere).
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { webkit } from "playwright";
+import { chromium, webkit } from "playwright";
 
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const out = (name) => at(`../../desktop/installer/${name}`);
@@ -83,7 +83,15 @@ const sidebar = page(164, 314, 250, name(164, 116, 46));
 const header = page(150, 57, 74, name(150, 92, 22));
 
 const scratch = mkdtempSync(join(tmpdir(), "basunanda-installer-"));
-const browser = await webkit.launch();
+// WebKit is the reference renderer; Chromium is the fallback where the
+// WebKit build is not installed (for example a Linux host), so the art can
+// still be regenerated from the same vector and sky.
+let browser;
+try {
+  browser = await webkit.launch();
+} catch {
+  browser = await chromium.launch();
+}
 async function render(html, width, height, scale) {
   const file = join(scratch, `${width}x${height}.html`);
   writeFileSync(file, html);
@@ -105,15 +113,52 @@ try {
   // window's size and sharp on a Retina display.
   const background = await render(dmg, DMG.width, DMG.height, 2);
   // A photograph, so a fine JPEG: a fifth of the PNG's bytes in the download.
-  execFileSync(
-    "sips",
-    [
-      ...["-s", "format", "jpeg", "-s", "formatOptions", "92"],
-      ...["-s", "dpiWidth", "144", "-s", "dpiHeight", "144"],
-      ...[background, "--out", out("dmg-background.jpg")],
-    ],
-    { stdio: "ignore" },
-  );
+  try {
+    execFileSync(
+      "sips",
+      [
+        ...["-s", "format", "jpeg", "-s", "formatOptions", "92"],
+        ...["-s", "dpiWidth", "144", "-s", "dpiHeight", "144"],
+        ...[background, "--out", out("dmg-background.jpg")],
+      ],
+      { stdio: "ignore" },
+    );
+  } catch {
+    // No sips off macOS: ffmpeg writes the same fine JPEG, then the JFIF
+    // density is marked 144 dpi so Finder sizes it like the sips output.
+    execFileSync("ffmpeg", [
+      "-v",
+      "error",
+      "-y",
+      "-i",
+      background,
+      "-q:v",
+      "3",
+      "-pix_fmt",
+      "yuvj444p",
+      out("dmg-background.jpg"),
+    ]);
+    const jpeg = readFileSync(out("dmg-background.jpg"));
+    // APP0 JFIF segment: units byte at 13, X/Y density at 14..17. ffmpeg
+    // writes no JFIF header, so insert one carrying the 144 dpi mark.
+    if (jpeg[2] === 0xff && jpeg[3] === 0xe0 && jpeg.toString("ascii", 6, 11) === "JFIF\0") {
+      jpeg[13] = 1;
+      jpeg.writeUInt16BE(144, 14);
+      jpeg.writeUInt16BE(144, 16);
+      writeFileSync(out("dmg-background.jpg"), jpeg);
+    } else {
+      const app0 = Buffer.alloc(18);
+      app0.set([0xff, 0xe0, 0x00, 0x10], 0);
+      app0.write("JFIF\0", 4, "ascii");
+      app0.set([1, 1, 1], 9);
+      app0.writeUInt16BE(144, 12);
+      app0.writeUInt16BE(144, 14);
+      writeFileSync(
+        out("dmg-background.jpg"),
+        Buffer.concat([jpeg.subarray(0, 2), app0, jpeg.subarray(2)]),
+      );
+    }
+  }
   // NSIS reads 24-bit bitmaps.
   for (const [html, width, height, file] of [
     [sidebar, 164, 314, "nsis-sidebar.bmp"],
