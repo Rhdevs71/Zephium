@@ -44,6 +44,7 @@
 ||prd.jwpltx.com^
 ||bea4.v.fwmrm.net^
 ||2975c.v.fwmrm.net^
+||adfstat.yandex.ru^
 
 ! Category B: corporate, dashboard, ads-API, and widget hosts, blocked only
 ! as third-party subresources. Chat, push, marketing-form, and experiment
