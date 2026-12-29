@@ -185,13 +185,19 @@ function luminance(hex: string): number {
 const toHex = (rgb: number[]) =>
   `#${rgb.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
 
-/** Ink to set on the accent: white, or the accent taken nearly to black,
- *  whichever reads better against it. */
+/** Ink to set on the accent: white, black, or the accent taken nearly to
+ *  black, whichever reads best against it. White and black between them
+ *  always clear 4.5:1, so small button text on any accent stays legible. */
 export function onAccent(accent: string): string {
   const lum = luminance(accent);
   const dark = toHex(channels(accent).map((channel) => channel * 0.16));
   const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  return contrast(lum, 1) >= contrast(lum, luminance(dark)) ? "#ffffff" : dark;
+  const candidates: [string, number][] = [
+    ["#ffffff", contrast(lum, 1)],
+    ["#000000", contrast(lum, 0)],
+    [dark, contrast(lum, luminance(dark))],
+  ];
+  return candidates.reduce((best, next) => (next[1] > best[1] ? next : best))[0];
 }
 
 /** The custom properties a scope needs to derive its whole ladder. */

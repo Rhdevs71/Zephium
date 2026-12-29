@@ -22,7 +22,11 @@
     splitting,
     onSelect,
     extras,
+    variant = "column",
   }: {
+    /** Across the top: one tab row, the plus after the last tab, and the
+     *  space chip closing the row before the window controls. */
+    variant?: "column" | "top";
     pinned: SidebarEntry[];
     today: SidebarEntry[];
     splitting: boolean;
@@ -46,6 +50,19 @@
   const spaced = $derived(tabs.profile()?.kind !== "incognito" && tabs.activeSpace() !== undefined);
   const order = $derived(tabs.spaces().map((space) => space.id));
   let stage = $state<HTMLElement>();
+  // Across the top the row can overflow; the active tab is never the one
+  // left out of sight when it changes or the window narrows.
+  $effect(() => {
+    if (variant !== "top") return;
+    tabs.activeId();
+    const reveal = () =>
+      stage
+        ?.querySelector<HTMLElement>('[data-selected="true"]')
+        ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    reveal();
+    window.addEventListener("resize", reveal);
+    return () => window.removeEventListener("resize", reveal);
+  });
   let sheet = $state<HTMLElement>();
   // The neighbours are drawn only while a swipe has them in view.
   let peeking = $state(false);
@@ -91,82 +108,112 @@
 <!-- Opening a tab never scrolls away with the tabs it adds to. In a spaced
      sidebar the plus sits at the end of the rail (see SpaceBar); without
      spaces new tabs join the bottom of the list, so the plus follows them. -->
-{#if spaced}<SpaceBar {extras} onOpenChange={(open) => (spacePanelOpen = open)} />{/if}
+{#snippet spaceBar()}{#if spaced}<SpaceBar
+      extras={variant === "top" ? undefined : extras}
+      onOpenChange={(open) => (spacePanelOpen = open)}
+    />{/if}{/snippet}
+{#if variant === "column"}{@render spaceBar()}{/if}
 
-<div
-  bind:this={stage}
-  class="space-stage"
-  use:spaceSwipe={{ canStep, step: stepSpace, sheet: () => sheet, peek: (on) => (peeking = on) }}
->
-  <div bind:this={sheet} class="space-sheet">
-    {#if peeking && before}<SpacePeek space={before} side="prev" />{/if}
-    <div
-      data-sheet="current"
-      data-tabs-drop
-      data-under-panel
-      use:rememberScroll={`${tabs.profile()?.id}/${tabs.activeSpaceId()}/tabs`}
-      class="tab-scroller scroll-edges"
-      data-glide-scroller
-      {...backgroundClick}
-    >
-      <TabList
-        {selection}
-        {rangeOrder}
-        onVisibleOrder={(order) => (pinnedOrder = order)}
-        selectionEscapeBlocked={spacePanelOpen}
-        entries={pinned}
-        section="pinned"
-        label={m.pinned_tabs()}
-        cascadeFrom={1}
-        {splitting}
-        {onSelect}
-      />
+{#snippet stageBody()}
+  <div
+    bind:this={stage}
+    class="space-stage"
+    use:spaceSwipe={{
+      canStep: variant === "top" ? () => false : canStep,
+      step: stepSpace,
+      sheet: () => sheet,
+      peek: (on) => (peeking = on),
+    }}
+  >
+    <div bind:this={sheet} class="space-sheet">
+      {#if peeking && before}<SpacePeek space={before} side="prev" />{/if}
+      <div
+        data-sheet="current"
+        data-tabs-drop
+        data-under-panel
+        use:rememberScroll={`${tabs.profile()?.id}/${tabs.activeSpaceId()}/tabs`}
+        class="tab-scroller scroll-edges"
+        data-glide-scroller
+        {...backgroundClick}
+      >
+        <TabList
+          {selection}
+          {rangeOrder}
+          onVisibleOrder={(order) => (pinnedOrder = order)}
+          selectionEscapeBlocked={spacePanelOpen}
+          entries={pinned}
+          variant={variant === "top" ? "top" : "list"}
+          section="pinned"
+          label={m.pinned_tabs()}
+          cascadeFrom={1}
+          {splitting}
+          {onSelect}
+        />
 
-      {#if pinned.length > 0}
-        <div class="tab-divider" aria-hidden="true"></div>
-      {/if}
-
-      <TabList
-        {selection}
-        {rangeOrder}
-        onVisibleOrder={(order) => (todayOrder = order)}
-        selectionEscapeBlocked={spacePanelOpen}
-        entries={today}
-        section="today"
-        label={m.open_tabs()}
-        cascadeFrom={pinned.length + 1}
-        {splitting}
-        {onSelect}
-      />
-
-      {#if !spaced}
-        <!-- Below the last row, inside the drop region: the room under it
-             stays the end of the list, so a tab dropped here joins the end. -->
-        <div class="new-tab-slot" data-cascade style:--cascade={0}>
-          <button type="button" class="new-tab" onclick={tabs.open}>
-            <Icon icon={Add01Icon} size={16} />
-            <span>{m.new_tab()}</span>
-          </button>
-          {@render extras?.()}
-        </div>
-        {#if tabs.profile()?.kind !== "incognito"}
-          <div class="new-tab-slot" data-cascade style:--cascade={0}>
-            <button
-              type="button"
-              class="new-tab"
-              onclick={() => void commands.runCommand("tab.newPrivate").catch(() => {})}
-            >
-              <Icon icon={IncognitoIcon} size={16} />
-              <span>{m.new_private_tab()}</span>
-            </button>
-          </div>
+        {#if pinned.length > 0}
+          <div class="tab-divider" aria-hidden="true"></div>
         {/if}
-      {/if}
+
+        <TabList
+          {selection}
+          {rangeOrder}
+          onVisibleOrder={(order) => (todayOrder = order)}
+          selectionEscapeBlocked={spacePanelOpen}
+          entries={today}
+          variant={variant === "top" ? "top" : "list"}
+          section="today"
+          label={m.open_tabs()}
+          cascadeFrom={pinned.length + 1}
+          {splitting}
+          {onSelect}
+        />
+
+        {#if !spaced}
+          <!-- Below the last row, inside the drop region: the room under it
+             stays the end of the list, so a tab dropped here joins the end. -->
+          <div class="new-tab-slot" data-cascade style:--cascade={0}>
+            <button type="button" class="new-tab" onclick={tabs.open}>
+              <Icon icon={Add01Icon} size={16} />
+              <span>{m.new_tab()}</span>
+            </button>
+            {@render extras?.()}
+          </div>
+          {#if tabs.profile()?.kind !== "incognito"}
+            <div class="new-tab-slot" data-cascade style:--cascade={0}>
+              <button
+                type="button"
+                class="new-tab"
+                onclick={() => void commands.runCommand("tab.newPrivate").catch(() => {})}
+              >
+                <Icon icon={IncognitoIcon} size={16} />
+                <span>{m.new_private_tab()}</span>
+              </button>
+            </div>
+          {/if}
+        {/if}
+      </div>
+      <TabSelectionBar {selection} />
+      {#if peeking && after}<SpacePeek space={after} side="next" />{/if}
     </div>
-    <TabSelectionBar {selection} />
-    {#if peeking && after}<SpacePeek space={after} side="next" />{/if}
   </div>
-</div>
+{/snippet}
+
+{#if variant === "top"}
+  <div class="top-tab-row">
+    {@render stageBody()}
+    <button
+      type="button"
+      class="top-new-tab"
+      title={m.new_tab()}
+      aria-label={m.new_tab()}
+      onclick={tabs.open}><Icon icon={Add01Icon} size={16} /></button
+    >
+    <span class="top-tab-spacer" aria-hidden="true"></span>
+    {@render spaceBar()}
+  </div>
+{:else}
+  {@render stageBody()}
+{/if}
 
 <style>
   /* The spaces side by side as one sheet; only the middle one is the list. */
@@ -238,5 +285,101 @@
   .new-tab:hover {
     background: var(--row-hover);
     color: var(--color-label-secondary);
+  }
+
+  /* The classic strip's first row: tabs, the plus right after the last
+     one, then the space chip held clear of the window controls by the
+     caption reserve the shell declares. */
+  .top-tab-row {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+    height: 44px;
+    padding-inline: 8px var(--caption-reserve, 8px);
+  }
+
+  .top-tab-row .space-stage {
+    flex: 0 1 auto;
+    min-width: 0;
+    height: 100%;
+  }
+
+  .top-tab-row .space-sheet {
+    flex-direction: row;
+    align-items: flex-end;
+    min-width: 0;
+  }
+
+  .top-tab-row .tab-scroller {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+    overflow: auto hidden;
+    padding-block: 6px 2px;
+    scrollbar-width: none;
+  }
+
+  .top-tab-row .tab-divider {
+    flex: none;
+    width: 1px;
+    height: 22px;
+    margin: 0 4px;
+    align-self: center;
+  }
+
+  .top-new-tab {
+    display: grid;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin-block-end: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--color-muted);
+    cursor: default;
+    place-items: center;
+  }
+
+  .top-new-tab:hover,
+  .top-new-tab:focus-visible {
+    outline: none;
+    background: var(--row-hover);
+    color: var(--color-text);
+  }
+
+  .top-tab-spacer {
+    flex: 1;
+    min-width: 8px;
+    align-self: stretch;
+  }
+
+  /* The chip alone closes the row; its own plus and private buttons
+     belong to the column, where there is no strip plus. */
+  .top-tab-row :global(.space-bar) {
+    padding: 0 0 6px;
+  }
+
+  .top-tab-row :global(.space-end) {
+    display: none;
+  }
+
+  .top-tab-row :global(.space-chip) {
+    max-width: 180px;
+    background: var(--row-hover);
+  }
+
+  .top-tab-row .new-tab-slot {
+    display: none;
+  }
+
+  .top-tab-row :global(.space-panel) {
+    inset-inline: auto 0;
+    width: min(360px, calc(100vw - 16px));
   }
 </style>

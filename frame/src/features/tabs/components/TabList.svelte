@@ -48,7 +48,7 @@
     cascadeFrom?: number;
     entries: SidebarEntry[];
     section: SidebarSectionView;
-    variant?: "list" | "essentials";
+    variant?: "list" | "essentials" | "top";
     essentialTile?: Snippet<[TabTileProps]>;
     label: string;
     splitting: boolean;
@@ -59,7 +59,7 @@
   const folded = new SvelteSet<string>();
   let hiddenUnits = $derived(collapsedSidebarUnits(displayUnits, folded, tabs.activeId()));
 
-  const selectable = $derived(selection !== undefined && variant === "list" && !splitting);
+  const selectable = $derived(selection !== undefined && variant !== "essentials" && !splitting);
   const selectedIds = $derived(selectable ? (selection?.value.ids ?? []) : []);
   const visibleOrder = $derived(
     displayUnits.flatMap((unit) => {
@@ -109,7 +109,7 @@
     region: () => list?.closest<HTMLElement>("[data-tabs-drop]") ?? undefined,
     // Only open tabs reorder in place; native places anything dropped in
     // this list among them.
-    reorder: () => (variant === "list" && section === "today" ? { essential: false } : null),
+    reorder: () => (variant !== "essentials" && section === "today" ? { essential: false } : null),
     drop: ({ id, x, y, over, before, page }) => {
       // A split's tabs share one row, so they never reorder in place; let go
       // anywhere in the sidebar and the tab leaves its split for there.
@@ -217,21 +217,27 @@
 <svelte:window onkeydown={escape} />
 
 <nav
-  class={["tab-list", variant === "essentials" && "tab-list-flush"]}
+  class={[
+    "tab-list",
+    variant === "essentials" && "tab-list-flush",
+    variant === "top" && "tab-list-top",
+  ]}
   aria-label={label}
   hidden={entries.length === 0}
   data-close-buttons={preferences.value("tabs.close-button")}
-  data-tab-list-background={variant === "list" || undefined}
+  data-tab-list-background={variant !== "essentials" || undefined}
 >
   <ul
     bind:this={list}
-    class:flex={variant === "list"}
+    class:flex={variant !== "essentials"}
     class:dock-row={variant === "essentials" && columns === undefined}
     class:dock-stack={variant === "essentials" && columns !== undefined}
     style:--dock-columns={columns}
     class:flex-col={variant === "list"}
+    class:flex-row={variant === "top"}
     class:tab-list-rows={variant === "list"}
-    data-tab-list-background={variant === "list" || undefined}
+    class:tab-list-top-rows={variant === "top"}
+    data-tab-list-background={variant !== "essentials" || undefined}
     role="list"
   >
     {#each displayUnits as unit, index (unit.key)}
@@ -352,5 +358,24 @@
   /* One pixel between rows read as a stack of stripes rather than a list. */
   .tab-list-rows {
     gap: var(--sidebar-row-gap);
+  }
+
+  /* Across the top the list is one row of tabs that share the width:
+     each takes up to 240px and they shrink evenly toward 124px before
+     the strip scrolls, the way classic tab strips behave. */
+  .tab-list-top {
+    min-width: 0;
+    padding: 0;
+  }
+
+  .tab-list-top-rows {
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .tab-list-top-rows > :global(li) {
+    flex: 0 1 240px;
+    min-width: 124px;
   }
 </style>

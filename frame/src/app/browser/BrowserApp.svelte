@@ -41,19 +41,27 @@
   // sidebar's own shape; tracked, that read made every toggle re-adopt the
   // not-yet-saved old value, bouncing the column back and forth and cutting
   // the page's slide short.
+  // The top strip normalizes the preferences that only make sense for a
+  // column — compact/auto-hide shapes, a floating address, app-full —
+  // instead of letting them fight the strip. Stored values are left
+  // alone, so returning to the sidebar restores them as chosen.
+  const topLayout = () =>
+    preferences.value("ui.tab-layout") === "top" ||
+    preferences.value("ui.tab-layout") === "horizontal";
   $effect(() => {
+    const top = topLayout() && browserPage.currentPage() !== "work";
     theme.applyIdentity({
       "data-style": preferences.value("ui.style"),
-      "data-shell-mode": preferences.value("ui.shell-mode"),
+      "data-shell-mode": top ? "browser" : preferences.value("ui.shell-mode"),
       "data-cursor": preferences.value("ui.cursor"),
-      "data-sidebar-position": preferences.value("sidebar.position"),
-      "data-sidebar-shape": preferences.value("sidebar.shape"),
-      "data-sidebar-labels": preferences.value("sidebar.labels"),
-      "data-sidebar-material": preferences.value("sidebar.material"),
-      "data-sidebar-icon-size": preferences.value("sidebar.icon-size"),
+      "data-sidebar-position": top ? "left" : preferences.value("sidebar.position"),
+      "data-sidebar-shape": top ? "panel" : preferences.value("sidebar.shape"),
+      "data-sidebar-labels": top ? "both" : preferences.value("sidebar.labels"),
+      "data-sidebar-material": top ? "theme" : preferences.value("sidebar.material"),
+      "data-sidebar-icon-size": top ? "medium" : preferences.value("sidebar.icon-size"),
       "data-window-inset": preferences.value("ui.window-inset"),
-      "data-address-position": preferences.value("ui.address-position"),
-      "data-chrome-layout": preferences.value("ui.chrome-layout"),
+      "data-address-position": top ? "sidebar" : preferences.value("ui.address-position"),
+      "data-chrome-layout": top ? "standard" : preferences.value("ui.chrome-layout"),
       "data-tab-layout": preferences.value("ui.tab-layout"),
       "data-fullscreen-style": preferences.value("ui.fullscreen-style"),
       "data-fullscreen": String(fullscreen()),
@@ -76,13 +84,15 @@
     // full-page window mode) put the chrome away. Auto-hide returns on
     // the edge peek; hidden stays away until a tool or shortcut asks.
     const mode =
-      preferences.value("ui.shell-mode") === "app-full" ||
-      behavior === "auto-hide" ||
-      behavior === "hidden"
-        ? "hidden"
-        : behavior === "hover"
-          ? "compact"
-          : preferences.value("sidebar.mode");
+      topLayout() && browserPage.currentPage() !== "work"
+        ? "default"
+        : preferences.value("ui.shell-mode") === "app-full" ||
+            behavior === "auto-hide" ||
+            behavior === "hidden"
+          ? "hidden"
+          : behavior === "hover"
+            ? "compact"
+            : preferences.value("sidebar.mode");
     if (mode === "default" || mode === "compact" || mode === "hidden")
       untrack(() => sidebar.adoptMode(mode));
   });
@@ -103,14 +113,14 @@
       : preferences.value("ui.window-inset") === "true"
         ? margin
         : 0;
+    const top = topLayout() && browserPage.currentPage() !== "work";
     const layout = {
-      sidebarRight: preferences.value("sidebar.position") === "right",
-      // Settings keeps its navigation column, so native geometry must
-      // not reserve the top strip while it is open.
-      topTabs:
-        browserPage.currentPage() !== "settings" &&
-        (preferences.value("ui.tab-layout") === "top" ||
-          preferences.value("ui.tab-layout") === "horizontal"),
+      sidebarRight: !top && preferences.value("sidebar.position") === "right",
+      // The strip stays reserved through Settings and the other browser
+      // pages, which draw under it; only Work returns to its rail. That
+      // keeps one geometry across the switch, so the page beneath never
+      // has to be re-presented into a different rect.
+      topTabs: top,
       inset,
     };
     const key = JSON.stringify(layout);

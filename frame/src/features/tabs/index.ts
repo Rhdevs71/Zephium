@@ -3,6 +3,6 @@ export { default as TabList } from "./components/TabList.svelte";
 export { default as TabRail } from "./components/TabRail.svelte";
 export const loadTabCapacityState = () => import("./components/TabCapacityState.svelte");
 export const loadNavigationError = () => import("./components/NavigationError.svelte");
-export { sidebarTree } from "./lib/sidebar-model";
+export { sidebarTree, type SidebarEntry } from "./lib/sidebar-model";
 export * as selectionGlide from "./lib/selection-glide";
 export { applySpaceTheme, spaceThemeValues } from "./lib/space-theme";

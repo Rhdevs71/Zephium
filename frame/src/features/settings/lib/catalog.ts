@@ -156,13 +156,7 @@ export const fields = {
     section: "appearance",
     label: m.look_loading,
     description: m.look_loading_desc,
-    initial: "cat",
-  },
-  "appearance.mascot": {
-    section: "appearance",
-    label: m.look_mascot,
-    description: m.look_mascot_desc,
-    initial: "auto",
+    initial: "bar",
   },
   "appearance.window-inset": {
     section: "appearance",
@@ -392,8 +386,6 @@ export const fields = {
       { value: "wallpaper-samudra", label: m.ntp_wallpaper_samudra },
       { value: "wallpaper-rimba", label: m.ntp_wallpaper_rimba },
       { value: "wallpaper-batik", label: m.ntp_wallpaper_batik },
-      { value: "wallpaper-kucing", label: m.ntp_wallpaper_kucing },
-      { value: "wallpaper-anjing", label: m.ntp_wallpaper_anjing },
       { value: "wallpaper-wayang", label: m.ntp_wallpaper_wayang },
       { value: "image", label: m.ntp_own_image },
     ],
