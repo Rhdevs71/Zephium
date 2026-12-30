@@ -58,15 +58,18 @@ const titles = [
   "Settings",
 ];
 
+let shellRevision = 70;
 async function openShell(count: number, active = 4) {
   await preferences.init();
   await surface.init();
   await tabs.init();
-  const all = titles
-    .slice(0, count)
-    .map((title, index) =>
-      tabFixture({ id: `t${index}`, title, url: `https://example${index}.com/` }),
-    );
+  const all = Array.from({ length: count }, (_, index) =>
+    tabFixture({
+      id: `t${index}`,
+      title: titles[index] ?? `Tab number ${index + 1} with a long readable title`,
+      url: `https://example${index}.com/`,
+    }),
+  );
   const nodes: SidebarNodeView[] = all.map((tab) => ({
     id: tab.id,
     parent_id: null,
@@ -74,7 +77,7 @@ async function openShell(count: number, active = 4) {
     kind: { type: "tab", tab_id: tab.id },
   }));
   emitNativeEvent("itemsChanged", {
-    projection_revision: revision(70),
+    projection_revision: revision(shellRevision++),
     profile: null,
     spaces: [spaceFixture("space-1", "Personal")],
     active_space_id: "space-1",
@@ -86,6 +89,79 @@ async function openShell(count: number, active = 4) {
   await preferences.set("ui.tab-layout", "top");
   return render(Shell);
 }
+
+function emitCount(count: number, rev: number) {
+  const all = Array.from({ length: count }, (_, index) =>
+    tabFixture({
+      id: `t${index}`,
+      title: titles[index] ?? `Tab number ${index + 1} with a long readable title`,
+      url: `https://example${index}.com/`,
+    }),
+  );
+  emitNativeEvent("itemsChanged", {
+    projection_revision: revision(rev),
+    profile: null,
+    spaces: [spaceFixture("space-1", "Personal")],
+    active_space_id: "space-1",
+    nodes: all.map((tab) => ({
+      id: tab.id,
+      parent_id: null,
+      section: "today",
+      kind: { type: "tab", tab_id: tab.id },
+    })),
+    tabs: all,
+    active: all.at(-1)!.id,
+    split_group: null,
+  });
+}
+
+test("tabs keep normal width until the strip is full, then shrink evenly", async () => {
+  await page.viewport(1280, 800);
+  document.documentElement.dataset.theme = "light";
+  const screen = await openShell(3, 2);
+  const widths = () =>
+    [...screen.container.querySelectorAll<HTMLElement>(".browse-tab")].map(
+      (row) => row.getBoundingClientRect().width,
+    );
+  // Before full: normal width, no premature shrink.
+  await expect.poll(() => widths().length).toBe(3);
+  for (const width of widths()) expect(width).toBeGreaterThanOrEqual(238);
+  await page.screenshot({ path: "../../../../../target/top-tabs-3.png" });
+
+  // Past full: every inactive tab shrinks evenly, active stays readable.
+  emitCount(8, shellRevision++);
+  await expect.poll(() => widths().length).toBe(8);
+  await expect.poll(() => Math.max(...widths())).toBeLessThan(200);
+  const inactive = widths().slice(0, -1);
+  expect(Math.max(...inactive) - Math.min(...inactive)).toBeLessThanOrEqual(3);
+  expect(widths().at(-1)!).toBeGreaterThanOrEqual(118);
+  await page.screenshot({ path: "../../../../../target/top-tabs-8.png" });
+
+  emitCount(15, shellRevision++);
+  await expect.poll(() => widths().length).toBe(15);
+  await expect.poll(() => Math.min(...widths())).toBeGreaterThanOrEqual(55);
+  expect(Math.max(...widths().slice(0, -1))).toBeLessThan(96);
+  const activeLabel = screen.container.querySelector<HTMLElement>(
+    '[data-selected="true"] .tab-label',
+  )!;
+  expect(activeLabel.getBoundingClientRect().width).toBeGreaterThan(40);
+  expect(getComputedStyle(activeLabel).display).not.toBe("none");
+  await page.screenshot({ path: "../../../../../target/top-tabs-15.png" });
+
+  // Past the floor the strip scrolls; plus and Space stay in place.
+  emitCount(25, shellRevision++);
+  await expect.poll(() => widths().length).toBe(25);
+  const scroller = screen.container.querySelector<HTMLElement>(".tab-scroller")!;
+  await expect.poll(() => scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+  const plus = screen.container.querySelector<HTMLElement>(".top-new-tab")!;
+  expect(plus.getBoundingClientRect().right).toBeLessThanOrEqual(1280 - 146);
+  const chip = screen.container.querySelector<HTMLElement>(".space-chip")!;
+  expect(chip.getBoundingClientRect().right).toBeLessThanOrEqual(1280 - 146 + 1);
+  await page.screenshot({ path: "../../../../../target/top-tabs-25.png" });
+
+  await page.viewport(760, 800);
+  await page.screenshot({ path: "../../../../../target/top-tabs-25-narrow.png" });
+});
 
 test("the top strip with many tabs, then narrow, then Settings and back", async () => {
   await page.viewport(1280, 800);
@@ -101,10 +177,9 @@ test("the top strip with many tabs, then narrow, then Settings and back", async 
   const widths = rows.map((row) => row.getBoundingClientRect().width);
   // Every tab inside the Brave band, shrinking evenly.
   for (const width of widths) {
-    expect(width).toBeGreaterThanOrEqual(123);
+    expect(width).toBeGreaterThanOrEqual(55);
     expect(width).toBeLessThanOrEqual(241);
   }
-  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(2);
   // The plus sits right after the last tab; the Space chip ends before
   // the Windows caption reserve.
   const plus = screen.container.querySelector<HTMLElement>(".top-new-tab")!;
@@ -118,7 +193,7 @@ test("the top strip with many tabs, then narrow, then Settings and back", async 
   await expect
     .poll(() =>
       [...screen.container.querySelectorAll<HTMLElement>(".browse-tab")].every(
-        (row) => row.getBoundingClientRect().width >= 123,
+        (row) => row.getBoundingClientRect().width >= 55,
       ),
     )
     .toBe(true);
@@ -134,7 +209,7 @@ test("the top strip with many tabs, then narrow, then Settings and back", async 
   // Back to the sidebar: one address again, column restored.
   await preferences.set("ui.tab-layout", "sidebar");
   emitNativeEvent("browserReturn", {
-    projection_revision: revision(71),
+    projection_revision: revision(shellRevision++),
     profile: null,
     spaces: [spaceFixture("space-1", "Personal")],
     active_space_id: "space-1",
@@ -162,7 +237,7 @@ test("the new tab page under the strip keeps one address", async () => {
   root.style.setProperty("--seed-light-on-accent", "#ffffff");
   const screen = await openShell(3, 2);
   emitNativeEvent("itemsChanged", {
-    projection_revision: revision(72),
+    projection_revision: revision(shellRevision++),
     profile: null,
     spaces: [spaceFixture("space-1", "Personal")],
     active_space_id: "space-1",
@@ -181,6 +256,11 @@ test("the new tab page under the strip keeps one address", async () => {
     (input) => input.offsetParent !== null,
   );
   expect(inputs).toHaveLength(1);
+  // No empty shell either: the notch, its drag band and rim are gone,
+  // not just the field inside them.
+  expect(screen.container.querySelector("[data-basunanda-new-tab] .field")).toBeNull();
+  expect(screen.container.querySelector("[data-basunanda-new-tab] .drag")).toBeNull();
+  expect(screen.container.querySelector("[data-basunanda-new-tab] .rim")).toBeNull();
   await page.screenshot({ path: "../../../../../target/top-newtab.png" });
 
   // No sidebar-layout glyph among the actions; the puzzle opens the
