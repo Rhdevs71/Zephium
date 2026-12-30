@@ -8,6 +8,7 @@ import { revision, spaceFixture, tabFixture } from "$shared/testing/fixtures";
 import { preferences } from "$domain/preferences";
 import { tabs } from "$domain/tabs";
 import { surface } from "$domain/surface";
+import { adoptMode } from "$session/sidebar-mode.svelte";
 import Shell from "../Shell.svelte";
 
 // Windows geometry: the strip must leave the caption buttons their room.
@@ -297,10 +298,18 @@ test("the new tab page under the strip keeps one address", async () => {
     .toBe(1);
   await page.screenshot({ path: "../../../../../target/sidebar-newtab.png" });
 
-  // Sidebar resting hidden is the one case the NTP field returns for;
-  // the lazy chunk itself is harness-flaky here, so this asserts the
-  // preference the derived gate reads, not the mounted field.
-  await preferences.set("sidebar.behavior", "auto-hide");
-  expect(preferences.value("sidebar.behavior")).toBe("auto-hide");
-  await preferences.set("sidebar.behavior", "always");
+  expect(screen.container.querySelector("[data-basunanda-new-tab] .field")).toBeNull();
+
+  // Compact rail: its address is screen-reader-only, so the NTP field
+  // and its notch return together, never an empty shell.
+  adoptMode("compact");
+  await expect
+    .poll(() => screen.container.querySelector("[data-basunanda-new-tab] .field") !== null)
+    .toBe(true);
+  expect(screen.container.querySelector("[data-basunanda-new-tab] .drag")).not.toBeNull();
+  await page.screenshot({ path: "../../../../../target/sidebar-compact-newtab.png" });
+  root.dataset.theme = "dark";
+  await page.screenshot({ path: "../../../../../target/sidebar-compact-newtab-dark.png" });
+  root.dataset.theme = "light";
+  adoptMode("default");
 });
