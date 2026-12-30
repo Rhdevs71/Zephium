@@ -41,22 +41,28 @@ export function layout(
     controls,
     clock,
     wordmark = true,
-  }: { controls: readonly number[]; clock: boolean; wordmark?: boolean },
+    search = true,
+  }: { controls: readonly number[]; clock: boolean; wordmark?: boolean; search?: boolean },
 ): Layout {
   // Both top corners stay clear of the notch's flare for the controls in
   // one of them, so the field stays in the middle however wide they are.
   const reach = controls.reduce((sum, w) => sum + w + CONTROL.gap, CONTROL.inset - CONTROL.gap);
   const corner = Math.max(CORNER, reach + CORNER - TWO_ROUND);
   const beside = width - 2 * corner;
-  const stacked = beside < MIN_FIELD;
+  const stacked = search && beside < MIN_FIELD;
   // A second row leaves the controls room to step down under the 32px
   // Windows caption without moving the field while someone is typing.
   const fieldTop = stacked && controls.length ? 32 + CONTROL.size + CONTROL.gap : 0;
-  const notch = {
-    ...NOTCH,
-    width: stacked ? notchWidth(width, NOTCH) : Math.min(NOTCH.width, beside),
-    height: NOTCH.height + fieldTop,
-  };
+  // No field, no notch: the toolbar or always-shown sidebar already
+  // carries the address, so the page ground runs unbroken to its top
+  // edge instead of leaving an empty white shell where the field hung.
+  const notch = search
+    ? {
+        ...NOTCH,
+        width: stacked ? notchWidth(width, NOTCH) : Math.min(NOTCH.width, beside),
+        height: NOTCH.height + fieldTop,
+      }
+    : { width: 0, height: 0, radius: 0, flare: 0 };
 
   const buttonY = Math.round(((fieldTop || NOTCH.height) - CONTROL.size) / 2);
   let right = stacked ? Math.round((width + reach - CONTROL.inset) / 2) : width - CONTROL.inset;

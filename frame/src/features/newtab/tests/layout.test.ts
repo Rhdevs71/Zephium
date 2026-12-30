@@ -58,6 +58,14 @@ describe("layout", () => {
     expect(page.when).toBeNull();
   });
 
+  it("leaves no notch shell when the toolbar carries the address", () => {
+    const page = layout(1200, 800, { ...FULL, search: false });
+    expect(page.notch).toEqual({ width: 0, height: 0, radius: 0, flare: 0 });
+    expect(page.fieldTop).toBe(0);
+    expect(page.controls).toEqual(layout(1200, 800, FULL).controls);
+    expect(page.mark.y).toBeGreaterThanOrEqual(32);
+  });
+
   it("never lets the name ride up under the notch on a short page", () => {
     expect(layout(1200, 300, FULL).mark.y).toBeGreaterThanOrEqual(82);
   });

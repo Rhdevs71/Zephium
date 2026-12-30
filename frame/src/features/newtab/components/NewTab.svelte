@@ -292,6 +292,7 @@
       controls,
       clock: showClock,
       wordmark: showWordmark,
+      search: showSearch,
     }),
   );
   let wallpaperBox = $derived(showWallpaper ? page.controls[0] : undefined);
@@ -493,7 +494,11 @@
 
   <!-- Light caught along the edge where the page meets the window, fading
        away from it: a strip as tall as the notch, so it is drawn once. -->
-  {#if useSky}<svg class="rim" aria-hidden="true" style:height={`${page.notch.height + 1}px`}>
+  {#if useSky && showSearch}<svg
+      class="rim"
+      aria-hidden="true"
+      style:height={`${page.notch.height + 1}px`}
+    >
       <defs>
         <linearGradient id={`${id}-lip`} x1="0" y1="1" x2="0" y2="0">
           <stop offset="0" class="lip" />
@@ -540,12 +545,12 @@
 
   <!-- The band the field hangs in is the window's title bar: beside the
        field, it moves the window. -->
-  <div
-    class="drag"
-    data-tauri-drag-region
-    aria-hidden="true"
-    style:height={`${page.notch.height}px`}
-  ></div>
+  {#if showSearch}<div
+      class="drag"
+      data-tauri-drag-region
+      aria-hidden="true"
+      style:height={`${page.notch.height}px`}
+    ></div>{/if}
 
   {#if showSearch}
     <div

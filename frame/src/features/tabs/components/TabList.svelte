@@ -360,9 +360,11 @@
     gap: var(--sidebar-row-gap);
   }
 
-  /* Across the top the list is one row of tabs that share the width:
-     each takes up to 240px and they shrink evenly toward 124px before
-     the strip scrolls, the way classic tab strips behave. */
+  /* Across the top the list is one row of tabs at their normal 240px
+     while the strip has room. Only once the strip is full do they
+     shrink, evenly and progressively, toward a favicon-width floor;
+     the strip scrolls only past that floor. The active tab gives up
+     width last so its title stays readable longest. */
   .tab-list-top {
     min-width: 0;
     padding: 0;
@@ -375,7 +377,34 @@
   }
 
   .tab-list-top-rows > :global(li) {
-    flex: 0 1 240px;
-    min-width: 124px;
+    flex: 0 2 240px;
+    min-width: 56px;
+  }
+
+  .tab-list-top-rows > :global(li:has([data-selected="true"])) {
+    flex-shrink: 1;
+    min-width: 120px;
+  }
+
+  /* Once enough tabs crowd the strip that titles can no longer read,
+     inactive tabs shed title and close and keep the favicon as the
+     handle; hover or focus brings the close back. */
+  .tab-list-top-rows:has(> :global(li:nth-child(13)))
+    > :global(li:not(:has([data-selected="true"])) .tab-label) {
+    display: none;
+  }
+
+  .tab-list-top-rows:has(> :global(li:nth-child(9)))
+    > :global(li:not(:has([data-selected="true"])) .tab-close) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tab-list-top-rows
+    > :global(
+      li:not(:has([data-selected="true"])) .browse-tab:is(:hover, :focus-within) .tab-close
+    ) {
+    opacity: 1;
+    pointer-events: auto;
   }
 </style>
