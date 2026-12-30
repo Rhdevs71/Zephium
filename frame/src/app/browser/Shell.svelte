@@ -37,7 +37,13 @@
   import { selectionGlide } from "$features/tabs";
   import * as tabDrag from "$session/tab-drag.svelte";
   import { requestTab } from "$session/work-tab.svelte";
-  import { expanded as sidebarWidth, expandBriefly } from "$session/sidebar-mode.svelte";
+  import {
+    expanded as sidebarWidth,
+    expandBriefly,
+    isHidden as sidebarHidden,
+    sidebarMode,
+  } from "$session/sidebar-mode.svelte";
+  import { newTabSearchShown } from "./address-visibility";
   import { uiCommands as ui } from "$domain/ui-commands";
   import { untrack, type Component, type Snippet } from "svelte";
   import { clearRequest } from "$domain/site-data";
@@ -265,10 +271,19 @@
       (preferences.value("ui.tab-layout") === "top" ||
         preferences.value("ui.tab-layout") === "horizontal"),
   );
-  // One address input on screen: the toolbar (top) or the always-shown
-  // sidebar already carries it, so the new tab page only hangs its own
-  // field when the sidebar rests hidden (auto-hide, hover, hidden).
-  let ntpSearchShown = $derived(!topMode && preferences.value("sidebar.behavior") !== "always");
+  // One address input on screen: the top toolbar or an expanded sidebar
+  // resting in view already carries it. A compact rail keeps its field
+  // screen-reader-only, and a put-away column paints none, so the new
+  // tab page hangs its own field in those layouts.
+  let ntpSearchShown = $derived(
+    newTabSearchShown({
+      top: topMode,
+      sidebarMode: sidebarMode(),
+      sidebarHidden: sidebarHidden(),
+      behavior: preferences.value("sidebar.behavior"),
+      shellMode: preferences.value("ui.shell-mode"),
+    }),
+  );
   // In top mode a tool with a full page opens that page under the strip;
   // the panel-only tools (bookmarks, the assistant) open as an overlay
   // panel the chrome modal holds the page away for, since the strip's
