@@ -200,17 +200,24 @@ fn exec_timeout_kills_and_stderr_captured() {
     // Shell Auto di Windows adalah PowerShell: sintaks redirect dan sleep
     // Unix tidak berlaku di sana, dan startup-nya lebih lambat.
     let mut req = if cfg!(windows) {
-        exec_req("[Console]::Error.WriteLine('ke-stderr'); Start-Sleep -Seconds 10")
+        exec_req("[Console]::Error.WriteLine('ke-stderr'); Start-Sleep -Seconds 30")
     } else {
         exec_req("echo ke-stderr 1>&2; sleep 5")
     };
-    req.timeout_secs = Some(if cfg!(windows) { 3 } else { 1 });
+    // Batas Windows harus jauh di atas startup PowerShell di runner CI yang
+    // sibuk (ribuan test paralel): dengan 3 detik, WriteLine bisa belum
+    // sempat jalan saat proses dibunuh dan stderr kosong. Sleep tetap jauh
+    // di atas batas supaya statusnya tetap TimedOut.
+    req.timeout_secs = Some(if cfg!(windows) { 8 } else { 1 });
     let poll = host.exec_run(&token, &req).unwrap();
     assert_eq!(poll.status, JobStatus::TimedOut);
-    assert!(poll
-        .chunks
-        .iter()
-        .any(|c| c.stream == "stderr" && c.text.contains("ke-stderr")));
+    assert!(
+        poll.chunks
+            .iter()
+            .any(|c| c.stream == "stderr" && c.text.contains("ke-stderr")),
+        "stderr chunk missing; chunks: {:?}",
+        poll.chunks
+    );
 }
 
 #[test]
