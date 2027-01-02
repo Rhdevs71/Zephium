@@ -91,6 +91,117 @@ test("audio only and picture in picture stay told while they are on", async () =
   await expect.poll(() => native.audioOnly.mock.calls).toEqual([[tab.id, false]]);
 });
 
+// An active offer is visible at rest, so the title must end before it at
+// rest too — not only once hover reserves the same space. The long title
+// is the one from the reported overlap.
+async function rowAtRest(
+  tab: ReturnType<typeof tabFixture>,
+  { closable = true, rtl = false, top = false } = {},
+) {
+  const host = document.createElement("div");
+  host.style.width = "240px";
+  if (rtl) host.dir = "rtl";
+  if (top) {
+    // The strip overrides in TopChrome: close space is padding, and the
+    // label margin starts at zero.
+    host.className = "top-chrome";
+    const style = document.createElement("style");
+    style.textContent =
+      ".top-chrome .tab-open { padding-inline-end: 26px; }" +
+      ".top-chrome .tab-label { margin-inline-end: 0; }";
+    host.append(style);
+  }
+  document.body.append(host);
+  const screen = await render(TabRow, {
+    target: host,
+    props: {
+      tab: { ...tab, title: "Beautiful English Songs Playlist" },
+      active: false,
+      closable,
+      splitCandidate: false,
+      onSelect: vi.fn(),
+      onClose: vi.fn(),
+      onContextMenu: vi.fn(),
+      onPointerDown: vi.fn(),
+      onPointerMove: vi.fn(),
+      onPointerUp: vi.fn(),
+      onPointerCancel: vi.fn(),
+    },
+  });
+  const label = host.querySelector<HTMLElement>("[data-basunanda-tab-label]")!;
+  const media = host.querySelector<HTMLElement>(".tab-media")!;
+  return { host, screen, label, media };
+}
+
+function expectTitleClearsMedia(label: HTMLElement, media: HTMLElement, rtl = false) {
+  expect(getComputedStyle(media).opacity).toBe("1");
+  const title = label.getBoundingClientRect();
+  const offers = media.getBoundingClientRect();
+  if (rtl) expect(title.left).toBeGreaterThanOrEqual(offers.right - 0.5);
+  else expect(title.right).toBeLessThanOrEqual(offers.left + 0.5);
+}
+
+test.each([
+  ["audio-only offer", { audio: { muted: false, audio_only: true, can_mute: true } }, "45px"],
+  ["picture-in-picture offer", { pip: { in_pip: true } }, "45px"],
+  [
+    "audio-only plus picture-in-picture offer",
+    {
+      audio: { muted: false, audio_only: true, can_mute: true },
+      pip: { in_pip: true },
+    },
+    "68px",
+  ],
+])("title space is reserved without hover for an active %s", async (_name, offers, margin) => {
+  const { host, label, media } = await rowAtRest(tabFixture(offers));
+  expectTitleClearsMedia(label, media);
+  expect(getComputedStyle(label).marginInlineEnd).toBe(margin);
+  host.remove();
+});
+
+test("active offers clear the title beside capture, without a close button, and in RTL", async () => {
+  const both = {
+    audio: { muted: false, audio_only: true, can_mute: true },
+    pip: { in_pip: true },
+    capture: { navigation_id: "000000000000002a", camera: "active", microphone: "none" },
+  } as const;
+  for (const options of [{}, { closable: false }, { rtl: true }]) {
+    const { host, label, media } = await rowAtRest(tabFixture(both), options);
+    expectTitleClearsMedia(label, media, options.rtl);
+    const capture = host
+      .querySelector<HTMLElement>("[data-basunanda-capture-control]")!
+      .getBoundingClientRect();
+    const offers = media.getBoundingClientRect();
+    if (options.rtl) expect(offers.left).toBeGreaterThanOrEqual(capture.right - 0.5);
+    else expect(offers.right).toBeLessThanOrEqual(capture.left + 0.5);
+    host.remove();
+  }
+});
+
+test("active offers clear the title on the top strip", async () => {
+  const { host, label, media } = await rowAtRest(
+    tabFixture({
+      audio: { muted: false, audio_only: true, can_mute: true },
+      pip: { in_pip: true },
+    }),
+    { top: true },
+  );
+  expectTitleClearsMedia(label, media);
+  host.remove();
+});
+
+test("inactive offers reserve no title space at rest", async () => {
+  const { host, label, media } = await rowAtRest(
+    tabFixture({
+      audio: { muted: false, audio_only: false, can_mute: true },
+      pip: { in_pip: false },
+    }),
+  );
+  expect(getComputedStyle(media).opacity).toBe("0");
+  expect(getComputedStyle(label).marginInlineEnd).toBe("0px");
+  host.remove();
+});
+
 test("the speaker mutes its own tab without selecting it", async () => {
   const tab = tabFixture({ audio: { muted: false, audio_only: false, can_mute: true } });
   const onSelect = vi.fn();
