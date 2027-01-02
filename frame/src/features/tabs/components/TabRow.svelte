@@ -308,13 +308,19 @@
     margin-inline-end: 22px;
   }
 
-  .browse-tab:is(:hover, :focus-within):has(.tab-media) .tab-label {
+  /* The same reserve while an offer is on: it stays visible at rest, so
+     the title must end before it without hover too, and hovering then
+     moves nothing. The offers already sit clear of the close control
+     and the capture indicator, so this one reserve covers both. */
+  .browse-tab:is(:hover, :focus-within):has(.tab-media) .tab-label,
+  .browse-tab:has(.tab-media[data-active]) .tab-label {
     margin-inline-end: calc(22px + var(--tab-media-width, 0px));
   }
 
-  /* Manual media offers share the close control's terms: no reserved
-     width, shown under the pointer or keyboard, and kept while one of
-     them is on so the state is told without hovering. */
+  /* Manual media offers share the close control's terms: shown under
+     the pointer or keyboard, and kept while one of them is on so the
+     state is told without hovering. Only then — or under the pointer —
+     does the title reserve their width, above. */
   .tab-media {
     position: absolute;
     display: flex;
